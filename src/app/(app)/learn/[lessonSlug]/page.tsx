@@ -6,6 +6,7 @@ import { getLessonBySlug } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
+import { WorkArea } from "@/features/uploads/WorkArea";
 
 interface LessonPageProps {
   params: Promise<{ lessonSlug: string }>;
@@ -50,6 +51,10 @@ export default async function LessonPage({ params }: LessonPageProps) {
         <div className="mt-6">
           <LessonPlayer lesson={sample} />
         </div>
+
+        {/* Calm, optional "show your work" surface — reachable below the player
+            even with no backend (screenshot-able), gallery fills in on connect. */}
+        <WorkArea lessonSlug={sample.slug} lessonTitle={sample.title} />
       </div>
     );
   }
@@ -102,6 +107,8 @@ export default async function LessonPage({ params }: LessonPageProps) {
           deep-work player from bundled content.
         </p>
       </Card>
+
+      <WorkArea lessonSlug={lessonSlug} lessonTitle={lesson.title} />
     </article>
   );
 }

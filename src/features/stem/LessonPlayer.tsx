@@ -6,6 +6,7 @@ import { PureSTEMLesson } from "@/features/stem/PureSTEMLesson";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import type { SessionStats, LessonCompletion } from "@/features/stem/useLessonMachine";
 import { recordLessonCompletion } from "@/features/stem/actions";
+import { WorkUploader } from "@/features/uploads/WorkUploader";
 
 interface Props {
   lesson: PureLesson;
@@ -46,6 +47,7 @@ export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
       onComplete={handleComplete}
       intention={intention}
       plannedMinutes={plannedMinutes}
+      debriefSlot={<WorkUploader lessonSlug={lesson.slug} lessonTitle={lesson.title} />}
     />
   );
 }

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
+import type { ReactNode } from "react";
 import { summarizeCalibration, calibrationMessage, type CalibrationEntry } from "@/features/stem/calibration";
 
 export interface SessionSummaryData {
@@ -36,6 +37,8 @@ interface Props extends SessionSummaryData {
   onContinue: () => void;
   onStartNext: () => void;
   onBack: () => void;
+  /** Optional "show your work" uploader, rendered calmly at the foot of the debrief. */
+  workSlot?: ReactNode;
 }
 
 const WEAK_AREA_COPY: Record<string, string> = {
@@ -72,6 +75,7 @@ export function SessionSummary({
   onContinue,
   onStartNext,
   onBack,
+  workSlot,
 }: Props) {
   const barColor = accuracy >= 70 ? "var(--success)" : accuracy >= 40 ? "var(--warning)" : "var(--danger)";
   const cal = summarizeCalibration(calibration);
@@ -201,6 +205,8 @@ export function SessionSummary({
         <Button variant="primary" className="w-full py-3 text-[15px] font-medium" onClick={onContinue} data-step-action>Continue →</Button>
         <Button variant="ghost" className="w-full" onClick={onBack} data-step-action>Back</Button>
       </div>
+
+      {workSlot ? <div className="border-t border-[var(--rule)] pt-4">{workSlot}</div> : null}
     </Card>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import { practicePrompt, practiceSolution, practiceExplanation } from "@/features/stem/sampleLessons";
@@ -33,6 +34,8 @@ interface Props {
   intention?: string;
   /** Quiet planned session length (minutes); Debrief-only, no live timer. */
   plannedMinutes?: number | null;
+  /** Optional node rendered at the foot of the Debrief (e.g. the work uploader). */
+  debriefSlot?: ReactNode;
 }
 
 /**
@@ -97,7 +100,7 @@ function InlineCoachNote({
   );
 }
 
-export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, intention, plannedMinutes }: Props) {
+export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, intention, plannedMinutes, debriefSlot }: Props) {
   const {
     advanceTo,
     stepDurations,
@@ -1000,6 +1003,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               onContinue={confirmComplete}
               onStartNext={() => { saveReflection(); onComplete?.(buildStats(), buildCompletion()); }}
               onBack={() => setShowRecap(false)}
+              workSlot={debriefSlot}
             />
           )}
 
