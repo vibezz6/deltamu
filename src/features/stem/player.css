@@ -1,0 +1,583 @@
+/* ============================================================
+   Deep-work lesson player — scoped styles.
+
+   The player components were ported from the Vite app, which used a rich set of
+   surface/text/status tokens and a handful of structural component classes
+   (.simple-step-ribbon, .rail-seg, .simple-step-card, .debrief-*, .learnv3-*).
+   Rather than rewrite every component, we re-map those expected token names onto
+   the Ink & Paper palette and re-theme the structural classes here. Everything
+   is scoped under `.simple-lesson`, so the rest of the app is untouched and the
+   player reads as deep-indigo Ink & Paper (calm, no gamification, no dark
+   "warm desk" theme).
+   ============================================================ */
+
+.simple-lesson {
+  /* Fonts */
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --simple-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  /* Surfaces (paper layering) */
+  --bg-app: var(--bg);
+  --bg-canvas: var(--bg);
+  --bg-panel: var(--surface);
+  --bg-elevated: var(--surface);
+  --bg-sunken: #f3efe7;
+  --bg-hover: color-mix(in srgb, var(--ink) 5%, transparent);
+
+  /* Text */
+  --text: var(--ink);
+  --text-heading: #14130f;
+  --text-muted: var(--muted);
+  --text-subtle: #8b867d;
+
+  /* Hairlines / rules */
+  --rule: var(--hairline);
+  --rule-strong: #d8d2c6;
+
+  /* Accent (deep indigo) */
+  --accent-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+  --accent-bg-strong: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 32%, transparent);
+  --accent-2: #6366f1;
+  --simple-accent: var(--accent);
+  --simple-accent-bg: var(--accent-bg);
+  --simple-accent-border: var(--accent-border);
+
+  /* Status — sage / clay / rose, calm on paper */
+  --success: #15803d;
+  --success-fg: #166534;
+  --success-bg: color-mix(in srgb, #15803d 9%, transparent);
+  --success-border: color-mix(in srgb, #15803d 30%, transparent);
+  --warning: #b45309;
+  --warning-fg: #92400e;
+  --warning-bg: color-mix(in srgb, #b45309 9%, transparent);
+  --warning-border: color-mix(in srgb, #b45309 30%, transparent);
+  --danger: #b91c1c;
+  --danger-fg: #991b1b;
+  --danger-bg: color-mix(in srgb, #b91c1c 8%, transparent);
+  --danger-border: color-mix(in srgb, #b91c1c 30%, transparent);
+  --info: #1d4ed8;
+
+  /* Radius / motion / misc */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-overlay: 0 16px 48px rgba(20, 18, 14, 0.18), 0 0 0 1px var(--rule-strong);
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+  --motion-slow: 350ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --measure-prose: 68ch;
+  --z-modal: 50;
+}
+
+@media (prefers-color-scheme: dark) {
+  .simple-lesson {
+    --bg-sunken: #14131a;
+    --bg-hover: color-mix(in srgb, var(--ink) 8%, transparent);
+    --text-heading: #f1efe9;
+    --text-subtle: #837e90;
+    --rule-strong: #34323d;
+    --success: #4ade80;
+    --success-fg: #86efac;
+    --warning: #fbbf24;
+    --warning-fg: #fcd34d;
+    --danger: #f87171;
+    --danger-fg: #fca5a5;
+    --info: #93c5fd;
+  }
+}
+
+.dark .simple-lesson {
+  --bg-sunken: #14131a;
+  --bg-hover: color-mix(in srgb, var(--ink) 8%, transparent);
+  --text-heading: #f1efe9;
+  --text-subtle: #837e90;
+  --rule-strong: #34323d;
+  --success: #4ade80;
+  --success-fg: #86efac;
+  --warning: #fbbf24;
+  --warning-fg: #fcd34d;
+  --danger: #f87171;
+  --danger-fg: #fca5a5;
+  --info: #93c5fd;
+}
+
+/* ── Keyframes ── */
+@keyframes route-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes step-in-premium {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes seg-complete {
+  0% { transform: scaleY(1.6); }
+  60%, 100% { transform: scaleY(1); }
+}
+@keyframes playhead-arrive {
+  from { opacity: 0; transform: translate(calc(-50% - 7px), -50%) scale(0.55); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes step-hint-in {
+  0% { opacity: 0; transform: translateY(-6px); }
+  20% { opacity: 1; transform: translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes btn-bounce-in {
+  0% { transform: scale(0.97); opacity: 0.8; }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes debrief-settle {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── The warm "sheet" the lesson lives on ── */
+.simple-lesson .simple-page {
+  background:
+    radial-gradient(140% 70% at 50% -10%, var(--accent-bg), transparent 55%),
+    var(--bg-panel);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 2px rgba(20, 18, 14, 0.04), 0 8px 30px rgba(20, 18, 14, 0.06);
+  padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 3vw, 2rem);
+  position: relative;
+}
+.simple-lesson .simple-margin::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent 4%, var(--rule) 10%, var(--rule) 90%, transparent 96%);
+}
+
+.simple-lesson .simple-step-card {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 3vw, 1.5rem) 0;
+  margin-bottom: 1rem;
+}
+.simple-lesson .simple-subcard {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-lg);
+}
+
+/* ── Serif reading type for the idea + title ── */
+.simple-lesson .lesson-title-serif {
+  font-family: var(--simple-serif);
+  letter-spacing: -0.005em;
+}
+.simple-lesson .simple-concept-text {
+  font-family: var(--simple-serif);
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--text);
+  max-width: 62ch;
+}
+
+/* ── Section label (mono kicker) ── */
+.simple-lesson .section-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+/* ── Problem hero ── */
+.simple-lesson .simple-problem-hero {
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+  font-size: 23px;
+  line-height: 1.3;
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+  color: var(--text-heading);
+  letter-spacing: -0.01em;
+  max-width: 72ch;
+  margin-left: auto;
+  margin-right: auto;
+  background: radial-gradient(120% 150% at 50% 0%, var(--accent-bg), transparent 65%);
+  border-radius: var(--radius-md);
+}
+
+/* ── Gate prompt ("think on paper first") ── */
+.simple-lesson .simple-gate-prompt {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg-sunken) 80%, var(--accent) 6%);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  transition: border-color var(--motion-normal) var(--motion-ease);
+}
+.simple-lesson .simple-gate-prompt:hover { border-color: var(--accent-border); }
+
+/* ── Inline coach note ── */
+.simple-lesson .simple-coach-note {
+  border-left: 3px solid var(--warning-border);
+  background: linear-gradient(135deg, var(--warning-bg) 0%, transparent 100%);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-sm) var(--radius) var(--radius) var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--warning-fg);
+  margin-bottom: 1rem;
+}
+
+/* ── Notebook jot area (ruled paper) ── */
+.simple-lesson .simple-jot-area {
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 4%, transparent) 1px, transparent 1px),
+    var(--bg-elevated);
+  background-size: 100% 29px;
+  background-position: 0 28px;
+  background-attachment: local;
+  line-height: 29px;
+  min-height: 200px;
+  padding: 16px clamp(14px, 3vw, 20px) 16px 52px;
+  font-size: 15.5px;
+  caret-color: var(--accent);
+  resize: vertical;
+  position: relative;
+  box-shadow: inset 38px 0 0 0 var(--accent-bg), inset 39px 0 0 0 var(--accent-border);
+}
+
+/* ── Step Rail (the 7-node ribbon) ── */
+.simple-lesson .simple-rail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.simple-lesson .simple-rail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.simple-lesson .simple-rail-stepnum {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+}
+.simple-lesson .simple-rail-stepname {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+}
+.simple-lesson .simple-step-ribbon {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  width: 100%;
+}
+.simple-lesson .simple-step-ribbon .rail-seg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.simple-lesson .simple-step-ribbon .rail-seg::before {
+  content: attr(data-shortcut);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  opacity: 0.4;
+  transition: color var(--motion-normal) var(--motion-ease), opacity var(--motion-normal) var(--motion-ease);
+}
+.simple-lesson .simple-step-ribbon .rail-seg.done::before { opacity: 0.3; }
+.simple-lesson .simple-step-ribbon .rail-seg.current::before { color: var(--simple-accent); opacity: 0.95; }
+.simple-lesson .simple-step-ribbon .rail-seg.locked::before { opacity: 0.18; }
+.simple-lesson .simple-step-ribbon .rail-seg:not(.locked):hover::before { opacity: 0.7; }
+.simple-lesson .rail-seg-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--rule-strong);
+  transition: background var(--motion-normal) var(--motion-ease), box-shadow var(--motion-normal) var(--motion-ease);
+}
+.simple-lesson .rail-seg-label {
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: var(--text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--motion-normal) var(--motion-ease);
+}
+.simple-lesson .rail-seg.done .rail-seg-bar { background: var(--text-subtle); }
+.simple-lesson .rail-seg.done .rail-seg-label { color: var(--text-muted); }
+.simple-lesson .rail-seg.current .rail-seg-bar {
+  background: var(--simple-accent);
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.simple-lesson .rail-seg.current .rail-seg-bar::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--simple-accent) 70%, #fff);
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 9px 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translate(-50%, -50%);
+  animation: playhead-arrive var(--motion-normal) var(--motion-ease) both;
+}
+.simple-lesson .rail-seg.current .rail-seg-label {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+.simple-lesson .rail-seg.locked { cursor: not-allowed; }
+.simple-lesson .rail-seg.locked .rail-seg-bar { background: var(--rule); opacity: 0.6; }
+.simple-lesson .rail-seg.locked .rail-seg-label { color: var(--text-subtle); opacity: 0.6; }
+.simple-lesson .rail-seg:not(.locked):hover .rail-seg-bar { background: var(--accent-border); }
+.simple-lesson .rail-seg:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.simple-lesson .rail-seg.seg-completing .rail-seg-bar {
+  animation: seg-complete var(--motion-normal) var(--motion-ease) both;
+  transform-origin: center;
+}
+@media (max-width: 520px) {
+  .simple-lesson .rail-seg-label,
+  .simple-lesson .simple-step-ribbon .rail-seg::before { display: none; }
+  .simple-lesson .simple-step-ribbon { gap: 4px; }
+}
+
+/* ── Step transitions ── */
+.simple-lesson .step-enter { animation: step-in-premium 260ms var(--motion-ease) 30ms both; }
+.simple-lesson .step-hint-banner {
+  animation: step-hint-in 2.5s var(--motion-ease) both;
+  pointer-events: none;
+  font-size: 11.5px;
+  color: var(--text-subtle);
+  letter-spacing: 0.01em;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  border: 1px solid var(--rule);
+  margin-bottom: 0.75rem;
+  display: inline-block;
+}
+
+/* ── StepDone (completed chapter line) ── */
+.simple-lesson .step-done-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  margin-bottom: 0.25rem;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.simple-lesson .step-done-row .step-done-check { color: var(--success); flex-shrink: 0; font-size: 11px; }
+.simple-lesson .step-done-row .step-done-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  opacity: 0.7;
+}
+.simple-lesson .step-done-last {
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: 1rem;
+  padding-bottom: 0.35rem;
+}
+
+/* ── Continue button flourish ── */
+.simple-lesson .continue-btn-live { animation: btn-bounce-in 350ms var(--motion-ease) both; }
+.simple-lesson .continue-btn-live .btn-arrow { display: inline-block; transition: transform 200ms var(--motion-ease); }
+.simple-lesson .continue-btn-live:hover .btn-arrow { transform: translateX(3px); }
+.simple-lesson .continue-btn-live .btn-shortcut {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  opacity: 0.55;
+  margin-left: auto;
+  padding-left: 1rem;
+  letter-spacing: 0.05em;
+}
+
+/* ── Reflection section ── */
+.simple-lesson .section-reflection { margin-top: 0.5rem; }
+
+/* ── Debrief (SessionSummary) ── */
+.simple-lesson .simple-completion-card { animation: modal-in 350ms var(--motion-ease) both; }
+.simple-lesson .debrief-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.simple-lesson .debrief-gauge { display: flex; flex-direction: column; gap: 0.32rem; min-width: 0; }
+.simple-lesson .debrief-gauge + .debrief-gauge { border-left: 1px solid var(--rule); padding-left: 0.85rem; }
+.simple-lesson .debrief-gauge-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.simple-lesson .debrief-gauge-value {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.simple-lesson .debrief-gauge-value.debrief-gauge-word {
+  font-size: 12.5px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  padding-top: 0.2rem;
+}
+.simple-lesson .debrief-gauge-meter {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+  margin-top: 0.1rem;
+}
+.simple-lesson .debrief-gauge-fill { display: block; height: 100%; border-radius: 999px; transition: width 700ms var(--motion-ease); }
+.simple-lesson .debrief-reveal,
+.simple-lesson .debrief-miss { animation: debrief-settle 420ms var(--motion-ease) both; }
+@media (max-width: 520px) {
+  .simple-lesson .debrief-gauges { gap: 0.6rem; }
+  .simple-lesson .debrief-gauge + .debrief-gauge { padding-left: 0.6rem; }
+  .simple-lesson .debrief-gauge-value { font-size: 16px; }
+}
+
+/* ── learnv3 (flagged "bench" mode) framing band ── */
+.learnv3-active .learnv3-movement {
+  --lv3-accent: var(--accent);
+  --lv3-accent-rgb: 67, 56, 202;
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] {
+  --lv3-accent: var(--info);
+  --lv3-accent-rgb: 29, 78, 216;
+}
+.learnv3-active .learnv3-movement-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.95rem 0.78rem;
+  background: linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.06), transparent 60%), var(--bg-sunken);
+  border: 1px solid rgba(var(--lv3-accent-rgb), 0.2);
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-movement-card {
+  background: linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.1), transparent 62%), var(--bg-sunken);
+  border-color: rgba(var(--lv3-accent-rgb), 0.36);
+  box-shadow: inset 0 0 0 1px rgba(var(--lv3-accent-rgb), 0.07);
+}
+.learnv3-active .learnv3-movement-toprail {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--lv3-accent);
+  opacity: 0.9;
+}
+.learnv3-active .learnv3-movement-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.learnv3-active .learnv3-movement-text { display: flex; flex-direction: column; min-width: 0; }
+.learnv3-active .learnv3-movement-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.learnv3-active .learnv3-movement-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  line-height: 1.25;
+  margin-top: 1px;
+}
+.learnv3-active .learnv3-movement-intent { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-movement-intent { font-style: italic; }
+.learnv3-active .learnv3-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.26rem 0.58rem;
+  border-radius: 999px;
+  color: var(--lv3-accent);
+  border: 1px solid rgba(var(--lv3-accent-rgb), 0.32);
+  background: rgba(var(--lv3-accent-rgb), 0.08);
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-pill {
+  border-color: rgba(var(--lv3-accent-rgb), 0.5);
+  background: rgba(var(--lv3-accent-rgb), 0.13);
+  font-weight: 600;
+}
+.learnv3-active .learnv3-mode-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--lv3-accent); }
+.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-mode-dot { box-shadow: 0 0 0 3px rgba(var(--lv3-accent-rgb), 0.13); }
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-dot { box-shadow: 0 0 6px rgba(var(--lv3-accent-rgb), 0.7); }
+
+@keyframes lv3-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes lv3-shift { from { opacity: 0.4; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes lv3-mode-switch { 0% { opacity: 0; transform: translateX(-12px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes lv3-rail-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.learnv3-active .lv3-anim-enter { animation: lv3-enter 200ms var(--motion-ease) both; }
+.learnv3-active .lv3-anim-shift { animation: lv3-shift 200ms var(--motion-ease) both; }
+.learnv3-active .lv3-anim-mode-switch { animation: lv3-mode-switch 220ms var(--motion-ease) both; }
+.learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail { transform-origin: left center; animation: lv3-rail-wipe 220ms var(--motion-ease) both; }
+
+/* ── Reduced motion: settle instantly ── */
+@media (prefers-reduced-motion: reduce) {
+  .simple-lesson .step-enter,
+  .simple-lesson .continue-btn-live,
+  .simple-lesson .simple-completion-card,
+  .simple-lesson .debrief-reveal,
+  .simple-lesson .debrief-miss,
+  .simple-lesson .rail-seg.seg-completing .rail-seg-bar,
+  .simple-lesson .rail-seg.current .rail-seg-bar::after,
+  .learnv3-active .lv3-anim-enter,
+  .learnv3-active .lv3-anim-shift,
+  .learnv3-active .lv3-anim-mode-switch,
+  .learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail {
+    animation: none;
+  }
+}

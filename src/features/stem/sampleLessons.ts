@@ -1,0 +1,336 @@
+// Bundled sample MATH lessons — the content that drives the deep-work player
+// for the foundation (no backend required). Ported from the Vite app's
+// stemLessons (v1.0.0-vite, focus == "math"). The DB holds the full catalog;
+// these few lessons stay bundled so the loop is screenshot-able offline and the
+// e2e can boot a real lesson.
+//
+// Each lesson is keyed by `slug`. Where a representative lesson lines up with a
+// seeded lesson slug (see supabase/migrations/0004_seed_math.sql) we reuse that
+// slug, so the player renders for /learn/<seeded-slug> AND persistence can
+// resolve the matching DB lesson + problems by slug.
+
+/**
+ * A practice or "you try" item.
+ *
+ * May be a plain string (when no canonical solution exists) or an object
+ * carrying its own worked solution. The object form is preferred: it makes the
+ * feedback half of think→answer→feedback real.
+ */
+export type PracticeItem =
+  | string
+  | {
+      prompt: string;
+      /** Canonical worked solution (may be omitted for open-ended prompts). */
+      solution?: string;
+      /** Why the solution works — the coaching layer. */
+      explanation?: string;
+    };
+
+export interface WorkedExample {
+  problem: string;
+  solution: string;
+  explanation: string;
+}
+
+export interface QuizItem {
+  q: string;
+  options: string[];
+  correct: number;
+  explain: string;
+  /** Short tag for mistake classification, e.g. "signs", "order-of-ops". */
+  topic?: string;
+}
+
+export interface PureLesson {
+  id: string;
+  /** Stable URL slug — maps to the seeded DB lesson slug where reasonable. */
+  slug: string;
+  focus: "math" | "cs" | "science";
+  nodeId?: string;
+  title: string;
+  hook: string;
+  concept: string;
+  workedExamples: WorkedExample[];
+  tryIt: PracticeItem[];
+  practice: PracticeItem[];
+  pitfalls: string[];
+  reflectPrompt: string;
+  quiz: QuizItem[];
+}
+
+// ── Helpers: normalize PracticeItem so consumers never branch on the shape ──
+
+export function practicePrompt(item: PracticeItem): string {
+  return typeof item === "string" ? item : item.prompt;
+}
+
+export function practiceSolution(item: PracticeItem): string | undefined {
+  return typeof item === "string" ? undefined : item.solution;
+}
+
+export function practiceExplanation(item: PracticeItem): string | undefined {
+  return typeof item === "string" ? undefined : item.explanation;
+}
+
+export const SAMPLE_LESSONS: PureLesson[] = [
+  {
+    id: "stem-math-m1a",
+    slug: "integers-absolute-value",
+    focus: "math",
+    nodeId: "m1",
+    title: "Integers & Absolute Value",
+    hook: "The absolute foundation. Every calculation, every algorithm, every financial model starts here. Weak number sense is why most people struggle later.",
+    concept:
+      "Integers are whole numbers and their negatives (...-2, -1, 0, 1, 2...). Absolute value |x| is the distance from zero on the number line – always positive or zero. Order of operations (PEMDAS) and signs matter.",
+    workedExamples: [
+      {
+        problem: "Simplify: -12 + 7 - (-3)",
+        solution: "-12 + 7 + 3 = -2",
+        explanation:
+          "Subtracting a negative is adding. Start at -12, add 7 (go right to -5), then add 3 (to -2). Distance from zero is 2, but sign is negative.",
+      },
+      {
+        problem: "What is | -15 | + | 4 | ?",
+        solution: "15 + 4 = 19",
+        explanation:
+          "Absolute value ignores sign. |-15| means 15 units from 0. Then add the positive 4.",
+      },
+      {
+        problem: "Evaluate: -3 * (4 - 7)",
+        solution: "-3 * (-3) = 9",
+        explanation:
+          "Inside parens first: 4-7 = -3. Negative times negative = positive. Think: three groups of negative 3 is positive 9.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt: "Compute | -8 | - 5. Say out loud what absolute value does.",
+        solution: "8 - 5 = 3",
+        explanation:
+          "|-8| is the distance from 0 to -8, which is 8. Then subtract 5: 8 - 5 = 3. Absolute value turns the inside non-negative first, before any other operation.",
+      },
+      {
+        prompt: "Simplify -5 + (-3) - (-2). Draw a number line if helpful.",
+        solution: "-5 - 3 + 2 = -6",
+        explanation:
+          "Adding a negative moves left: -5 + (-3) = -8. Subtracting a negative flips to adding: -8 - (-2) = -8 + 2 = -6. The sign flip on subtracting a negative is the whole game.",
+      },
+    ],
+    practice: [
+      {
+        prompt: "Convert -7/2 to decimal and percent (to 1 decimal).",
+        solution: "-3.5  and  -350%",
+        explanation:
+          "-7 ÷ 2 = -3.5. To get percent, multiply by 100: -3.5 × 100 = -350%. The negative travels through both conversions — it's a direction, not a magnitude.",
+      },
+      {
+        prompt: "Simplify: 18 / 3 + 4 * (-2)",
+        solution: "6 + (-8) = -2",
+        explanation:
+          "Order of operations: division and multiplication first. 18/3 = 6, 4×(-2) = -8. Then add: 6 + (-8) = -2. A very common slip is to add 18+4 first.",
+      },
+      {
+        prompt: "What is the distance between -4 and 6 on the number line?",
+        solution: "|6 - (-4)| = |10| = 10",
+        explanation:
+          "Distance is always non-negative, so take the absolute value of the difference: |6 - (-4)| = |10| = 10. Equivalently |-4 - 6| = |-10| = 10.",
+      },
+      {
+        prompt: "True or false: |x| is always ≥ 0. Give an example.",
+        solution: "True. e.g. |0| = 0, |-9| = 9, |7| = 7.",
+        explanation:
+          "Absolute value is a distance, and distance is never negative. The only way |x| = 0 is when x = 0 itself.",
+      },
+    ],
+    pitfalls: [
+      "Forgetting that subtracting negative = add positive (sign flip error).",
+      "Treating | -x | as -|x| (absolute value never makes negative).",
+      "Ignoring order: multiplication/division before add/sub.",
+    ],
+    reflectPrompt:
+      "In your own words (jot like pencil on paper): What is absolute value and why does the sign disappear? Give one real-world example where you need it.",
+    quiz: [
+      {
+        q: "| -9 | equals?",
+        options: ["-9", "9", "0", "18"],
+        correct: 1,
+        explain: "Absolute value is distance from zero: 9.",
+        topic: "absolute-value",
+      },
+      {
+        q: "-4 + 6 - (-2) = ?",
+        options: ["0", "4", "8", "-8"],
+        correct: 1,
+        explain: "-4 + 6 = 2, minus negative two = add 2 → 4.",
+        topic: "signs",
+      },
+    ],
+  },
+  {
+    id: "stem-math-m3",
+    slug: "fraction-operations",
+    focus: "math",
+    nodeId: "m3",
+    title: "Fraction Operations: Multiply, Divide & Combine",
+    hook: "Once you can add fractions, multiplication and division unlock real problem-solving — scaling recipes, splitting bills, working with rates. These operations are simpler than addition if you know the trick.",
+    concept:
+      "Multiplying fractions: multiply numerators together, multiply denominators together (a/b × c/d = ac/bd). Simplify early if you can. Dividing fractions: flip the second fraction upside down (the reciprocal) and multiply: a/b ÷ c/d = a/b × d/c. Mixed numbers should be converted to improper fractions first (2 1/3 = 7/3).",
+    workedExamples: [
+      {
+        problem: "Multiply: 2/3 × 4/5",
+        solution: "8/15",
+        explanation:
+          "Straight across: 2×4 = 8 for numerator, 3×5 = 15 for denominator. Already simplified since 8 and 15 share no common factors.",
+      },
+      {
+        problem: "Divide: 3/4 ÷ 2/3",
+        solution: "9/8 or 1 1/8",
+        explanation:
+          "Keep 3/4, flip 2/3 to 3/2, then multiply: 3/4 × 3/2 = 9/8. That's one whole and one-eighth. The 'flip and multiply' works because division asks 'how many of the second fit into the first?'",
+      },
+      {
+        problem: "Simplify first: 6/10 × 5/9",
+        solution: "1/3",
+        explanation:
+          "Don't multiply huge numbers! Cross-cancel: 6 and 9 share factor 3 (becomes 2/3), 10 and 5 share factor 5 (becomes 2/1). So: 2/2 × 1/3 = 1/3. Crossing off before multiplying saves time.",
+      },
+      {
+        problem: "Compute: 1 1/2 ÷ 2/5",
+        solution: "15/4 or 3 3/4",
+        explanation:
+          "Convert 1 1/2 to improper: (1×2 + 1)/2 = 3/2. Flip 2/5 to 5/2. Multiply: 3/2 × 5/2 = 15/4 = 3 3/4. Always convert mixed numbers first — otherwise the flip breaks.",
+      },
+    ],
+    tryIt: [
+      "Write 2 3/4 as an improper fraction, then multiply by 1/2. Do it on paper step by step.",
+      "Draw a rectangle, shade 3/4 of it, then shade 1/2 of the shaded part. What fraction of the whole did you shade? (This is 3/4 × 1/2 visually.)",
+    ],
+    practice: [
+      "3/8 × 2/3 = ? (Simplify first.)",
+      "5/6 ÷ 1/3 = ?",
+      "2 1/4 × 2/3 = ?",
+      "A recipe calls for 2/3 cup of flour. You want to make half the recipe. How much flour?",
+      "You have 3/4 of a pizza left. Each serving is 1/8 of the whole pizza. How many servings?",
+      "4/9 ÷ 2/3 = ? Express in simplest form.",
+    ],
+    pitfalls: [
+      "Adding or subtracting denominators when you should be multiplying them.",
+      "Forgetting to flip the second fraction (only the second one!) when dividing.",
+      "Multiplying mixed numbers without converting to improper fractions first.",
+      "Skipping cross-cancellation and getting huge numbers that are harder to simplify.",
+    ],
+    reflectPrompt:
+      "Jot: Why does 'flip and multiply' work for division but not for addition? Use a real-world example (like splitting pizza or measuring ingredients).",
+    quiz: [
+      {
+        q: "3/5 × 2/7 = ?",
+        options: ["5/12", "6/35", "1/6", "3/35"],
+        correct: 1,
+        explain: "Multiply across: 3×2=6, 5×7=35 → 6/35.",
+      },
+      {
+        q: "2/3 ÷ 4/5 = ?",
+        options: ["8/15", "5/6", "10/12", "1/2"],
+        correct: 1,
+        explain: "Flip 4/5 to 5/4, multiply: 2/3 × 5/4 = 10/12 = 5/6.",
+      },
+      {
+        q: "What is 1/2 of 3/4? (Think: multiply)",
+        options: ["3/8", "1/3", "3/6", "4/6"],
+        correct: 0,
+        explain: "Of means multiply: 1/2 × 3/4 = 3/8.",
+      },
+    ],
+  },
+  {
+    id: "stem-math-m4",
+    slug: "percents-ratios",
+    focus: "math",
+    nodeId: "m4",
+    title: "Percents, Ratios & Proportions",
+    hook: "Percents and ratios are everywhere: sales tax, tips, interest rates, battery life, election polls, map scales. If you can handle proportions, you can cut through the noise in half the headlines.",
+    concept:
+      "A percent is a fraction out of 100: 25% = 25/100 = 1/4. A ratio compares two quantities (e.g. 3:2). A proportion says two ratios are equal (a/b = c/d). The key tool: cross-multiply (a×d = b×c). To find a percent of a number: multiply by the decimal form (15% of 80 = 0.15 × 80 = 12). To find what percent one number is of another: divide then multiply by 100 (what % of 50 is 12? 12/50 = 0.24 = 24%).",
+    workedExamples: [
+      {
+        problem: "What is 30% of 200?",
+        solution: "60",
+        explanation:
+          "30% = 0.30. 0.30 × 200 = 60. Or mentally: 10% of 200 is 20, so 30% is 3 × 20 = 60.",
+      },
+      {
+        problem: "A jacket costs $80 after a 20% discount. What was the original price?",
+        solution: "$100",
+        explanation:
+          "If 20% off, you paid 80% of original. 80% of x = 80 → 0.80x = 80 → x = 80/0.80 = 100. The discount was $20 off $100. Always think: 'percent of original' not 'percent off the discounted price.'",
+      },
+      {
+        problem: "The ratio of boys to girls in a class is 3:5. There are 24 students total. How many boys?",
+        solution: "9 boys",
+        explanation:
+          "Total parts = 3 + 5 = 8. Each part = 24 ÷ 8 = 3 students. Boys: 3 parts × 3 = 9. Always find the value of one part first.",
+      },
+      {
+        problem: "If 4 gallons of paint cover 1,200 sq ft, how many gallons to cover 2,100 sq ft? Solve as a proportion.",
+        solution: "7 gallons",
+        explanation:
+          "Set up: 4/1200 = x/2100. Cross-multiply: 4 × 2100 = 1200x → 8400 = 1200x → x = 7. The ratio of gallons to area stays constant.",
+      },
+    ],
+    tryIt: [
+      "A phone is 15% off. Original price $600. What's the sale price? Do it two ways: (1) find 15%, subtract; (2) find 85% directly.",
+      "Write the ratio 6:18 in simplest form. Then write it as a fraction and as a percent.",
+    ],
+    practice: [
+      "What is 45% of 60?",
+      "18 is what percent of 72?",
+      "A recipe uses flour and sugar in a 4:1 ratio. If you use 2 cups of sugar, how much flour?",
+      "If 3 out of every 20 students are left-handed, what percent is left-handed?",
+      "A map scale says 1 inch = 10 miles. Two cities are 3.5 inches apart. How far in miles?",
+      "You save $45 on a $300 item. What percent discount is that?",
+    ],
+    pitfalls: [
+      "Adding or subtracting percents directly when they refer to different wholes (e.g. a 10% increase followed by a 10% decrease ≠ back to original).",
+      "Forgetting that 'percent off' means you pay (100% - discount%) of the original.",
+      "Setting up proportions backwards: make sure same units are in the same position on both sides.",
+      "Confusing part/whole vs. whole/part when finding percentage.",
+    ],
+    reflectPrompt:
+      "Jot: Think of a recent purchase or price you saw. How could you quickly estimate a 15% tip or a 20%-off sale in your head? Write your mental shortcut.",
+    quiz: [
+      {
+        q: "What is 20% of 250?",
+        options: ["25", "50", "40", "20"],
+        correct: 1,
+        explain: "10% of 250 = 25, so 20% = 2 × 25 = 50.",
+      },
+      {
+        q: "A $50 shirt is on sale for $35. What percent discount?",
+        options: ["15%", "25%", "30%", "35%"],
+        correct: 2,
+        explain: "Discount = $15. 15/50 = 0.30 = 30% off.",
+      },
+      {
+        q: "If the ratio of cats to dogs is 2:3 and there are 20 cats, how many dogs?",
+        options: ["30", "25", "15", "40"],
+        correct: 0,
+        explain: "2 parts = 20 cats, so 1 part = 10. Dogs: 3 parts = 30.",
+      },
+    ],
+  },
+];
+
+/** All bundled sample lessons for a focus area, in catalog order. */
+export function getLessonsForFocus(focus: "math" | "cs" | "science"): PureLesson[] {
+  return SAMPLE_LESSONS.filter((l) => l.focus === focus);
+}
+
+/** All bundled sample lessons (math-only for now). */
+export function getSampleLessons(): PureLesson[] {
+  return SAMPLE_LESSONS;
+}
+
+/** Look up a bundled sample lesson by its slug, or null if none is bundled. */
+export function getSampleLessonBySlug(slug: string): PureLesson | null {
+  return SAMPLE_LESSONS.find((l) => l.slug === slug) ?? null;
+}

@@ -1,0 +1,76 @@
+// Spaced-repetition scheduling — ported from the Vite app's sharpenSession /
+// stemMistakes SRS logic (v1.0.0-vite). Pure, dependency-free, so it can be used
+// on the server (when scheduling review_items) and unit-tested directly.
+//
+// The expanding ladder, indexed by streak, pushes each correct recall further
+// out — 1d → 3d → 7d → 16d — which is the actual mechanism of durable memory
+// (expanding retrieval practice). A miss resets the streak to the shortest
+// interval. Four correct spaced recalls master an item (it then leaves the
+// active queue).
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Expanding spaced-repetition ladder (days), indexed by streak. */
+export const INTERVAL_DAYS = [1, 3, 7, 16] as const;
+
+/** Streak at which an item is considered mastered and leaves the active queue. */
+export const MASTERY_STREAK = 4;
+
+export type StemMistakeType =
+  | "conceptual"
+  | "calculation"
+  | "attention"
+  | "time-management"
+  | "misunderstanding";
+
+/** Interval (in days) for a given streak — clamped to the top of the ladder. */
+export function intervalDaysForStreak(streak: number): number {
+  const i = Math.min(Math.max(streak, 0), INTERVAL_DAYS.length - 1);
+  return INTERVAL_DAYS[i];
+}
+
+export interface ReviewSchedule {
+  /** New streak after this attempt. */
+  streak: number;
+  /** Days until the item is due again. */
+  intervalDays: number;
+  /** Absolute due time (ms epoch). */
+  dueAt: number;
+  /** Has this item reached mastery (and should leave the active queue)? */
+  mastered: boolean;
+}
+
+/**
+ * Compute the next review schedule for an item after an attempt.
+ * Correct → streak++ (MASTERY_STREAK in a row = mastered).
+ * Wrong → streak resets to 0 (back to the shortest interval, due tomorrow).
+ */
+export function nextSchedule(
+  priorStreak: number,
+  correct: boolean,
+  now: number = Date.now(),
+): ReviewSchedule {
+  const streak = correct ? priorStreak + 1 : 0;
+  const intervalDays = intervalDaysForStreak(streak);
+  return {
+    streak,
+    intervalDays,
+    dueAt: now + intervalDays * DAY_MS,
+    mastered: streak >= MASTERY_STREAK,
+  };
+}
+
+/**
+ * Best-effort classification of a missed problem into a mistake type from its
+ * text. Mirrors the heuristic the Vite player used so review_items carry the
+ * same coaching signal. Defaults to "calculation".
+ */
+export function inferMistakeType(note?: string): StemMistakeType {
+  if (!note) return "calculation";
+  const n = note.toLowerCase();
+  if (n.includes("sign") || n.includes("negative") || n.includes("absolute") || n.includes("subtract")) return "attention";
+  if (n.includes("order") || n.includes("pemdas") || n.includes("sequence") || n.includes("step-by-step")) return "calculation";
+  if (n.includes("understand") || n.includes("concept") || n.includes("meaning") || n.includes("why")) return "conceptual";
+  if (n.includes("read") || n.includes("misread") || n.includes("condition") || n.includes("careful") || n.includes("convert")) return "misunderstanding";
+  return "calculation";
+}

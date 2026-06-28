@@ -1,0 +1,61 @@
+import { test, expect } from "@playwright/test";
+
+/**
+ * simple-step-ribbon — the crown-jewel contract.
+ *
+ * Boots a BUNDLED sample lesson (reachable with no backend) and asserts:
+ *   1. the 7-node ribbon (data-testid="simple-step-ribbon") is present, and
+ *   2. the first stage shows the idea (the prediction beat → reveal → restate).
+ *
+ * The e2e fast-dwell flag (localStorage "learnv2_e2e_fastdwell") collapses the
+ * paper-first think timers so the walk is fast and deterministic.
+ */
+
+const LESSON = "/learn/integers-absolute-value";
+
+test.describe("deep-work player — simple-step-ribbon", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem("learnv2_e2e_fastdwell", "1");
+      } catch {
+        /* storage may be unavailable; the test still works without fast-dwell */
+      }
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  test("boots a bundled lesson with the 7-node ribbon", async ({ page }) => {
+    await page.goto(LESSON);
+
+    const ribbon = page.getByTestId("simple-step-ribbon");
+    await expect(ribbon).toBeVisible({ timeout: 10_000 });
+    await expect(ribbon.getByRole("button")).toHaveCount(7);
+
+    // The rail header reads "Step N of 7".
+    await expect(page.getByText(/step \d+ of 7/i)).toBeVisible();
+  });
+
+  test("the first stage shows the idea (reveal → restate)", async ({ page }) => {
+    await page.goto(LESSON);
+
+    await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 10_000 });
+
+    // A prediction beat precedes the concept reveal (prior-knowledge activation).
+    await expect(
+      page.getByText(/what comes to mind when you think about/i),
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /reveal the idea/i }).click();
+
+    // The idea + the "restate in your own words" prompt appear.
+    await expect(page.getByText(/^the idea$/i).first()).toBeVisible();
+    await expect(page.getByPlaceholder(/type your summary/i)).toBeVisible();
+  });
+
+  test("a calm count-up stopwatch is shown during the lesson", async ({ page }) => {
+    await page.goto(LESSON);
+    await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("lesson-stopwatch")).toBeVisible();
+  });
+});

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { getLessonBySlug } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
+import { LessonPlayer } from "@/features/stem/LessonPlayer";
 
 interface LessonPageProps {
   params: Promise<{ lessonSlug: string }>;
@@ -12,25 +14,48 @@ interface LessonPageProps {
 export async function generateMetadata({
   params,
 }: LessonPageProps): Promise<Metadata> {
-  if (!isSupabaseConfigured()) return { title: "Lesson" };
-
   const { lessonSlug } = await params;
+
+  // A bundled sample lesson can title the page without any backend.
+  const sample = getSampleLessonBySlug(lessonSlug);
+  if (sample) return { title: sample.title };
+
+  if (!isSupabaseConfigured()) return { title: "Lesson" };
   const lesson = await getLessonBySlug(lessonSlug);
   return { title: lesson?.title ?? "Lesson" };
 }
 
 /**
- * Placeholder lesson surface.
+ * Lesson surface.
  *
- * Fetches the published lesson (and its ordered problems) by slug so navigation
- * works end-to-end, then renders the title + summary and a calm note that the
- * interactive lesson player arrives later. A missing lesson — or an
- * unconfigured project, where there is nothing to fetch — becomes a 404.
+ * - If a bundled sample lesson exists for this slug, render the deep-work player
+ *   (works with OR without Supabase, so the loop is screenshot-able offline).
+ *   When configured, completion persists via the player's server action.
+ * - Otherwise fall back to the Phase-3 placeholder: fetch the published lesson
+ *   by slug (404 when missing or when the project is unconfigured).
  */
 export default async function LessonPage({ params }: LessonPageProps) {
+  const { lessonSlug } = await params;
+
+  const sample = getSampleLessonBySlug(lessonSlug);
+  if (sample) {
+    return (
+      <div className="w-full">
+        <Link
+          href="/learn"
+          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+        >
+          ← Back to lessons
+        </Link>
+        <div className="mt-6">
+          <LessonPlayer lesson={sample} />
+        </div>
+      </div>
+    );
+  }
+
   if (!isSupabaseConfigured()) notFound();
 
-  const { lessonSlug } = await params;
   const lesson = await getLessonBySlug(lessonSlug);
   if (!lesson) notFound();
 
@@ -69,12 +94,12 @@ export default async function LessonPage({ params }: LessonPageProps) {
           Coming soon
         </p>
         <p className="text-base leading-relaxed text-[var(--ink)]">
-          The lesson player arrives in a later phase.
+          The lesson player arrives for this lesson in a later phase.
         </p>
         <p className="text-sm leading-relaxed text-[var(--muted)]">
           This lesson is seeded and reachable so the path through the app works
-          end to end. The interactive reading + practice experience lands with
-          the lesson-player port.
+          end to end. A few representative lessons already run the full
+          deep-work player from bundled content.
         </p>
       </Card>
     </article>

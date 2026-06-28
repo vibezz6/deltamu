@@ -8,6 +8,7 @@ import {
   type TopicWithLessons,
 } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getSampleLessons } from "@/features/stem/sampleLessons";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -51,7 +52,7 @@ export default async function LearnPage() {
       )}
 
       <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        Math only · the lesson player lands in a later phase
+        Math only · representative lessons run the deep-work player
       </p>
     </div>
   );
@@ -173,33 +174,59 @@ function EmptyContentNote() {
 }
 
 function UnconfiguredLearn() {
+  const sampleLessons = getSampleLessons();
   return (
     <div className="max-w-2xl">
       <Header />
 
-      <ul className="mt-8 space-y-3">
-        <li>
-          <Card
-            variant="accent"
-            className="flex items-baseline justify-between gap-4"
-          >
-            <div>
-              <h2 className="text-base font-medium text-[var(--ink)]">Math</h2>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                Number sense, fractions, percents, and algebra — one idea at a
-                time.
-              </p>
-            </div>
-            <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-              Ready
-            </span>
-          </Card>
-        </li>
-      </ul>
+      <section aria-labelledby="subject-math" className="mt-8">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="subject-math" className="text-base font-medium text-[var(--ink)]">
+            Math
+          </h2>
+          <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+            {sampleLessons.length} {sampleLessons.length === 1 ? "lesson" : "lessons"}
+          </span>
+        </div>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+          Number sense, fractions, percents, and algebra — one idea at a time.
+          These few run the full deep-work player from bundled content, no setup
+          required.
+        </p>
+
+        <ul className="mt-5 space-y-3">
+          {sampleLessons.map((lesson) => (
+            <li key={lesson.slug}>
+              <Link
+                href={`/learn/${lesson.slug}`}
+                className="block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+              >
+                <Card
+                  variant="accent"
+                  interactive
+                  className="flex items-baseline justify-between gap-4"
+                >
+                  <div>
+                    <p className="text-[15px] font-medium text-[var(--ink)]">
+                      {lesson.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                      {lesson.hook.split(/[.!?]/)[0]}.
+                    </p>
+                  </div>
+                  <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                    {Math.max(5, lesson.practice.length * 2 + lesson.quiz.length)} min
+                  </span>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
-        Connect a Supabase project and apply the migrations to load the lessons.
-        The steps live in{" "}
+        Connect a Supabase project and apply the migrations to load the full
+        catalog and save your progress. The steps live in{" "}
         <code className="font-mono text-[0.85em] text-[var(--ink)]">
           SETUP.md
         </code>
@@ -207,7 +234,7 @@ function UnconfiguredLearn() {
       </p>
 
       <p className="mt-6 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        Math only · the lesson player lands in a later phase
+        Math only · progress saves once a project is connected
       </p>
     </div>
   );
