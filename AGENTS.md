@@ -55,3 +55,12 @@ Owner uses the app (Vercel once it's production, or localhost:8080); data persis
 2. Enable leaked-password protection; rotate the leaked secrets.
 3. Optional: make `simplework` the default Kiro agent so notifications are automatic.
 4. Deferred: real math curriculum, AI review of uploads, Pro tier.
+
+## Resume (new session) — do this first
+1. Likely launched via `kiro` (= `--agent simplework`) → notifications + same-model `sw-*` subagents are on. Use subagents liberally to move fast.
+2. A `next dev` may be running on :8080 against the LIVE Supabase. If a route 500s with "Cannot find module './NNN.js'": kill 8080 → `rm -rf .next` → restart `npm run dev`. Never run `npm run doctor`/`next build` while dev is up.
+3. CURRENT GOAL: make the Next app the OFFICIAL Vercel production deploy, then verify the live signup→onboarding→lesson→save loop and screenshot it.
+   - Check state via the Vercel MCP: `list_deployments` for project `prj_l9ZndYBWiOAhQGHUrI3KhTcmHcx4`, team `team_gUIein7dkZwEhbipbNESyfnp`.
+   - Owner-only dashboard toggles to request (I can't set via MCP): Framework Preset = Next.js, Supabase env vars on Production, Production branch = `next` (or merge `next`→`main`), Deployment Protection OFF.
+   - I can do the `next`→`main` merge + trigger/verify deploys myself.
+4. Live verification: recreate a confirmed test user via the Supabase admin API using `SUPABASE_SERVICE_ROLE_KEY` from `.env.local` (no stored password needed).
