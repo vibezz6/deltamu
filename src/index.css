@@ -1,0 +1,1415 @@
+@import "tailwindcss";
+
+/* Simplework — focused deep-work study workspace · warm desk + amber accent */
+:root {
+  /* ----- Surfaces (cool slate IDE layering) ----- */
+  --bg: #0e1016;
+  --bg-app: #0e1016;
+  --bg-rail: #11141b;
+  --bg-canvas: #0e1016;
+  --bg-panel: #161a23;
+  --bg-elevated: #1a1e28;
+  --bg-sunken: #0a0c12;
+  --bg-glass: rgba(20, 23, 30, 0.92);
+  --bg-secondary: #1e2230;
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-active: rgba(255, 255, 255, 0.07);
+  --bg-input: var(--bg-sunken);
+  --bg-card: var(--bg-panel);
+
+  /* ----- Text (cool neutral) ----- */
+  --text: #d6d9e0;
+  --text-muted: #8a92a0;
+  --text-subtle: #6b7488;
+  --text-heading: #e8eaef;
+  --text-h: var(--text-heading);
+
+  /* ----- Accent (refined indigo — IDE blue) ----- */
+  --accent: #7a93f4;
+  --accent-rgb: 122, 147, 244;
+  --accent-fg: #0a0d18;
+  --accent-2: #a3b4f8;
+  --accent-bg: rgba(122, 147, 244, 0.1);
+  --accent-bg-strong: rgba(122, 147, 244, 0.18);
+  --accent-border: rgba(122, 147, 244, 0.34);
+  --accent-glow: 0 0 0 1px rgba(122, 147, 244, 0.2);
+
+  /* ----- Hairlines / rules ----- */
+  --rule: rgba(255, 255, 255, 0.07);
+  --rule-strong: rgba(255, 255, 255, 0.13);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --border-light: var(--rule);
+  --border-dark: var(--rule-strong);
+  --grid-line: rgba(255, 255, 255, 0.022);
+
+  /* ----- Status (fg + bg + border triplets) ----- */
+  --success: #5bbb8d;
+  --success-fg: #95d8b3;
+  --success-rgb: 91, 187, 141;
+  --success-bg: rgba(91, 187, 141, 0.1);
+  --success-border: rgba(91, 187, 141, 0.32);
+  --warning: #e0b75d;
+  --warning-fg: #ecca85;
+  --warning-rgb: 224, 183, 93;
+  --warning-bg: rgba(224, 183, 93, 0.1);
+  --warning-border: rgba(224, 183, 93, 0.32);
+  --danger: #e07581;
+  --danger-fg: #ec98a1;
+  --danger-rgb: 224, 117, 129;
+  --danger-bg: rgba(224, 117, 129, 0.1);
+  --danger-border: rgba(224, 117, 129, 0.32);
+  --info: #7ab5e8;
+  --info-fg: #a3c8ec;
+  --info-bg: rgba(122, 181, 232, 0.1);
+  --info-border: rgba(122, 181, 232, 0.32);
+
+  /* ----- Code syntax ----- */
+  --code-bg: #0a0c12;
+  --code-header-bg: #161a23;
+  --code-line-numbers: #6e6862;
+  --code-text: var(--text);
+  --code-keyword: #d4a574;
+  --code-string: #a8c98a;
+  --code-comment: #7a746c;
+  --code-function: #9eb8e8;
+  --code-number: #e8a87c;
+  --code-decorator: #e5c07b;
+
+  /* ----- Radius ----- */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* ----- Shadows ----- */
+  --shadow-sm: 0 1px 0 var(--rule);
+  --shadow: 0 0 0 1px var(--rule);
+  --shadow-card: 0 1px 0 var(--rule);
+  --shadow-md: 0 6px 22px rgba(0, 0, 0, 0.22);
+  --shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--rule-strong);
+  --focus-ring: 0 0 0 2px var(--accent-border);
+
+  /* ----- Spacing ----- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-page-x: clamp(1rem, 3vw, 2.5rem);
+  --space-page-y: clamp(1.25rem, 3vw, 2.25rem);
+  --measure-prose: 68ch;
+
+  /* ----- Motion ----- */
+  --motion-fast: 150ms;
+  --motion-normal: 250ms;
+  --motion-slow: 350ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ----- Chrome dimensions ----- */
+  --rail-width: 56px;
+  --sidebar-width: 240px;
+  --sidebar-expanded-width: 240px;
+  --topbar-height: 48px;
+  --mobile-nav-height: 56px;
+  --statusbar-height: 28px;
+  --sessionbar-height: 3.5rem;
+
+  /* ----- Z-index policy ----- */
+  --z-chrome: 20;
+  --z-action-bar: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-modal-top: 60;
+
+  /* ----- Typography ----- */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --sans: var(--font-sans);
+  --mono: var(--font-mono);
+  --text-hero: clamp(1.2rem, 2.4vw, 1.5rem);
+
+  /* ----- Study calendar heatmap ----- */
+  --cal-empty: rgba(255, 255, 255, 0.04);
+  --cal-l1: rgba(122, 147, 244, 0.22);
+  --cal-l2: rgba(122, 147, 244, 0.42);
+  --cal-l3: rgba(122, 147, 244, 0.62);
+  --cal-l4: rgba(122, 147, 244, 0.88);
+}
+
+[data-theme="light"] {
+  --bg: #f6f7f9;
+  --bg-app: #f6f7f9;
+  --bg-rail: #eef0f4;
+  --bg-canvas: #fafbfd;
+  --bg-panel: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-sunken: #eef0f4;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-secondary: #e6e9ee;
+  --bg-hover: rgba(20, 23, 30, 0.04);
+  --bg-active: rgba(20, 23, 30, 0.07);
+  --bg-input: var(--bg-panel);
+  --bg-card: var(--bg-panel);
+  --text: #1c2230;
+  --text-muted: #5a6373;
+  --text-subtle: #6b7484;
+  --text-heading: #0e1320;
+  --accent: #4d6cd9;
+  --accent-rgb: 77, 108, 217;
+  --accent-fg: #ffffff;
+  --accent-2: #6d87e3;
+  --accent-bg: rgba(77, 108, 217, 0.1);
+  --accent-bg-strong: rgba(77, 108, 217, 0.18);
+  --accent-border: rgba(77, 108, 217, 0.32);
+  --accent-glow: 0 0 0 1px rgba(77, 108, 217, 0.18);
+  --rule: rgba(20, 23, 30, 0.08);
+  --rule-strong: rgba(20, 23, 30, 0.16);
+  --border: var(--rule);
+  --border-strong: var(--rule-strong);
+  --border-light: var(--rule);
+  --border-dark: var(--rule-strong);
+  --grid-line: rgba(20, 23, 30, 0.04);
+  --success: #2f8a5b;
+  --success-fg: #2f8a5b;
+  --success-bg: rgba(47, 138, 91, 0.1);
+  --success-border: rgba(47, 138, 91, 0.32);
+  --warning: #b97a1f;
+  --warning-fg: #b97a1f;
+  --warning-bg: rgba(185, 122, 31, 0.1);
+  --warning-border: rgba(185, 122, 31, 0.32);
+  --danger: #c2453a;
+  --danger-fg: #c2453a;
+  --danger-bg: rgba(194, 69, 58, 0.1);
+  --danger-border: rgba(194, 69, 58, 0.32);
+  --info: #2f6da6;
+  --info-fg: #2f6da6;
+  --info-bg: rgba(47, 109, 166, 0.1);
+  --info-border: rgba(47, 109, 166, 0.32);
+  --code-bg: #eef0f4;
+  --code-header-bg: #e6e9ee;
+  --shadow-sm: 0 1px 0 var(--rule);
+  --shadow: 0 0 0 1px var(--rule);
+  --shadow-card: 0 1px 0 var(--rule);
+  --shadow-md: 0 6px 22px rgba(20, 23, 30, 0.08);
+  --shadow-overlay: 0 16px 48px rgba(20, 23, 30, 0.16), 0 0 0 1px var(--rule-strong);
+  --focus-ring: 0 0 0 2px var(--accent-border);
+  --cal-empty: rgba(20, 23, 30, 0.05);
+  --cal-l1: rgba(77, 108, 217, 0.22);
+  --cal-l2: rgba(77, 108, 217, 0.42);
+  --cal-l3: rgba(77, 108, 217, 0.62);
+  --cal-l4: rgba(77, 108, 217, 0.88);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-rail: var(--bg-rail);
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-text-heading: var(--text-heading);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg-app);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% -10%, black, transparent 72%);
+  opacity: 0.12;
+  z-index: 0;
+}
+
+#root { position: relative; z-index: 1; }
+
+.eyebrow-mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+:where(a, button, [role="button"], input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius);
+}
+
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-subtle);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+
+/* ── Keyframes ── */
+@keyframes stagger-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes route-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Simple mode notebook surface ── */
+.simple-jot-area {
+  background: linear-gradient(var(--bg-elevated) 28px, transparent 1px);
+  background-size: 100% 29px;
+  background-position: 0 -1px;
+  background-attachment: local;
+  line-height: 29px;
+  min-height: 174px;
+  padding: 14px clamp(12px, 3vw, 16px);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  caret-color: var(--accent);
+  resize: vertical;
+  will-change: transform;
+}
+
+.simple-section {
+  animation: stagger-in var(--motion-slow) var(--motion-ease) both;
+  will-change: transform, opacity;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text-subtle) 80%, #d8a14a 20%);
+}
+
+.practice-gate {
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--rule-strong);
+  background: var(--bg-canvas);
+  transition: border-color var(--motion-normal) var(--motion-ease);
+}
+.practice-gate:hover { border-color: var(--accent-border); }
+
+.modal-in { animation: modal-in var(--motion-normal) var(--motion-ease) both; }
+.stagger-item { animation: stagger-in var(--motion-slow) var(--motion-ease) both; }
+
+/* ── Focus panel ── */
+.focus-panel {
+  position: sticky;
+  top: 1.5rem;
+}
+@media (max-width: 767px) { .focus-panel { display: none; } }
+
+/* ── Problem display — hero treatment ── */
+.problem-display {
+  font-feature-settings: "tnum";
+  box-shadow: 0 2px 0 var(--rule);
+  font-size: 24px;
+  line-height: 1.2;
+  padding: 0.75rem 1rem;
+  transition: box-shadow var(--motion-normal) var(--motion-ease),
+              border-color var(--motion-normal) var(--motion-ease);
+}
+@media (min-width: 768px) {
+  .problem-display {
+    font-size: 30px;
+    padding: 1rem 1.5rem;
+  }
+}
+
+.focus-input:focus { box-shadow: 0 0 0 2px var(--accent-bg); }
+
+/* ── Section type treatments (Batch 5) ── */
+.section-concept {
+  border-left: 3px solid var(--accent-border);
+  background: var(--bg-elevated);
+}
+.guided-card {
+  border-left: 2px solid var(--accent-border);
+  border-color: var(--rule-strong);
+  transition: border-color var(--motion-normal) var(--motion-ease);
+}
+.section-try .problem-display {
+  border-color: var(--info-border);
+  box-shadow: 0 2px 0 var(--info-bg);
+}
+.section-practice .problem-display {
+  border-width: 2px;
+  border-color: var(--accent-border);
+  box-shadow: 0 2px 0 var(--accent-bg);
+}
+.checkpoint {
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-bg) inset;
+}
+.section-pitfalls {
+  border-left: 3px solid var(--warning-border);
+  background: var(--bg-sunken);
+}
+.section-reflection .simple-jot-area {
+  border-color: var(--accent-border);
+  transition: border-color var(--motion-normal) var(--motion-ease);
+}
+.section-reflection .simple-jot-area:focus { box-shadow: 0 0 0 2px var(--accent-bg); }
+
+/* ── Step enter transition — smooth, grounded feel ── */
+.step-enter {
+  animation: step-in 450ms var(--motion-ease) both;
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Think countdown pulse ── */
+.think-countdown {
+  animation: think-pulse 1s ease-in-out infinite;
+}
+@keyframes think-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* ── Confidence gate — the "am I sure?" moment ── */
+.confidence-gate {
+  animation: step-in 300ms var(--motion-ease) both;
+}
+
+/* ── Simple mode — notebook feel, muted accents ── */
+.simple-lesson .section-concept {
+  border-left-color: var(--rule-strong);
+  background: transparent;
+}
+.simple-lesson .section-label {
+  color: var(--text-subtle);
+}
+.simple-lesson .text-\[var\(--accent\)\] {
+  color: var(--text) !important;
+}
+.simple-lesson .guided-card {
+  border-left-color: var(--rule);
+}
+.simple-lesson .checkpoint {
+  box-shadow: none;
+  border-color: var(--rule-strong);
+}
+.simple-lesson .section-pitfalls {
+  border-left-color: var(--rule-strong);
+  background: transparent;
+}
+.simple-lesson .problem-display {
+  box-shadow: 0 1px 0 var(--rule);
+}
+@media (min-width: 768px) {
+  .simple-lesson .problem-display {
+    font-size: 24px;
+  }
+}
+.simple-lesson .focus-panel { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Simple Mode Premium Visual System
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ═══════════════════════════════════════════════════════════════
+   LAMPLIGHT — Simple Mode's own warm deep-focus identity.
+   Scoped to .simple-lesson + .simple-workspace: warm ink surfaces, brass lamp
+   accent, serif reading type. Full mode (cool slate + indigo) is untouched.
+   ═══════════════════════════════════════════════════════════════ */
+.simple-lesson,
+.simple-workspace {
+  /* Reading typeface for the idea + title (system serif stack, no web font). */
+  --simple-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+  /* ----- Warm ink surfaces (override the app's cool slate, in-scope only) ----- */
+  --bg-app: #13110e;
+  --bg-canvas: #13110e;
+  --bg-panel: #1b1813;
+  --bg-elevated: #221e18;
+  --bg-sunken: #0e0c09;
+  --bg-hover: rgba(255, 243, 224, 0.045);
+  --bg-active: rgba(255, 243, 224, 0.07);
+
+  /* ----- Warm text ----- */
+  --text: #e7decf;
+  --text-muted: #a99d89;
+  --text-subtle: #7c7361;
+  --text-heading: #f3ecdd;
+
+  /* ----- Warm hairlines ----- */
+  --rule: rgba(255, 243, 224, 0.07);
+  --rule-strong: rgba(255, 243, 224, 0.13);
+
+  /* ----- Brass/amber accent (lamp glow + single primary action) ----- */
+  --accent: #d8a14a;
+  --accent-rgb: 216, 161, 74;
+  --accent-fg: #1a1408;
+  --accent-bg: rgba(216, 161, 74, 0.1);
+  --accent-bg-strong: rgba(216, 161, 74, 0.18);
+  --accent-border: rgba(216, 161, 74, 0.34);
+
+  /* ----- simple-* aliases now point at brass + warm ----- */
+  --simple-accent: #d8a14a;
+  --simple-accent-rgb: 216, 161, 74;
+  --simple-accent-bg: rgba(216, 161, 74, 0.1);
+  --simple-accent-border: rgba(216, 161, 74, 0.34);
+  --simple-bg-page: #1b1813;
+  --simple-rule-warm: rgba(255, 243, 224, 0.055);
+
+  /* ----- Warning leans clay / amber-orange so the "Slow down" interventions
+     read as warnings, clearly apart from the brass accent (a yellow-gold).
+     Danger stays rose-red and success stays sage — all three separable on the
+     warm ink. Scoped to Simple Mode only; full mode keeps its gold warning. ----- */
+  --warning: #d8743c;
+  --warning-fg: #f0a368;
+  --warning-rgb: 216, 116, 60;
+  --warning-bg: rgba(216, 116, 60, 0.12);
+  --warning-border: rgba(216, 116, 60, 0.34);
+}
+
+/* Lamplight desk — warm the shell behind the sheet during a Simple Mode session.
+   Overriding --bg-app on <body> cascades into the shell's bg-[var(--bg-app)].
+   `simple-mode-active` (owned by AppShell, tied to simpleMode) keeps the desk
+   warm on every Simple Mode screen; `simple-deepwork-active` (owned by the
+   lesson machine) is the in-session subset — both want the same warm desk. */
+body.simple-deepwork-active,
+body.simple-mode-active {
+  --bg-app: #13110e;
+  --bg-canvas: #13110e;
+}
+
+/* Lamplight desk — warm key-light from the top + a faint static grain on the
+   Simple Mode surface, painted on the route container BEHIND the centered sheet
+   so it lights the desk without ever sitting over text. background-image only
+   (no transform/filter), so it never re-creates a containing block for the
+   fixed commitment overlay. Static + reduced-motion safe. Scoped to the Simple
+   Mode body classes; full mode keeps its flat canvas. */
+body.simple-mode-active .route-page,
+body.simple-deepwork-active .route-page {
+  background-image:
+    radial-gradient(120% 65% at 50% -10%, rgba(216, 161, 74, 0.05), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='lampgrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23lampgrain)' opacity='0.025'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-position: 50% 0, 0 0;
+  background-size: 100% 60vh, 140px 140px;
+}
+
+/* Lamplight masthead — Simple Mode's minimal chrome (corner mark + gear). It
+   sits outside the .simple-workspace scope, so give it the warm Lamplight
+   palette + serif directly. Full mode never renders it. */
+.simple-masthead {
+  --simple-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --accent: #d8a14a;
+  --accent-fg: #1a1408;
+  --accent-bg: rgba(216, 161, 74, 0.1);
+  --accent-border: rgba(216, 161, 74, 0.34);
+  --text: #e7decf;
+  --text-muted: #a99d89;
+  --text-subtle: #7c7361;
+  --text-heading: #f3ecdd;
+  --rule: rgba(255, 243, 224, 0.07);
+  --rule-strong: rgba(255, 243, 224, 0.13);
+  --bg-panel: #1b1813;
+  --bg-hover: rgba(255, 243, 224, 0.045);
+}
+.simple-masthead .simple-masthead-brand {
+  font-family: var(--simple-serif);
+  letter-spacing: -0.005em;
+}
+
+/* Page container — like a notebook on a desk */
+.simple-page {
+  /* A single warm sheet lit from above, raised off the dark desk. */
+  background:
+    radial-gradient(140% 70% at 50% -10%, rgba(216, 161, 74, 0.05), transparent 55%),
+    var(--simple-bg-page);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--simple-rule-warm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 243, 224, 0.04),
+    0 24px 70px rgba(0, 0, 0, 0.5),
+    0 4px 16px rgba(0, 0, 0, 0.3);
+  padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 3vw, 2rem);
+  position: relative;
+}
+@media (min-width: 768px) {
+  .simple-page {
+    padding: clamp(2rem, 4vw, 3.25rem) clamp(2rem, 5vw, 3.5rem);
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* Left margin rule — book design feel */
+.simple-margin {
+  position: relative;
+}
+.simple-margin::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent 4%, var(--simple-rule-warm) 10%, var(--simple-rule-warm) 90%, transparent 96%);
+}
+@media (min-width: 768px) {
+  .simple-margin {
+    padding-left: 1.5rem;
+  }
+}
+
+/* Active step card — "this is what I'm working on" */
+.simple-step-card {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  box-shadow: none;
+}
+.simple-step-card:focus-within {
+  box-shadow: none;
+}
+
+/* Inner card — one shared treatment for nested panels (quiz, practice, reflect)
+   so they stop drifting between p-4/p-5 ad-hoc styles. */
+.simple-subcard {
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: clamp(1rem, 2.5vw, 1.25rem);
+}
+
+/* Monumental math in simple mode — a calm spotlight, not an alert.
+   Brighter than the page (elevated), neutral (no orange tint), bigger type,
+   with a stronger border that intensifies when the step is active. */
+.simple-problem-hero {
+  font-feature-settings: "tnum";
+  font-size: 23px;
+  line-height: 1.3;
+  padding: 1.5rem 1.75rem;
+  text-align: center;
+  color: var(--text-heading);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  letter-spacing: -0.01em;
+  max-width: 72ch;
+  margin-left: auto;
+  margin-right: auto;
+  transition: none;
+}
+/* Active-step problem is the lit spot under the lamp — warm brass glow + ring. */
+.simple-step-card .simple-problem-hero {
+  background: radial-gradient(120% 150% at 50% 0%, rgba(216, 161, 74, 0.08), transparent 65%);
+  border: none;
+  box-shadow: none;
+}
+@media (min-width: 768px) {
+  .simple-problem-hero {
+    font-size: 28px;
+    padding: 1.5rem 2rem;
+  }
+}
+
+/* Book-quality concept text */
+.simple-concept-text {
+  font-family: var(--simple-serif, inherit);
+  font-size: 18.5px;
+  line-height: 1.85;
+  color: var(--text);
+  max-width: 62ch;
+  letter-spacing: 0;
+}
+
+/* Lamplight: serif for the reading surfaces (idea + title); functional UI stays sans/mono. */
+.simple-lesson .lesson-title-serif,
+.simple-workspace .lesson-title-serif {
+  font-family: var(--simple-serif, inherit);
+  letter-spacing: -0.005em;
+}
+
+/* Launchpad / page headings adopt the warm serif on the dashboard, so entering
+   Simple Mode reads with the same voice as the lesson sheet. Only the dashboard
+   PageHeader uses <header>; the in-session view uses its own (already-serif) title. */
+.simple-workspace > header h1 {
+  font-family: var(--simple-serif, inherit);
+  letter-spacing: -0.005em;
+  font-weight: 600;
+}
+/* Enhanced notebook jot area */
+.simple-lesson .simple-jot-area {
+  background:
+    linear-gradient(rgba(216,161,74,0.035) 1px, transparent 1px),
+    color-mix(in srgb, var(--bg-elevated) 92%, #d8a14a 8%);
+  background-size: 100% 29px;
+  background-position: 0 28px;
+  background-attachment: local;
+  line-height: 29px;
+  min-height: 200px;
+  padding: 16px clamp(14px, 3vw, 20px) 16px 52px;
+  font-size: 15.5px;
+  caret-color: var(--simple-accent);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--rule);
+  resize: vertical;
+  position: relative;
+  box-shadow: inset 38px 0 0 0 rgba(216,161,74,0.07), inset 39px 0 0 0 rgba(216,161,74,0.18);
+}
+.simple-lesson .simple-jot-area:focus {
+  border-color: var(--simple-accent-border);
+  box-shadow: inset 38px 0 0 0 rgba(216,161,74,0.07), inset 39px 0 0 0 rgba(216,161,74,0.18), 0 0 0 2px rgba(216, 161, 74, 0.08);
+}
+
+/* Inline coach note — ambient feedback, softer in simple mode */
+.simple-coach-note {
+  border-left: 3px solid var(--warning-border);
+  background: linear-gradient(135deg, var(--warning-bg) 0%, transparent 100%);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-sm) var(--radius) var(--radius) var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--warning-fg);
+  margin-bottom: 1rem;
+  animation: step-in 300ms var(--motion-ease) both;
+  opacity: 0.95;
+}
+
+/* Soft gate prompt — invitation instead of wall */
+.simple-gate-prompt {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg-canvas) 92%, var(--simple-accent) 8%);
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  transition: border-color var(--motion-normal) var(--motion-ease);
+}
+.simple-gate-prompt:hover {
+  border-color: var(--simple-accent-border);
+}
+.simple-gate-prompt button, .simple-gate-prompt [role="button"] {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--simple-accent);
+  text-decoration: underline;
+  text-decoration-color: rgba(216,161,74,0.4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font-size: inherit;
+  font-family: inherit;
+  transition: text-decoration-color var(--motion-normal) var(--motion-ease);
+}
+.simple-gate-prompt button:hover { text-decoration-color: var(--simple-accent); }
+
+/* Breathing think indicator (replaces numbered countdown) */
+.simple-think-breath {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--simple-accent-border);
+  background: var(--simple-accent-bg);
+  animation: breath-pulse 4s ease-in-out infinite;
+}
+@keyframes breath-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; box-shadow: none; }
+  50% { transform: scale(1.1); opacity: 1; box-shadow: 0 0 18px rgba(216, 161, 74, 0.45); }
+}
+
+/* ── Step Rail — in-flow horizontal progress (replaces the floating dots) ── */
+.simple-rail-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.simple-rail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.simple-rail-stepnum {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  flex-shrink: 0;
+}
+.simple-rail-stepname {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+}
+.simple-step-ribbon {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  width: 100%;
+}
+.simple-step-ribbon .rail-seg {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+/* Quiet mono keyboard digit (1–7) above each segment — surfaces the jump keys
+   without shouting. Reuses the data-shortcut the rail already carries; brightens
+   on the current segment / hover, faint elsewhere. */
+.simple-step-ribbon .rail-seg::before {
+  content: attr(data-shortcut);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  opacity: 0.4;
+  transition: color var(--motion-normal) var(--motion-ease),
+              opacity var(--motion-normal) var(--motion-ease);
+}
+.simple-step-ribbon .rail-seg.done::before { opacity: 0.3; }
+.simple-step-ribbon .rail-seg.current::before { color: var(--simple-accent); opacity: 0.95; }
+.simple-step-ribbon .rail-seg.locked::before { opacity: 0.18; }
+.simple-step-ribbon .rail-seg:not(.locked):hover::before { opacity: 0.7; }
+.rail-seg-bar {
+  position: relative;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--rule);
+  transition: background var(--motion-normal) var(--motion-ease),
+              box-shadow var(--motion-normal) var(--motion-ease);
+}
+.rail-seg-label {
+  font-size: 10px;
+  letter-spacing: 0.01em;
+  color: var(--text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color var(--motion-normal) var(--motion-ease);
+}
+/* Done — settled & neutral. Never a score: brass is reserved for the live spot. */
+.rail-seg.done .rail-seg-bar { background: var(--text-subtle); }
+.rail-seg.done .rail-seg-label { color: var(--text-muted); }
+/* Current — the lit position. A calm brass track carries a glowing playhead. */
+.rail-seg.current .rail-seg-bar {
+  background: var(--simple-accent, #d8a14a);
+  box-shadow: 0 1px 6px rgba(216, 161, 74, 0.28);
+}
+.rail-seg.current .rail-seg-bar::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--simple-accent) 62%, #fff);
+  box-shadow: 0 0 0 2px rgba(27, 24, 19, 0.35), 0 0 9px 1px rgba(216, 161, 74, 0.6);
+  transform: translate(-50%, -50%);
+  animation: playhead-arrive var(--motion-normal) var(--motion-ease) both;
+}
+.rail-seg.current .rail-seg-label {
+  color: var(--text-heading);
+  font-weight: 600;
+}
+/* Future / locked — faint, clearly not yet reached. */
+.rail-seg.locked { cursor: not-allowed; }
+.rail-seg.locked .rail-seg-bar { background: var(--rule); opacity: 0.5; }
+.rail-seg.locked .rail-seg-label { color: var(--rule-strong); }
+.rail-seg:not(.locked):hover .rail-seg-bar {
+  background: var(--simple-accent-border, rgba(216, 161, 74, 0.35));
+}
+.rail-seg:focus-visible {
+  outline: 2px solid var(--simple-accent-border);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+/* ── Film-advance: one cohesive ~250ms motion when a stage completes ──
+   The finishing segment settles from its lit brass into neutral-done (no loud
+   pulse); the playhead arrives on the new current segment; the next card rises
+   (.simple-lesson .step-enter, retuned to match). Reduced-motion drops straight
+   to the settled end state. */
+@keyframes seg-complete {
+  0% {
+    transform: scaleY(1.6);
+    background: color-mix(in srgb, var(--simple-accent) 55%, transparent);
+  }
+  60%, 100% { transform: scaleY(1); }
+}
+.rail-seg.seg-completing .rail-seg-bar {
+  animation: seg-complete var(--motion-normal) var(--motion-ease) both;
+  transform-origin: center;
+}
+@keyframes playhead-arrive {
+  from { opacity: 0; transform: translate(calc(-50% - 7px), -50%) scale(0.55); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-seg.seg-completing .rail-seg-bar,
+  .rail-seg.current .rail-seg-bar::after { animation: none; }
+}
+/* Narrow screens: bars still convey progress without labels or digits. */
+@media (max-width: 520px) {
+  .rail-seg-label,
+  .simple-step-ribbon .rail-seg::before { display: none; }
+  .simple-step-ribbon { gap: 4px; }
+}
+/* The rail shows its own digit + label — suppress the global data-shortcut box. */
+.rail-seg::after { content: none !important; }
+
+/* ── 2. Step hint banner (fade in + fade out) ── */
+@keyframes step-hint-in {
+  0% { opacity: 0; transform: translateY(-6px); }
+  20% { opacity: 1; transform: translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+.step-hint-banner {
+  animation: step-hint-in 2.5s var(--motion-ease) both;
+  pointer-events: none;
+  font-size: 11.5px;
+  color: var(--text-subtle);
+  letter-spacing: 0.01em;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  border: 1px solid var(--rule);
+  margin-bottom: 0.75rem;
+  display: inline-block;
+}
+
+/* ── 3. StepDone — warmer completed chapter feel ── */
+.step-done-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  margin-bottom: 0.25rem;
+  font-size: 12px;
+  color: #a08060;
+}
+.step-done-row .step-done-check {
+  color: var(--success);
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.step-done-row .step-done-time {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  opacity: 0.7;
+}
+.step-done-last {
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: 1rem;
+  padding-bottom: 0.35rem;
+}
+
+/* ── 4. Continue button — bounce-in when enabled ── */
+@keyframes btn-bounce-in {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.continue-btn-live {
+  animation: btn-bounce-in 350ms var(--motion-ease) both;
+}
+.continue-btn-live .btn-arrow {
+  display: inline-block;
+  transition: transform 200ms var(--motion-ease);
+}
+.continue-btn-live:hover .btn-arrow {
+  transform: translateX(3px);
+}
+.continue-btn-live .btn-shortcut {
+  font-size: 9px;
+  font-family: var(--font-mono);
+  opacity: 0.45;
+  margin-left: auto;
+  padding-left: 1rem;
+  letter-spacing: 0.05em;
+}
+/* (Legacy floating-ribbon dot/tooltip/mobile rules removed — the rail is now in-flow.) */
+
+/* Keyboard shortcut hints */
+[data-shortcut]::after {
+  content: attr(data-shortcut);
+  margin-left: 6px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+  opacity: 0;
+  transition: opacity var(--motion-normal) var(--motion-ease);
+}
+[data-shortcut]:hover::after,
+[data-shortcut]:focus-visible::after {
+  opacity: 1;
+}
+
+/* Enhanced step-enter for simple mode */
+.simple-lesson .step-enter {
+  /* The next card rises as the tail of the one film-advance motion (the rail
+     settles + playhead slides, then the card lifts in). */
+  animation: step-in-premium 260ms var(--motion-ease) 30ms both;
+}
+.simple-lesson .simple-step-card {
+  margin-bottom: 1rem;
+}
+@keyframes step-in-premium {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Session completion ritual */
+.simple-completion-card {
+  animation: modal-in 500ms var(--motion-ease) both;
+  background: linear-gradient(135deg, var(--bg-panel) 0%, color-mix(in srgb, var(--bg-panel) 85%, var(--simple-accent) 15%) 100%);
+  border-top: 2px solid var(--simple-accent);
+  border-radius: var(--radius-lg);
+}
+.simple-completion-card .grade-icon {
+  animation: scale-in 400ms var(--motion-ease) 200ms both;
+  font-size: 48px;
+  line-height: 1;
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── Debrief — the instrument readout (SessionSummary) ──
+   A restrained row of labeled mono gauges, plus a gentle "resolving" reveal so
+   the sealed answers settle in here (reduced-motion drops to the settled state). */
+.debrief-gauges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.debrief-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.debrief-gauge + .debrief-gauge {
+  border-left: 1px solid var(--rule);
+  padding-left: 0.85rem;
+}
+.debrief-gauge-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.debrief-gauge-value {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The Calibration value is a WORD, not a number — let it breathe / wrap. */
+.debrief-gauge-value.debrief-gauge-word {
+  font-size: 12.5px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  padding-top: 0.2rem;
+}
+.debrief-gauge-meter {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+  margin-top: 0.1rem;
+}
+.debrief-gauge-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 700ms var(--motion-ease);
+}
+.debrief-reveal,
+.debrief-miss {
+  animation: debrief-settle 420ms var(--motion-ease) both;
+}
+@keyframes debrief-settle {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .debrief-reveal,
+  .debrief-miss { animation: none; }
+}
+@media (max-width: 520px) {
+  .debrief-gauges { gap: 0.6rem; }
+  .debrief-gauge + .debrief-gauge { padding-left: 0.6rem; }
+  .debrief-gauge-value { font-size: 16px; }
+}
+
+/* Shake animation for invalid quiz check */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.shake { animation: shake 350ms ease-in-out; }
+
+/* ═══════════════════════════════════════════════════════════════
+   End Simple Mode Premium Visual System
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Mistake flash ── */
+@keyframes mistake-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.mistake-flash { animation: mistake-flash 0.6s ease-in-out 2; }
+
+.route-page { animation: route-fade-in var(--motion-normal) var(--motion-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item, .route-page, .modal-in, .simple-section, .practice-gate, .step-enter, .confidence-gate, .think-countdown { animation: none; }
+  .app-chrome { transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.focus-shell-active .app-chrome {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+}
+
+.app-chrome {
+  transition: opacity var(--motion-normal) var(--motion-ease),
+              transform var(--motion-normal) var(--motion-ease);
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   Simple Mode V3 — the Spine (Phase 2)
+   On desktop the in-flow stage rail becomes a quiet vertical "spine" fixed in
+   the left gutter: 7 nodes, brass-glowing current, dim done/locked. It is the
+   SAME element (keeps data-testid="simple-step-ribbon" + 7 buttons + aria), so
+   the ribbon contract is untouched — only its layout changes. On narrow screens
+   it stays the inline horizontal filament. Reduced-motion safe.
+   ────────────────────────────────────────────────────────────────────── */
+@media (min-width: 1024px) {
+  .simple-lesson .simple-rail-wrap {
+    position: fixed;
+    left: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    margin: 0;
+    gap: 0;
+    z-index: 20;
+  }
+  /* The textual "Step N of 7 · Stage" head is a redundant counter on the spine. */
+  .simple-lesson .simple-rail-wrap .simple-rail-head { display: none; }
+
+  .simple-lesson .simple-step-ribbon {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    width: auto;
+  }
+  .simple-lesson .simple-step-ribbon .rail-seg {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+  }
+  /* Each node is a small dot rather than a horizontal bar. */
+  .simple-lesson .simple-step-ribbon .rail-seg-bar {
+    height: 9px;
+    width: 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .simple-lesson .simple-step-ribbon .rail-seg.current .rail-seg-bar {
+    height: 12px;
+    width: 12px;
+  }
+  /* Stage name floats to the right of its node — shown for the current node and
+     on hover; otherwise the spine is just quiet dots. */
+  .simple-lesson .simple-step-ribbon .rail-seg-label {
+    position: absolute;
+    left: 20px;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    background: var(--simple-bg-page, #1b1813);
+    color: var(--text-muted);
+    padding: 2px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--simple-rule-warm);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: opacity 140ms var(--motion-ease);
+  }
+  .simple-lesson .simple-step-ribbon .rail-seg:hover .rail-seg-label,
+  .simple-lesson .simple-step-ribbon .rail-seg.current .rail-seg-label {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .simple-lesson .simple-step-ribbon .rail-seg-label { transition: none; }
+}
+
+/* ──────────────────────────────────────────────────────────────────────
+   learnv3 — the reconceived "bench" Simple Mode (parallel, flagged).
+   P0: the `.learnv3-active` hook exists on the simple workspace root; the bench
+   restyle/restructure (5 movements: Meet · Watch · Try · Drill · Prove+Lock,
+   distinct mode-signalled transitions) lands in later phases. When the flag is
+   off this class is absent and Simple Mode is unchanged.
+   ────────────────────────────────────────────────────────────────────── */
+.learnv3-active {
+  /* Bench-local accent that flips with the current movement's MODE. Study reads
+     warm + calm (brass); retrieve reads cool + focused (steel-blue). The flip
+     itself is the loudest "you changed modes" signal. */
+}
+
+/* The framing band that sits above the stage body. */
+.learnv3-active .learnv3-movement {
+  --lv3-accent: var(--simple-accent, #d8a14a);
+  --lv3-accent-rgb: 216, 161, 74;
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] {
+  --lv3-accent: var(--info, #7ab5e8);
+  --lv3-accent-rgb: 122, 181, 232;
+}
+
+.learnv3-active .learnv3-movement-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.95rem 0.78rem;
+  background:
+    linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.05), transparent 60%),
+    var(--bg-sunken);
+  border: 1px solid rgba(var(--lv3-accent-rgb), 0.18);
+}
+/* RETRIEVE reads sharper/more focused than STUDY: stronger edge + inset ring. */
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-movement-card {
+  background:
+    linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.09), transparent 62%),
+    var(--bg-sunken);
+  border-color: rgba(var(--lv3-accent-rgb), 0.36);
+  box-shadow: inset 0 0 0 1px rgba(var(--lv3-accent-rgb), 0.07);
+}
+
+/* Top accent rail — the mode colour, at a glance. Wipes in on a mode switch. */
+.learnv3-active .learnv3-movement-toprail {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--lv3-accent);
+  opacity: 0.9;
+}
+
+.learnv3-active .learnv3-movement-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.learnv3-active .learnv3-movement-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.learnv3-active .learnv3-movement-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+.learnv3-active .learnv3-movement-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-heading);
+  line-height: 1.25;
+  margin-top: 1px;
+}
+.learnv3-active .learnv3-movement-intent {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+/* Study intent reads reflective/calm; retrieve intent reads plain + direct. */
+.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-movement-intent {
+  font-style: italic;
+}
+
+/* MODE pill */
+.learnv3-active .learnv3-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.26rem 0.58rem;
+  border-radius: 999px;
+  color: var(--lv3-accent);
+  border: 1px solid rgba(var(--lv3-accent-rgb), 0.32);
+  background: rgba(var(--lv3-accent-rgb), 0.08);
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-pill {
+  border-color: rgba(var(--lv3-accent-rgb), 0.5);
+  background: rgba(var(--lv3-accent-rgb), 0.13);
+  font-weight: 600;
+}
+.learnv3-active .learnv3-mode-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--lv3-accent);
+}
+/* Study dot = soft halo (calm); retrieve dot = tight glow (focused). */
+.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-mode-dot {
+  box-shadow: 0 0 0 3px rgba(var(--lv3-accent-rgb), 0.13);
+}
+.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-dot {
+  box-shadow: 0 0 6px rgba(var(--lv3-accent-rgb), 0.7);
+}
+
+/* ── Mode-signalled transitions (~200ms). The card is re-keyed on every movement
+     change, so these one-shot animations replay reliably. `mode-switch` (crossing
+     the study↔retrieve boundary) is a sharper, deliberate signal; `shift`
+     (same-family, e.g. Meet → Watch) is a subtler settle. ── */
+@keyframes lv3-enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes lv3-shift {
+  from { opacity: 0.4; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes lv3-mode-switch {
+  0%   { opacity: 0; transform: translateX(-12px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes lv3-rail-wipe {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.learnv3-active .lv3-anim-enter { animation: lv3-enter 200ms var(--motion-ease) both; }
+.learnv3-active .lv3-anim-shift { animation: lv3-shift 200ms var(--motion-ease) both; }
+.learnv3-active .lv3-anim-mode-switch { animation: lv3-mode-switch 220ms var(--motion-ease) both; }
+/* The deliberate "now you're being tested, not taught" wipe of the new mode rail. */
+.learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail {
+  transform-origin: left center;
+  animation: lv3-rail-wipe 220ms var(--motion-ease) both;
+}
+
+/* Reduced motion: instant, no animation/transition — the mode still flips, but
+   without movement. */
+@media (prefers-reduced-motion: reduce) {
+  .learnv3-active .lv3-anim-enter,
+  .learnv3-active .lv3-anim-shift,
+  .learnv3-active .lv3-anim-mode-switch,
+  .learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail {
+    animation: none;
+  }
+}
