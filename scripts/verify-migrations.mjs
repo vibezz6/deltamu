@@ -5,13 +5,17 @@
 // It boots a throwaway PostgreSQL cluster via `embedded-postgres` (a bundled
 // PG binary — no Docker), shims the Supabase-provided objects the migrations
 // depend on (the `auth`/`storage` schemas, `auth.uid()`, the anon/authenticated
-// roles, storage.buckets/objects), then runs 0001 → 0002 → 0003 in order.
+// roles, storage.buckets/objects), then runs 0001 → 0002 → 0003 → 0004 in order.
 //
 // It asserts:
 //   * all 17 public tables exist with row-level security ENABLED,
 //   * content tables expose exactly 1 (read) policy, per-user tables exactly 4,
 //   * the private `work-uploads` bucket exists with public = false,
-//   * storage.objects has 4 owner-scoped policies.
+//   * storage.objects has 4 owner-scoped policies,
+//   * the math seed (0004) loaded: one active `math` subject (and NO other
+//     subjects — math-only), >= 6 topics, > 0 lessons, > 0 problems,
+//   * the `anon` role CAN select public.lessons + public.problems (content is
+//     world-readable) but is DENIED insert on both (default-deny RLS + grants).
 //
 // Exit 0 = green. Non-zero = a real SQL or policy problem.
 
@@ -24,7 +28,12 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, "..", "supabase", "migrations");
 
-const MIGRATIONS = ["0001_schema.sql", "0002_rls.sql", "0003_storage.sql"];
+const MIGRATIONS = [
+  "0001_schema.sql",
+  "0002_rls.sql",
+  "0003_storage.sql",
+  "0004_seed_math.sql",
+];
 
 const CONTENT_TABLES = ["subjects", "topics", "lessons", "problems"];
 const PER_USER_TABLES = [
@@ -191,6 +200,108 @@ try {
   if ((storagePol.rows[0]?.n ?? 0) !== 4)
     bad(`storage.objects should have 4 policies, has ${storagePol.rows[0]?.n}`);
   else ok("storage.objects has 4 owner-scoped policies");
+
+  console.log("\u2192 Asserting seed content (math-only)\u2026");
+  const subj = await client.query(
+    "select id, is_active from public.subjects where slug = 'math'",
+  );
+  if (subj.rowCount !== 1) bad("Math subject (slug 'math') not seeded");
+  else if (subj.rows[0].is_active !== true)
+    bad("Math subject must be is_active = true");
+  else ok("Math subject seeded and active");
+
+  // Math-only: no other subjects should have leaked in.
+  const otherSubjects = await client.query(
+    "select count(*)::int as n from public.subjects where slug <> 'math'",
+  );
+  if ((otherSubjects.rows[0]?.n ?? 0) !== 0)
+    bad(`expected math-only seed, found ${otherSubjects.rows[0].n} other subject(s)`);
+  else ok("seed is math-only (no cs/science subjects)");
+
+  const mathId = subj.rows[0]?.id;
+  const topicCount = await client.query(
+    "select count(*)::int as n from public.topics where subject_id = $1",
+    [mathId],
+  );
+  if ((topicCount.rows[0]?.n ?? 0) < 6)
+    bad(`Math should have >= 6 topics, has ${topicCount.rows[0]?.n ?? 0}`);
+  else ok(`Math has ${topicCount.rows[0].n} topics (>= 6)`);
+
+  const lessonCountRes = await client.query(
+    `select count(*)::int as n
+       from public.lessons l
+       join public.topics t on t.id = l.topic_id
+      where t.subject_id = $1`,
+    [mathId],
+  );
+  const lessonCount = lessonCountRes.rows[0]?.n ?? 0;
+  if (lessonCount <= 0) bad("Math has no lessons");
+  else ok(`Math has ${lessonCount} lessons (> 0)`);
+
+  const problemCountRes = await client.query(
+    `select count(*)::int as n
+       from public.problems p
+       join public.lessons l on l.id = p.lesson_id
+       join public.topics  t on t.id = l.topic_id
+      where t.subject_id = $1`,
+    [mathId],
+  );
+  const problemCount = problemCountRes.rows[0]?.n ?? 0;
+  if (problemCount <= 0) bad("Math lessons have no problems");
+  else ok(`Math has ${problemCount} problems (> 0)`);
+
+  console.log("\u2192 Asserting content RLS for the anon role\u2026");
+  // The embedded cluster connects as the superuser/table owner, which bypasses
+  // RLS. Switching to the (non-owner, non-superuser) `anon` role makes RLS +
+  // grants apply exactly as they would for an unauthenticated visitor.
+  await client.query("set role anon");
+  try {
+    const anonLessons = await client.query(
+      "select count(*)::int as n from public.lessons",
+    );
+    if ((anonLessons.rows[0]?.n ?? 0) === lessonCount)
+      ok(`anon CAN select public.lessons (sees all ${lessonCount} rows)`);
+    else
+      bad(
+        `anon should read all ${lessonCount} lessons, saw ${anonLessons.rows[0]?.n}`,
+      );
+
+    const anonProblems = await client.query(
+      "select count(*)::int as n from public.problems",
+    );
+    if ((anonProblems.rows[0]?.n ?? 0) === problemCount)
+      ok(`anon CAN select public.problems (sees all ${problemCount} rows)`);
+    else
+      bad(
+        `anon should read all ${problemCount} problems, saw ${anonProblems.rows[0]?.n}`,
+      );
+
+    let lessonInsertDenied = false;
+    try {
+      await client.query(
+        `insert into public.lessons (topic_id, slug, title)
+         values (gen_random_uuid(), 'rls-denied-probe', 'RLS denied probe')`,
+      );
+    } catch {
+      lessonInsertDenied = true;
+    }
+    if (lessonInsertDenied) ok("anon is DENIED insert on public.lessons");
+    else bad("anon was able to INSERT into public.lessons (RLS/grant hole)");
+
+    let problemInsertDenied = false;
+    try {
+      await client.query(
+        `insert into public.problems (lesson_id, kind, prompt)
+         values (gen_random_uuid(), 'numeric', 'RLS denied probe')`,
+      );
+    } catch {
+      problemInsertDenied = true;
+    }
+    if (problemInsertDenied) ok("anon is DENIED insert on public.problems");
+    else bad("anon was able to INSERT into public.problems (RLS/grant hole)");
+  } finally {
+    await client.query("reset role");
+  }
 } catch (err) {
   bad(`unexpected error: ${err?.message ?? err}`);
   if (err?.stack) console.error(err.stack);
