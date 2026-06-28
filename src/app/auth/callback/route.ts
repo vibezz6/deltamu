@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LEARN_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
+import { DASHBOARD_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  let destination = LEARN_PATH;
+  let destination = DASHBOARD_PATH;
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       .eq("id", user.id)
       .maybeSingle();
     destination = profile?.onboarding_completed_at
-      ? LEARN_PATH
+      ? DASHBOARD_PATH
       : ONBOARDING_PATH;
   }
 

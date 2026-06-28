@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { LEARN_PATH, LOGIN_PATH } from "@/lib/auth/routes";
+import { DASHBOARD_PATH, LOGIN_PATH } from "@/lib/auth/routes";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -60,5 +60,5 @@ export async function completeOnboardingAction(
 
   if (error) return { error: error.message };
 
-  redirect(LEARN_PATH);
+  redirect(DASHBOARD_PATH);
 }

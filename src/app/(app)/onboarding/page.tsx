@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ConnectSupabaseCard } from "@/components/ConnectSupabaseCard";
-import { LEARN_PATH, LOGIN_PATH } from "@/lib/auth/routes";
+import { DASHBOARD_PATH, LOGIN_PATH } from "@/lib/auth/routes";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingFlow } from "./OnboardingFlow";
@@ -42,7 +42,7 @@ export default async function OnboardingPage() {
 
   // Already done — don't make them repeat it.
   if (profile?.onboarding_completed_at) {
-    redirect(LEARN_PATH);
+    redirect(DASHBOARD_PATH);
   }
 
   return (

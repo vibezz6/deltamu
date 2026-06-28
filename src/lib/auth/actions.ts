@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { LEARN_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
+import { DASHBOARD_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
 
 /**
  * Shape returned to {@link https://react.dev/reference/react/useActionState useActionState}.
@@ -42,13 +42,13 @@ async function resolveOrigin(): Promise<string> {
   return host ? `${proto}://${host}` : "";
 }
 
-/** Resolve the post-auth landing: /onboarding until finished, else /learn. */
+/** Resolve the post-auth landing: /onboarding until finished, else /dashboard. */
 async function postAuthDestination(): Promise<string> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return LEARN_PATH;
+  if (!user) return DASHBOARD_PATH;
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -56,7 +56,7 @@ async function postAuthDestination(): Promise<string> {
     .eq("id", user.id)
     .maybeSingle();
 
-  return profile?.onboarding_completed_at ? LEARN_PATH : ONBOARDING_PATH;
+  return profile?.onboarding_completed_at ? DASHBOARD_PATH : ONBOARDING_PATH;
 }
 
 /**

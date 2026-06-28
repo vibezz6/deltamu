@@ -75,11 +75,12 @@ describe("guardRedirect — signed in, onboarding complete", () => {
 
   it("allows protected routes", () => {
     expect(guardRedirect({ ...base, pathname: "/learn" })).toBeNull();
+    expect(guardRedirect({ ...base, pathname: "/dashboard" })).toBeNull();
   });
 
-  it("bounces auth entry pages to /learn", () => {
-    expect(guardRedirect({ ...base, pathname: "/login" })).toBe("/learn");
-    expect(guardRedirect({ ...base, pathname: "/signup" })).toBe("/learn");
+  it("bounces auth entry pages to /dashboard", () => {
+    expect(guardRedirect({ ...base, pathname: "/login" })).toBe("/dashboard");
+    expect(guardRedirect({ ...base, pathname: "/signup" })).toBe("/dashboard");
   });
 
   it("sends a finished user away from /onboarding is left to the page", () => {

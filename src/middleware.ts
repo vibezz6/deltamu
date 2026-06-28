@@ -13,7 +13,7 @@ import {
  *
  *   - no session on a protected route          → /login
  *   - signed in but onboarding not finished     → /onboarding
- *   - signed in + done, sitting on /login|signup → /learn
+ *   - signed in + done, sitting on /login|signup → /dashboard
  *
  * The marketing landing, the auth entry pages, and `/auth/*` stay open, and the
  * onboarding route itself is always reachable so the flow can complete.

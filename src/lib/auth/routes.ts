@@ -6,7 +6,9 @@
  * facts; this module decides where (if anywhere) a request should be sent.
  */
 
-/** Where signed-in, onboarded users land. */
+/** Where signed-in, onboarded users land — the calm progress home. */
+export const DASHBOARD_PATH = "/dashboard";
+/** The lessons catalog (reachable from the masthead as "Lessons"). */
 export const LEARN_PATH = "/learn";
 /** Where signed-out users are sent from a protected route. */
 export const LOGIN_PATH = "/login";
@@ -51,7 +53,7 @@ export interface GuardContext {
  * Decide the redirect target for a request, or `null` to let it through.
  *
  * - No session on a protected route        → /login
- * - Signed in but sitting on /login|/signup → /learn (or /onboarding if pending)
+ * - Signed in but sitting on /login|/signup → /dashboard (or /onboarding if pending)
  * - Signed in, onboarding pending, on a
  *   protected route other than /onboarding  → /onboarding
  * - Otherwise                               → allow
@@ -66,7 +68,7 @@ export function guardRedirect(ctx: GuardContext): string | null {
 
   // Signed in: keep them off the sign-in / sign-up entry pages.
   if (pathname === LOGIN_PATH || pathname === "/signup") {
-    return onboardingComplete ? LEARN_PATH : ONBOARDING_PATH;
+    return onboardingComplete ? DASHBOARD_PATH : ONBOARDING_PATH;
   }
 
   // On a protected route, force onboarding until it is finished. The onboarding

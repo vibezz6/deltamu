@@ -20,8 +20,11 @@
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 }
 
+/* System ("auto") dark — applied only when the user hasn't explicitly chosen
+   light. `.light` on <html> opts out so the toggle's light choice wins even on
+   a dark-set OS; `.dark` (below) always forces dark. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     --bg: #16151a;
     --surface: #1e1d24;
     --ink: #eceae3;

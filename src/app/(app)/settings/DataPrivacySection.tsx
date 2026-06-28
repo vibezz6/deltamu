@@ -1,0 +1,216 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Download, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Field, Input } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
+import {
+  deleteAccountAction,
+  exportMyDataAction,
+} from "./actions";
+
+interface DataPrivacySectionProps {
+  configured: boolean;
+  signedIn: boolean;
+}
+
+/** The phrase the owner must type to arm the delete button. */
+const CONFIRM_PHRASE = "delete";
+
+/**
+ * Data & privacy controls: export every owned row as JSON, and a clearly
+ * destructive, double-confirmed account deletion. Both no-op politely until a
+ * project is connected and someone is signed in — the unconfigured page shows
+ * the controls disabled with a calm explanation rather than hiding them.
+ */
+export function DataPrivacySection({
+  configured,
+  signedIn,
+}: DataPrivacySectionProps) {
+  const live = configured && signedIn;
+
+  const [busy, startExport] = useTransition();
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, startDelete] = useTransition();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  function handleExport() {
+    setExportError(null);
+    startExport(async () => {
+      const result = await exportMyDataAction();
+      if (!result.ok || !result.json) {
+        setExportError(result.error ?? "Couldn’t export your data just now.");
+        return;
+      }
+      const blob = new Blob([result.json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = result.filename ?? "simplework-export.json";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  function handleDelete() {
+    setDeleteError(null);
+    startDelete(async () => {
+      // On success the server action redirects home; only errors return here.
+      const result = await deleteAccountAction();
+      if (!result.ok) {
+        setDeleteError(result.error ?? "Couldn’t delete your account just now.");
+      }
+    });
+  }
+
+  const armed = confirmText.trim().toLowerCase() === CONFIRM_PHRASE;
+
+  return (
+    <div className="space-y-8">
+      {/* Export */}
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-[var(--ink)]">Export my data</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+            Download everything tied to your account — progress, notes, plans,
+            and activity — as a single JSON file. It&rsquo;s yours.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={handleExport}
+          loading={busy}
+          disabled={!live || busy}
+        >
+          <Download className="h-4 w-4" aria-hidden />
+          Export my data
+        </Button>
+        {!live ? (
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Available once a project is connected and you&rsquo;re signed in.
+          </p>
+        ) : null}
+        {exportError ? (
+          <p
+            role="alert"
+            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+          >
+            {exportError}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Delete */}
+      <div className="space-y-3 border-t border-[var(--hairline)] pt-6">
+        <div>
+          <p className="text-sm font-medium text-[var(--ink)]">Delete account</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+            Permanently remove your account and all of its data. This cannot be
+            undone.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setConfirmText("");
+            setDeleteError(null);
+            setConfirmOpen(true);
+          }}
+          disabled={!live}
+          className="border-red-500/40 text-red-600 hover:border-red-500 hover:text-red-600 dark:text-red-400"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+          Delete account
+        </Button>
+        {!live ? (
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Available once a project is connected and you&rsquo;re signed in.
+          </p>
+        ) : null}
+      </div>
+
+      <Modal
+        open={confirmOpen}
+        onClose={() => {
+          if (!deleting) setConfirmOpen(false);
+        }}
+        labelledBy="delete-account-title"
+      >
+        <h2
+          id="delete-account-title"
+          className="text-lg font-semibold text-[var(--ink)]"
+        >
+          Delete your account?
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          This permanently erases your progress, notes, plans, and activity.
+          There&rsquo;s no undo. Type{" "}
+          <span className="font-mono text-[var(--ink)]">{CONFIRM_PHRASE}</span>{" "}
+          to confirm.
+        </p>
+
+        <div className="mt-4">
+          <Field label={`Type "${CONFIRM_PHRASE}" to confirm`}>
+            {(id) => (
+              <Input
+                id={id}
+                value={confirmText}
+                onChange={(event) => setConfirmText(event.target.value)}
+                placeholder={CONFIRM_PHRASE}
+                autoComplete="off"
+                disabled={deleting}
+                invalid={Boolean(deleteError)}
+              />
+            )}
+          </Field>
+        </div>
+
+        {deleteError ? (
+          <p
+            role="alert"
+            className="mt-3 text-xs leading-relaxed text-red-600 dark:text-red-400"
+          >
+            {deleteError}
+          </p>
+        ) : null}
+
+        <div className="mt-6 flex items-center justify-end gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setConfirmOpen(false)}
+            disabled={deleting}
+          >
+            Keep my account
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleDelete}
+            loading={deleting}
+            disabled={!armed || deleting}
+            className="border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700"
+          >
+            Delete permanently
+          </Button>
+        </div>
+      </Modal>
+
+      <p className="border-t border-[var(--hairline)] pt-6 text-sm leading-relaxed text-[var(--muted)]">
+        We never sell your data. No ads, no trackers-for-hire — your study habits
+        stay yours.
+      </p>
+    </div>
+  );
+}

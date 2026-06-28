@@ -5,6 +5,14 @@ import { signOutAction } from "@/lib/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
+/** Primary masthead navigation (the dashboard is the brand link itself). */
+const NAV_LINKS = [
+  { href: "/learn", label: "Lessons" },
+  { href: "/plan", label: "Plan" },
+  { href: "/notes", label: "Notes" },
+] as const;
+
+
 /**
  * Resolve a friendly label for the masthead: the display name, falling back to
  * the email while onboarding is still in progress. Returns null when there is
@@ -37,12 +45,25 @@ export default async function AppLayout({
     <div className="flex min-h-full flex-col">
       <header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
-          <Link
-            href="/learn"
-            className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
-          >
-            Simplework
-          </Link>
+          <div className="flex items-center gap-6">
+            <Link
+              href="/dashboard"
+              className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
+            >
+              Simplework
+            </Link>
+            <nav className="hidden items-center gap-5 sm:flex">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
 
           <div className="flex items-center gap-2">
             {viewer ? (
@@ -61,16 +82,14 @@ export default async function AppLayout({
               </>
             ) : null}
 
-            {/* Settings gear placeholder — wired up in a later phase. */}
-            <button
-              type="button"
+            <Link
+              href="/settings"
               aria-label="Settings"
-              disabled
-              title="Settings (coming soon)"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              title="Settings"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             >
               <Settings className="h-[18px] w-[18px]" aria-hidden />
-            </button>
+            </Link>
           </div>
         </div>
       </header>
