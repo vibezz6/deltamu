@@ -132,6 +132,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     guidedDwellDone,
     guidedIdx,
     guidedReveals,
+    guidedResult,
     handleComplete,
     handleJotChange,
     handleQuickCheck,
@@ -482,10 +483,21 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               {rev.hint && (
                                 <p className="text-[13.5px] leading-relaxed text-[var(--text)]">{ex.explanation}</p>
                               )}
-                              {/* Comparison self-report: did your paper match? */}
+                              {/* Comparison self-report: did your paper match? Locks after first click. */}
                               <div className="flex gap-4 pt-1 text-[12px] font-mono">
-                                <button onClick={() => markGuided(i, true)} className="text-[var(--text-muted)] hover:text-[var(--success-fg)] transition-colors" data-step-action>Matched</button>
-                                <button onClick={() => markGuided(i, false)} className="text-[var(--text-muted)] hover:text-[var(--warning-fg)] transition-colors" data-step-action>Missed</button>
+                                {guidedResult[i] === undefined ? (
+                                  <>
+                                    <button onClick={() => markGuided(i, true)} className="text-[var(--text-muted)] hover:text-[var(--success-fg)] transition-colors" data-step-action>Matched</button>
+                                    <button onClick={() => markGuided(i, false)} className="text-[var(--text-muted)] hover:text-[var(--warning-fg)] transition-colors" data-step-action>Missed</button>
+                                  </>
+                                ) : (
+                                  <span className="text-[var(--text-muted)]" data-self-report-locked>
+                                    You marked:{" "}
+                                    <span className={guidedResult[i].correct ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
+                                      {guidedResult[i].correct ? "Matched" : "Missed"}
+                                    </span>
+                                  </span>
+                                )}
                               </div>
                             </div>
                           )}
@@ -577,6 +589,14 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               <Button size="sm" variant="ghost" onClick={() => handleTrySelfReport(i, false)} data-step-action>Review</Button>
                             </div>
                           )}
+                          {reported && (
+                            <div className="mt-3 text-[12px] font-mono text-[var(--text-muted)]" data-self-report-locked>
+                              You marked:{" "}
+                              <span className={reported.correct ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
+                                {reported.correct ? "Got it" : "Review"}
+                              </span>
+                            </div>
+                          )}
                           {/* Auto-show the REAL worked solution after self-report */}
                           {reported && practiceSolution(t) && (
                             <div className="mt-3 p-3 rounded-[var(--radius)] bg-[var(--bg-sunken)] border border-[var(--rule)]">
@@ -653,11 +673,20 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                           )}
                         </div>
 
-                        {/* Self-report buttons — no dead input field */}
-                        <div className="flex gap-2 mt-3">
-                          <Button size="sm" variant="primary" onClick={() => checkPractice(true)} data-step-action>Got it</Button>
-                          <Button size="sm" variant="ghost" onClick={() => checkPractice(false)} data-step-action>Review</Button>
-                        </div>
+                        {/* Self-report buttons — lock to one verdict per rep */}
+                        {practiceChecked[practiceIdx] === undefined ? (
+                          <div className="flex gap-2 mt-3">
+                            <Button size="sm" variant="primary" onClick={() => checkPractice(true)} data-step-action>Got it</Button>
+                            <Button size="sm" variant="ghost" onClick={() => checkPractice(false)} data-step-action>Review</Button>
+                          </div>
+                        ) : (
+                          <div className="mt-3 text-[12px] font-mono text-[var(--text-muted)]" data-self-report-locked>
+                            You marked:{" "}
+                            <span className={practiceChecked[practiceIdx].correct ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
+                              {practiceChecked[practiceIdx].correct ? "Got it" : "Review"}
+                            </span>
+                          </div>
+                        )}
 
                         {/* Auto-show the REAL worked solution after self-report */}
                         {practiceChecked[practiceIdx]?.solutionShown && practiceSolution(repsSource[practiceIdx]) && (

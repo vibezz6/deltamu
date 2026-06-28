@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { PureLesson, PracticeItem } from "@/features/stem/sampleLessons";
 import { practicePrompt, getLessonsForFocus } from "@/features/stem/sampleLessons";
+import { dedupeMiss, isLocked } from "@/features/stem/selfReport";
 import { useLearnv3 } from "@/features/stem/useLearnv3";
 import { useStopwatch } from "@/features/stem/useStopwatch";
 import { useMistakeTracker, type MistakeType } from "@/features/stem/useMistakeTracker";
@@ -122,6 +123,9 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [guidedReveals, setGuidedReveals] = useState<
     Record<number, { attempted: boolean; hint: boolean; solution: boolean }>
   >({});
+
+  // Locked self-report verdict per guided example — set once, then idempotent.
+  const [guidedResult, setGuidedResult] = useState<Record<number, { correct: boolean }>>({});
 
   // ── Quiz wrong-answer mini-reflection ──
   const [quizWrongExplains, setQuizWrongExplains] = useState<Record<number, string>>({});
@@ -366,7 +370,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     recordAttempt(ok, !ok ? "Absolute value" : undefined);
     if (!ok) {
       const q = lesson.quiz[0];
-      if (q) setMissedItems((prev) => [...prev, { prompt: q.q, solution: q.options[q.correct], explanation: q.explain }]);
+      if (q) setMissedItems((prev) => dedupeMiss(prev, { prompt: q.q, solution: q.options[q.correct], explanation: q.explain }));
     }
     setTimeout(() => setQcThinkDone(true), dwellMs(2));
   };
@@ -389,7 +393,9 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   };
 
   const markGuided = (i: number, ok: boolean) => {
+    if (isLocked(guidedResult, i)) return; // lock: record a guided verdict exactly once
     timer.start();
+    setGuidedResult((prev) => ({ ...prev, [i]: { correct: ok } }));
     setGuidedReveals((prev) => ({
       ...prev,
       [i]: { ...(prev[i] || { attempted: false, hint: false, solution: false }), attempted: true },
@@ -443,14 +449,16 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   };
 
   const handleTrySelfReport = (i: number, ok: boolean) => {
+    if (isLocked(trySelfReported, i)) return; // lock: one verdict per you-try item
     setTrySelfReported((prev) => ({ ...prev, [i]: { correct: ok } }));
     recordAttempt(ok, !ok ? `Try: ${practicePrompt(lesson.tryIt[i]).slice(0, 50)}` : undefined);
-    if (!ok && lesson.tryIt[i]) setMissedItems((prev) => [...prev, lesson.tryIt[i]]);
+    if (!ok && lesson.tryIt[i]) setMissedItems((prev) => dedupeMiss(prev, lesson.tryIt[i]));
     setCalibration((c) => [...c, { confidence: tryConfidence[i] ?? "think", correct: ok }]);
   };
 
   // ── Practice — self-report only ──
   const checkPractice = (ok: boolean) => {
+    if (isLocked(practiceChecked, practiceIdx)) return; // lock: one verdict per rep
     setPracticeChecked((prev) => ({ ...prev, [practiceIdx]: { correct: ok, solutionShown: true } }));
     recordAttempt(ok, !ok ? practicePrompt(lesson.practice[practiceIdx]).slice(0, 50) : undefined);
   };
@@ -688,6 +696,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     guidedDwellDone,
     guidedIdx,
     guidedReveals,
+    guidedResult,
     handleComplete,
     handleJotChange,
     handleQuickCheck,
