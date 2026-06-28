@@ -1,16 +1,16 @@
 {
   "name": "Simplework",
   "short_name": "Simplework",
-  "description": "A focused, paper-first deep-work study workspace — one idea at a time, all on this device.",
-  "start_url": ".",
-  "scope": ".",
+  "description": "A paper-first deep-work math study workspace — one idea at a time.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0e1016",
-  "theme_color": "#0e1016",
+  "background_color": "#faf8f4",
+  "theme_color": "#4338ca",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "favicon.svg",
+      "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

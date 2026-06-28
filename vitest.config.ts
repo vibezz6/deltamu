@@ -1,15 +1,15 @@
 import { defineConfig } from "vitest/config";
-import path from "node:path";
 
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": new URL("./src", import.meta.url).pathname,
     },
   },
   test: {
     environment: "node",
-    setupFiles: ["./vitest.setup.ts"],
-    exclude: ["**/node_modules/**", "**/e2e/**"],
+    globals: true,
+    passWithNoTests: true,
+    exclude: ["**/node_modules/**", "**/.next/**", "**/e2e/**"],
   },
 });

@@ -1,24 +1,20 @@
-import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
 
-type Variant = "default" | "primary" | "accent" | "quiet" | "panel" | "sunken";
+type Variant = "default" | "accent" | "quiet";
 type Density = "compact" | "normal" | "roomy";
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: Variant;
-  hover?: boolean;
   density?: Density;
+  /** Subtle lift on hover — use for interactive cards (links, buttons). */
+  interactive?: boolean;
 }
 
 const variantClass: Record<Variant, string> = {
-  default: "border-[var(--rule)] bg-[var(--bg-panel)] shadow-[var(--shadow-card)]",
-  primary:
-    "border-[var(--accent-border)] bg-[var(--bg-panel)] shadow-[var(--shadow-card)] border-l-2 border-l-[var(--accent)]",
-  accent:
-    "border-[var(--rule-strong)] bg-[var(--bg-panel)] shadow-[var(--shadow-card)]",
-  quiet: "border-[var(--rule)] bg-[var(--bg-canvas)] shadow-none",
-  panel: "border-[var(--rule)] bg-[var(--bg-panel)] shadow-none",
-  sunken: "border-[var(--rule)] bg-[var(--bg-sunken)] shadow-none",
+  default: "border-[var(--hairline)] bg-[var(--surface)]",
+  accent: "border-[var(--hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--surface)]",
+  quiet: "border-[var(--hairline)] bg-transparent",
 };
 
 const densityClass: Record<Density, string> = {
@@ -30,18 +26,18 @@ const densityClass: Record<Density, string> = {
 export function Card({
   className,
   variant = "default",
-  hover,
   density = "normal",
+  interactive = false,
   ...props
 }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-md)] border",
+        "rounded-[var(--radius-lg)] border",
         variantClass[variant],
         densityClass[density],
-        hover &&
-          "transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-[var(--rule-strong)]",
+        interactive &&
+          "transition-colors duration-150 hover:border-[var(--accent)]",
         className,
       )}
       {...props}

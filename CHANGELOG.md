@@ -1,6 +1,20 @@
 # Changelog
 
-All notable changes to Simplework are documented here. Version numbers match `package.json`, `src/lib/version.ts`, and the PWA service worker cache name.
+All notable changes to Simplework are documented here. Version numbers match `package.json`.
+
+## [1.1.0-next.0] - Unreleased
+
+Foundation rebuild onto Next.js. The app is being rebuilt from a Vite +
+React-Router + Zustand + localStorage SPA into a Next.js 15 (App Router) +
+Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
+
+- Phase 0: clean Next.js 15 App Router + TypeScript + Tailwind v4 scaffold.
+- Ink & Paper design tokens (paper canvas, ink text, deep-indigo accent), Inter +
+  JetBrains Mono via `next/font`, light/dark themes.
+- Reskinned UI primitives: Button, Card, Field, Modal.
+- Minimal landing page, placeholder `/login`, and a math-only `/learn` home.
+- No Supabase, auth, or lesson player yet — those arrive in later phases. The
+  prior release is preserved on `main` and tag `v1.0.0-vite`.
 
 ## [1.0.0] - 2026-06-28
 

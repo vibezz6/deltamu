@@ -1,44 +1,37 @@
 {
   "name": "simplework",
   "private": true,
-  "version": "1.0.0",
-  "description": "Local-first study PWA for SAT prep, college applications, spaced review, and personal learning workflows.",
+  "version": "1.1.0-next.0",
+  "description": "a paper-first deep-work math study workspace",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/vibezz6/learnv2.git"
+    "url": "https://github.com/vibezz6/simplework.git"
   },
   "bugs": {
-    "url": "https://github.com/vibezz6/learnv2/issues"
+    "url": "https://github.com/vibezz6/simplework/issues"
   },
-  "homepage": "https://learnv2-tau.vercel.app",
+  "homepage": "https://github.com/vibezz6/simplework#readme",
   "keywords": [
-    "local-first",
-    "pwa",
-    "education",
-    "sat",
-    "spaced-repetition",
-    "college-applications",
+    "deep-work",
+    "math",
+    "study",
+    "focus",
+    "nextjs",
     "react",
-    "vite"
+    "typescript"
   ],
-  "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "vite --host 127.0.0.1 --port 8080",
-    "dev": "vite --host 127.0.0.1 --port 8080",
-    "dev:host": "vite --host 127.0.0.1 --port 8080",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
-    "preview": "vite preview --host 127.0.0.1 --port 8080",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "dev": "next dev -p 8080 -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -p 8080 -H 127.0.0.1",
+    "lint": "next lint",
+    "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
-    "doctor": "npm run lint && npm run test && npm run build",
-    "version:bump": "node scripts/bump-version.mjs patch",
-    "version:bump:minor": "node scripts/bump-version.mjs minor"
+    "doctor": "npm run lint && npm run test && npm run build"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
@@ -46,29 +39,23 @@
     "clsx": "^2.1.1",
     "katex": "^0.17.0",
     "lucide-react": "^1.9.0",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
-    "react-router-dom": "^7.6.2",
+    "next": "15.5.19",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
     "tailwind-merge": "^3.3.1",
     "zustand": "^5.0.5"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.52.0",
-    "@tailwindcss/vite": "^4.2.4",
-    "@types/node": "^24.12.4",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.1",
-    "eslint": "^10.2.1",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.2",
-    "globals": "^17.5.0",
-    "tailwindcss": "^4.2.4",
-    "tsx": "^4.20.3",
-    "typescript": "~6.0.2",
-    "typescript-eslint": "^8.58.2",
-    "vite": "^8.0.10",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.19",
+    "tailwindcss": "^4",
+    "typescript": "^5",
     "vitest": "^3.2.4"
   }
 }

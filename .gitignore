@@ -1,24 +1,43 @@
-node_modules
-dist
-dist-ssr
-*.local
-.DS_Store
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# testing
+/coverage
+/test-results
+/playwright-report
+/blob-report
+
+# env files
 .env
 .env.*
 !.env.example
-coverage
-test-results
-playwright-report
-blob-report
-.cursor/settings.json
-learnv2-backup*.json
+
+# misc
+.DS_Store
+*.pem
+*.local
+
+# debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# vercel
+.vercel
+
+# local data backups / scratch
 *backup*.json
-docs/fable-9d-thinking.md
-docs/fable-9d-meta.json
-docs/agent-plan-*.md
-docs/audit-*.md
-docs/grok-*.md
-docs/verify-*.md
+.cursor/settings.json
 .cursor/debug*.log
 .cursor/*.bak
 .cursor/.cursor.bak/

@@ -1,4 +1,5 @@
-import { cn } from "@/lib/cn";
+"use client";
+
 import { useId } from "react";
 import type {
   InputHTMLAttributes,
@@ -6,26 +7,22 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import { cn } from "@/lib/cn";
 
 interface FieldProps {
   label: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
-  /** When provided, label `htmlFor` is set; otherwise the form control inherits an auto-id. */
   htmlFor?: string;
   required?: boolean;
-  /** Position the label inline (left) instead of above. */
-  inline?: boolean;
   className?: string;
+  /** Render-prop child receives the generated id so the control is wired up. */
   children: (id: string) => ReactNode;
 }
 
 /**
- * Field — wraps a label, optional hint, optional error, and a render-prop child
- * that receives the generated id so the input can be associated reliably.
- *
- * Different from the other model's Field: render-prop API, error state,
- * inline option, mono uppercase label.
+ * Field — label + optional hint/error wrapping a render-prop control.
+ * The mono uppercase label keeps forms reading like an instrument panel.
  */
 export function Field({
   label,
@@ -33,20 +30,18 @@ export function Field({
   error,
   htmlFor,
   required,
-  inline,
   className,
   children,
 }: FieldProps) {
   const auto = useId();
-  const id = htmlFor || auto;
+  const id = htmlFor ?? auto;
   return (
-    <div className={cn(inline ? "flex items-baseline gap-3" : "space-y-1.5", className)}>
+    <div className={cn("space-y-1.5", className)}>
       <label
         htmlFor={id}
         className={cn(
-          "block text-[11px] font-medium uppercase tracking-wide",
-          error ? "text-[var(--danger-fg)]" : "text-[var(--text-muted)]",
-          inline && "shrink-0",
+          "block font-mono text-[11px] uppercase tracking-wide",
+          error ? "text-red-600 dark:text-red-400" : "text-[var(--muted)]",
         )}
       >
         <span>{label}</span>
@@ -56,13 +51,15 @@ export function Field({
           </span>
         ) : null}
       </label>
-      <div className={cn("min-w-0", inline && "flex-1")}>
+      <div className="min-w-0">
         {children(id)}
         {hint && !error ? (
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{hint}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{hint}</p>
         ) : null}
         {error ? (
-          <p className="mt-1 text-xs leading-relaxed text-[var(--danger-fg)]">{error}</p>
+          <p className="mt-1 text-xs leading-relaxed text-red-600 dark:text-red-400">
+            {error}
+          </p>
         ) : null}
       </div>
     </div>
@@ -70,7 +67,7 @@ export function Field({
 }
 
 const controlBase =
-  "w-full rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] text-sm text-[var(--text)] placeholder:text-[var(--text-subtle)] outline-none transition focus:border-[var(--accent-border)] focus-visible:shadow-[var(--focus-ring)]";
+  "w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] text-sm text-[var(--ink)] placeholder:text-[var(--muted)] outline-none transition-colors focus:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]";
 
 const sizeClass = {
   sm: "min-h-9 px-2.5 py-1.5 text-[13px]",
@@ -78,19 +75,20 @@ const sizeClass = {
   lg: "min-h-11 px-3.5 py-2.5 text-[15px]",
 } as const;
 
-interface InputBaseProps {
-  size?: keyof typeof sizeClass;
+interface ControlExtras {
+  fieldSize?: keyof typeof sizeClass;
   invalid?: boolean;
 }
 
-type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & InputBaseProps;
-export function Input({ className, size = "md", invalid, ...props }: InputProps) {
+type InputProps = InputHTMLAttributes<HTMLInputElement> & ControlExtras;
+export function Input({ className, fieldSize = "md", invalid, ...props }: InputProps) {
   return (
     <input
+      aria-invalid={invalid || undefined}
       className={cn(
         controlBase,
-        sizeClass[size],
-        invalid && "border-[var(--danger-border)]",
+        sizeClass[fieldSize],
+        invalid && "border-red-500",
         className,
       )}
       {...props}
@@ -98,16 +96,15 @@ export function Input({ className, size = "md", invalid, ...props }: InputProps)
   );
 }
 
-type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
-  invalid?: boolean;
-};
+type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean };
 export function Textarea({ className, invalid, ...props }: TextareaProps) {
   return (
     <textarea
+      aria-invalid={invalid || undefined}
       className={cn(
         controlBase,
         "min-h-28 resize-y px-3 py-2",
-        invalid && "border-[var(--danger-border)]",
+        invalid && "border-red-500",
         className,
       )}
       {...props}
@@ -115,14 +112,15 @@ export function Textarea({ className, invalid, ...props }: TextareaProps) {
   );
 }
 
-type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & InputBaseProps;
-export function Select({ className, size = "md", invalid, children, ...props }: SelectProps) {
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & ControlExtras;
+export function Select({ className, fieldSize = "md", invalid, children, ...props }: SelectProps) {
   return (
     <select
+      aria-invalid={invalid || undefined}
       className={cn(
         controlBase,
-        sizeClass[size],
-        invalid && "border-[var(--danger-border)]",
+        sizeClass[fieldSize],
+        invalid && "border-red-500",
         className,
       )}
       {...props}
