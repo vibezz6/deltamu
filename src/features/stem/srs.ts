@@ -74,3 +74,58 @@ export function inferMistakeType(note?: string): StemMistakeType {
   if (n.includes("read") || n.includes("misread") || n.includes("condition") || n.includes("careful") || n.includes("convert")) return "misunderstanding";
   return "calculation";
 }
+
+/**
+ * A calm, friendly phrase for a mistake type — the coaching half of the "what to
+ * work on next" nudge (shared by the dashboard and the Lock-in line). Returns
+ * null for an unknown / absent type so callers render nothing rather than a raw
+ * enum. Deliberately gentle: it points at a habit, it never scolds.
+ */
+export function mistakeTypeLabel(type: string | null | undefined): string | null {
+  switch (type) {
+    case "attention":
+      return "watch the signs";
+    case "calculation":
+      return "work step by step";
+    case "conceptual":
+      return "revisit the core idea";
+    case "misunderstanding":
+      return "read each question twice";
+    case "time-management":
+      return "ease the pace";
+    default:
+      return null;
+  }
+}
+
+/** Inputs for the single calm "what to work on next" line. */
+export interface NextFocusInput {
+  /** How many items are worth a second look (due now, or just-missed this session). */
+  dueCount: number;
+  /** The dominant recent mistake type (text), or null. */
+  dominantMistake: string | null;
+  /** A specific lesson/topic to name, when known (otherwise a calm count is used). */
+  topic?: string | null;
+}
+
+/**
+ * ONE truthful, non-nagging "what to work on next" line — or null when there is
+ * nothing worth surfacing (caught up, no signal). Pure + deterministic so it
+ * reads identically on the dashboard and at Lock-in and is unit-testable. No
+ * gamification: it points, it does not pressure.
+ */
+export function nextFocusLabel(focus: NextFocusInput | null): string | null {
+  if (!focus) return null;
+  const { dueCount, dominantMistake, topic } = focus;
+  const watch = mistakeTypeLabel(dominantMistake);
+  const tail = watch ? ` — ${watch}` : "";
+
+  if (dueCount > 0) {
+    const named = topic?.trim();
+    if (named) return `Next: revisit ${named}${tail}.`;
+    const things = dueCount === 1 ? "1 thing" : `${dueCount} things`;
+    return `Next: ${things} worth a second look${tail}.`;
+  }
+  if (watch) return `Next: ${watch} on your next pass.`;
+  return null;
+}

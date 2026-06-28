@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { WORK_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/features/notes/paths";
 import { blockFromRow, notePreview, type NoteBlock } from "@/features/notes/blocks";
+import type { Json } from "@/lib/supabase/types";
 
 /**
  * Server-only read layer for the notes workspace.
@@ -51,6 +52,23 @@ export interface ReviewSnapshot {
   recentNotes: { id: string; title: string | null; updatedAt: string | null }[];
   dueReviews: { label: string; dueAt: string | null }[];
   recentMistakes: { label: string; mistakeType: string | null; at: string | null }[];
+}
+
+/**
+ * One due review item for the ACTIVE /review drill — a review_items row joined
+ * to its seeded problem (world-readable) and the problem's lesson title. The raw
+ * `choices` / `answer` JSON is carried through so the (pure, testable) drill
+ * model can format a human-readable answer for the self-check reveal.
+ */
+export interface DueReviewItem {
+  reviewItemId: string;
+  problemId: string;
+  lessonTitle: string | null;
+  prompt: string;
+  choices: Json | null;
+  answer: Json | null;
+  explanation: string | null;
+  streak: number;
 }
 
 const EMPTY_REVIEW: ReviewSnapshot = {
@@ -277,6 +295,65 @@ export async function getReviewSnapshot(): Promise<ReviewSnapshot> {
     return { configured: true, signedIn: true, recentNotes, dueReviews, recentMistakes };
   } catch {
     return { ...EMPTY_REVIEW, configured: true, signedIn: true };
+  }
+}
+
+/**
+ * The owner's `review_items` that are due now (`due_at <= now`), joined to their
+ * seeded problem and the problem's lesson title — the data behind the ACTIVE
+ * /review drill. Owner-only (RLS + explicit `user_id`), newest-due first, capped
+ * at `limit`. Empty (never throws) when unconfigured / anonymous, so /review can
+ * always fall back to a calm preview.
+ *
+ * Read with separate queries (no PostgREST embed) to match the rest of this
+ * module and keep the hand-written types honest. `problems` is world-readable,
+ * so the join returns the prompt/answer the bundled player already shows; the
+ * row set itself is owner-scoped, so only the owner's due problems load.
+ */
+export async function getDueReviewDrill(limit = 10): Promise<DueReviewItem[]> {
+  const uid = await ownerId();
+  if (!uid) return [];
+
+  try {
+    const supabase = await createClient();
+    const nowIso = new Date().toISOString();
+
+    const { data: items } = await supabase
+      .from("review_items")
+      .select("id, problem_id, due_at, streak")
+      .eq("user_id", uid)
+      .lte("due_at", nowIso)
+      .order("due_at", { ascending: true })
+      .limit(limit);
+    if (!items || items.length === 0) return [];
+
+    const problemIds = items.map((i) => i.problem_id);
+    const { data: problems } = await supabase
+      .from("problems")
+      .select("id, prompt, choices, answer, explanation")
+      .in("id", problemIds);
+    const problemById = new Map((problems ?? []).map((p) => [p.id, p] as const));
+
+    const labels = await lessonLabelsForProblems(supabase, problemIds);
+
+    return items
+      .map((i): DueReviewItem | null => {
+        const p = problemById.get(i.problem_id);
+        if (!p) return null; // a review row whose problem vanished — skip quietly
+        return {
+          reviewItemId: i.id,
+          problemId: i.problem_id,
+          lessonTitle: labels.get(i.problem_id) ?? null,
+          prompt: p.prompt,
+          choices: p.choices,
+          answer: p.answer,
+          explanation: p.explanation,
+          streak: i.streak ?? 0,
+        };
+      })
+      .filter((x): x is DueReviewItem => x !== null);
+  } catch {
+    return [];
   }
 }
 

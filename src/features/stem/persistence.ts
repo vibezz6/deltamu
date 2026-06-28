@@ -25,12 +25,16 @@ export interface PersistResult {
  *   user_id). The service-role key is never touched here.
  *     · user_progress  → upsert {status:'completed', score, time_spent_seconds, completed_at}
  *     · lesson_attempts → one row per answered Prove-It problem
- *     · review_items   → schedule (expanding SRS ladder) for each MISSED problem
+ *     · review_items   → schedule (expanding SRS ladder) for each MISSED problem,
+ *                        using the learner's Lock-in verdict: "Got it now" advances
+ *                        the streak (4-in-a-row masters it and leaves the queue),
+ *                        "Still shaky" (the default) resets to due-tomorrow.
  *
  * Prove-It answers are mapped to the lesson's seeded `problems` by order
  * (proveItIndex → the i-th published problem). Attempts/reviews are only written
  * for indices that resolve to a real problem row, so a count mismatch between
- * bundled content and seeded problems can never violate a foreign key.
+ * bundled content and seeded problems can never violate a foreign key. Review
+ * scheduling is PROBLEM-MAPPED only — free-form in-session reps never reach here.
  */
 export async function persistLessonCompletion(
   slug: string,
@@ -107,15 +111,22 @@ export async function persistLessonCompletion(
       if (!attemptsError) attemptsCount = attemptRows.length;
     }
 
-    // ── 3) review_items — schedule each MISSED problem on the SRS ladder ──
-    const missedProblemIds = completion.attempts
-      .filter((a) => !a.isCorrect)
-      .map((a) => orderedProblemIds[a.proveItIndex])
-      .filter((id): id is string => Boolean(id));
+    // ── 3) review_items — schedule each MISSED problem on the SRS ladder, using
+    // the learner's Lock-in verdict. PROBLEM-MAPPED only: a miss is scheduled
+    // solely by its seeded problem id (orderedProblemIds[proveItIndex]); the
+    // session's free-form reps never create review rows.
+    const missedAttempts = completion.attempts.filter((a) => !a.isCorrect);
 
-    for (const problemId of missedProblemIds) {
-      // A miss resets to the shortest interval (due tomorrow). If a review row
-      // already exists for this problem, advance it from its prior streak.
+    for (const attempt of missedAttempts) {
+      const problemId = orderedProblemIds[attempt.proveItIndex];
+      if (!problemId) continue;
+
+      // "Got it now" advances the ladder; "Still shaky" (and the unanswered
+      // default) resets to the shortest interval (due tomorrow).
+      const understood = attempt.understood === true;
+
+      // If a review row already exists for this problem, advance from its prior
+      // streak; otherwise start fresh.
       const { data: existing } = await supabase
         .from("review_items")
         .select("id, streak")
@@ -123,7 +134,22 @@ export async function persistLessonCompletion(
         .eq("problem_id", problemId)
         .maybeSingle();
 
-      const schedule = nextSchedule(existing?.streak ?? 0, false, now.getTime());
+      const schedule = nextSchedule(existing?.streak ?? 0, understood, now.getTime());
+
+      // Mastered (MASTERY_STREAK correct recalls in a row) → leave the active
+      // queue. There is no `mastered` column, so we drop any existing row and
+      // never insert a new one.
+      if (schedule.mastered) {
+        if (existing) {
+          const { error } = await supabase
+            .from("review_items")
+            .delete()
+            .eq("id", existing.id)
+            .eq("user_id", user.id);
+          if (!error) reviewsCount++;
+        }
+        continue;
+      }
 
       if (existing) {
         const { error } = await supabase
@@ -134,7 +160,8 @@ export async function persistLessonCompletion(
             streak: schedule.streak,
             last_reviewed_at: now.toISOString(),
           })
-          .eq("id", existing.id);
+          .eq("id", existing.id)
+          .eq("user_id", user.id);
         if (!error) reviewsCount++;
       } else {
         const { error } = await supabase.from("review_items").insert({

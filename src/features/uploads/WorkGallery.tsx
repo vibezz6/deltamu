@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Lock, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
@@ -77,12 +77,7 @@ export function WorkGallery({ lessonSlug, refreshKey = 0, className }: Props) {
 
   return (
     <section className={cn("space-y-3", className)} aria-label="Your saved work for this lesson">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">Your saved work</h3>
-        <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-          <Lock aria-hidden className="h-3 w-3" /> Only you can see this
-        </span>
-      </div>
+      <h3 className="text-sm font-semibold tracking-tight text-[var(--ink)]">Your saved work</h3>
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
         {items.map((item) => (

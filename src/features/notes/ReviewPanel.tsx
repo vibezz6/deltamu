@@ -5,7 +5,10 @@ import type { ReviewSnapshot } from "@/features/notes/queries";
 
 interface ReviewPanelProps {
   snapshot: ReviewSnapshot;
-  /** Compact = the panel on /notes; full = the standalone /notes/review page. */
+  /**
+   * Compact = the panel on /notes; full = the standalone /notes/review page.
+   * Both now route into the active drill at /review; kept for call-site clarity.
+   */
   variant?: "compact" | "full";
 }
 
@@ -18,7 +21,7 @@ interface ReviewPanelProps {
  * Server component — it only renders the snapshot the query layer resolved
  * (owner-only when live; the bundled demo snapshot otherwise).
  */
-export function ReviewPanel({ snapshot, variant = "compact" }: ReviewPanelProps) {
+export function ReviewPanel({ snapshot }: ReviewPanelProps) {
   const { recentNotes, dueReviews, recentMistakes } = snapshot;
   const hasAnything =
     recentNotes.length > 0 || dueReviews.length > 0 || recentMistakes.length > 0;
@@ -77,14 +80,12 @@ export function ReviewPanel({ snapshot, variant = "compact" }: ReviewPanelProps)
                   </li>
                 ))}
               </ul>
-              {variant === "compact" ? (
-                <Link
-                  href="/learn"
-                  className="mt-2 inline-block text-[13px] text-[var(--accent)] underline-offset-4 hover:underline"
-                >
-                  Revisit in lessons →
-                </Link>
-              ) : null}
+              <Link
+                href="/review"
+                className="mt-2 inline-block text-[13px] text-[var(--accent)] underline-offset-4 hover:underline"
+              >
+                Start review →
+              </Link>
             </ReviewSection>
           ) : null}
 

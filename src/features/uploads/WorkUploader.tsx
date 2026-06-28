@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, ImageUp, Lock, ShieldCheck, X } from "lucide-react";
+import { Camera, Check, ImageUp, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
@@ -9,7 +9,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/client";
 import {
   ACCEPT_ATTR,
-  MAX_UPLOAD_BYTES,
   formatBytes,
   validateImageFile,
 } from "@/features/uploads/validation";
@@ -18,10 +17,17 @@ import { WORK_BUCKET, buildStoragePath, resolveLessonFolder } from "@/features/u
 interface Props {
   /** Lesson slug — the work is filed under this lesson. */
   lessonSlug: string;
-  /** Optional title, shown only in the privacy line. */
+  /** Optional title, woven into the standalone invitation copy. */
   lessonTitle?: string;
   /** Called after a successful upload so a sibling gallery can refresh. */
   onUploaded?: () => void;
+  /**
+   * Embedded mode: the uploader is revealed beneath an external surface (the
+   * "What tripped you up?" note) that already owns the headline and the single
+   * privacy line, so its own heading + privacy line are suppressed and it reads
+   * as a quiet secondary panel. Standalone (the session debrief) keeps both.
+   */
+  embedded?: boolean;
   className?: string;
 }
 
@@ -37,7 +43,7 @@ interface Picked {
 }
 
 /**
- * WorkUploader — a calm, optional "show your work" card for the end of a lesson.
+ * WorkUploader — a calm, optional "attach your work" card for a lesson.
  *
  * Plug-in-ready by design:
  *  - UNCONFIGURED or SIGNED-OUT → a calm "sign in to save" state with a purely
@@ -49,9 +55,16 @@ interface Picked {
  *    own-prefix rule), then a `public.uploads` metadata row is inserted
  *    owner-only. The service-role key never reaches the browser.
  *
- * Privacy is stated plainly throughout: only the owner can ever see this.
+ * Privacy stays real (private bucket + own-prefix RLS) but the messaging is
+ * calm: a single subtle line, no "Private" eyebrow or shield banner.
  */
-export function WorkUploader({ lessonSlug, lessonTitle, onUploaded, className }: Props) {
+export function WorkUploader({
+  lessonSlug,
+  lessonTitle,
+  onUploaded,
+  embedded = false,
+  className,
+}: Props) {
   const configured = isSupabaseConfigured();
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -174,20 +187,24 @@ export function WorkUploader({ lessonSlug, lessonTitle, onUploaded, className }:
   }
 
   return (
-    <Card variant="accent" density="roomy" className={cn("space-y-4", className)}>
-      {/* ── Header: the invitation + the privacy promise ── */}
-      <div className="space-y-1.5">
-        <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-          <Lock aria-hidden className="h-3 w-3" /> Private
-        </p>
-        <h3 className="text-lg font-semibold tracking-tight text-[var(--ink)]">
-          Show your work
-        </h3>
-        <p className="text-sm leading-relaxed text-[var(--muted)]">
-          Snap a photo of the paper you worked{lessonTitle ? ` ${lessonTitle}` : " this"} on — only
-          you can see it. Optional, and no pressure.
-        </p>
-      </div>
+    <Card
+      variant={embedded ? "default" : "accent"}
+      density={embedded ? "normal" : "roomy"}
+      className={cn("space-y-4", className)}
+    >
+      {/* ── Header: a calm invitation. Suppressed when embedded — the note above
+          already owns the headline. ── */}
+      {embedded ? null : (
+        <div className="space-y-1.5">
+          <h3 className="text-lg font-semibold tracking-tight text-[var(--ink)]">
+            Show your work
+          </h3>
+          <p className="text-sm leading-relaxed text-[var(--muted)]">
+            Snap a photo of your work{lessonTitle ? ` on ${lessonTitle}` : ""}. Optional, and no
+            pressure.
+          </p>
+        </div>
+      )}
 
       {/* Hidden inputs: one for the library, one that opens the camera on mobile. */}
       <input
@@ -249,7 +266,7 @@ export function WorkUploader({ lessonSlug, lessonTitle, onUploaded, className }:
               loading={phase === "uploading"}
               onClick={handleSave}
             >
-              {phase === "uploading" ? "Saving privately…" : "Save privately"}
+              {phase === "uploading" ? "Saving…" : "Save"}
             </Button>
           ) : (
             <div className="rounded-[var(--radius)] border border-dashed border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_5%,transparent)] px-4 py-3">
@@ -282,15 +299,17 @@ export function WorkUploader({ lessonSlug, lessonTitle, onUploaded, className }:
 
       {phase === "saved" ? (
         <p role="status" className="flex items-center gap-1.5 text-[12.5px] text-[var(--accent)]">
-          <Check aria-hidden className="h-3.5 w-3.5" /> Saved privately — only you can see it.
+          <Check aria-hidden className="h-3.5 w-3.5" /> Saved.
         </p>
       ) : null}
 
-      {/* The standing reassurance line — always present, calm, plain. */}
-      <p className="flex items-center gap-1.5 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] leading-relaxed tracking-wide text-[var(--muted)]">
-        <ShieldCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
-        Private by default · JPG, PNG, WebP or HEIC · up to {formatBytes(MAX_UPLOAD_BYTES)}
-      </p>
+      {/* One subtle privacy line — only in standalone mode; when embedded, the
+          note above already states it for the whole surface. */}
+      {embedded ? null : (
+        <p className="border-t border-[var(--hairline)] pt-3 text-[11px] leading-relaxed text-[var(--muted)]">
+          Only you can see your uploads.
+        </p>
+      )}
     </Card>
   );
 }

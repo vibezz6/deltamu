@@ -3,12 +3,13 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, NotebookPen } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
-import { getDashboardStats } from "@/features/dashboard/queries";
+import { getDashboardStats, getNextFocus } from "@/features/dashboard/queries";
 import {
   continueVerb,
   formatDuration,
   studyStreakLabel,
 } from "@/features/dashboard/stats";
+import { nextFocusLabel } from "@/features/stem/srs";
 import type { DashboardStats } from "@/features/dashboard/types";
 
 export const metadata: Metadata = {
@@ -28,8 +29,9 @@ export const metadata: Metadata = {
  * been showing up" signal and a prominent way back in.
  */
 export default async function DashboardPage() {
-  const live = await getDashboardStats();
+  const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
   const stats = live ?? demoDashboardStats();
+  const focusLine = nextFocusLabel(nextFocus);
 
   return (
     <div className="max-w-2xl">
@@ -56,6 +58,23 @@ export default async function DashboardPage() {
       <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
         {studyStreakLabel(stats.streak)}.
       </p>
+
+      {focusLine ? (
+        <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+          {focusLine}
+          {nextFocus && nextFocus.dueCount > 0 ? (
+            <>
+              {" "}
+              <Link
+                href="/review"
+                className="text-[var(--accent)] underline-offset-4 hover:underline"
+              >
+                Review →
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <QuickLinks />
 

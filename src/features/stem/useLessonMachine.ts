@@ -29,6 +29,13 @@ export interface ProveItAttempt {
   selected: number | null;
   confidence: Confidence | null;
   mistakeType: MistakeType | null;
+  /**
+   * The learner's Lock-in verdict for a MISSED concept ("Got it now" / "Still
+   * shaky"). Drives SRS scheduling: true → advance the ladder, false → reset to
+   * due-tomorrow. null when the answer was correct (no review needed). Defaults
+   * to false (still-shaky) when a miss is left unanswered — the safe nudge.
+   */
+  understood: boolean | null;
 }
 
 /** Everything the persistence layer needs to write a completed lesson. */
@@ -154,6 +161,12 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [calibration, setCalibration] = useState<CalibrationEntry[]>([]);
   const [qcConfidence, setQcConfidence] = useState<Confidence | null>(null);
   const [quizConfidence, setQuizConfidence] = useState<Record<number, Confidence>>({});
+
+  // ── Lock-in "Understood / Still shaky" verdict per MISSED Prove-It concept.
+  // Keyed by quiz index; set once at Lock-in, locked after the first click
+  // (mirrors the WI-1 self-report lock). Threaded into LessonCompletion so the
+  // server schedules the matching problem-mapped review_item on the SRS ladder.
+  const [understanding, setUnderstanding] = useState<Record<number, "understood" | "shaky">>({});
 
   // ── Session started flag (for the deliberate "Begin" gate) ──
   const [sessionStarted, setSessionStarted] = useState(true);
@@ -460,7 +473,11 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const checkPractice = (ok: boolean) => {
     if (isLocked(practiceChecked, practiceIdx)) return; // lock: one verdict per rep
     setPracticeChecked((prev) => ({ ...prev, [practiceIdx]: { correct: ok, solutionShown: true } }));
-    recordAttempt(ok, !ok ? practicePrompt(lesson.practice[practiceIdx]).slice(0, 50) : undefined);
+    // The Reps step renders repsSource[practiceIdx] (the session's misses first,
+    // then a couple of authored reps) — so the recorded miss-note must key off
+    // the SAME item the learner saw, not lesson.practice[practiceIdx] (a
+    // different, unshifted array). Mislabelling here mis-attributed the miss.
+    recordAttempt(ok, !ok ? practicePrompt(repsSource[practiceIdx]).slice(0, 50) : undefined);
   };
 
   const nextPractice = () => {
@@ -487,6 +504,14 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       setCalibration((c) => [...c, { confidence: conf, correct: isCorrect }]);
       recordAttempt(isCorrect, !isCorrect ? `Quiz: ${lesson.quiz[qi]?.q.slice(0, 40)}` : undefined);
     }
+  };
+
+  // ── Lock-in verdict per missed concept — "Got it now" / "Still shaky".
+  // Locks after the first click (mirrors markGuided / handleTrySelfReport /
+  // checkPractice). Never blocks finishing; an unanswered miss stays "shaky".
+  const markUnderstanding = (qi: number, understood: boolean) => {
+    if (isLocked(understanding, qi)) return; // record exactly one verdict per concept
+    setUnderstanding((prev) => ({ ...prev, [qi]: understood ? "understood" : "shaky" }));
   };
 
   // ── Jot (ephemeral — surfaced via onReflect; persisted to notes later) ──
@@ -601,6 +626,9 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
           selected: quizSingle[i] ?? null,
           confidence: quizConfidence[i] ?? null,
           mistakeType: isCorrect ? null : inferMistakeType(q.topic ?? q.q),
+          // Correct → no review needed (null). Missed → the learner's Lock-in
+          // verdict; default false (still-shaky → due tomorrow) when unanswered.
+          understood: isCorrect ? null : understanding[i] === "understood",
         },
       ];
     }),
@@ -769,6 +797,8 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     tryConfidence,
     trySelfReported,
     tryThinkReady,
+    understanding,
+    markUnderstanding,
     visibleStep,
   };
 }

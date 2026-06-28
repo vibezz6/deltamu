@@ -24,6 +24,7 @@ import {
   type SessionStats,
   type LessonCompletion,
 } from "@/features/stem/useLessonMachine";
+import { nextFocusLabel } from "@/features/stem/srs";
 
 interface Props {
   lesson: PureLesson;
@@ -197,6 +198,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     tryConfidence,
     trySelfReported,
     tryThinkReady,
+    understanding,
+    markUnderstanding,
     visibleStep,
   } = useLessonMachine({ lesson, onComplete, onReflect, isCompleted });
   const learnv3 = useLearnv3();
@@ -900,6 +903,64 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     commonMistakeType={commonMistakeType}
                     simpleMode={simpleMode}
                   />
+
+                  {/* ── Understood / Still-shaky per missed concept + one calm
+                      "what to work on next" line. Sets the SRS schedule for the
+                      problem-mapped misses; the line never nags. ── */}
+                  {(() => {
+                    const missed = lesson.quiz
+                      .map((q, i) => ({ q, i }))
+                      .filter(({ i }) => quizRevealed[i] && quizSingle[i] !== lesson.quiz[i]?.correct);
+                    const focusLine = nextFocusLabel({
+                      dueCount: missed.length,
+                      dominantMistake: commonMistakeType.count > 0 ? commonMistakeType.type : null,
+                      topic: missed.length > 0 ? lesson.title : null,
+                    });
+                    if (missed.length === 0 && !focusLine) return null;
+                    return (
+                      <div className={cn("mb-5", simpleMode ? "simple-subcard" : "")}>
+                        {missed.length > 0 && (
+                          <>
+                            <div className="section-label mb-2">Before you go — how did these land?</div>
+                            <div className="space-y-2.5">
+                              {missed.map(({ q, i }) => {
+                                const verdict = understanding[i];
+                                return (
+                                  <div key={i} className="flex items-center justify-between gap-3">
+                                    <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--text)]">{q.q}</span>
+                                    {verdict === undefined ? (
+                                      <span className="flex shrink-0 gap-3 font-mono text-[12px]">
+                                        <button onClick={() => markUnderstanding(i, true)} className="text-[var(--text-muted)] hover:text-[var(--success-fg)] transition-colors" data-step-action data-understanding-action>Got it now</button>
+                                        <button onClick={() => markUnderstanding(i, false)} className="text-[var(--text-muted)] hover:text-[var(--warning-fg)] transition-colors" data-step-action data-understanding-action>Still shaky</button>
+                                      </span>
+                                    ) : (
+                                      <span className="shrink-0 font-mono text-[12px]" data-understanding-locked>
+                                        <span className={verdict === "understood" ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
+                                          {verdict === "understood" ? "Got it now" : "Still shaky"}
+                                        </span>
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <p className="mt-2 text-[11px] text-[var(--text-subtle)]">Sets when each comes back for a second look.</p>
+                          </>
+                        )}
+                        {focusLine && (
+                          <p
+                            className={cn(
+                              "text-[12.5px] text-[var(--text-muted)]",
+                              missed.length > 0 && "mt-3 pt-3 border-t border-[var(--rule)]",
+                            )}
+                            role="note"
+                          >
+                            {focusLine}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <div className="section-reflection">
                     <div className="flex items-center justify-between mb-2">
