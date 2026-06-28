@@ -20,7 +20,7 @@
 // Exit 0 = green. Non-zero = a real SQL or policy problem.
 
 import EmbeddedPostgres from "embedded-postgres";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,12 +28,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, "..", "supabase", "migrations");
 
-const MIGRATIONS = [
-  "0001_schema.sql",
-  "0002_rls.sql",
-  "0003_storage.sql",
-  "0004_seed_math.sql",
-];
+const MIGRATIONS = readdirSync(migrationsDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
 
 const CONTENT_TABLES = ["subjects", "topics", "lessons", "problems"];
 const PER_USER_TABLES = [
