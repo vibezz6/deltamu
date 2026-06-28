@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthForm } from "@/components/auth/AuthForm";
 import { ConnectSupabaseCard } from "@/components/ConnectSupabaseCard";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -26,11 +26,17 @@ export default function LoginPage() {
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
           {configured
-            ? "Authentication arrives in a later phase. This is a placeholder so the flow is wired end to end."
+            ? "Welcome back. Pick up where you left off."
             : "Sign-in needs a Supabase project. Connect one to continue."}
         </p>
 
-        {configured ? <LoginForm /> : <div className="mt-8"><ConnectSupabaseCard /></div>}
+        {configured ? (
+          <AuthForm mode="signin" />
+        ) : (
+          <div className="mt-8">
+            <ConnectSupabaseCard />
+          </div>
+        )}
       </div>
     </main>
   );

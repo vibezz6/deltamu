@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { guardRedirect } from "@/lib/auth/routes";
 import {
   isSupabaseConfigured,
   SUPABASE_ANON_KEY,
@@ -7,9 +8,18 @@ import {
 } from "@/lib/supabase/env";
 
 /**
- * Refreshes the Supabase auth session cookie on every matched request so Server
- * Components always see a fresh session. NO route guards yet — that lands in
- * Phase 2. When Supabase is not configured this is a pass-through no-op.
+ * Refreshes the Supabase auth session on every matched request AND guards the
+ * `(app)` route group:
+ *
+ *   - no session on a protected route          → /login
+ *   - signed in but onboarding not finished     → /onboarding
+ *   - signed in + done, sitting on /login|signup → /learn
+ *
+ * The marketing landing, the auth entry pages, and `/auth/*` stay open, and the
+ * onboarding route itself is always reachable so the flow can complete.
+ *
+ * When Supabase is NOT configured this is a pure pass-through — the unconfigured
+ * app (landing + ConnectSupabaseCard) must keep rendering with no redirects.
  *
  * Lives in `src/` (alongside `app/`) because this project uses a `src`
  * directory; that is the canonical location for Next.js middleware here.
@@ -38,8 +48,41 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Touch the session so expired tokens are refreshed into the response cookies.
-  await supabase.auth.getUser();
+  // Touch the session so expired tokens are refreshed into the response cookies,
+  // and read the (validated) user back for the guard decision.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Onboarding status only matters once there is a session; skip the read for
+  // anonymous traffic so the common (signed-out) path stays a single round-trip.
+  let onboardingComplete = false;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("onboarding_completed_at")
+      .eq("id", user.id)
+      .maybeSingle();
+    onboardingComplete = Boolean(profile?.onboarding_completed_at);
+  }
+
+  const target = guardRedirect({
+    pathname: request.nextUrl.pathname,
+    hasSession: Boolean(user),
+    onboardingComplete,
+  });
+
+  if (target && target !== request.nextUrl.pathname) {
+    const url = request.nextUrl.clone();
+    url.pathname = target;
+    url.search = "";
+    const redirectResponse = NextResponse.redirect(url);
+    // Carry the refreshed auth cookies onto the redirect so the session sticks.
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
+  }
 
   return response;
 }
@@ -48,7 +91,7 @@ export const config = {
   matcher: [
     /*
      * Run on everything except Next internals and obvious static assets.
-     * Keeps cookie refresh off image/font/asset requests.
+     * Keeps cookie refresh + guards off image/font/asset requests.
      */
     "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
