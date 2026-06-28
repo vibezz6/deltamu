@@ -13,8 +13,18 @@ Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
   JetBrains Mono via `next/font`, light/dark themes.
 - Reskinned UI primitives: Button, Card, Field, Modal.
 - Minimal landing page, placeholder `/login`, and a math-only `/learn` home.
-- No Supabase, auth, or lesson player yet — those arrive in later phases. The
-  prior release is preserved on `main` and tag `v1.0.0-vite`.
+- Phase 1: Supabase plug-in-ready foundation (no live project yet). `@supabase/ssr`
+  browser/server/service client layer (service-role key is `server-only`), root
+  middleware for session refresh (no route guards yet), and a calm "connect
+  Supabase" state on the sign-in surface when env is unset.
+- Versioned Postgres migrations under `supabase/migrations`: 17 tables (4 content
+  + 13 per-user), indexes, `updated_at` triggers, default-deny RLS (content
+  read-all/no-write, per-user owner-only), a private `work-uploads` Storage bucket
+  with per-user folder policies, and a `handle_new_user` profile trigger.
+- Hand-written `Database` types, `.env.example` + `SETUP.md`, and a no-Docker SQL
+  validator (`npm run db:verify`) that applies the migrations on embedded-postgres.
+- The lesson player and live auth still arrive in later phases. The prior release
+  is preserved on `main` and tag `v1.0.0-vite`.
 
 ## [1.0.0] - 2026-06-28
 

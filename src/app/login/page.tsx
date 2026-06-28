@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConnectSupabaseCard } from "@/components/ConnectSupabaseCard";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = {
@@ -7,6 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
+  const configured = isSupabaseConfigured();
+
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
       <div className="w-full max-w-sm">
@@ -21,11 +25,12 @@ export default function LoginPage() {
           Sign in
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-          Authentication arrives in a later phase. This is a placeholder so the
-          flow is wired end to end.
+          {configured
+            ? "Authentication arrives in a later phase. This is a placeholder so the flow is wired end to end."
+            : "Sign-in needs a Supabase project. Connect one to continue."}
         </p>
 
-        <LoginForm />
+        {configured ? <LoginForm /> : <div className="mt-8"><ConnectSupabaseCard /></div>}
       </div>
     </main>
   );
