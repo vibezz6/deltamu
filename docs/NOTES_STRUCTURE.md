@@ -105,6 +105,8 @@
 - E-2 (SessionSummary debrief RTL tests) — shipped.
 - Advisor hardening (migration 0008): pinned touch_note fn search_path + wrapped per-user RLS auth.uid() in (select ...) — cleared the search-path security warning + all 52 auth_rls_initplan perf warnings; applied to live + re-verified.
 - Coverage: repsFlow (Reps CTA), dwell (+ SSR branch), calibration (quadrants/verdict edges) unit tests — shipped; full suite green.
+- Coverage: useMistakeTracker hook (renderHook) — shipped (235 tests total).
+- Deps (E-4 safe set): @supabase/ssr 0.7→0.12 + lucide-react 1.22 + tailwind 4.3.2 — verified + shipped. vitest 4 assessed (needs a rolldown-vite JSX config migration) + reverted; next 16 / ts 6 / eslint 10 held for dedicated passes.
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
@@ -121,5 +123,10 @@ owner. The next low-risk autonomous lane is coverage + backend hygiene:
 - **E-3 (DONE via the advisor review)** — the FK indexes already exist (the advisor flagged them only as *unused* at this data size), and the real perf finding (auth_rls_initplan) is fixed in migration 0008. No new indexes needed now. Original note: review hot queries for missing indexes:
   review_items (user_id, due_at), lesson_attempts (user_id, created_at), notes
   (user_id, updated_at). Add via a migration; verify with db:verify + EXPLAIN.
-- **E-4** — triage the open Dependabot PRs (batch safe minor/patch bumps; hold
-  majors) to clear the noise.
+- **E-4 (DONE — safe set)** — bumped @supabase/ssr 0.7→0.12 + lucide-react 1.22 +
+  tailwind 4.3.2 (verified + shipped; prod /dashboard=307 confirms the auth
+  middleware works on 0.12). HELD for dedicated passes: next 15→16, typescript 6,
+  eslint 10 / eslint-config-next 16 (framework/toolchain majors); vitest 3→4 (v4's
+  rolldown-vite ignores `esbuild.jsx: automatic`, so the .tsx tests fail to parse —
+  needs @vitejs/plugin-react or a rolldown JSX config). @types/node stays on 20.x
+  (matches the Node-20 runtime).
