@@ -32,9 +32,14 @@
   (insert/update/delete), so a body-only edit correctly reorders the list and
   refreshes "edited X ago" — previously only title edits did. DB-enforced; no
   app changes. (Surfaced by NS-3.)
+- **NS-2 — notes search.** A calm search box on `/notes` filters the list
+  instantly by title + preview + lesson label (pure, tested `noteMatchesQuery` /
+  `filterNotes`) with a quiet "no matches" state. Client-side (right for this
+  scale); full-body server search left as NS-2b.
 
 ## Backend backlog (do next, in order)
-- **NS-2 — note search.** Problem: no way to find a note among many. Approach:
+- **NS-2b — full-body server search (NS-2 client filter already shipped).** When
+  the note count grows, add server search. Approach:
   owner-only `searchNotes(q)` in `queries.ts` — `ilike` on `notes.title` and on
   `note_blocks.content->>'text'`, dedupe to note ids, return `NoteSummary[]`
   (reuse the preview/lesson plumbing). UI: a calm search input on `/notes`
@@ -90,3 +95,4 @@
 - NS-1 (notes list previews + lesson labels) — shipped + live.
 - NS-3 (relative timestamps on the notes list) — shipped + live.
 - NS-4 (DB trigger: notes.updated_at bumps on block edits, migration 0007) — shipped + live.
+- NS-2 (client-side notes search box) — shipped + live.
