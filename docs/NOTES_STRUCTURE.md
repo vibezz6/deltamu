@@ -101,3 +101,22 @@
 - NS-4 (DB trigger: notes.updated_at bumps on block edits, migration 0007) — shipped + live.
 - NS-2 (client-side notes search box) — shipped + live.
 - NS-4b (lesson reflection → "open as a full note" link) — shipped + live.
+- E-1 (lessonGates progression-gating unit tests) — shipped.
+
+## Batch E — coverage + hygiene (proposed; safe + autonomous)
+The dead-state trims (sessionStarted + simpleMode) are done. The remaining
+flagged Batch C "simplicity cuts" — the step-1 "restate in one sentence" gate,
+the per-step "Slow down" intervention banners, adaptive dwell (5/8/12s) — are
+BEHAVIOR + e2e changes and pedagogy calls, so they need the owner's yes/no, not a
+unilateral cut. Mobile/a11y, NS-5 notebooks, and the pre-launch ops also need the
+owner. The next low-risk autonomous lane is coverage + backend hygiene:
+- **E-1** — unit-test the still-untested pure player logic: lessonGates
+  (canAdvanceTo / getStepDisabledReason), repsFlow (repsActionState), dwell
+  (dwellMs), calibration (confidenceFeedback). Purely additive.
+- **E-2** — a small RTL pass on a presentational component or two (e.g.
+  SessionSummary states); jsdom + Testing Library are already wired.
+- **E-3** (backend, measure first) — review hot queries for missing indexes:
+  review_items (user_id, due_at), lesson_attempts (user_id, created_at), notes
+  (user_id, updated_at). Add via a migration; verify with db:verify + EXPLAIN.
+- **E-4** — triage the open Dependabot PRs (batch safe minor/patch bumps; hold
+  majors) to clear the noise.
