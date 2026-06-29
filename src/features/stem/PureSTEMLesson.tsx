@@ -15,6 +15,7 @@ import { confidenceFeedback } from "@/features/stem/calibration";
 import {
   useLessonMachine,
   STEP_LABELS,
+  RAIL_LABELS,
   TOTAL_STEPS,
   type SessionStats,
   type LessonCompletion,
@@ -200,9 +201,9 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           {/* ── Step Rail — primary in-flow orientation ── */}
           {simpleMode && sessionStarted && (
             <StageRail
-              labels={STEP_LABELS}
+              labels={RAIL_LABELS}
               currentStep={currentStep}
-              totalSteps={TOTAL_STEPS}
+              totalSteps={RAIL_LABELS.length}
               canAdvanceTo={canAdvanceTo}
               onJump={advanceTo}
               recentlyCompletedStep={recentlyCompletedStep}

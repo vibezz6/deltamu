@@ -54,6 +54,13 @@ export const STEP_LABELS = [
   "Lock in",
 ];
 
+/**
+ * The rail shows the 6 REAL stages (the player merges Learn + Check onto the
+ * first screen). Rail node `i` maps to machine step `i + 1`. STEP_LABELS stays
+ * 7-long for the machine's internal "next stage" labelling (currentStep + 1).
+ */
+export const RAIL_LABELS = ["Learn", ...STEP_LABELS.slice(2)];
+
 export type Step = number;
 export const TOTAL_STEPS = 7;
 
@@ -525,7 +532,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       }
     },
     onPause: () => setShowPauseDialog(true),
-    onJumpToStep: (digit) => { const idx = stepForShortcut(digit); if (canAdvanceTo(idx)) advanceTo(idx); },
+    onJumpToStep: (digit) => { const step = stepForShortcut(digit) + 1; if (canAdvanceTo(step)) advanceTo(step); },
     disabled: showRecap || showPauseDialog,
     swallowFocusToggle: true,
   });

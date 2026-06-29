@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
  * simple-step-ribbon — the crown-jewel contract.
  *
  * Boots a BUNDLED sample lesson (reachable with no backend) and asserts:
- *   1. the 7-node ribbon (data-testid="simple-step-ribbon") is present, and
+ *   1. the 6-node ribbon (data-testid="simple-step-ribbon") is present, and
  *   2. the first stage shows the idea (the prediction beat → reveal → restate).
  *
  * The e2e fast-dwell flag (localStorage "learnv2_e2e_fastdwell") collapses the
@@ -25,15 +25,15 @@ test.describe("deep-work player — simple-step-ribbon", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test("boots a bundled lesson with the 7-node ribbon", async ({ page }) => {
+  test("boots a bundled lesson with the 6-node ribbon", async ({ page }) => {
     await page.goto(LESSON);
 
     const ribbon = page.getByTestId("simple-step-ribbon");
     await expect(ribbon).toBeVisible({ timeout: 10_000 });
-    await expect(ribbon.getByRole("button")).toHaveCount(7);
+    await expect(ribbon.getByRole("button")).toHaveCount(6);
 
-    // The rail header reads "Step N of 7".
-    await expect(page.getByText(/step \d+ of 7/i)).toBeVisible();
+    // The rail header reads "Step N of 6".
+    await expect(page.getByText(/step \d+ of 6/i)).toBeVisible();
   });
 
   test("the first stage shows the idea (reveal → restate)", async ({ page }) => {

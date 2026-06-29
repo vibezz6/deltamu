@@ -22,7 +22,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally:
   NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line
   CI runs workers=1. The ribbon spec is hardened against a dev hydration race.
-- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (7 buttons) + "Step N of 7"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
+- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
 - Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 6 topics / 13 lessons / 39 problems. Migrations 0001-0006 (0006 = Batch A: authored math content + every problem is now multiple_choice; applied to live). Private uploads bucket work-uploads (signed URLs).

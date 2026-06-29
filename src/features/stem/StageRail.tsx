@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 interface StageRailProps {
   /** Ordered stage labels (e.g. Learn · Check · Guided · …). */
   labels: string[];
-  /** Current stage index (0-based, matches the lesson's currentStep model). */
+  /** Current machine step (1-based; rail node i = machine step i + 1). */
   currentStep: number;
   totalSteps: number;
   /** Whether the learner may jump to stage index `i` right now. */
@@ -19,9 +19,12 @@ interface StageRailProps {
 /**
  * StageRail — the in-flow horizontal progress + navigation for a deep-work
  * session. Shows "Step N of M · {name}" and a labeled segmented bar with
- * done / current / locked states. Ported from the Vite app (v1.0.0-vite)
- * behavior-identically. Keeps the `simple-step-ribbon` testid + one button per
- * stage (the e2e contract).
+ * done / current / locked states.
+ *
+ * The rail shows the M REAL stages. The player's machine is 1-based (the first
+ * active step is 1 and merges Learn + Check onto one screen), so rail node `i`
+ * maps to machine step `i + 1`. Keeps the `simple-step-ribbon` testid + one
+ * button per stage (the e2e contract).
  */
 export function StageRail({
   labels,
@@ -36,37 +39,38 @@ export function StageRail({
     <div className="simple-rail-wrap mb-6">
       <div className="simple-rail-head">
         <span className="simple-rail-stepnum">
-          Step {Math.min(currentStep + 1, totalSteps)} of {totalSteps}
+          Step {Math.min(currentStep, totalSteps)} of {totalSteps}
         </span>
         <span className="simple-rail-stepname">
-          {labels[Math.min(currentStep, totalSteps - 1)]}
+          {labels[Math.min(currentStep - 1, totalSteps - 1)]}
         </span>
       </div>
       <div className="simple-step-ribbon" aria-label="Lesson progress" data-testid="simple-step-ribbon">
         {labels.map((label, i) => {
-          const can = canAdvanceTo(i);
-          const isDone = currentStep > i;
-          const isCurrent = currentStep > 0 && currentStep === i;
-          const isFutureGated = !can && i > currentStep;
+          const step = i + 1;
+          const can = canAdvanceTo(step);
+          const isDone = currentStep > step;
+          const isCurrent = currentStep === step;
+          const isFutureGated = !can && step > currentStep;
           return (
             <button
               key={label}
               className={cn(
                 "rail-seg",
                 isDone && "done",
-                recentlyCompletedStep === i && "seg-completing",
+                recentlyCompletedStep === step && "seg-completing",
                 isCurrent && "current",
                 isFutureGated && "locked",
               )}
-              data-shortcut={String(i + 1)}
+              data-shortcut={String(step)}
               onClick={() => {
-                if (can) onJump(i);
+                if (can) onJump(step);
               }}
               disabled={isFutureGated}
               aria-disabled={isFutureGated}
               aria-current={isCurrent ? "step" : undefined}
               aria-label={`${label}${isDone ? " — completed" : isCurrent ? " — current" : ""}${isFutureGated ? " (locked)" : ""}`}
-              title={isFutureGated ? disabledReason(i) : label}
+              title={isFutureGated ? disabledReason(step) : label}
             >
               <span className="rail-seg-bar" />
               <span className="rail-seg-label">{label}</span>

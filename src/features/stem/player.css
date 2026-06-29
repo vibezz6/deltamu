@@ -242,7 +242,7 @@
   box-shadow: inset 38px 0 0 0 var(--accent-bg), inset 39px 0 0 0 var(--accent-border);
 }
 
-/* ── Step Rail (the 7-node ribbon) ── */
+/* ── Step Rail (the 6-node ribbon) ── */
 .simple-lesson .simple-rail-wrap {
   display: flex;
   flex-direction: column;
