@@ -97,6 +97,8 @@ export function demoNoteSummaries(): NoteSummary[] {
       id: DEMO_NOTE_ID,
       title: "Fractions — first pass",
       notebookId: DEMO_NOTEBOOK_ID,
+      lessonId: null,
+      lessonTitle: null,
       updatedAt: null,
       subnoteCount: 1,
       preview: "A quiet place to think on paper.",

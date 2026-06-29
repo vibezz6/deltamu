@@ -1,0 +1,81 @@
+# Notes & Structure — backend initiative + UI plan
+
+> A living backlog for the note-taking *structure* (backend/data) pass and the
+> UI-improvement plan. Same spirit as docs/PLAN.md: each item has problem →
+> approach → acceptance. North star (unchanged): **simplicity is the product** —
+> calm, paper-first, no gamification, offline/anonymous-safe, RLS via the
+> session client. Work one item at a time behind a green `npm run doctor`.
+
+## Current structure (as-is)
+- `notebooks → notes → note_blocks`, all owner-only RLS. `notes.parent_note_id`
+  gives subnotes; `notes.lesson_id` links a note to a lesson (set only by the
+  WI-2 "what tripped you up?" reflection — `createNote` never sets it).
+- `note_blocks`: `type` (text/heading/checklist/image/divider) + `content` jsonb
+  + `upload_id` (private image) + `sort_order`. Pure model in `blocks.ts`
+  (tested); read layer `queries.ts`; writes `actions.ts`; UI `NotesWorkspace`
+  (flat list) + `NoteScreen`/`BlockEditor` (calm editor, WI-5) + `ReviewPanel`.
+- `/notes` is one flat newest-first list; notebooks exist in the schema but are
+  hidden from the default view (RETOUCH).
+
+## Shipped
+- **NS-1 — real list previews + lesson labels.** `listNotes` now builds a calm
+  one-line preview from each note's first blocks (one grouped read, no image
+  signed URLs) via the pure, tested `notePreviewFromRows`, and surfaces
+  `lesson_id` as a "From <lesson>" label on the workspace list. `NoteSummary`
+  gained `lessonId`/`lessonTitle`; demo shape kept in sync. (Was: title-only,
+  `preview: null`.)
+
+## Backend backlog (do next, in order)
+- **NS-2 — note search.** Problem: no way to find a note among many. Approach:
+  owner-only `searchNotes(q)` in `queries.ts` — `ilike` on `notes.title` and on
+  `note_blocks.content->>'text'`, dedupe to note ids, return `NoteSummary[]`
+  (reuse the preview/lesson plumbing). UI: a calm search input on `/notes`
+  (server action or client filter over the loaded list for small sets; prefer a
+  server query so it scales). Acceptance: typing matches title OR body text;
+  empty query = full list; offline/anonymous = no-op empty.
+- **NS-3 — relative timestamps.** Problem: the list shows no "when". Approach: a
+  pure `formatRelativeTime(iso, now)` util (+ test) → "edited 2h ago"; show on
+  the list + note header from `updatedAt`. Acceptance: stable, locale-light,
+  pure-tested; nothing shown when `updatedAt` is null (offline demo).
+- **NS-4 — lesson ↔ notes loop.** Problem: a lesson links to its note (one way)
+  but the lesson page never shows it. Approach: `getNotesForLesson(lessonId)`
+  (owner-only) + a quiet "Your notes for this lesson" link on
+  `/learn/[lessonSlug]` (below the player, near WorkArea). Acceptance: a learner
+  who wrote a reflection sees a link back to it; absent/anonymous = nothing.
+- **NS-5 — notebooks decision (needs owner).** Either (a) bring back a light
+  "filed under <notebook>" chip + filter (schema already supports it), or (b)
+  formally retire notebooks (keep the table, prune `createNotebook`/`listNotebooks`
+  dead paths). Don't act without a call — it's a product/UX choice.
+- **NS-6 — note metadata (small).** Optional block-count / "3 checklist items"
+  summary on the list; pure helper + test. Low priority.
+
+## UI-fix plan (the "how to fix / improve UI" pass — most needs owner eyes)
+- **Notes UI:** NS-1 preview + lesson chip shipped. Next: NS-3 relative time,
+  NS-2 search box, and (decision) section "lesson reflections" vs "free notes".
+- **Editor (BlockEditor):** already calm (WI-5). Polish: focus order + aria on
+  the quiet "+"/move/delete controls; touch targets; mobile width.
+- **App-wide responsive + a11y pass (Batch C leftover):** the deep-work player,
+  dashboard, plan, and notes need a mobile-width + a11y sweep (focus rings,
+  aria-current, contrast, keyboard). **Do this with the owner watching / against
+  screenshots** — it's visual and easy to regress headlessly.
+- **Design tokens:** keep using `--ink/--muted/--accent/--hairline/--surface`;
+  no raw hex; mono microlabels. Audit any drift introduced by new surfaces.
+
+## Other open initiatives (so "keep working" always has a queue)
+- **Batch C leftovers (player):** (1) dead-state trim — `simpleMode` is a
+  hardcoded `true` and `sessionStarted` is `useState(true)` never unset, leaving
+  unreachable branches in `useLessonMachine`/`SessionHeader`/`PureSTEMLesson`;
+  remove one at a time behind green doctor + e2e. (2) simplicity cuts — the
+  step-1 "restate in one sentence" gate (e2e asserts the reveal→restate
+  placeholder), the per-step "Slow down —" intervention banners, adaptive dwell
+  (5/8/12s); each changes tested behavior → update the e2e in the same change.
+  (3) mobile + a11y player pass (with the owner).
+- **Cosmetics:** `signInAction`/auth-callback JSDoc say "/onboarding or /learn"
+  but route to `/dashboard`; `dwell.ts` stale key `learnv2_e2e_fastdwell`
+  (rename with the e2e together); prune any remaining dead notebook exports.
+- **Pre-launch ops:** enable Supabase "Leaked password protection"; rotate the
+  service-role key + DB password pasted in chat; triage Dependabot PRs; the 2
+  moderate npm advisories are dev-only (jsdom/testing-library transitive).
+
+## Done-this-pass log
+- NS-1 (notes list previews + lesson labels) — shipped + live.

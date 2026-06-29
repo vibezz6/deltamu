@@ -270,3 +270,25 @@ export function contentForBlock(block: NoteBlock): Json {
       return {};
   }
 }
+
+/** The subset of a persisted `note_blocks` row needed to build a preview. */
+export type NoteBlockPreviewRow = Pick<
+  NoteBlockRow,
+  "id" | "type" | "content" | "upload_id"
+>;
+
+/**
+ * A calm one-line preview built straight from persisted block rows (which must
+ * be passed in `sort_order`). Lets the notes list show real first-line text
+ * without resolving image signed URLs — same first-text/"Image"/fallback rule
+ * as {@link notePreview}.
+ */
+export function notePreviewFromRows(
+  rows: readonly NoteBlockPreviewRow[],
+  max = 80,
+): string {
+  return notePreview(
+    rows.map((row) => blockFromRow(row)),
+    max,
+  );
+}

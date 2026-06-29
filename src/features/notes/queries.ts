@@ -3,7 +3,13 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { WORK_BUCKET, SIGNED_URL_TTL_SECONDS } from "@/features/notes/paths";
-import { blockFromRow, notePreview, type NoteBlock } from "@/features/notes/blocks";
+import {
+  blockFromRow,
+  notePreview,
+  notePreviewFromRows,
+  type NoteBlock,
+  type NoteBlockPreviewRow,
+} from "@/features/notes/blocks";
 import type { Json } from "@/lib/supabase/types";
 
 /**
@@ -30,9 +36,13 @@ export interface NoteSummary {
   id: string;
   title: string | null;
   notebookId: string | null;
+  /** Set only on lesson-linked notes (the WI-2 "what tripped you up" note). */
+  lessonId: string | null;
+  /** The linked lesson's title, for a calm "From <lesson>" label. */
+  lessonTitle: string | null;
   updatedAt: string | null;
   subnoteCount: number;
-  /** A calm one-liner; the live list keeps it to the title for now. */
+  /** A calm one-line preview built from the note's first blocks. */
   preview: string | null;
 }
 
@@ -147,7 +157,7 @@ export async function listNotes(notebookId?: string): Promise<NoteSummary[]> {
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("notes")
-      .select("id, title, notebook_id, parent_note_id, updated_at, sort_order")
+      .select("id, title, notebook_id, parent_note_id, lesson_id, updated_at, sort_order")
       .eq("user_id", uid)
       .order("updated_at", { ascending: false });
     if (error || !data) return [];
@@ -159,20 +169,79 @@ export async function listNotes(notebookId?: string): Promise<NoteSummary[]> {
       }
     }
 
-    return data
+    const topLevel = data
       .filter((n) => !n.parent_note_id)
-      .filter((n) => (notebookId ? n.notebook_id === notebookId : true))
-      .map((n) => ({
-        id: n.id,
-        title: n.title,
-        notebookId: n.notebook_id,
-        updatedAt: n.updated_at,
-        subnoteCount: childCount.get(n.id) ?? 0,
-        preview: null,
-      }));
+      .filter((n) => (notebookId ? n.notebook_id === notebookId : true));
+
+    // Real one-line previews from each note's first blocks (one grouped read;
+    // image signed URLs aren't needed for text), plus lesson labels for the
+    // lesson-linked "what tripped you up" notes.
+    const [previewByNote, lessonTitleById] = await Promise.all([
+      previewsForNotes(
+        supabase,
+        uid,
+        topLevel.map((n) => n.id),
+      ),
+      lessonTitlesFor(
+        supabase,
+        topLevel.map((n) => n.lesson_id).filter((x): x is string => Boolean(x)),
+      ),
+    ]);
+
+    return topLevel.map((n) => ({
+      id: n.id,
+      title: n.title,
+      notebookId: n.notebook_id,
+      lessonId: n.lesson_id,
+      lessonTitle: n.lesson_id ? (lessonTitleById.get(n.lesson_id) ?? null) : null,
+      updatedAt: n.updated_at,
+      subnoteCount: childCount.get(n.id) ?? 0,
+      preview: previewByNote.get(n.id) ?? null,
+    }));
   } catch {
     return [];
   }
+}
+
+/** note_id → a calm one-line preview, from each note's first blocks (one query). */
+async function previewsForNotes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  uid: string,
+  noteIds: string[],
+): Promise<Map<string, string>> {
+  if (noteIds.length === 0) return new Map();
+
+  const { data } = await supabase
+    .from("note_blocks")
+    .select("id, note_id, type, content, upload_id, sort_order")
+    .eq("user_id", uid)
+    .in("note_id", noteIds)
+    .order("note_id", { ascending: true })
+    .order("sort_order", { ascending: true });
+
+  const rowsByNote = new Map<string, NoteBlockPreviewRow[]>();
+  for (const row of data ?? []) {
+    const list = rowsByNote.get(row.note_id) ?? [];
+    list.push({ id: row.id, type: row.type, content: row.content, upload_id: row.upload_id });
+    rowsByNote.set(row.note_id, list);
+  }
+
+  const result = new Map<string, string>();
+  for (const [noteId, rows] of rowsByNote) {
+    result.set(noteId, notePreviewFromRows(rows));
+  }
+  return result;
+}
+
+/** lesson id → title, for labelling lesson-linked notes. */
+async function lessonTitlesFor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  lessonIds: string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(lessonIds)];
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase.from("lessons").select("id, title").in("id", ids);
+  return new Map((data ?? []).map((l) => [l.id, l.title] as const));
 }
 
 /**

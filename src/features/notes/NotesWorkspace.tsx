@@ -68,6 +68,11 @@ export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
                         ? `${note.subnoteCount} subnote${note.subnoteCount === 1 ? "" : "s"}`
                         : "No additional text")}
                   </p>
+                  {note.lessonTitle ? (
+                    <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                      From {note.lessonTitle}
+                    </p>
+                  ) : null}
                 </div>
                 <ChevronRight
                   className="h-4 w-4 shrink-0 text-[var(--muted)]"
