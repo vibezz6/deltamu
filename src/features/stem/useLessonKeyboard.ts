@@ -3,7 +3,6 @@ import { useEffect, useCallback } from "react";
 interface UseLessonKeyboardOptions {
   currentStep: number;
   totalSteps: number;
-  sessionStarted: boolean;
   canAdvance: boolean;
   onAdvance: () => void;
   onPause?: () => void;
@@ -28,7 +27,6 @@ interface UseLessonKeyboardOptions {
 export function useLessonKeyboard({
   currentStep,
   totalSteps,
-  sessionStarted,
   canAdvance,
   onAdvance,
   onPause,
@@ -81,10 +79,6 @@ export function useLessonKeyboard({
       // Space / Enter — primary action
       if (key === " " || key === "Enter") {
         e.preventDefault();
-        if (!sessionStarted) {
-          onAdvance();
-          return;
-        }
         if (canAdvance) {
           onAdvance();
           return;
@@ -130,7 +124,6 @@ export function useLessonKeyboard({
     disabled,
     currentStep,
     totalSteps,
-    sessionStarted,
     canAdvance,
     onAdvance,
     onPause,

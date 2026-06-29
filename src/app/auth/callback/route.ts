@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
  * Supabase sends the user here with a `?code=` after they click the link in
  * their confirmation email. We exchange that code for a session (the cookies
  * are written by the server client) and then route to onboarding if the
- * profile hasn't finished it yet, otherwise to the learn home.
+ * profile hasn't finished it yet, otherwise to the dashboard.
  *
  * Stays graceful when unconfigured: there is no client to talk to, so we just
  * send the visitor back to /login.

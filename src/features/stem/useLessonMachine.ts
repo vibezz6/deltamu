@@ -164,9 +164,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   // server schedules the matching problem-mapped review_item on the SRS ladder.
   const [understanding, setUnderstanding] = useState<Record<number, "understood" | "shaky">>({});
 
-  // ── Session started flag (for the deliberate "Begin" gate) ──
-  const [sessionStarted, setSessionStarted] = useState(true);
-
   // ── Pause / exit confirmation ──
   const [showPauseDialog, setShowPauseDialog] = useState(false);
 
@@ -485,7 +482,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
 
   const getNextAction = (): { label: string; enabled: boolean; action: () => void } => {
     if (showRecap) return { label: "Continue", enabled: true, action: () => onComplete?.(buildStats()) };
-    if (!sessionStarted) return { label: "Start session →", enabled: true, action: () => { setSessionStarted(true); setCurrentStep(1); } };
     if (currentStep < 1) return { label: "Start → The idea", enabled: true, action: () => advanceTo(1) };
     if (currentStep < 2) {
       if (!conceptRevealed) return { label: "Reveal the idea to begin", enabled: false, action: () => {} };
@@ -521,16 +517,8 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   useLessonKeyboard({
     currentStep,
     totalSteps: TOTAL_STEPS,
-    sessionStarted,
     canAdvance: nextAction.enabled && currentStep < TOTAL_STEPS - 1,
-    onAdvance: () => {
-      if (!sessionStarted) {
-        setSessionStarted(true);
-        setCurrentStep(1);
-      } else {
-        nextAction.action();
-      }
-    },
+    onAdvance: () => nextAction.action(),
     onPause: () => setShowPauseDialog(true),
     onJumpToStep: (digit) => { const step = stepForShortcut(digit) + 1; if (canAdvanceTo(step)) advanceTo(step); },
     disabled: showRecap || showPauseDialog,
@@ -665,7 +653,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     recentlyCompletedStep,
     saveReflection,
     saveStatus,
-    sessionStarted,
     setConceptRead,
     setConceptRevealed,
     setConceptRestate,
@@ -677,7 +664,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setQcConfidence,
     setQuizConfidence,
     setQuizWrongExplains,
-    setSessionStarted,
     setShowPauseDialog,
     setShowRecap,
     showPauseDialog,

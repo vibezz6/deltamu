@@ -98,7 +98,7 @@ export async function signUpAction(
   };
 }
 
-/** Sign in with email + password, then land on /onboarding or /learn. */
+/** Sign in with email + password, then land on /onboarding (until finished) or /dashboard. */
 export async function signInAction(
   _prev: AuthFormState,
   formData: FormData,

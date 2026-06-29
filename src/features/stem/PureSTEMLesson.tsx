@@ -124,11 +124,9 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     recentlyCompletedStep,
     saveReflection,
     saveStatus,
-    sessionStarted,
     setConceptRead,
     setConceptRevealed,
     setConceptRestate,
-    setCurrentStep,
     setGuidedIdx,
     setInterventionShown,
     setJot,
@@ -136,7 +134,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setQcConfidence,
     setQuizConfidence,
     setQuizWrongExplains,
-    setSessionStarted,
     setShowPauseDialog,
     setShowRecap,
     showPauseDialog,
@@ -199,7 +196,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
         {/* ── Single column ── */}
         <div className={cn("min-w-0 flex-1", simpleMode ? "simple-page simple-margin" : "")}>
           {/* ── Step Rail — primary in-flow orientation ── */}
-          {simpleMode && sessionStarted && (
+          {simpleMode && (
             <StageRail
               labels={RAIL_LABELS}
               currentStep={currentStep}
@@ -212,7 +209,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           )}
 
           {/* ── Intention whisper: the silent goal anchor ── */}
-          {simpleMode && sessionStarted && intention && (
+          {simpleMode && intention && (
             <div className="font-mono text-[12px] text-[var(--text-subtle)] mb-4" role="note">
               Today: {intention}
             </div>
@@ -224,13 +221,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             title={lesson.title}
             hook={lesson.hook}
             simpleMode={simpleMode}
-            sessionStarted={sessionStarted}
             currentStep={currentStep}
-            repCount={lesson.practice.length}
-            proveItCount={lesson.quiz.length}
-            estMinutes={estMinutes}
             onPause={() => setShowPauseDialog(true)}
-            onBegin={() => { setSessionStarted(true); setCurrentStep(1); }}
           />
 
           {/* ── STEP 1: Concept + Quick Check ── */}
@@ -951,7 +943,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <Button onClick={handleComplete} variant="primary" className="w-full py-2.5 text-[15px]" data-step-action>
                   Complete & Review
                 </Button>
-              ) : sessionStarted && currentStep > 0 && currentStep !== 2 && currentStep !== 4 && currentStep !== 5 && nextAction.enabled && currentStep < TOTAL_STEPS - 1 ? (
+              ) : currentStep > 0 && currentStep !== 2 && currentStep !== 4 && currentStep !== 5 && nextAction.enabled && currentStep < TOTAL_STEPS - 1 ? (
                 <Button
                   key={`continue-${currentStep}`}
                   onClick={() => nextAction.action()}
@@ -965,7 +957,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               ) : currentStep === 2 || currentStep === 4 || currentStep === 5 ? null : (
                 <div className="text-center text-[12px] text-[var(--text-subtle)] leading-relaxed border border-dashed border-[var(--rule)] rounded-[var(--radius)] py-3 px-4">
                   {(() => {
-                    if (!sessionStarted) return "Press Space to start the session";
                     if (currentStep === 0) return "Press Space to start the session";
                     if (currentStep === 1 && !conceptRead) return "Read the idea and write a one-line summary above";
                     if (currentStep === 1 && conceptRead && !(qcShown && qcThinkDone)) return "Answer the quick check — first think, then select";
