@@ -93,6 +93,6 @@ export const config = {
      * Run on everything except Next internals and obvious static assets.
      * Keeps cookie refresh + guards off image/font/asset requests.
      */
-    "/((?!_next/static|_next/image|favicon.ico|manifest.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
