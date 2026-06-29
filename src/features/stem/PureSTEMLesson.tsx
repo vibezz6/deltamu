@@ -5,12 +5,8 @@ import { Button } from "@/components/ui/Button";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import { practicePrompt, practiceSolution, practiceExplanation } from "@/features/stem/sampleLessons";
 import { cn } from "@/lib/cn";
-import { useMistakeTracker, type MistakeType } from "@/features/stem/useMistakeTracker";
 import { ConfidencePicker } from "@/features/stem/ConfidencePicker";
 import { StageRail } from "@/features/stem/StageRail";
-import { Learnv3Spine } from "@/features/stem/learnv3/Learnv3Spine";
-import { MovementHeader } from "@/features/stem/learnv3/MovementHeader";
-import { useLearnv3 } from "@/features/stem/useLearnv3";
 import { repsActionState } from "@/features/stem/repsFlow";
 import { SessionHeader } from "@/features/stem/SessionHeader";
 import { SessionSummary } from "@/features/stem/SessionSummary";
@@ -46,10 +42,8 @@ interface Props {
  * honest Debrief.
  *
  * Single warm "one task, one sheet" cockpit (the FocusPanel two-column layout
- * was full-mode only and is dropped here — showPanel is permanently false).
+ * was full-mode only and is dropped here).
  */
-
-type MistakeTrackerInstance = ReturnType<typeof useMistakeTracker>;
 
 function StepDone({ label, timeSeconds, isLast }: { label: string; timeSeconds?: number; isLast?: boolean }) {
   const fmt = timeSeconds != null && timeSeconds > 0
@@ -60,43 +54,6 @@ function StepDone({ label, timeSeconds, isLast }: { label: string; timeSeconds?:
       <span className="step-done-check">✓</span>
       <span>{label}</span>
       {fmt && <span className="step-done-time">{fmt}</span>}
-    </div>
-  );
-}
-
-function InlineCoachNote({
-  simpleMode,
-  currentStep,
-  mistakeTracker,
-}: {
-  simpleMode: boolean;
-  currentStep: number;
-  mistakeTracker: MistakeTrackerInstance;
-}) {
-  const sectionId = `step-${currentStep}`;
-  const stepMistakes = mistakeTracker.getMistakesForSection(sectionId);
-  const stepMistakeCount = stepMistakes.length;
-  if (!simpleMode || stepMistakeCount < 2) return null;
-
-  const typeCounts: Record<string, number> = {};
-  stepMistakes.forEach((m) => {
-    typeCounts[m.type] = (typeCounts[m.type] || 0) + 1;
-  });
-  const topType = Object.entries(typeCounts).sort(([, a], [, b]) => b - a)[0];
-  const commonType = topType ? { type: topType[0] as MistakeType, count: topType[1] } : { type: "calculation" as const, count: stepMistakeCount };
-
-  const tips: Record<string, string> = {
-    attention: `You've missed ${commonType.count} questions involving signs or negatives. Double-check every sign before answering.`,
-    conceptual: `You've had ${commonType.count} conceptual gaps. Re-read the core idea before the next question.`,
-    calculation: `You've made ${commonType.count} calculation errors. Slow down and verify each step on paper.`,
-    misunderstanding: `You've misread ${commonType.count} questions. Read twice before answering.`,
-    "time-management": `You've had ${commonType.count} timing issues. Don't rush — accuracy over speed.`,
-  };
-  const msg = tips[commonType.type] || `Watch your ${commonType.type} mistakes (${commonType.count} so far).`;
-  return (
-    <div className="simple-coach-note" role="status" aria-live="polite">
-      <span className="text-[var(--warning)] mr-1.5">◆</span>
-      {msg}
     </div>
   );
 }
@@ -147,7 +104,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     lessonIndex,
     markGuided,
     mistakes,
-    mistakeTracker,
     nextAction,
     nextPractice,
     placeholderText,
@@ -202,7 +158,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     markUnderstanding,
     visibleStep,
   } = useLessonMachine({ lesson, onComplete, onReflect, isCompleted });
-  const learnv3 = useLearnv3();
 
   const estMinutes = Math.max(5, lesson.practice.length * 2 + lesson.quiz.length);
 
@@ -216,7 +171,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
 
   return (
     <div
-      className={cn(outerWidth, simpleMode ? "simple-lesson" : "", learnv3 && "learnv3-active")}
+      className={cn(outerWidth, simpleMode ? "simple-lesson" : "")}
       data-simple-deep-work={simpleMode ? "true" : undefined}
       style={{ animation: "route-fade-in 350ms var(--motion-ease) both" }}
     >
@@ -226,7 +181,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           role="dialog"
           aria-modal="true"
           aria-label="Pause session"
-          className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/50"
+          className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/40 backdrop-blur-sm"
           onClick={() => setShowPauseDialog(false)}
         >
           <div
@@ -248,30 +203,15 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
         <div className={cn("min-w-0 flex-1", simpleMode ? "simple-page simple-margin" : "")}>
           {/* ── Step Rail — primary in-flow orientation ── */}
           {simpleMode && sessionStarted && (
-            learnv3 ? (
-              <Learnv3Spine
-                currentStep={currentStep}
-                canAdvanceTo={canAdvanceTo}
-                onJump={advanceTo}
-                recentlyCompletedStep={recentlyCompletedStep}
-                disabledReason={getStepDisabledReason}
-              />
-            ) : (
-              <StageRail
-                labels={STEP_LABELS}
-                currentStep={currentStep}
-                totalSteps={TOTAL_STEPS}
-                canAdvanceTo={canAdvanceTo}
-                onJump={advanceTo}
-                recentlyCompletedStep={recentlyCompletedStep}
-                disabledReason={getStepDisabledReason}
-              />
-            )
-          )}
-
-          {/* ── Movement framing band (learnv3 only) ── */}
-          {learnv3 && simpleMode && sessionStarted && (
-            <MovementHeader currentStep={currentStep} />
+            <StageRail
+              labels={STEP_LABELS}
+              currentStep={currentStep}
+              totalSteps={TOTAL_STEPS}
+              canAdvanceTo={canAdvanceTo}
+              onJump={advanceTo}
+              recentlyCompletedStep={recentlyCompletedStep}
+              disabledReason={getStepDisabledReason}
+            />
           )}
 
           {/* ── Intention whisper: the silent goal anchor ── */}
@@ -435,7 +375,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Guided" timeSeconds={stepDurations[2]} isLast={currentStep === 3} />
               ) : (
                 <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  <InlineCoachNote key={currentStep} simpleMode={simpleMode} currentStep={currentStep} mistakeTracker={mistakeTracker} />
                   {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 2 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
@@ -544,7 +483,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="You try" timeSeconds={stepDurations[3]} isLast={currentStep === 4} />
               ) : (
                 <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  <InlineCoachNote key={currentStep} simpleMode={simpleMode} currentStep={currentStep} mistakeTracker={mistakeTracker} />
                   {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 3 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
@@ -636,7 +574,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Reps" timeSeconds={stepDurations[4]} isLast={currentStep === 5} />
               ) : (
                 <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  <InlineCoachNote key={currentStep} simpleMode={simpleMode} currentStep={currentStep} mistakeTracker={mistakeTracker} />
                   {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 4 && <div className="step-hint-banner">{stepHint}</div>}
                   {/* Mistake-memory Reps: drill the session's misses; if none, nothing to repair. */}
@@ -758,7 +695,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Prove it" timeSeconds={stepDurations[5]} isLast={currentStep === 6} />
               ) : (
                 <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  <InlineCoachNote key={currentStep} simpleMode={simpleMode} currentStep={currentStep} mistakeTracker={mistakeTracker} />
                   {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 5 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className={cn(simpleMode ? "simple-subcard" : "checkpoint")}>

@@ -27,6 +27,7 @@ export function NoteScreen({ note, persist, backHref, backLabel }: NoteScreenPro
   const router = useRouter();
   const [title, setTitle] = useState(note.title ?? "");
   const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<"write" | "read">("write");
   const subnotes = note.subnotes;
   const titleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -59,23 +60,42 @@ export function NoteScreen({ note, persist, backHref, backLabel }: NoteScreenPro
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <Link
-        href={backHref}
-        className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
-      >
-        ← {backLabel}
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href={backHref}
+          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+        >
+          ← {backLabel}
+        </Link>
+        <ModeToggle mode={mode} onChange={setMode} />
+      </div>
 
-      <input
-        value={title}
-        onChange={(e) => onTitle(e.target.value)}
-        placeholder="Untitled note"
-        aria-label="Note title"
-        className="mt-6 block w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
-      />
+      {mode === "read" ? (
+        <h1
+          className={cn(
+            "mt-6 text-3xl font-semibold tracking-tight",
+            title.trim() ? "text-[var(--ink)]" : "text-[var(--muted)]",
+          )}
+        >
+          {title.trim() || "Untitled note"}
+        </h1>
+      ) : (
+        <input
+          value={title}
+          onChange={(e) => onTitle(e.target.value)}
+          placeholder="Untitled note"
+          aria-label="Note title"
+          className="mt-6 block w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+        />
+      )}
 
       <div className="mt-6">
-        <BlockEditor noteId={note.id} initialBlocks={note.blocks} persist={persist} />
+        <BlockEditor
+          noteId={note.id}
+          initialBlocks={note.blocks}
+          persist={persist}
+          readOnly={mode === "read"}
+        />
       </div>
 
       <section className="mt-12 border-t border-[var(--hairline)] pt-6" aria-label="Subnotes">
@@ -119,5 +139,55 @@ export function NoteScreen({ note, persist, backHref, backLabel }: NoteScreenPro
         )}
       </section>
     </div>
+  );
+}
+
+// ===========================================================================
+// Write / Read toggle — a quiet microlabel control, no chrome
+// ===========================================================================
+
+function ModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: "write" | "read";
+  onChange: (mode: "write" | "read") => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="View mode"
+      className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.2em]"
+    >
+      <ModeButton label="Write" active={mode === "write"} onClick={() => onChange("write")} />
+      <span aria-hidden className="text-[var(--hairline)]">
+        /
+      </span>
+      <ModeButton label="Read" active={mode === "read"} onClick={() => onChange("read")} />
+    </div>
+  );
+}
+
+function ModeButton({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "rounded-[var(--radius)] px-1.5 py-0.5 transition-colors",
+        active ? "text-[var(--ink)]" : "text-[var(--muted)] hover:text-[var(--ink)]",
+      )}
+    >
+      {label}
+    </button>
   );
 }

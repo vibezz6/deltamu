@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import type { PureLesson, PracticeItem } from "@/features/stem/sampleLessons";
 import { practicePrompt, getLessonsForFocus } from "@/features/stem/sampleLessons";
 import { dedupeMiss, isLocked } from "@/features/stem/selfReport";
-import { useLearnv3 } from "@/features/stem/useLearnv3";
 import { useStopwatch } from "@/features/stem/useStopwatch";
 import { useMistakeTracker, type MistakeType } from "@/features/stem/useMistakeTracker";
 import { useLessonKeyboard } from "@/features/stem/useLessonKeyboard";
@@ -58,13 +57,11 @@ export const STEP_LABELS = [
 export type Step = number;
 export const TOTAL_STEPS = 7;
 
-// ── learnv3 (flagged) keyboard mapping ──
-// In the learnv3 5-movement model the rail (Learnv3Spine) shows 5 MOVEMENTS with
-// digits 1–5. This maps a pressed movement digit (1..5) to that movement's FIRST
-// internal step, mirroring Learnv3Spine's MOVEMENT_TO_FIRST_STEP. Only consulted
-// when the flag is ON; flag-OFF keeps the 1–7 → internal-step mapping.
-const MOVEMENT_TO_FIRST_STEP = [0, 2, 3, 4, 5] as const;
-const TOTAL_MOVEMENTS = MOVEMENT_TO_FIRST_STEP.length;
+/**
+ * Map a pressed number-key (1..TOTAL_STEPS) to its target internal step index.
+ * The 7-node rail shows digits 1–7, so digit N jumps to internal step N-1.
+ */
+export const stepForShortcut = (digit: number): number => digit - 1;
 
 export interface UseLessonMachineArgs {
   lesson: PureLesson;
@@ -82,10 +79,6 @@ export interface UseLessonMachineArgs {
  * Supabase persistence layer instead of writing to local stores.
  */
 export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }: UseLessonMachineArgs) {
-  // learnv3 (flagged, off by default): when ON, the number-key shortcuts target
-  // the 5 MOVEMENTS the spine shows rather than the 7 internal steps.
-  const learnv3 = useLearnv3();
-
   // Warm the whole "desk" while a session is open (a body class hook).
   useEffect(() => {
     document.body.classList.add("simple-deepwork-active");
@@ -93,8 +86,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   }, []);
 
   // The deep-work player is always the single warm "one task, one sheet"
-  // cockpit, so the two-column coaching panel is permanently off.
-  const showPanel = false;
+  // cockpit; the two-column coaching panel is dropped entirely.
   const simpleMode = true;
 
   // ── Core progress ──
@@ -106,9 +98,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [showRecap, setShowRecap] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // ── Quick note (panel scratch pad — separate from reflection jot) ──
-  const [quickNote, setQuickNote] = useState("");
 
   // ── Session tracking ──
   const [attempts, setAttempts] = useState(0);
@@ -180,9 +169,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   // ── Struggle intervention (3+ same-type mistakes on same step) ──
   const [interventionShown, setInterventionShown] = useState<Record<number, boolean>>({});
 
-  // ── Session momentum (last 3 answers) ──
-  const [recentAnswers, setRecentAnswers] = useState<boolean[]>([]);
-
   // ── Hooks ──
   const timer = useStopwatch({ autoStart: false });
   const mistakeTracker = useMistakeTracker();
@@ -198,7 +184,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
 
   const focusLessons = getLessonsForFocus(lesson.focus);
   const lessonIndex = focusLessons.findIndex((l) => l.id === lesson.id);
-  const lessonNumber = lessonIndex >= 0 ? lessonIndex + 1 : null;
 
   const inferMistakeType = (note?: string): MistakeType => {
     if (!note) return "calculation";
@@ -210,58 +195,11 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     return "calculation";
   };
 
-  // ── Smarter coaching — pattern-aware, not formulaic ──
-  const generateCoachingTips = useCallback((): string[] => {
-    const tips: string[] = [];
-    const commonType = mistakeTracker.getMostCommonMistakeType();
-    const stepName = STEP_LABELS[currentStep] || "this section";
-
-    if (attempts === 0) return [];
-
-    const qcCorrect = qcSelected !== null && qcShown && qcSelected === lesson.quiz[0]?.correct;
-    const practiceDone = Object.keys(practiceChecked).length;
-    const practiceRight = Object.values(practiceChecked).filter((v) => v.correct).length;
-
-    if (qcCorrect && practiceDone > 0 && practiceRight < practiceDone) {
-      tips.push("You understood the concept — the mistakes are in execution. Slow down and verify each step on paper.");
-    } else if (!qcCorrect && practiceDone > 0 && practiceRight === practiceDone) {
-      tips.push("Good recovery — you corrected after the quick check. The concept clicked on the second pass.");
-    }
-
-    if (commonType.count > 0) {
-      const mtype = commonType.type as MistakeType;
-      if (mtype === "attention") {
-        tips.push(`Your errors involve sign handling in ${stepName} — double-check every negative before moving to the next step.`);
-      } else if (mtype === "conceptual") {
-        tips.push(`Review the core concept again. Your ${stepName} answers suggest a gap in understanding, not just a slip.`);
-      } else if (mtype === "calculation") {
-        tips.push(`Work ${stepName} problems line by line and check each line before writing the next. Rush is the enemy.`);
-      } else if (mtype === "misunderstanding") {
-        tips.push(`Read ${stepName} questions twice before answering. Look for key terms that change the meaning.`);
-      }
-    }
-
-    const acc = attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
-    if (acc === 100 && attempts >= 3) {
-      tips.push("Perfect streak — you've got this. Keep the pace and stay focused.");
-    } else if (acc < 40 && attempts >= 3) {
-      tips.push("Slow down significantly. Try re-reading the concept before answering more.");
-    }
-
-    const practiceAccuracy = practiceDone > 0 ? Math.round((practiceRight / practiceDone) * 100) : null;
-    if (practiceAccuracy !== null && practiceAccuracy < 60 && currentStep === 4) {
-      tips.push("Practice accuracy is low — go back to the worked example and trace through it step by step before continuing.");
-    }
-
-    return tips.slice(0, 3);
-  }, [attempts, correct, currentStep, mistakeTracker, qcSelected, qcShown, practiceChecked, lesson.quiz]);
-
   // ── Helpers ──
   const recordAttempt = useCallback(
     (wasCorrect: boolean, mistakeNote?: string) => {
       setAttempts((a) => a + 1);
       if (wasCorrect) setCorrect((c) => c + 1);
-      setRecentAnswers((prev) => [...prev, wasCorrect].slice(-3));
       if (mistakeNote) {
         setMistakes((prev) =>
           prev.includes(mistakeNote) ? prev : [...prev, mistakeNote].slice(0, 4),
@@ -398,13 +336,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     });
   };
 
-  const showFullSolution = (i: number) => {
-    setGuidedReveals((prev) => ({
-      ...prev,
-      [i]: { attempted: true, hint: true, solution: true },
-    }));
-  };
-
   const markGuided = (i: number, ok: boolean) => {
     if (isLocked(guidedResult, i)) return; // lock: record a guided verdict exactly once
     timer.start();
@@ -450,10 +381,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const handleTryGate = (i: number) => {
     setTryGates((prev) => ({ ...prev, [i]: true }));
     setTryThinkReady((prev) => ({ ...prev, [i]: false }));
-  };
-
-  const handleTryThinkDone = (i: number) => {
-    setTryThinkReady((prev) => ({ ...prev, [i]: true }));
   };
 
   const handleTryConfidence = (i: number, c: Confidence) => {
@@ -533,10 +460,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     }
   };
 
-  const handleQuickNoteChange = (val: string) => {
-    setQuickNote(val);
-  };
-
   // ── Derived state: engagement gates ──
   const anyGuidedDone = Object.entries(guidedReveals).some(([, v]) => v.attempted);
   const anyTryDone = Object.keys(trySelfReported).length > 0;
@@ -584,7 +507,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   // ── Keyboard navigation ──
   useLessonKeyboard({
     currentStep,
-    totalSteps: learnv3 ? TOTAL_MOVEMENTS : TOTAL_STEPS,
+    totalSteps: TOTAL_STEPS,
     sessionStarted,
     canAdvance: nextAction.enabled && currentStep < TOTAL_STEPS - 1,
     onAdvance: () => {
@@ -596,9 +519,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       }
     },
     onPause: () => setShowPauseDialog(true),
-    onJumpToStep: learnv3
-      ? (n) => { const idx = MOVEMENT_TO_FIRST_STEP[n - 1]; if (canAdvanceTo(idx)) advanceTo(idx); }
-      : (step) => { const idx = step - 1; if (canAdvanceTo(idx)) advanceTo(idx); },
+    onJumpToStep: (digit) => { const idx = stepForShortcut(digit); if (canAdvanceTo(idx)) advanceTo(idx); },
     disabled: showRecap || showPauseDialog,
     swallowFocusToggle: true,
   });
@@ -651,33 +572,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const quizScorePercent = totalQuiz > 0 ? Math.round((correctQuiz / totalQuiz) * 100) : 0;
   const quizGrade: "strong" | "ok" | "needs-work" = quizScorePercent >= 80 ? "strong" : quizScorePercent >= 50 ? "ok" : "needs-work";
 
-  // ── Step timeline data ──
-  const stepTimeline = STEP_LABELS.map((label, i) => ({
-    index: i,
-    label,
-    status: currentStep > i ? ("done" as const) : currentStep === i ? ("current" as const) : ("upcoming" as const),
-  }));
-
-  // ── Coaching tips ──
-  const coachingTips = generateCoachingTips();
-
-  // ── Disabled reason for next action ──
-  const getDisabledReason = (): string | undefined => {
-    if (showRecap) return undefined;
-    if (!sessionStarted) return undefined;
-    if (currentStep < 1) return undefined;
-    if (currentStep < 2 && !conceptRevealed) return "Reveal the idea, then restate it in your own words.";
-    if (currentStep < 2 && !conceptRead) return "Read the idea and write a one-line summary in your own words.";
-    if (currentStep < 2 && !(qcShown && qcThinkDone)) return "Answer the quick check and wait for the explanation.";
-    if (currentStep < 3 && !anyGuidedDone) return "Attempt at least one guided problem (paper first, then self-report).";
-    if (currentStep < 4 && !anyTryDone) return "Work through at least one You-try problem on paper and self-report.";
-    if (currentStep < 5 && !allPracticeDone) return `Complete all ${lesson.practice.length} reps (self-report each).`;
-    if (currentStep < 6 && !allQuizDone) return `Answer and check all ${totalQuiz} Prove It questions.`;
-    if (currentStep < 7 && !allQuizDone) return "Finish Prove It before locking in.";
-    if (currentStep >= 7 && !canFinish) return "Write a reflection to finish the session.";
-    return undefined;
-  };
-
   // ── Common mistake type for panels/recap ──
   const commonMistakeType = mistakeTracker.getMostCommonMistakeType();
 
@@ -706,7 +600,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     canFinish,
     checkPractice,
     checkQuizQuestion,
-    coachingTips,
     commonMistakeType,
     conceptRead,
     conceptRevealed,
@@ -718,7 +611,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     dwellTime,
     focusLessons,
     getDebriefText,
-    getDisabledReason,
     getStepDisabledReason,
     getStepIntervention,
     guidedDwellDone,
@@ -729,19 +621,15 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     handleJotChange,
     handleQuickCheck,
     handleQuickCheckStart,
-    handleQuickNoteChange,
     handleQuizAnswer,
     handleTryGate,
     handleTrySelfReport,
-    handleTryThinkDone,
     handleTryConfidence,
     hasJot,
     jot,
     lessonIndex,
-    lessonNumber,
     markGuided,
     mistakes,
-    mistakeTracker,
     nextAction,
     nextPractice,
     placeholderText,
@@ -755,14 +643,12 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     qcShown,
     qcThinkCountdown,
     qcThinkDone,
-    quickNote,
     quizConfidence,
     quizGrade,
     quizRevealed,
     quizScorePercent,
     quizSingle,
     quizWrongExplains,
-    recentAnswers,
     recentlyCompletedStep,
     saveReflection,
     saveStatus,
@@ -781,13 +667,10 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setSessionStarted,
     setShowPauseDialog,
     setShowRecap,
-    showFullSolution,
-    showPanel,
     showPauseDialog,
     showRecap,
     simpleMode,
     stepHint,
-    stepTimeline,
     streakCurrent,
     timer,
     toggleGuided,

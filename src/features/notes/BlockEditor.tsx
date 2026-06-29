@@ -19,7 +19,6 @@ import {
   Plus,
   Square,
   Trash2,
-  Type,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -45,6 +44,7 @@ import {
   type NoteBlock,
   type NoteBlockType,
 } from "@/features/notes/blocks";
+import { readModel } from "@/features/notes/readModel";
 import {
   addBlock as addBlockAction,
   attachImageToBlock,
@@ -61,12 +61,13 @@ interface BlockEditorProps {
   initialBlocks: NoteBlock[];
   /** True only when configured AND signed in — drives live autosave. */
   persist: boolean;
+  /** Render a calm, static read view (no inputs / chrome) instead of the editor. */
+  readOnly?: boolean;
 }
 
 type SaveState = "idle" | "saving" | "saved";
 
-const TYPE_MENU: { type: NoteBlockType; label: string; icon: typeof Type }[] = [
-  { type: "text", label: "Text", icon: Type },
+const TYPE_MENU: { type: NoteBlockType; label: string; icon: typeof Heading }[] = [
   { type: "heading", label: "Heading", icon: Heading },
   { type: "checklist", label: "Checklist", icon: CheckSquare },
   { type: "image", label: "Image", icon: ImageUp },
@@ -89,9 +90,14 @@ const TYPE_MENU: { type: NoteBlockType; label: string; icon: typeof Type }[] = [
  *  - persist=true (configured + signed in): structural edits call owner-only
  *    server actions immediately; text edits debounce (~600ms) before saving.
  */
-export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps) {
+export function BlockEditor({
+  noteId,
+  initialBlocks,
+  persist,
+  readOnly = false,
+}: BlockEditorProps) {
   const [blocks, setBlocks] = useState<NoteBlock[]>(
-    initialBlocks.length > 0 ? initialBlocks : [createBlock("text")],
+    initialBlocks.length > 0 ? initialBlocks : [createBlock("text", `tmp_${newBlockId()}`)],
   );
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
@@ -99,6 +105,12 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
   // Debounce timers + temp→real id remap, kept in refs so they survive renders.
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const idMap = useRef<Map<string, string>>(new Map());
+  // Seeded blocks whose DB row is mid-creation (temp id → in-flight insert), so
+  // a fast Enter + the debounce can't insert the same block twice.
+  const creating = useRef<Map<string, Promise<string | null>>>(new Map());
+  // Always-current blocks, for callbacks that must not depend on render scope.
+  const blocksRef = useRef(blocks);
+  blocksRef.current = blocks;
 
   useEffect(() => {
     const map = timers.current;
@@ -114,6 +126,42 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
     setSaveState("saved");
   }, []);
 
+  /**
+   * Persist a block that so far lives only in local state — the seeded first
+   * block, created lazily so a brand-new note never writes an empty row up
+   * front. Reuses the temp→real id remap exactly like {@link addBlock}, and
+   * returns the new real id (or null when offline/anon or the insert failed).
+   * Safe to call repeatedly: an already-mapped id resolves at once and
+   * concurrent callers share one insert.
+   */
+  const ensurePersisted = useCallback(
+    async (tempId: string): Promise<string | null> => {
+      const mapped = idMap.current.get(tempId);
+      if (mapped) return mapped;
+      const inFlight = creating.current.get(tempId);
+      if (inFlight) return inFlight;
+
+      const block = blocksRef.current.find((b) => b.id === tempId);
+      if (!block) return null;
+
+      const run = (async (): Promise<string | null> => {
+        const { ok, id } = await addBlockAction(noteId, block.type);
+        if (!ok || !id) return null;
+        idMap.current.set(tempId, id);
+        setBlocks((prev) => prev.map((b) => (b.id === tempId ? { ...b, id } : b)));
+        setPendingFocus((f) => (f === tempId ? id : f));
+        return id;
+      })();
+      creating.current.set(tempId, run);
+      try {
+        return await run;
+      } finally {
+        creating.current.delete(tempId);
+      }
+    },
+    [noteId],
+  );
+
   /** Debounced content save for one block (live only). */
   const scheduleSave = useCallback(
     (block: NoteBlock) => {
@@ -125,14 +173,20 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
       const content = contentForBlock(block);
       const t = setTimeout(async () => {
         timers.current.delete(key);
-        const realId = resolveId(key);
-        if (realId.startsWith("tmp_")) return; // not persisted yet; next edit saves it
+        let realId = resolveId(key);
+        if (realId.startsWith("tmp_")) {
+          // The seeded first block has no DB row yet — create it once, then save
+          // its content into the real row (reusing the temp→real remap).
+          const created = await ensurePersisted(key);
+          if (!created) return; // offline/anon or insert failed; next edit retries
+          realId = created;
+        }
         const { ok } = await updateBlockAction(realId, content);
         if (ok) markSaved();
       }, 600);
       timers.current.set(key, t);
     },
-    [persist, resolveId, markSaved],
+    [persist, resolveId, markSaved, ensurePersisted],
   );
 
   // ── text edits ──────────────────────────────────────────────────────────
@@ -161,6 +215,15 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
       if (!persist) return tempId;
 
       setSaveState("saving");
+
+      // The seeded first block (the only ever-temp block, always at the top)
+      // persists lazily — make sure it has its DB row BEFORE we insert anything
+      // after it, so the saved order matches what's on screen.
+      const seedId = blocksRef.current[0]?.id;
+      if (seedId && resolveId(seedId).startsWith("tmp_")) {
+        await ensurePersisted(seedId);
+      }
+
       const realAfterId = afterId ? resolveId(afterId) : undefined;
       const { ok, id } = await addBlockAction(
         noteId,
@@ -176,7 +239,7 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
       }
       return tempId;
     },
-    [noteId, persist, resolveId, markSaved],
+    [noteId, persist, resolveId, markSaved, ensurePersisted],
   );
 
   // ── move / delete / toggle ───────────────────────────────────────────────
@@ -195,7 +258,7 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
     (id: string) => {
       setBlocks((prev) => {
         const next = removeBlock(prev, id);
-        return next.length > 0 ? next : [createBlock("text")];
+        return next.length > 0 ? next : [createBlock("text", `tmp_${newBlockId()}`)];
       });
       const t = timers.current.get(id);
       if (t) {
@@ -259,6 +322,8 @@ export function BlockEditor({ noteId, initialBlocks, persist }: BlockEditorProps
     },
     [addBlock, blocks, onDelete],
   );
+
+  if (readOnly) return <NoteReadView blocks={blocks} />;
 
   return (
     <div className="note-editor">
@@ -752,7 +817,7 @@ function AddBlockButton({ onAdd, compact }: AddBlockButtonProps) {
           "inline-flex items-center gap-1.5 rounded-[var(--radius)] text-[var(--muted)] transition-colors hover:text-[var(--ink)]",
           compact
             ? "h-6 w-6 justify-center hover:bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]"
-            : "border border-dashed border-[var(--hairline)] px-3 py-1.5 text-[13px] hover:border-[var(--accent)]",
+            : "px-2 py-1 text-[13px] hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)]",
         )}
       >
         <Plus className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden />
@@ -763,7 +828,7 @@ function AddBlockButton({ onAdd, compact }: AddBlockButtonProps) {
         <div
           id={menuId}
           role="menu"
-          className="absolute left-0 z-10 mt-1 w-44 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] py-1 shadow-lg"
+          className="absolute left-0 z-10 mt-1 w-40 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] py-1 shadow-lg"
         >
           {TYPE_MENU.map(({ type, label, icon: Icon }) => (
             <button
@@ -813,4 +878,87 @@ function PreviewBadge() {
       Preview · not saved
     </span>
   );
+}
+
+// ===========================================================================
+// Read / preview mode — a calm, static rendering (no inputs, no chrome)
+// ===========================================================================
+
+/**
+ * The note's blocks rendered for reading: same type styling as the editor,
+ * minus every editing affordance. {@link readModel} drops the empty image
+ * placeholders and trailing blank lines so the page reads like a finished note.
+ */
+function NoteReadView({ blocks }: { blocks: NoteBlock[] }) {
+  const visible = readModel(blocks);
+
+  if (visible.length === 0) {
+    return <p className="text-[15px] leading-relaxed text-[var(--muted)]">Nothing written yet.</p>;
+  }
+
+  return (
+    <div className="note-read space-y-3">
+      {visible.map((block) => (
+        <ReadBlock key={block.id} block={block} />
+      ))}
+    </div>
+  );
+}
+
+function ReadBlock({ block }: { block: NoteBlock }) {
+  switch (block.type) {
+    case "heading":
+      return (
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">{block.text}</h2>
+      );
+    case "text":
+      return (
+        <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--ink)]">
+          {block.text}
+        </p>
+      );
+    case "checklist":
+      return (
+        <div className="flex items-start gap-2.5">
+          {block.checked ? (
+            <CheckSquare
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--accent)]"
+              aria-hidden
+            />
+          ) : (
+            <Square className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--muted)]" aria-hidden />
+          )}
+          <span
+            className={cn(
+              "whitespace-pre-wrap text-[15px] leading-relaxed",
+              block.checked
+                ? "text-[var(--muted)] line-through decoration-[var(--hairline)]"
+                : "text-[var(--ink)]",
+            )}
+          >
+            {block.text}
+          </span>
+        </div>
+      );
+    case "image":
+      if (!block.url) {
+        return (
+          <div className="flex h-40 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+            Image unavailable
+          </div>
+        );
+      }
+      return (
+        <figure className="overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL / local preview, not a static asset */}
+          <img
+            src={block.url}
+            alt={block.alt || "Note image"}
+            className="block max-h-[28rem] w-full object-contain"
+          />
+        </figure>
+      );
+    case "divider":
+      return <hr className="border-0 border-t border-[var(--hairline)]" />;
+  }
 }

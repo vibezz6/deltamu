@@ -1,14 +1,16 @@
 /* ============================================================
    Deep-work lesson player — scoped styles.
 
-   The player components were ported from the Vite app, which used a rich set of
-   surface/text/status tokens and a handful of structural component classes
-   (.simple-step-ribbon, .rail-seg, .simple-step-card, .debrief-*, .learnv3-*).
-   Rather than rewrite every component, we re-map those expected token names onto
-   the Ink & Paper palette and re-theme the structural classes here. Everything
-   is scoped under `.simple-lesson`, so the rest of the app is untouched and the
-   player reads as deep-indigo Ink & Paper (calm, no gamification, no dark
-   "warm desk" theme).
+   The player components were ported from the Vite app, which referenced a rich
+   set of surface/text/status tokens and a few structural component classes
+   (.simple-step-ribbon, .rail-seg, .simple-step-card, .debrief-*). Rather than
+   rewrite every component, we BRIDGE those expected token names onto the global
+   Ink & Paper tokens (--ink/--muted/--accent/--hairline/--surface/--bg) here, so
+   the player shares /dashboard's visual language and themes (light + dark) for
+   free. Everything is scoped under `.simple-lesson`, so the rest of the app is
+   untouched. The status palette (sage / clay / rose) is the one sanctioned
+   player-local color exception; the serif reading voice is the other. Calm, no
+   gamification.
    ============================================================ */
 
 .simple-lesson {
@@ -17,34 +19,37 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --simple-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 
-  /* Surfaces (paper layering) */
+  /* Surfaces — bridged onto the global Ink & Paper tokens, so they theme for
+     free. panel/elevated = the white sheet (--surface); app/canvas/sunken =
+     warm paper (--bg) — the same card-on-bg relationship as /dashboard. */
   --bg-app: var(--bg);
   --bg-canvas: var(--bg);
   --bg-panel: var(--surface);
   --bg-elevated: var(--surface);
-  --bg-sunken: #f3efe7;
+  --bg-sunken: var(--bg);
   --bg-hover: color-mix(in srgb, var(--ink) 5%, transparent);
 
-  /* Text */
+  /* Text — three calm levels derived from the global ink/muted. */
   --text: var(--ink);
-  --text-heading: #14130f;
+  --text-heading: var(--ink);
   --text-muted: var(--muted);
-  --text-subtle: #8b867d;
+  --text-subtle: color-mix(in srgb, var(--muted) 72%, var(--bg));
 
-  /* Hairlines / rules */
+  /* Hairlines — /dashboard has a single hairline; both rules map to it. */
   --rule: var(--hairline);
-  --rule-strong: #d8d2c6;
+  --rule-strong: var(--hairline);
 
-  /* Accent (deep indigo) */
+  /* Accent — derived from the global deep-indigo accent. */
   --accent-bg: color-mix(in srgb, var(--accent) 8%, transparent);
   --accent-bg-strong: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--accent) 32%, transparent);
-  --accent-2: #6366f1;
   --simple-accent: var(--accent);
   --simple-accent-bg: var(--accent-bg);
   --simple-accent-border: var(--accent-border);
 
-  /* Status — sage / clay / rose, calm on paper */
+  /* Status — the one sanctioned player-local palette (calm sage / clay / rose).
+     /dashboard has no pass/fail surface, so these stay player-scoped; the dark
+     variants live in the slim dark block below. */
   --success: #15803d;
   --success-fg: #166534;
   --success-bg: color-mix(in srgb, #15803d 9%, transparent);
@@ -57,14 +62,14 @@
   --danger-fg: #991b1b;
   --danger-bg: color-mix(in srgb, #b91c1c 8%, transparent);
   --danger-border: color-mix(in srgb, #b91c1c 30%, transparent);
-  --info: #1d4ed8;
 
-  /* Radius / motion / misc */
+  /* Radius — inherit --radius / --radius-lg from globals (matches /dashboard);
+     keep the sm/md sub-steps the player's tight insets need. */
   --radius-sm: 4px;
-  --radius: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --shadow-overlay: 0 16px 48px rgba(20, 18, 14, 0.18), 0 0 0 1px var(--rule-strong);
+
+  /* Shadow / motion / misc */
+  --shadow-overlay: 0 16px 48px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 0 1px var(--hairline);
   --motion-fast: 150ms;
   --motion-normal: 250ms;
   --motion-slow: 350ms;
@@ -73,36 +78,27 @@
   --z-modal: 50;
 }
 
+/* Surfaces, text, rules and accent all theme via the global dark tokens; only
+   the calm status palette needs a lighter-on-dark variant. Gated with
+   :root:not(.light) to mirror globals — a light choice on a dark OS stays light. */
 @media (prefers-color-scheme: dark) {
-  .simple-lesson {
-    --bg-sunken: #14131a;
-    --bg-hover: color-mix(in srgb, var(--ink) 8%, transparent);
-    --text-heading: #f1efe9;
-    --text-subtle: #837e90;
-    --rule-strong: #34323d;
+  :root:not(.light) .simple-lesson {
     --success: #4ade80;
     --success-fg: #86efac;
     --warning: #fbbf24;
     --warning-fg: #fcd34d;
     --danger: #f87171;
     --danger-fg: #fca5a5;
-    --info: #93c5fd;
   }
 }
 
 .dark .simple-lesson {
-  --bg-sunken: #14131a;
-  --bg-hover: color-mix(in srgb, var(--ink) 8%, transparent);
-  --text-heading: #f1efe9;
-  --text-subtle: #837e90;
-  --rule-strong: #34323d;
   --success: #4ade80;
   --success-fg: #86efac;
   --warning: #fbbf24;
   --warning-fg: #fcd34d;
   --danger: #f87171;
   --danger-fg: #fca5a5;
-  --info: #93c5fd;
 }
 
 /* ── Keyframes ── */
@@ -149,7 +145,7 @@
     var(--bg-panel);
   border-radius: var(--radius-lg);
   border: 1px solid var(--rule);
-  box-shadow: 0 1px 2px rgba(20, 18, 14, 0.04), 0 8px 30px rgba(20, 18, 14, 0.06);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent), 0 8px 30px color-mix(in srgb, var(--ink) 6%, transparent);
   padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 3vw, 2rem);
   position: relative;
 }
@@ -189,13 +185,13 @@
   max-width: 62ch;
 }
 
-/* ── Section label (mono kicker) ── */
+/* ── Section label (canonical microlabel — matches /dashboard) ── */
 .simple-lesson .section-label {
   font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--text-subtle);
+  color: var(--muted);
 }
 
 /* ── Problem hero ── */
@@ -228,18 +224,6 @@
 }
 .simple-lesson .simple-gate-prompt:hover { border-color: var(--accent-border); }
 
-/* ── Inline coach note ── */
-.simple-lesson .simple-coach-note {
-  border-left: 3px solid var(--warning-border);
-  background: linear-gradient(135deg, var(--warning-bg) 0%, transparent 100%);
-  padding: 0.75rem 1.25rem;
-  border-radius: var(--radius-sm) var(--radius) var(--radius) var(--radius-sm);
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--warning-fg);
-  margin-bottom: 1rem;
-}
-
 /* ── Notebook jot area (ruled paper) ── */
 .simple-lesson .simple-jot-area {
   background:
@@ -271,10 +255,10 @@
 }
 .simple-lesson .simple-rail-stepnum {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-size: 11px;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--text-subtle);
+  color: var(--muted);
   flex-shrink: 0;
 }
 .simple-lesson .simple-rail-stepname {
@@ -360,8 +344,8 @@
 .simple-lesson .rail-seg.locked .rail-seg-label { color: var(--text-subtle); opacity: 0.6; }
 .simple-lesson .rail-seg:not(.locked):hover .rail-seg-bar { background: var(--accent-border); }
 .simple-lesson .rail-seg:focus-visible {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: var(--focus-ring);
   border-radius: 3px;
 }
 .simple-lesson .rail-seg.seg-completing .rail-seg-bar {
@@ -484,87 +468,6 @@
   .simple-lesson .debrief-gauge-value { font-size: 16px; }
 }
 
-/* ── learnv3 (flagged "bench" mode) framing band ── */
-.learnv3-active .learnv3-movement {
-  --lv3-accent: var(--accent);
-  --lv3-accent-rgb: 67, 56, 202;
-}
-.learnv3-active .learnv3-movement[data-mode="retrieve"] {
-  --lv3-accent: var(--info);
-  --lv3-accent-rgb: 29, 78, 216;
-}
-.learnv3-active .learnv3-movement-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  padding: 0.7rem 0.95rem 0.78rem;
-  background: linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.06), transparent 60%), var(--bg-sunken);
-  border: 1px solid rgba(var(--lv3-accent-rgb), 0.2);
-}
-.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-movement-card {
-  background: linear-gradient(180deg, rgba(var(--lv3-accent-rgb), 0.1), transparent 62%), var(--bg-sunken);
-  border-color: rgba(var(--lv3-accent-rgb), 0.36);
-  box-shadow: inset 0 0 0 1px rgba(var(--lv3-accent-rgb), 0.07);
-}
-.learnv3-active .learnv3-movement-toprail {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: var(--lv3-accent);
-  opacity: 0.9;
-}
-.learnv3-active .learnv3-movement-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.learnv3-active .learnv3-movement-text { display: flex; flex-direction: column; min-width: 0; }
-.learnv3-active .learnv3-movement-kicker {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-subtle);
-}
-.learnv3-active .learnv3-movement-name {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-heading);
-  line-height: 1.25;
-  margin-top: 1px;
-}
-.learnv3-active .learnv3-movement-intent { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
-.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-movement-intent { font-style: italic; }
-.learnv3-active .learnv3-mode-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  padding: 0.26rem 0.58rem;
-  border-radius: 999px;
-  color: var(--lv3-accent);
-  border: 1px solid rgba(var(--lv3-accent-rgb), 0.32);
-  background: rgba(var(--lv3-accent-rgb), 0.08);
-}
-.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-pill {
-  border-color: rgba(var(--lv3-accent-rgb), 0.5);
-  background: rgba(var(--lv3-accent-rgb), 0.13);
-  font-weight: 600;
-}
-.learnv3-active .learnv3-mode-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--lv3-accent); }
-.learnv3-active .learnv3-movement[data-mode="study"] .learnv3-mode-dot { box-shadow: 0 0 0 3px rgba(var(--lv3-accent-rgb), 0.13); }
-.learnv3-active .learnv3-movement[data-mode="retrieve"] .learnv3-mode-dot { box-shadow: 0 0 6px rgba(var(--lv3-accent-rgb), 0.7); }
-
-@keyframes lv3-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes lv3-shift { from { opacity: 0.4; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes lv3-mode-switch { 0% { opacity: 0; transform: translateX(-12px); } 100% { opacity: 1; transform: translateX(0); } }
-@keyframes lv3-rail-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.learnv3-active .lv3-anim-enter { animation: lv3-enter 200ms var(--motion-ease) both; }
-.learnv3-active .lv3-anim-shift { animation: lv3-shift 200ms var(--motion-ease) both; }
-.learnv3-active .lv3-anim-mode-switch { animation: lv3-mode-switch 220ms var(--motion-ease) both; }
-.learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail { transform-origin: left center; animation: lv3-rail-wipe 220ms var(--motion-ease) both; }
-
 /* ── Reduced motion: settle instantly ── */
 @media (prefers-reduced-motion: reduce) {
   .simple-lesson .step-enter,
@@ -573,11 +476,7 @@
   .simple-lesson .debrief-reveal,
   .simple-lesson .debrief-miss,
   .simple-lesson .rail-seg.seg-completing .rail-seg-bar,
-  .simple-lesson .rail-seg.current .rail-seg-bar::after,
-  .learnv3-active .lv3-anim-enter,
-  .learnv3-active .lv3-anim-shift,
-  .learnv3-active .lv3-anim-mode-switch,
-  .learnv3-active .lv3-anim-mode-switch .learnv3-movement-toprail {
+  .simple-lesson .rail-seg.current .rail-seg-bar::after {
     animation: none;
   }
 }
