@@ -14,7 +14,7 @@ Simplework: a calm, paper-first, math-only deep-work study web app. Flow: accoun
 - Workflow: develop on `next` -> verify (npm run doctor + e2e) -> fast-forward merge next->main -> prod auto-deploys -> owner refreshes simplework-one. Owner data lives in Supabase and survives every redeploy. Owner works on simplework-one; agent works on `next`.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~180 tests / 20 files; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (242 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
@@ -37,6 +37,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Dependabot PRs open (noise) - batch or disable.
 
 ## SHIPPED (all verified + live on main)
+- Session 2026-06-29 (later): ribbon → 6 real nodes (off-by-one fix); removed dead sessionStarted + simpleMode; notes structure (real previews, "From <lesson>", relative times, client search, trigger 0007 bumps updated_at, reflection→full-note link); advisor hardening 0008 (pinned trigger search_path + 52 RLS auth.uid() initplan); safe dep bumps (@supabase/ssr 0.12, lucide-react, tailwind); lint migrated `next lint` → ESLint CLI (`eslint .`); coverage to 242 tests. **Next 16 STAGED on branch `chore/next-16`** — fully on next@16 + eslint-config-next@16 (native flat config), green (doctor + e2e 5/5); the ONLY remaining gate is a SIGNED-IN preview smoke before ff-merge to main.
 - Batch A (2026-06-29) data-driven lessons: dbLessonToPureLesson (src/features/stem/dbLesson.ts) + learn/[lessonSlug] runs the full 7-step player for ANY published DB lesson with authored content (bundled = offline fallback; un-authored = "Coming soon"). Migration 0006 authored real content for the 10 non-bundled lessons + upgraded EVERY lesson's 3 problems to real multiple_choice Prove-It (quiz index == ordered-problem index, so SRS/review stay correct). Whole 13-lesson catalog now playable.
 - Batch B (2026-06-29) path coherence: plan SkillMap nodes + dashboard Continue deep-link to the specific next-unfinished (else first) lesson - live (progress-aware) and offline. Pure helpers lib/plan/nextLesson.ts; lib/plan/topics.ts mirrors the seed's ordered topic->lesson slugs (lessonCount derived).
 - Batch D (2026-06-29) test hardening: @testing-library/react + jsdom + automatic JSX runtime in vitest.config.ts; SkillMap RTL test + persistLessonCompletion/recordReviewVerdict offline-no-op contract tests. Purely additive.

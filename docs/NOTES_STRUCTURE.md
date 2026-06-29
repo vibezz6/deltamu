@@ -80,7 +80,7 @@
   no raw hex; mono microlabels. Audit any drift introduced by new surfaces.
 
 ## Other open initiatives (so "keep working" always has a queue)
-- **Next 15→16 migration — STAGED on branch `chore/next-16` (green: doctor + e2e 5/5; next 16.2.9). The `next lint`→`eslint .` migration already shipped to main, so the only remaining blockers are a SIGNED-IN preview smoke + the eslint-config-next 16 native-flat follow-up (v16's flat config breaks FlatCompat → kept at 15.5.19 on the branch). Detail below (the lint sub-step is now done):**
+- **Next 15→16 migration — STAGED on branch `chore/next-16`, now FULLY on Next 16 + eslint-config-next 16 (native flat config), green (doctor: eslint . 0 errors / 9 warns + 242 tests + build; e2e 5/5). The ONLY remaining gate before ff-merge is a SIGNED-IN preview smoke (middleware now builds as "Proxy"; server actions + signed-in SSR aren't covered by the env-emptied e2e) — deploy the branch preview, sign in, walk a lesson + a note. Lint was migrated off the (v16-incompatible) FlatCompat to eslint.config.mjs importing eslint-config-next/core-web-vitals + /typescript; v16's newer react-hooks rules (set-state-in-effect, refs) are set to "warn" on intentional mounted/timer/ref patterns. Detail below (lint + eslint-config-next sub-steps now done):**
   `npm install next@16` + `next build` succeeds (all 15 routes; Next only auto-edits
   tsconfig: `jsx: react-jsx` + a `.next/dev/types` include). Remaining work before it
   can ship: (1) `next lint` is REMOVED in 16 — migrate the `lint` script to the ESLint
@@ -122,6 +122,7 @@
 - Next 15→16: assessed — builds clean (only auto-edits tsconfig); staged for a dedicated pass (lint→ESLint-CLI + signed-in runtime smoke). Reverted to keep prod stable. See "Other open initiatives".
 - Lint: migrated `next lint` → ESLint CLI (`eslint .`) — forward-compatible (verified green on 15.5), unblocks Next 16; shipped to main.
 - Next 15→16: STAGED on branch chore/next-16 — green (doctor + e2e 5/5; next 16.2.9; eslint-config-next kept 15.5.19). Awaiting a signed-in preview smoke + eslint-config-next-16 native-flat follow-up before ff-merge.
+- Next 16 lint: migrated eslint.config.mjs to eslint-config-next 16 NATIVE flat config (dropped FlatCompat) on chore/next-16 — branch now fully Next 16 + eslint-config-next 16, green (doctor + e2e). Only the signed-in smoke remains before merge.
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
