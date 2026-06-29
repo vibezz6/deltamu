@@ -6,7 +6,6 @@ interface Props {
   mistakes: string[];
   /** Dominant mistake type + count, for the pattern line. */
   commonMistakeType: { type: string; count: number };
-  simpleMode: boolean;
 }
 
 /**
@@ -14,9 +13,9 @@ interface Props {
  * summary of the learner's own weak spots this session. Purely presentational;
  * ported from the Vite app (v1.0.0-vite).
  */
-export function PitfallsCallout({ pitfalls, mistakes, commonMistakeType, simpleMode }: Props) {
+export function PitfallsCallout({ pitfalls, mistakes, commonMistakeType }: Props) {
   return (
-    <div className={cn("mb-6", simpleMode ? "simple-subcard" : "border-l-[3px] border-l-transparent hover:border-l-[var(--warning-border)] transition-colors")}>
+    <div className={cn("mb-6", "simple-subcard")}>
       <div className="section-label mb-2 flex items-center gap-2">
         <span className="text-[var(--warning)]">Common traps</span>
       </div>

@@ -92,10 +92,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     return () => document.body.classList.remove("simple-deepwork-active");
   }, []);
 
-  // The deep-work player is always the single warm "one task, one sheet"
-  // cockpit; the two-column coaching panel is dropped entirely.
-  const simpleMode = true;
-
   // ── Core progress ──
   const [currentStep, setCurrentStep] = useState<Step>(isCompleted ? 6 : 1);
   const [recentlyCompletedStep, setRecentlyCompletedStep] = useState<number | null>(null);
@@ -668,7 +664,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setShowRecap,
     showPauseDialog,
     showRecap,
-    simpleMode,
     stepHint,
     streakCurrent,
     timer,

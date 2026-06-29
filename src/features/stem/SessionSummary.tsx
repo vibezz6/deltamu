@@ -29,7 +29,6 @@ export interface SessionSummaryData {
 }
 
 interface Props extends SessionSummaryData {
-  simpleMode: boolean;
   onContinue: () => void;
   onStartNext: () => void;
   onBack: () => void;
@@ -48,7 +47,6 @@ const WEAK_AREA_COPY: Record<string, string> = {
  * side effects are the three callbacks. Ported from the Vite app (v1.0.0-vite).
  */
 export function SessionSummary({
-  simpleMode,
   lessonTitle,
   debriefText,
   intention,
@@ -86,7 +84,7 @@ export function SessionSummary({
     <Card
       variant="default"
       density="roomy"
-      className={cn("mt-4 mb-8 space-y-5 border-[var(--rule-strong)]", simpleMode && "simple-completion-card")}
+      className={cn("mt-4 mb-8 space-y-5 border-[var(--rule-strong)]", "simple-completion-card")}
       style={{ animation: "modal-in 350ms var(--motion-ease) both" }}
     >
       {/* ── Frame: the verdict + the intention this session set out to answer ── */}

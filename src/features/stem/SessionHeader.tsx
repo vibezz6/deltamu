@@ -5,7 +5,6 @@ interface SessionHeaderProps {
   focus: string;
   title: string;
   hook: string;
-  simpleMode: boolean;
   currentStep: number;
   onPause: () => void;
 }
@@ -20,11 +19,10 @@ export function SessionHeader({
   focus,
   title,
   hook,
-  simpleMode,
   currentStep,
   onPause,
 }: SessionHeaderProps) {
-  const working = simpleMode && currentStep > 0;
+  const working = currentStep > 0;
   return (
     <div className={cn("flex flex-wrap items-start gap-2", working ? "mb-4" : "mb-6")}>
       <div className="flex-1 min-w-0">
@@ -50,7 +48,7 @@ export function SessionHeader({
         )}
       </div>
 
-      {simpleMode && (
+      {(
         <button
           onClick={onPause}
           className="ml-auto self-start text-[10px] px-2 py-0.5 rounded border border-[var(--rule)] text-[var(--text-subtle)] hover:text-[var(--text-muted)] hover:border-[var(--rule-strong)] transition-colors shrink-0"

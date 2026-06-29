@@ -138,7 +138,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setShowRecap,
     showPauseDialog,
     showRecap,
-    simpleMode,
     stepHint,
     timer,
     toggleGuided,
@@ -156,17 +155,16 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
   const estMinutes = Math.max(5, lesson.practice.length * 2 + lesson.quiz.length);
 
   // ── Render ──
-  const outerWidth = simpleMode
-    ? "max-w-[820px] mx-auto" // one-task focus: wider, centered "this is the one thing" column
-    : "max-w-[var(--measure-prose)] mx-auto";
+  // one-task focus: wider, centered "this is the one thing" column.
+  const outerWidth = "max-w-[820px] mx-auto";
   // V3 Decision 7 — Prove It is SEALED for short quizzes (≤6 Q): answers lock
   // with no per-question result; feedback resolves together in the Debrief.
-  const sealed = simpleMode && lesson.quiz.length <= 6;
+  const sealed = lesson.quiz.length <= 6;
 
   return (
     <div
-      className={cn(outerWidth, simpleMode ? "simple-lesson" : "")}
-      data-simple-deep-work={simpleMode ? "true" : undefined}
+      className={cn(outerWidth, "simple-lesson")}
+      data-simple-deep-work={"true"}
       style={{ animation: "route-fade-in 350ms var(--motion-ease) both" }}
     >
       {/* ── Pause Dialog ── */}
@@ -194,9 +192,9 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
 
       <div>
         {/* ── Single column ── */}
-        <div className={cn("min-w-0 flex-1", simpleMode ? "simple-page simple-margin" : "")}>
+        <div className={cn("min-w-0 flex-1", "simple-page simple-margin")}>
           {/* ── Step Rail — primary in-flow orientation ── */}
-          {simpleMode && (
+          {(
             <StageRail
               labels={RAIL_LABELS}
               currentStep={currentStep}
@@ -209,7 +207,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           )}
 
           {/* ── Intention whisper: the silent goal anchor ── */}
-          {simpleMode && intention && (
+          {intention && (
             <div className="font-mono text-[12px] text-[var(--text-subtle)] mb-4" role="note">
               Today: {intention}
             </div>
@@ -220,7 +218,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             focus={lesson.focus}
             title={lesson.title}
             hook={lesson.hook}
-            simpleMode={simpleMode}
             currentStep={currentStep}
             onPause={() => setShowPauseDialog(true)}
           />
@@ -245,11 +242,11 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   </div>
                 </div>
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode ? "simple-step-card" : "section-concept")}>
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
                   <div className="section-label mb-2 flex items-center gap-2">
                     <span>The idea</span>
                   </div>
-                  <p className={cn(simpleMode ? "simple-concept-text" : "text-[15px] leading-[1.75] text-[var(--text)]")}>{lesson.concept}</p>
+                  <p className={cn("simple-concept-text")}>{lesson.concept}</p>
 
                   {/* Active engagement: restate in your own words */}
                   {!conceptRead ? (
@@ -268,13 +265,12 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                         size="sm"
                         variant="secondary"
                         className="mt-2"
-                        disabled={!simpleMode && conceptRestate.trim().length < 5}
                         onClick={() => setConceptRead(true)}
                         data-step-action
                       >
                         Got it — move to Quick Check
                       </Button>
-                      {simpleMode && conceptRestate.trim().length < 5 && (
+                      {conceptRestate.trim().length < 5 && (
                         <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">
                           Taking a moment to restate helps memory.
                         </p>
@@ -293,7 +289,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                       <div className="section-label mb-2 text-[var(--accent)] flex items-center gap-2">
                         <span>Quick check</span>
                       </div>
-                      <div className={cn("my-3 text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", simpleMode ? "simple-problem-hero" : "problem-display rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-4 py-4")}>
+                      <div className={cn("my-3 text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", "simple-problem-hero")}>
                         {lesson.quiz[0]?.q ?? "Quick check"}
                       </div>
 
@@ -363,8 +359,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               {currentStep > 2 ? (
                 <StepDone label="Guided" timeSeconds={stepDurations[2]} isLast={currentStep === 3} />
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
+                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 2 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
                     <span>Guided</span>
@@ -382,15 +378,15 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     const isLastGuided = i >= lesson.workedExamples.length - 1;
                     return (
                       <div key={i} className="mb-4 step-enter">
-                        <div className={cn("my-2 text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", simpleMode ? "simple-problem-hero" : "problem-display rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-4 py-4")}>
+                        <div className={cn("my-2 text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", "simple-problem-hero")}>
                           {ex.problem}
                         </div>
-                        <div className={cn("space-y-3", !simpleMode && "guided-card")}>
+                        <div className="space-y-3">
                           {!rev.attempted && (
-                            <div className={simpleMode ? "simple-gate-prompt" : ""}>
+                            <div className={"simple-gate-prompt"}>
                               <button onClick={() => toggleGuided(i, "attempted")}
                                 disabled={!guidedDwellDone}
-                                className={cn("text-xs px-3 py-1.5 rounded border transition-colors", simpleMode ? "border-[var(--rule-strong)] hover:border-[var(--simple-accent-border)] text-[var(--text-muted)] hover:text-[var(--text)]" : "border-[var(--rule)] hover:border-[var(--accent-border)] text-[var(--text-muted)]")}
+                                className={cn("text-xs px-3 py-1.5 rounded border transition-colors", "border-[var(--rule-strong)] hover:border-[var(--simple-accent-border)] text-[var(--text-muted)] hover:text-[var(--text)]")}
                                 data-step-action>
                                 {guidedDwellDone ? "I've worked this on paper →" : `Think on paper first... (${dwellTime}s)`}
                               </button>
@@ -471,8 +467,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               {currentStep > 3 ? (
                 <StepDone label="You try" timeSeconds={stepDurations[3]} isLast={currentStep === 4} />
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
+                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 3 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
                     <span>You try</span>
@@ -484,16 +480,16 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                       const reported = trySelfReported[i];
                       return (
                         <div key={i}>
-                          <div className={cn("text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", simpleMode ? "simple-problem-hero" : "problem-display rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-5 py-5 shadow-sm")}>
+                          <div className={cn("text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", "simple-problem-hero")}>
                             {practicePrompt(t)}
                           </div>
                           {/* Paper-first gate */}
                           {!gated && !reported && (
-                            <div className={simpleMode ? "simple-gate-prompt mt-3" : "mt-3"}>
+                            <div className={"simple-gate-prompt mt-3"}>
                               <button
                                 onClick={() => handleTryGate(i)}
                                 disabled={!tryDwellDone}
-                                className={cn("text-xs px-4 py-1.5 rounded border transition-colors", simpleMode ? "border-[var(--rule-strong)] hover:border-[var(--simple-accent-border)] text-[var(--text-muted)] hover:text-[var(--text)]" : "border-[var(--rule)] hover:border-[var(--accent-border)] text-[var(--text-muted)] hover:text-[var(--text)]")}
+                                className={cn("text-xs px-4 py-1.5 rounded border transition-colors", "border-[var(--rule-strong)] hover:border-[var(--simple-accent-border)] text-[var(--text-muted)] hover:text-[var(--text)]")}
                                 data-step-action
                               >
                                 {tryDwellDone ? "I've worked this out on paper →" : `Think on paper first... (${dwellTime}s)`}
@@ -562,12 +558,12 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               {currentStep > 4 ? (
                 <StepDone label="Reps" timeSeconds={stepDurations[4]} isLast={currentStep === 5} />
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
+                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 4 && <div className="step-hint-banner">{stepHint}</div>}
                   {/* Mistake-memory Reps: drill the session's misses; if none, nothing to repair. */}
                   {repsSource.length === 0 && (
-                    <div className={cn("mb-4", simpleMode ? "simple-gate-prompt" : "")}>
+                    <div className={cn("mb-4", "simple-gate-prompt")}>
                       <p className="text-[14px] text-[var(--text)] mb-1">No mistakes to sharpen — you nailed the lead-up.</p>
                       <p className="text-[12.5px] text-[var(--text-muted)] mb-3">Reps repair what you missed, and you missed nothing. Take a breath.</p>
                       <Button variant="primary" className="continue-btn-live" onClick={() => advanceTo(5)} data-step-action>Continue to Prove It →</Button>
@@ -575,7 +571,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   )}
                   {/* Paper-first gate */}
                   {!practiceGate && repsSource.length > 0 && (
-                    <div className={cn("mb-4 text-center", simpleMode ? "simple-gate-prompt" : "p-4 rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)]")}>
+                    <div className={cn("mb-4 text-center", "simple-gate-prompt")}>
                       <p className="text-sm text-[var(--text-muted)] mb-1">Work through these on paper first.</p>
                       <p className="text-[12px] text-[var(--text-subtle)] mb-3">
                         {repsSource.length} {repsSource.length === 1 ? "rep" : "reps"} — your misses first, then a couple for fluency. Work each on paper.
@@ -587,10 +583,10 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   )}
                   {practiceGate && repsSource.length > 0 && (
                     <div>
-                      <div className={cn("my-3 text-center font-mono text-[var(--text-heading)]", simpleMode ? "simple-problem-hero" : "problem-display rounded-[var(--radius)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-4 py-4")}>
+                      <div className={cn("my-3 text-center font-mono text-[var(--text-heading)]", "simple-problem-hero")}>
                         {practicePrompt(repsSource[practiceIdx]) || "All done!"}
                       </div>
-                      <div className={cn(simpleMode ? "simple-subcard" : "")}>
+                      <div className={cn("simple-subcard")}>
                         <div className="flex items-center justify-between mb-2">
                           <div className="section-label flex items-center gap-2">
                             <span>Reps · {practiceIdx + 1} of {repsSource.length}</span>
@@ -683,10 +679,10 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               {currentStep > 5 ? (
                 <StepDone label="Prove it" timeSeconds={stepDurations[5]} isLast={currentStep === 6} />
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
-                  {simpleMode && (() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
+                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 5 && <div className="step-hint-banner">{stepHint}</div>}
-                  <div className={cn(simpleMode ? "simple-subcard" : "checkpoint")}>
+                  <div className={cn("simple-subcard")}>
                     <div className="section-label mb-1 flex items-center gap-2">
                       <span className="text-[var(--accent)]">Prove it</span>
                     </div>
@@ -700,8 +696,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                       const showResult = revealed && !sealed;
                       return (
                         <div key={qi} className={`mb-5 pb-5 ${qi < lesson.quiz.length - 1 ? "border-b border-[var(--rule)]" : ""}`}>
-                          <div className={cn("font-medium mb-2 leading-snug", simpleMode ? "text-[15px]" : "text-sm")}>{qi + 1}. {q.q}</div>
-                          <div className={cn("space-y-1", simpleMode && "quiz-options")}>
+                          <div className={cn("font-medium mb-2 leading-snug", "text-[15px]")}>{qi + 1}. {q.q}</div>
+                          <div className={cn("space-y-1", "quiz-options")}>
                             {q.options.map((opt, oi) => {
                               const sel = quizSingle[qi] === oi;
                               return (
@@ -820,13 +816,12 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               {currentStep > 6 ? (
                 <StepDone label="Lock in" timeSeconds={stepDurations[6]} isLast={currentStep === 7} />
               ) : (
-                <div className={cn("mb-6 step-enter", simpleMode && "simple-step-card")}>
+                <div className={cn("mb-6 step-enter", "simple-step-card")}>
                   {stepHint && currentStep === 6 && <div className="step-hint-banner">{stepHint}</div>}
                   <PitfallsCallout
                     pitfalls={lesson.pitfalls}
                     mistakes={mistakes}
                     commonMistakeType={commonMistakeType}
-                    simpleMode={simpleMode}
                   />
 
                   {/* ── Understood / Still-shaky per missed concept + one calm
@@ -843,7 +838,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     });
                     if (missed.length === 0 && !focusLine) return null;
                     return (
-                      <div className={cn("mb-5", simpleMode ? "simple-subcard" : "")}>
+                      <div className={cn("mb-5", "simple-subcard")}>
                         {missed.length > 0 && (
                           <>
                             <div className="section-label mb-2">Before you go — how did these land?</div>
@@ -921,7 +916,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                         value={jot} onChange={(e) => handleJotChange(e.target.value)} onBlur={saveReflection} />
                     </div>
                     <div className="flex items-center gap-3 mt-2">
-                      <Button size="sm" onClick={saveReflection} disabled={!simpleMode && (!jot.trim() || saveStatus === "saving")} data-step-action>
+                      <Button size="sm" onClick={saveReflection} data-step-action>
                         {saveStatus === "saving" ? "Saving..." : "Save"}
                       </Button>
                       {saveStatus === "saved" && jot.trim() && <span className="text-[11px] text-[var(--text-muted)]">Saved for your debrief</span>}
@@ -972,7 +967,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             </div>
           ) : (
             <SessionSummary
-              simpleMode={simpleMode}
               lessonTitle={lesson.title}
               quizGrade={quizGrade}
               intention={intention}
@@ -1013,7 +1007,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           )}
 
           {/* Footer meta — calm count-up Stopwatch (no live scoreboard) */}
-          {simpleMode && currentStep > 0 && !showRecap && (
+          {currentStep > 0 && !showRecap && (
             <SessionFooterMeta
               timerRunning={timer.isRunning}
               timeSeconds={timer.time}
