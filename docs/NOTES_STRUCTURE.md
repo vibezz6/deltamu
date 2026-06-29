@@ -80,6 +80,17 @@
   no raw hex; mono microlabels. Audit any drift introduced by new surfaces.
 
 ## Other open initiatives (so "keep working" always has a queue)
+- **Next 15→16 migration (ASSESSED — builds clean, staged for a dedicated pass).**
+  `npm install next@16` + `next build` succeeds (all 15 routes; Next only auto-edits
+  tsconfig: `jsx: react-jsx` + a `.next/dev/types` include). Remaining work before it
+  can ship: (1) `next lint` is REMOVED in 16 — migrate the `lint` script to the ESLint
+  CLI (flat `eslint.config.mjs` via @eslint/eslintrc FlatCompat extending
+  next/core-web-vitals + next/typescript) and bump eslint-config-next→16; (2) commit
+  the tsconfig auto-changes; (3) verify the SIGNED-IN runtime (middleware is now
+  "Proxy", server actions, SSR data) — the env-emptied e2e doesn't cover it, so do a
+  signed-in smoke on the `next` preview before ff-merging to main. Reverted for now to
+  keep prod stable. NOT a blind bump: it's a framework major with an unverifiable
+  signed-in surface.
 - **Batch C leftovers (player):** (1) dead-state trim — `simpleMode` is a
   hardcoded `true` and `sessionStarted` is `useState(true)` never unset, leaving
   unreachable branches in `useLessonMachine`/`SessionHeader`/`PureSTEMLesson`;
@@ -107,6 +118,8 @@
 - Coverage: repsFlow (Reps CTA), dwell (+ SSR branch), calibration (quadrants/verdict edges) unit tests — shipped; full suite green.
 - Coverage: useMistakeTracker hook (renderHook) — shipped (235 tests total).
 - Deps (E-4 safe set): @supabase/ssr 0.7→0.12 + lucide-react 1.22 + tailwind 4.3.2 — verified + shipped. vitest 4 assessed (needs a rolldown-vite JSX config migration) + reverted; next 16 / ts 6 / eslint 10 held for dedicated passes.
+- Coverage: useStopwatch hook (fake timers: count-up / pause / resume / reset / autoStart / interval cleanup) — shipped (242 tests total).
+- Next 15→16: assessed — builds clean (only auto-edits tsconfig); staged for a dedicated pass (lint→ESLint-CLI + signed-in runtime smoke). Reverted to keep prod stable. See "Other open initiatives".
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
