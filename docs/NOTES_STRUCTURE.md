@@ -80,7 +80,7 @@
   no raw hex; mono microlabels. Audit any drift introduced by new surfaces.
 
 ## Other open initiatives (so "keep working" always has a queue)
-- **Next 15→16 migration (ASSESSED — builds clean, staged for a dedicated pass).**
+- **Next 15→16 migration — STAGED on branch `chore/next-16` (green: doctor + e2e 5/5; next 16.2.9). The `next lint`→`eslint .` migration already shipped to main, so the only remaining blockers are a SIGNED-IN preview smoke + the eslint-config-next 16 native-flat follow-up (v16's flat config breaks FlatCompat → kept at 15.5.19 on the branch). Detail below (the lint sub-step is now done):**
   `npm install next@16` + `next build` succeeds (all 15 routes; Next only auto-edits
   tsconfig: `jsx: react-jsx` + a `.next/dev/types` include). Remaining work before it
   can ship: (1) `next lint` is REMOVED in 16 — migrate the `lint` script to the ESLint
@@ -120,6 +120,8 @@
 - Deps (E-4 safe set): @supabase/ssr 0.7→0.12 + lucide-react 1.22 + tailwind 4.3.2 — verified + shipped. vitest 4 assessed (needs a rolldown-vite JSX config migration) + reverted; next 16 / ts 6 / eslint 10 held for dedicated passes.
 - Coverage: useStopwatch hook (fake timers: count-up / pause / resume / reset / autoStart / interval cleanup) — shipped (242 tests total).
 - Next 15→16: assessed — builds clean (only auto-edits tsconfig); staged for a dedicated pass (lint→ESLint-CLI + signed-in runtime smoke). Reverted to keep prod stable. See "Other open initiatives".
+- Lint: migrated `next lint` → ESLint CLI (`eslint .`) — forward-compatible (verified green on 15.5), unblocks Next 16; shipped to main.
+- Next 15→16: STAGED on branch chore/next-16 — green (doctor + e2e 5/5; next 16.2.9; eslint-config-next kept 15.5.19). Awaiting a signed-in preview smoke + eslint-config-next-16 native-flat follow-up before ff-merge.
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
