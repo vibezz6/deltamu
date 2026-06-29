@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, FilePlus2, Notebook } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { createNote } from "@/features/notes/actions";
+import { formatRelativeTime } from "@/lib/relativeTime";
 import type { NoteSummary } from "@/features/notes/queries";
 
 interface NotesWorkspaceProps {
@@ -24,6 +25,10 @@ interface NotesWorkspaceProps {
 export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  // Relative timestamps render only after mount, so the server and the first
+  // client render agree (no hydration mismatch at a band boundary).
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
 
   const onNewNote = useCallback(async () => {
     if (!persist || busy) return;
@@ -74,10 +79,14 @@ export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
                     </p>
                   ) : null}
                 </div>
-                <ChevronRight
-                  className="h-4 w-4 shrink-0 text-[var(--muted)]"
-                  aria-hidden
-                />
+                <div className="flex shrink-0 items-center gap-3">
+                  {now !== null && note.updatedAt ? (
+                    <span className="tabular font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                      {formatRelativeTime(note.updatedAt, now)}
+                    </span>
+                  ) : null}
+                  <ChevronRight className="h-4 w-4 text-[var(--muted)]" aria-hidden />
+                </div>
               </Link>
             </li>
           ))}

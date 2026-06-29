@@ -24,6 +24,9 @@
   `lesson_id` as a "From <lesson>" label on the workspace list. `NoteSummary`
   gained `lessonId`/`lessonTitle`; demo shape kept in sync. (Was: title-only,
   `preview: null`.)
+- **NS-3 — relative timestamps.** Pure, locale-free `formatRelativeTime` (+ test)
+  shows "2h ago / yesterday / 3w ago" on each note row, computed post-mount to
+  avoid a hydration mismatch.
 
 ## Backend backlog (do next, in order)
 - **NS-2 — note search.** Problem: no way to find a note among many. Approach:
@@ -33,7 +36,7 @@
   (server action or client filter over the loaded list for small sets; prefer a
   server query so it scales). Acceptance: typing matches title OR body text;
   empty query = full list; offline/anonymous = no-op empty.
-- **NS-3 — relative timestamps.** Problem: the list shows no "when". Approach: a
+- **NS-3 (SHIPPED) — relative timestamps.** Problem: the list shows no "when". Approach: a
   pure `formatRelativeTime(iso, now)` util (+ test) → "edited 2h ago"; show on
   the list + note header from `updatedAt`. Acceptance: stable, locale-light,
   pure-tested; nothing shown when `updatedAt` is null (offline demo).
@@ -79,3 +82,4 @@
 
 ## Done-this-pass log
 - NS-1 (notes list previews + lesson labels) — shipped + live.
+- NS-3 (relative timestamps on the notes list) — shipped + live.
