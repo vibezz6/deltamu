@@ -1,6 +1,6 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-06-28 (late).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-06-29 (Batch A/B/D shipped + live).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
@@ -8,13 +8,13 @@ Simplework: a calm, paper-first, math-only deep-work study web app. Flow: accoun
 
 ## Repo / branches / deploy (CURRENT)
 - Path: /Users/clawbot/liqui/projects/simplework. Remote: github.com/vibezz6/simplework (private).
-- `next` = dev/preview lane. `main` = production. Both in sync at e7d2dea.
+- `next` = dev/preview lane. `main` = production. Both in sync at 3934d5c (Batch A/B/D shipped + live; see SHIPPED).
 - `main` IS the Next.js app and IS live production (NOT the old Vite app; that is history at tag v1.0.0-vite / 8a0957d).
 - Production URL (canonical, give the owner this): https://simplework-one.vercel.app  (auto-updates on every prod deploy). The `-vibezz6-projects` and `-git-main-` URLs are the same build; `-<hash>-` URLs are frozen per-deploy snapshots (ignore).
 - Workflow: develop on `next` -> verify (npm run doctor + e2e) -> fast-forward merge next->main -> prod auto-deploys -> owner refreshes simplework-one. Owner data lives in Supabase and survives every redeploy. Owner works on simplework-one; agent works on `next`.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (143 tests / 14 files) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~180 tests / 20 files; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
@@ -25,8 +25,8 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (7 buttons) + "Step N of 7"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
-- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 6 topics / 13 lessons / 39 problems. Migrations 0001-0005. Private uploads bucket work-uploads (signed URLs).
-- lessons.content is a jsonb column (mostly empty) -> home for richer per-lesson content with NO schema change (see Batch A).
+- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 6 topics / 13 lessons / 39 problems. Migrations 0001-0006 (0006 = Batch A: authored math content + every problem is now multiple_choice; applied to live). Private uploads bucket work-uploads (signed URLs).
+- lessons.content jsonb now holds authored content for the 10 non-bundled lessons (Batch A); the 3 bundled-slug lessons still render from bundled content (their DB content stays placeholder, unused by the player).
 - .env.local (gitignored): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_*.
 - Env vars ARE set on Vercel Production + Preview (verified). Advisor remaining: enable "Leaked password protection" (Auth -> Password settings).
 - WARNING: owner pasted secrets in chat earlier -> rotate service_role + DB password before public launch.
@@ -37,6 +37,9 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Dependabot PRs open (noise) - batch or disable.
 
 ## SHIPPED (all verified + live on main)
+- Batch A (2026-06-29) data-driven lessons: dbLessonToPureLesson (src/features/stem/dbLesson.ts) + learn/[lessonSlug] runs the full 7-step player for ANY published DB lesson with authored content (bundled = offline fallback; un-authored = "Coming soon"). Migration 0006 authored real content for the 10 non-bundled lessons + upgraded EVERY lesson's 3 problems to real multiple_choice Prove-It (quiz index == ordered-problem index, so SRS/review stay correct). Whole 13-lesson catalog now playable.
+- Batch B (2026-06-29) path coherence: plan SkillMap nodes + dashboard Continue deep-link to the specific next-unfinished (else first) lesson - live (progress-aware) and offline. Pure helpers lib/plan/nextLesson.ts; lib/plan/topics.ts mirrors the seed's ordered topic->lesson slugs (lessonCount derived).
+- Batch D (2026-06-29) test hardening: @testing-library/react + jsdom + automatic JSX runtime in vitest.config.ts; SkillMap RTL test + persistLessonCompletion/recordReviewVerdict offline-no-op contract tests. Purely additive.
 - WI-1 self-report verdicts lock to one click (selfReport.ts + guards in useLessonMachine).
 - WI-2 calm "What tripped you up?" note + quiet "Attach your work"; de-escalated upload copy (one privacy line).
 - WI-3 Understood/Still-shaky verdict at reps + lock-in -> SRS schedules review_items; active /review drill; one calm "what to work on next" line.
@@ -48,14 +51,20 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Fix: kill-switch service worker public/sw.js (+ middleware excludes /sw.js) so returning Vite-era visitors self-heal from a white screen.
 - Docs: docs/PLAN.md (self-contained brief) + docs/RETOUCH.md (deferred items).
 
-## NEXT: big-improvement roadmap (planned, not started)
-- Batch A - data-driven lessons (HIGH / L / MED risk). Only ~3 bundled sample lessons run the player; seeded DB lessons show "Coming soon". Build dbLessonToPureLesson(lesson, problems) (map lessons.content jsonb -> concept/worked-examples/try/practice; problems -> Prove-It), wire learn/[lessonSlug]/page.tsx to run the player for any published DB lesson (bundled set = offline fallback), author content for seeded lessons via a migration. Keep Prove-It->problem mapping consistent for SRS. Unlocks the whole catalog.
-- Batch B - learning-path coherence (MED-HIGH / M / LOW). Plan SkillMap nodes link to generic /learn and "choose next" dumps at /plan. Deep-link plan + dashboard to the specific next lesson; tighten onboarding->calibration->plan->study-next->review. Files: features/plan/SkillMap.tsx, lib/plan/*, features/dashboard/queries.ts resolveContinue.
-- Batch C - core-loop polish + mobile + a11y (MED / M / MED). Finish RETOUCH items (ribbon off-by-one in StageRail.tsx; cut restate gate / "Slow down" intervention banners / adaptive dwell); responsive player; a11y pass. Guard the e2e selectors.
-- Batch D - quality hardening (MED / M / LOW). Add @testing-library/react + jsdom; cover persistLessonCompletion, /review recordReviewVerdict, auth callback, notes autosave. Purely additive.
-- Parallelize A || B || D (independent files), then C. Was about to start Batch B solo when tooling dropped.
+## NEXT: roadmap status (A/B/D done; C remains)
+- Batch A - DONE + live (data-driven lessons; migration 0006 applied to live DB).
+- Batch B - DONE + live (deep-link plan/dashboard to the next lesson).
+- Batch D - DONE + live (Testing Library + jsdom; component + server-action no-op tests).
+- Batch C - REMAINING, NOT started. Core-loop polish + mobile + a11y. Needs a product/UX decision + e2e co-changes - do NOT drive-by edit the player. Items:
+  - Ribbon off-by-one (StageRail.tsx + SessionHeader): the rail has 7 labels (Learn,Check,Guided,You-try,Reps,Prove-it,Lock-in) but the machine has only 6 ACTIVE steps - currentStep STARTS AT 1 and step 1 merges Learn+Check (concept + quick-check on one screen). So the header reads "Step 2 of 7 · Check" on the idea screen and the "Learn" node shows done from screen 1. DECISION NEEDED: (a) collapse the rail to 6 real nodes -> changes the documented "7 buttons" invariant + the simple-step-ribbon e2e; or (b) split Learn/Check into 2 steps -> reindex the whole 1-based machine (useLessonMachine + PureSTEMLesson + lessonGates), bigger. Update the e2e (asserts 7 buttons + "Step N of 7") in the same change.
+  - Simplicity cuts - each changes TESTED behavior, update e2e in the same change: the step-1 "restate in one sentence" gate (ribbon e2e asserts reveal->restate placeholder), per-step "Slow down -" intervention banners, adaptive dwell (5/8/12s).
+  - Dead-state trim (WI-7 deeper): simpleMode is a hardcoded `true` const and sessionStarted is useState(true) never set false -> unreachable branches in useLessonMachine/SessionHeader/PureSTEMLesson. Remove one at a time behind green doctor+e2e.
+  - Mobile-responsive player + a11y pass (needs visual verification - do with the owner / screenshots).
+  - LOW cosmetics: signInAction/auth-callback JSDoc say "/onboarding or /learn" but route to /dashboard; dwell.ts stale key "learnv2_e2e_fastdwell" (still wired to e2e - rename both together); prune unused notebook exports.
+- NO model-invoked subagents on this machine (see TOOLING). A/B/D were done SERIALLY; do C serially too. Per batch: build on next -> npm run doctor + bundled e2e (env emptied) -> ff-merge next->main -> verify prod.
 
 ## TOOLING INCIDENT - the "dummy" problem (2026-06-28)
+- CORRECTION (2026-06-29, verified live): the root-cause theory below is WRONG. This session launched correctly as `--agent simplework` (confirmed via `ps`); `kiro-cli mcp list` shows simplework -> supabase+vercel; list_tables / execute_sql / apply_migration / @vercel ALL executed. MCP is FINE on simplework. But `delegate` is STILL absent from the live toolset - because `delegate` is NOT a real registered tool in kiro-cli 2.10.0 (it's in simplework.json tools, the agent loads, it never surfaces). So the "TELL: no delegate => default agent" heuristic is FALSE (this session = simplework + MCP + NO delegate). Relaunching does NOT bring delegate back; model-invoked subagents are unavailable. `/spawn` is a real TUI slash-command (user-driven), not a model tool. The earlier "dummy" errors were calls to a non-existent subagent tool, NOT MCP dropping. NET: don't chase delegate - run batches SERIALLY (everything works without it). Only unverified lead for real subagents: `kiro-cli chat --agent-engine v3` (different engine; untested/risky). Also killed a stray `kiro_cli_desktop` daemon this session (owner asked) so only one agent touches the repo/DB.
 - Mid-session the subagent tool + Supabase MCP + the write tool dropped out of the available toolset. Calls error: "Failed to parse the tool use: A tool with the name 'dummy' does not exist." ("dummy" = placeholder shown when a called tool is not in the current set; there is no real dummy tool.) Only the built-ins remained (glob, grep, introspect, knowledge, read, shell, switch_to_execution, todo_list, web_fetch, web_search) - file writes were done via shell heredoc.
 - Earlier in the session subagents worked (the parallel research/build pipelines produced the real commits above).
 - Per Kiro docs: subagent is an ASSISTANT tool (not typed by the user; the manual parallel-session command is /spawn, not /subagents). It is gated by the simplework agent toolsSettings.crew (sw-*). A subagent session closing also shuts its MCP connections - consistent with the Supabase tool failing right after the pipelines ran.
@@ -72,8 +81,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - liquifoundation@gmail.com (real, confirmed, owner). swtest@example.com (e2e/test).
 
 ## Resume (new session) - do this first
-1. Update Kiro CLI if an update is available. Launch on the simplework agent. Run /mcp + /tools to confirm subagent + Supabase/Vercel + write are back (see TOOLING INCIDENT). If not, restart again.
-2. State: next & main at e7d2dea; prod = simplework-one.vercel.app (fetch to confirm 200). A next dev may be on :8080 (kill before any doctor/build).
-3. GOAL: execute the big-improvement roadmap. Use subagents on disjoint files: A || B || D, then C. Safest first win = Batch B; biggest unlock = Batch A (needs Supabase MCP/DB to author + verify lessons.content).
-4. Per batch: build on next, npm run doctor + relevant e2e, independent audit subagent, ff-merge next->main, verify prod. No schema changes unless justified (Batch A uses existing lessons.content jsonb).
-5. Pending ops: enable Supabase leaked-password protection; rotate the secrets pasted in chat.
+1. Launch the simplework agent (carries @supabase + @vercel MCP - verified working). NOTE: `delegate` / model-subagents are NOT available in kiro-cli 2.10.0 regardless of launch (see TOOLING CORRECTION) - work SERIALLY; do NOT relaunch chasing delegate.
+2. State: next & main both at 3934d5c (Batch A/B/D shipped + live). Prod = https://simplework-one.vercel.app (fetch / =200, /dashboard =307->/login). A `next dev` may be on :8080 (kill before any doctor/build).
+3. GOAL: Batch C (the only remaining roadmap batch) - see NEXT. Start with the ribbon off-by-one but get the (a)-vs-(b) decision first; each simplicity cut needs an e2e co-change. One change at a time: green doctor + bundled e2e -> ff-merge -> verify prod.
+4. Pending ops (pre-launch): enable Supabase "Leaked password protection" (Auth -> Password settings); rotate the service_role key + DB password pasted in chat. Dependabot PRs open (noise). 2 moderate npm advisories are dev-only (jsdom/testing-library transitive), not in the prod bundle.
