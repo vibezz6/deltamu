@@ -90,6 +90,5 @@ export async function recordReviewVerdict(
 function revalidateReview() {
   revalidatePath("/review");
   revalidatePath("/dashboard");
-  revalidatePath("/notes/review");
   revalidatePath("/notes");
 }

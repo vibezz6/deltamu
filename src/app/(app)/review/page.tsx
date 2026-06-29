@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
-import { getNotesViewer, getDueReviewDrill } from "@/features/notes/queries";
+import { ReviewPanel } from "@/features/notes/ReviewPanel";
+import {
+  getNotesViewer,
+  getDueReviewDrill,
+  getReviewSnapshot,
+  type ReviewSnapshot,
+} from "@/features/notes/queries";
+import { demoReviewSnapshot } from "@/features/notes/demo";
 import { getSampleLessons } from "@/features/stem/sampleLessons";
 import { ReviewDrill } from "./ReviewDrill";
 import { problemAnswerText, type ReviewDrillItem } from "./drillModel";
@@ -14,24 +21,31 @@ export const metadata: Metadata = {
 const MICROLABEL = "font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]";
 
 /**
- * /review — the ACTIVE review loop.
+ * /review — the single review home (one door for note-reviewing).
  *
- * - Configured + signed in: the owner's due `review_items` (owner-only), one at a
- *   time, as a real drill — reveal, then "Understood / Still shaky" reschedules
- *   each on the SRS ladder. No due items → a calm "you're caught up" state.
+ * - Configured + signed in: the owner's due `review_items` run as a real drill —
+ *   reveal, then "Understood / Still shaky" reschedules each on the SRS ladder;
+ *   no due items → a calm "you're caught up" state. Below the drill, a calm
+ *   snapshot resurfaces recent notes + recent slips (due items are the drill's
+ *   job, so the panel suppresses its due section).
  * - Unconfigured / signed out: a gentle, non-interactive preview built from the
- *   bundled sample lesson, so the page renders (HTTP 200) and screenshots offline.
+ *   bundled sample lesson + demo snapshot, so the page renders (HTTP 200) and
+ *   screenshots offline.
  *
  * Calm and encouraging — a second look, never a test, never a streak to defend.
  */
 export default async function ReviewPage() {
   const { signedIn } = await getNotesViewer();
 
+  // The active drill (due items) and the calm "what you've been working on"
+  // snapshot are resolved together so /review is the one review surface.
   let body: ReactNode;
+  let snapshot: ReviewSnapshot;
   if (!signedIn) {
     body = <ReviewPreview />;
+    snapshot = demoReviewSnapshot();
   } else {
-    const rows = await getDueReviewDrill();
+    const [rows, snap] = await Promise.all([getDueReviewDrill(), getReviewSnapshot()]);
     const items: ReviewDrillItem[] = rows.map((r) => ({
       reviewItemId: r.reviewItemId,
       problemId: r.problemId,
@@ -42,6 +56,7 @@ export default async function ReviewPage() {
       streak: r.streak,
     }));
     body = items.length > 0 ? <ReviewDrill items={items} /> : <CaughtUp />;
+    snapshot = snap;
   }
 
   return (
@@ -57,6 +72,11 @@ export default async function ReviewPage() {
       </p>
 
       <div className="mt-8">{body}</div>
+
+      {/* Recent notes + recent slips — due items are handled by the drill above. */}
+      <div className="mt-12">
+        <ReviewPanel snapshot={snapshot} showDue={false} />
+      </div>
     </div>
   );
 }

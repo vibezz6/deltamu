@@ -468,7 +468,13 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const allPracticeDone = repsSource.length === 0 || Object.keys(practiceChecked).length >= repsSource.length;
   const allQuizDone = Object.keys(quizRevealed).length >= lesson.quiz.length;
   const hasJot = jot.trim().length > 0;
-  const canFinish = allQuizDone && hasJot;
+  // FIX 1 (WI-3): the finish action lives ONLY at Lock-in (step 6). Without the
+  // step gate, the Prove-It (step 5) wrong-answer mini-reflection appends to
+  // `jot` — flipping hasJot true — so `allQuizDone && hasJot` could surface a
+  // finish CTA at step 5 and let the learner skip Lock-in, where the
+  // Understood / Still-shaky verdicts are set (unanswered misses then wrongly
+  // default to still-shaky). Gating on currentStep keeps finish at Lock-in only.
+  const canFinish = currentStep === 6 && allQuizDone && hasJot;
 
   const getNextAction = (): { label: string; enabled: boolean; action: () => void } => {
     if (showRecap) return { label: "Continue", enabled: true, action: () => onComplete?.(buildStats()) };

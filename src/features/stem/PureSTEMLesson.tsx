@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import { practicePrompt, practiceSolution, practiceExplanation } from "@/features/stem/sampleLessons";
@@ -31,8 +30,6 @@ interface Props {
   intention?: string;
   /** Quiet planned session length (minutes); Debrief-only, no live timer. */
   plannedMinutes?: number | null;
-  /** Optional node rendered at the foot of the Debrief (e.g. the work uploader). */
-  debriefSlot?: ReactNode;
 }
 
 /**
@@ -58,7 +55,7 @@ function StepDone({ label, timeSeconds, isLast }: { label: string; timeSeconds?:
   );
 }
 
-export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, intention, plannedMinutes, debriefSlot }: Props) {
+export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, intention, plannedMinutes }: Props) {
   const {
     advanceTo,
     stepDurations,
@@ -145,7 +142,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     showRecap,
     simpleMode,
     stepHint,
-    streakCurrent,
     timer,
     toggleGuided,
     totalQuiz,
@@ -931,14 +927,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                         placeholder={mistakes.length > 0 ? `Weak spot to fix: ${mistakes[0]}. ${placeholderText}` : placeholderText}
                         value={jot} onChange={(e) => handleJotChange(e.target.value)} onBlur={saveReflection} />
                     </div>
-                    {/* Word count encourager */}
-                    {(() => {
-                      const wordCount = jot.trim() ? jot.trim().split(/\s+/).filter(Boolean).length : 0;
-                      if (wordCount <= 10) return <div className="mt-1 text-[11px] text-[var(--text-subtle)] opacity-40">...</div>;
-                      if (wordCount <= 30) return <div className="mt-1 text-[11px] text-[var(--text-muted)]">Good start</div>;
-                      if (wordCount <= 60) return <div className="mt-1 text-[11px] text-[var(--text-muted)]">Solid reflection</div>;
-                      return <div className="mt-1 text-[11px] text-[var(--success)]">✓ Deep reflection</div>;
-                    })()}
                     <div className="flex items-center gap-3 mt-2">
                       <Button size="sm" onClick={saveReflection} disabled={!simpleMode && (!jot.trim() || saveStatus === "saving")} data-step-action>
                         {saveStatus === "saving" ? "Saving..." : "Save"}
@@ -951,14 +939,18 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             </>
           )}
 
-          {/* ── Bottom action — contextually aware ── */}
+          {/* ── Bottom action — contextually aware ──
+              The finish CTA lives ONLY at Lock-in (step 6). Prove-It (step 5),
+              like Guided (2) and Reps (4), advances via its own in-step
+              "Continue to Lock it in" button, so it is excluded here and can
+              never surface a finish CTA. */}
           {!showRecap ? (
             <div className="pt-4 pb-8 space-y-3">
               {canFinish ? (
                 <Button onClick={handleComplete} variant="primary" className="w-full py-2.5 text-[15px]" data-step-action>
                   Complete & Review
                 </Button>
-              ) : sessionStarted && currentStep > 0 && currentStep !== 2 && currentStep !== 4 && nextAction.enabled && currentStep < TOTAL_STEPS - 1 ? (
+              ) : sessionStarted && currentStep > 0 && currentStep !== 2 && currentStep !== 4 && currentStep !== 5 && nextAction.enabled && currentStep < TOTAL_STEPS - 1 ? (
                 <Button
                   key={`continue-${currentStep}`}
                   onClick={() => nextAction.action()}
@@ -969,7 +961,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   <span>Continue to {STEP_LABELS[currentStep + 1]} <span className="btn-arrow">→</span></span>
                   <span className="btn-shortcut">Space</span>
                 </Button>
-              ) : currentStep === 2 || currentStep === 4 ? null : (
+              ) : currentStep === 2 || currentStep === 4 || currentStep === 5 ? null : (
                 <div className="text-center text-[12px] text-[var(--text-subtle)] leading-relaxed border border-dashed border-[var(--rule)] rounded-[var(--radius)] py-3 px-4">
                   {(() => {
                     if (!sessionStarted) return "Press Space to start the session";
@@ -980,8 +972,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     if (currentStep === 2 && !anyGuidedDone) return "Work through at least one guided problem above (paper first, then self-report)";
                     if (currentStep === 3 && !anyTryDone) return "Try at least one You-try problem above (paper first)";
                     if (currentStep === 4 && !allPracticeDone) return `Complete all ${lesson.practice.length} reps above`;
-                    if (currentStep === 5 && !allQuizDone) return "Answer and check all Prove It questions above";
-                    if (currentStep === 5 && allQuizDone && !jot.trim()) return "Write a reflection below to finish the session";
                     if (currentStep === 6 && !jot.trim()) return "Write a reflection below";
                     return "Keep going — you're making progress";
                   })()}
@@ -1023,13 +1013,10 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 return nextL ? { title: nextL.title, hook: nextL.hook } : null;
               })()}
               hasJot={hasJot}
-              streakCurrent={streakCurrent}
               timerFormatted={timer.formattedTime}
-              fastTrack={quizScorePercent === 100 && attempts > 0 && Math.round((correct / attempts) * 100) >= 90 && attempts <= totalQuiz + 2}
               onContinue={confirmComplete}
               onStartNext={() => { saveReflection(); onComplete?.(buildStats(), buildCompletion()); }}
               onBack={() => setShowRecap(false)}
-              workSlot={debriefSlot}
             />
           )}
 

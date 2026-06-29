@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
-import type { ReactNode } from "react";
 import { summarizeCalibration, calibrationMessage, type CalibrationEntry } from "@/features/stem/calibration";
 
 export interface SessionSummaryData {
@@ -26,10 +25,7 @@ export interface SessionSummaryData {
   /** Next block preview, or null at end of track. */
   nextLesson: { title: string; hook: string } | null;
   hasJot: boolean;
-  streakCurrent: number;
   timerFormatted: string;
-  /** Fast-track eligibility (aced it). */
-  fastTrack: boolean;
 }
 
 interface Props extends SessionSummaryData {
@@ -37,8 +33,6 @@ interface Props extends SessionSummaryData {
   onContinue: () => void;
   onStartNext: () => void;
   onBack: () => void;
-  /** Optional "show your work" uploader, rendered calmly at the foot of the debrief. */
-  workSlot?: ReactNode;
 }
 
 const WEAK_AREA_COPY: Record<string, string> = {
@@ -69,13 +63,10 @@ export function SessionSummary({
   calibration,
   nextLesson,
   hasJot,
-  streakCurrent,
   timerFormatted,
-  fastTrack,
   onContinue,
   onStartNext,
   onBack,
-  workSlot,
 }: Props) {
   const barColor = accuracy >= 70 ? "var(--success)" : accuracy >= 40 ? "var(--warning)" : "var(--danger)";
   const cal = summarizeCalibration(calibration);
@@ -179,22 +170,7 @@ export function SessionSummary({
 
         {hasJot && <p><span className="text-[var(--text-muted)]">Reflection:</span> saved to your notes.</p>}
 
-        {fastTrack && (
-          <div className="border-t border-[var(--rule)] pt-3">
-            <p className="text-[12px] text-[var(--success)] font-medium mb-1">⚡ Fast track available</p>
-            <p className="text-[12px] text-[var(--text-muted)] mb-2">You aced this one. Skip ahead without the intention screen.</p>
-            <Button size="sm" variant="secondary" onClick={onStartNext} data-step-action>
-              Skip to next block →
-            </Button>
-          </div>
-        )}
-
         <div className="flex items-center gap-4 pt-2 border-t border-[var(--rule)]">
-          {streakCurrent > 0 && (
-            <span className="flex items-center gap-1.5 text-[13px]">
-              <span className="text-[var(--text-muted)]">Day {streakCurrent}</span>
-            </span>
-          )}
           <span className="text-[12px] text-[var(--text-muted)] font-mono tabular-nums">
             {[timerFormatted !== "00:00" ? `${timerFormatted} studied` : "", plannedMinutes ? `planned ${plannedMinutes}m` : ""].filter(Boolean).join(" · ")}
           </span>
@@ -205,8 +181,6 @@ export function SessionSummary({
         <Button variant="primary" className="w-full py-3 text-[15px] font-medium" onClick={onContinue} data-step-action>Continue →</Button>
         <Button variant="ghost" className="w-full" onClick={onBack} data-step-action>Back</Button>
       </div>
-
-      {workSlot ? <div className="border-t border-[var(--rule)] pt-4">{workSlot}</div> : null}
     </Card>
   );
 }

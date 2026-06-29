@@ -6,7 +6,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { AccountSection } from "./AccountSection";
 import { DataPrivacySection } from "./DataPrivacySection";
-import { Learnv3Toggle } from "./Learnv3Toggle";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -88,24 +87,6 @@ export default async function SettingsPage() {
             initialName={viewer.displayName}
             email={viewer.email}
           />
-        </Section>
-
-        <Section
-          title="Lessons"
-          description="An optional, experimental layout for the deep-work player."
-        >
-          <div className="flex items-start justify-between gap-6">
-            <div>
-              <p className="text-sm font-medium text-[var(--ink)]">
-                New lesson layout
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                Render lessons as a five-movement spine instead of the seven-node
-                stage rail. The lesson itself is unchanged — only the framing.
-              </p>
-            </div>
-            <Learnv3Toggle />
-          </div>
         </Section>
 
         <Section

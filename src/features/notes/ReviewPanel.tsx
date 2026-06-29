@@ -6,10 +6,11 @@ import type { ReviewSnapshot } from "@/features/notes/queries";
 interface ReviewPanelProps {
   snapshot: ReviewSnapshot;
   /**
-   * Compact = the panel on /notes; full = the standalone /notes/review page.
-   * Both now route into the active drill at /review; kept for call-site clarity.
+   * Suppress the "due for a second look" section and its CTA. On /review the
+   * active drill above already handles due items, so the panel shows only recent
+   * notes + recent slips. Defaults to true for any other surface.
    */
-  variant?: "compact" | "full";
+  showDue?: boolean;
 }
 
 /**
@@ -21,10 +22,11 @@ interface ReviewPanelProps {
  * Server component — it only renders the snapshot the query layer resolved
  * (owner-only when live; the bundled demo snapshot otherwise).
  */
-export function ReviewPanel({ snapshot }: ReviewPanelProps) {
+export function ReviewPanel({ snapshot, showDue = true }: ReviewPanelProps) {
   const { recentNotes, dueReviews, recentMistakes } = snapshot;
+  const showDueSection = showDue && dueReviews.length > 0;
   const hasAnything =
-    recentNotes.length > 0 || dueReviews.length > 0 || recentMistakes.length > 0;
+    recentNotes.length > 0 || showDueSection || recentMistakes.length > 0;
 
   return (
     <Card variant="quiet" density="roomy" className="space-y-6">
@@ -36,8 +38,8 @@ export function ReviewPanel({ snapshot }: ReviewPanelProps) {
           What you&apos;ve been working on
         </h2>
         <p className="text-sm leading-relaxed text-[var(--muted)]">
-          A gentle place to land — recent notes, a few things worth a second
-          look, and the slips worth noticing. No pressure, just a nudge.
+          A gentle place to land — recent notes and the slips worth noticing. No
+          pressure, just a nudge.
         </p>
       </div>
 
@@ -68,7 +70,7 @@ export function ReviewPanel({ snapshot }: ReviewPanelProps) {
             </ReviewSection>
           ) : null}
 
-          {dueReviews.length > 0 ? (
+          {showDueSection ? (
             <ReviewSection
               icon={<Clock className="h-3.5 w-3.5" aria-hidden />}
               title={`Due for a second look · ${dueReviews.length}`}

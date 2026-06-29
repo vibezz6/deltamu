@@ -172,7 +172,7 @@ function QuickLinks() {
     {
       href: "/notes",
       title: "Notes",
-      body: "Your notebooks, subnotes, and review snapshots.",
+      body: "Your notes, all in one calm list.",
       Icon: NotebookPen,
     },
   ];

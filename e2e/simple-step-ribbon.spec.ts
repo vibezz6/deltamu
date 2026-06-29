@@ -46,10 +46,14 @@ test.describe("deep-work player — simple-step-ribbon", () => {
       page.getByText(/what comes to mind when you think about/i),
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /reveal the idea/i }).click();
+    // Re-click until the client island is interactive: in dev a click before
+    // React hydrates is a silent no-op (the SSR'd button exists pre-hydration).
+    await expect(async () => {
+      await page.getByRole("button", { name: /reveal the idea/i }).click();
+      await expect(page.getByText(/^the idea$/i).first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
 
-    // The idea + the "restate in your own words" prompt appear.
-    await expect(page.getByText(/^the idea$/i).first()).toBeVisible();
+    // The "restate in your own words" prompt appears.
     await expect(page.getByPlaceholder(/type your summary/i)).toBeVisible();
   });
 
