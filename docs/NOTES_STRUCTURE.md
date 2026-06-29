@@ -102,6 +102,8 @@
 - NS-2 (client-side notes search box) — shipped + live.
 - NS-4b (lesson reflection → "open as a full note" link) — shipped + live.
 - E-1 (lessonGates progression-gating unit tests) — shipped.
+- E-2 (SessionSummary debrief RTL tests) — shipped.
+- Advisor hardening (migration 0008): pinned touch_note fn search_path + wrapped per-user RLS auth.uid() in (select ...) — cleared the search-path security warning + all 52 auth_rls_initplan perf warnings; applied to live + re-verified.
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
@@ -115,7 +117,7 @@ owner. The next low-risk autonomous lane is coverage + backend hygiene:
   (dwellMs), calibration (confidenceFeedback). Purely additive.
 - **E-2** — a small RTL pass on a presentational component or two (e.g.
   SessionSummary states); jsdom + Testing Library are already wired.
-- **E-3** (backend, measure first) — review hot queries for missing indexes:
+- **E-3 (DONE via the advisor review)** — the FK indexes already exist (the advisor flagged them only as *unused* at this data size), and the real perf finding (auth_rls_initplan) is fixed in migration 0008. No new indexes needed now. Original note: review hot queries for missing indexes:
   review_items (user_id, due_at), lesson_attempts (user_id, created_at), notes
   (user_id, updated_at). Add via a migration; verify with db:verify + EXPLAIN.
 - **E-4** — triage the open Dependabot PRs (batch safe minor/patch bumps; hold
