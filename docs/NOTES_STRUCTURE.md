@@ -36,6 +36,10 @@
   instantly by title + preview + lesson label (pure, tested `noteMatchesQuery` /
   `filterNotes`) with a quiet "no matches" state. Client-side (right for this
   scale); full-body server search left as NS-2b.
+- **NS-4b — lesson → full note.** Once a lesson reflection is saved, MissedNote
+  shows a calm "Open as a full note →" link to `/notes/<id>`, so a quick "what
+  tripped you up?" can grow into a real multi-block note. With NS-1's
+  "From <lesson>" labels this closes the lesson↔notes loop.
 
 ## Backend backlog (do next, in order)
 - **NS-2b — full-body server search (NS-2 client filter already shipped).** When
@@ -50,7 +54,7 @@
   pure `formatRelativeTime(iso, now)` util (+ test) → "edited 2h ago"; show on
   the list + note header from `updatedAt`. Acceptance: stable, locale-light,
   pure-tested; nothing shown when `updatedAt` is null (offline demo).
-- **NS-4b — lesson ↔ notes loop (lower priority).** Partly covered already by
+- **NS-4b (SHIPPED) — lesson ↔ notes loop.** MissedNote now links to the full note. Partly covered already by
   NS-1's "From <lesson>" labels + the lesson's WorkArea reflection. Problem: a lesson links to its note (one way)
   but the lesson page never shows it. Approach: `getNotesForLesson(lessonId)`
   (owner-only) + a quiet "Your notes for this lesson" link on
@@ -96,3 +100,4 @@
 - NS-3 (relative timestamps on the notes list) — shipped + live.
 - NS-4 (DB trigger: notes.updated_at bumps on block edits, migration 0007) — shipped + live.
 - NS-2 (client-side notes search box) — shipped + live.
+- NS-4b (lesson reflection → "open as a full note" link) — shipped + live.

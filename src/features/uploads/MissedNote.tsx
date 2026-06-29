@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, ChevronDown, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -51,6 +52,9 @@ export function MissedNote({
   const [signedIn, setSignedIn] = useState<boolean | null>(configured ? null : false);
   const [text, setText] = useState("");
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  // The saved note's id (when one exists), mirrored from noteIdRef into state so
+  // the "open as a full note" link appears once there's something to open.
+  const [savedNoteId, setSavedNoteId] = useState<string | null>(null);
 
   // Session memory: the note id we're editing + the last value we persisted
   // (normalized). Refs, not state — they never need to trigger a re-render.
@@ -86,6 +90,7 @@ export function MissedNote({
       const res = await loadMissedNote(lessonSlug);
       if (!active || !res.ok) return;
       noteIdRef.current = res.id;
+      setSavedNoteId(res.id);
       if (res.text) {
         // Don't clobber anything the learner already typed while auth resolved;
         // their newer text wins and will update the loaded note on the next blur.
@@ -125,6 +130,7 @@ export function MissedNote({
 
     if (res.ok) {
       noteIdRef.current = res.id;
+      setSavedNoteId(res.id);
       lastSavedRef.current = body;
       setSaveState("saved");
     } else {
@@ -176,6 +182,17 @@ export function MissedNote({
       {!canSave && normalizeNoteText(text).length > 0 ? (
         <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
           Sign in to keep this note — for now it stays on this device.
+        </p>
+      ) : null}
+
+      {canSave && savedNoteId ? (
+        <p className="text-[12.5px] leading-relaxed">
+          <Link
+            href={`/notes/${savedNoteId}`}
+            className="text-[var(--accent)] underline-offset-4 hover:underline"
+          >
+            Open as a full note →
+          </Link>
         </p>
       ) : null}
 
