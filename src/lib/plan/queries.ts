@@ -2,6 +2,7 @@ import "server-only";
 
 import { listTopicsWithLessons } from "@/lib/content/queries";
 import { createClient } from "@/lib/supabase/server";
+import { topicEntryLessonSlug, lessonHref } from "@/lib/plan/nextLesson";
 import type { SkillMapNode } from "@/features/plan/SkillMap";
 
 /**
@@ -27,20 +28,37 @@ export async function getActivePlanNodes(planId: string): Promise<SkillMapNode[]
 
   if (error || !items || items.length === 0) return [];
 
-  // Title + lesson count come from the seeded math content, keyed by topic id.
+  // Title + lessons come from the seeded math content, keyed by topic id.
   const topics = await listTopicsWithLessons("math");
   const byId = new Map(topics.map((topic) => [topic.id, topic]));
+
+  // The owner's completed lessons (RLS-scoped) → slug set, so each topic node
+  // deep-links to its first *unfinished* lesson rather than the generic catalog.
+  const { data: progress } = await supabase
+    .from("user_progress")
+    .select("lesson_id, status")
+    .eq("status", "completed");
+  const idToSlug = new Map<string, string>();
+  for (const topic of topics) {
+    for (const lesson of topic.lessons) idToSlug.set(lesson.id, lesson.slug);
+  }
+  const completedSlugs = new Set(
+    (progress ?? [])
+      .map((row) => idToSlug.get(row.lesson_id))
+      .filter((slug): slug is string => Boolean(slug)),
+  );
 
   const nodes: SkillMapNode[] = [];
   for (const item of items) {
     const topic = item.topic_id ? byId.get(item.topic_id) : undefined;
     if (!topic) continue;
+    const entrySlug = topicEntryLessonSlug(topic.lessons, completedSlugs);
     nodes.push({
       topicSlug: topic.slug,
       title: topic.title,
       state: item.state,
       lessonCount: topic.lessons.length,
-      href: "/learn",
+      href: lessonHref(entrySlug),
     });
   }
 

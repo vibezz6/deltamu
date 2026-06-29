@@ -16,24 +16,49 @@ import { CANONICAL_MATH_TOPIC_ORDER } from "./generate";
 
 interface TopicMeta {
   title: string;
-  /** Count of published lessons seeded for the topic. */
-  lessonCount: number;
+  /**
+   * The topic's published lessons, in canonical (seeded sort_order) order —
+   * slugs mirrored from supabase/migrations/0004_seed_math.sql. The lesson
+   * count is derived from this list so the two can never drift.
+   */
+  lessons: string[];
 }
 
-/** Titles + lesson counts mirrored from the math seed migration. */
+/** Titles + ordered lesson slugs mirrored from the math seed migration. */
 const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], TopicMeta> = {
-  "number-sense": { title: "Number Sense", lessonCount: 3 },
-  fractions: { title: "Fractions", lessonCount: 2 },
-  percents: { title: "Percents", lessonCount: 2 },
-  "pre-algebra": { title: "Pre-Algebra", lessonCount: 2 },
-  "algebra-basics": { title: "Algebra Basics", lessonCount: 2 },
-  "geometry-basics": { title: "Geometry Basics", lessonCount: 2 },
+  "number-sense": {
+    title: "Number Sense",
+    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples"],
+  },
+  fractions: {
+    title: "Fractions",
+    lessons: ["fractions-basics", "fraction-operations"],
+  },
+  percents: {
+    title: "Percents",
+    lessons: ["decimals-rounding", "percents-ratios"],
+  },
+  "pre-algebra": {
+    title: "Pre-Algebra",
+    lessons: ["order-of-operations", "exponents-powers"],
+  },
+  "algebra-basics": {
+    title: "Algebra Basics",
+    lessons: ["expressions-variables", "solving-equations"],
+  },
+  "geometry-basics": {
+    title: "Geometry Basics",
+    lessons: ["perimeter-area", "angles-lines"],
+  },
 };
 
 export interface DefaultMathTopic {
   slug: string;
   title: string;
+  /** Count of published lessons seeded for the topic. */
   lessonCount: number;
+  /** Ordered published-lesson slugs for the topic (offline deep-linking). */
+  lessons: string[];
 }
 
 /** The six math topics, in canonical order, for the offline default plan. */
@@ -41,11 +66,21 @@ export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDE
   (slug) => ({
     slug,
     title: MATH_TOPIC_META[slug].title,
-    lessonCount: MATH_TOPIC_META[slug].lessonCount,
+    lessonCount: MATH_TOPIC_META[slug].lessons.length,
+    lessons: MATH_TOPIC_META[slug].lessons,
   }),
 );
 
 /** Published-lesson count for a slug, or 0 when it is not a known math topic. */
 export function lessonCountForSlug(slug: string): number {
   return DEFAULT_MATH_TOPICS.find((topic) => topic.slug === slug)?.lessonCount ?? 0;
+}
+
+/**
+ * The first lesson slug for a topic (its offline "entry" lesson), or null when
+ * the slug is not a known math topic. Lets the offline default plan deep-link
+ * straight to a concrete lesson instead of the generic catalog.
+ */
+export function firstLessonSlugForTopic(slug: string): string | null {
+  return DEFAULT_MATH_TOPICS.find((topic) => topic.slug === slug)?.lessons[0] ?? null;
 }

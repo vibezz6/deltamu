@@ -2,6 +2,8 @@ import "server-only";
 
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { listTopicsWithLessons } from "@/lib/content/queries";
+import { nextUnfinishedLesson } from "@/lib/plan/nextLesson";
 import { studyStreak, toDayKey } from "./stats";
 import type { ContinueTarget, DashboardStats } from "./types";
 
@@ -49,15 +51,27 @@ interface ProgressRow {
   updated_at: string | null;
 }
 
+/** One published lesson in canonical catalog order. */
+interface CatalogLesson {
+  id: string;
+  slug: string;
+  title: string;
+}
+
 /**
  * Choose the prominent "Continue" target from the owner's progress:
  *   - the most-recently-touched in-progress lesson → "Resume" that lesson
- *   - else, if anything is finished                → "Continue" via the plan
+ *   - else, if anything is finished                → "Continue" the next lesson
  *   - else (a clean slate)                         → "Start" the first lesson
+ *
+ * The "next"/"start" cases deep-link straight to the specific next-unfinished
+ * lesson (in catalog order) rather than dumping to the generic catalog or the
+ * plan, so Continue always lands on one concrete task.
  */
 function resolveContinue(
   rows: ProgressRow[],
   lessons: Map<string, LessonMeta>,
+  catalog: CatalogLesson[],
 ): ContinueTarget {
   const inProgress = rows
     .filter((row) => row.status === "started" && lessons.has(row.lesson_id))
@@ -74,7 +88,24 @@ function resolveContinue(
     };
   }
 
+  const completedSlugs = new Set(
+    rows
+      .filter((row) => row.status === "completed")
+      .map((row) => lessons.get(row.lesson_id)?.slug)
+      .filter((slug): slug is string => Boolean(slug)),
+  );
+  const next = nextUnfinishedLesson(catalog, completedSlugs);
+
   if (rows.some((row) => row.status === "completed")) {
+    if (next) {
+      return {
+        href: `/learn/${next.slug}`,
+        label: next.title,
+        context: "Next in your plan",
+        kind: "next",
+      };
+    }
+    // Everything published is complete — let them choose from the plan.
     return {
       href: "/plan",
       label: "Choose your next lesson",
@@ -83,6 +114,15 @@ function resolveContinue(
     };
   }
 
+  // Clean slate: start at the first lesson when the catalog is known.
+  if (next) {
+    return {
+      href: `/learn/${next.slug}`,
+      label: next.title,
+      context: "Begin with the basics",
+      kind: "start",
+    };
+  }
   return {
     href: "/learn",
     label: "Start your first lesson",
@@ -151,12 +191,23 @@ export async function getDashboardStats(): Promise<DashboardStats | null> {
     const studiedDays = (activity ?? []).map((row) => String(row.day).slice(0, 10));
     const streak = studyStreak(studiedDays, toDayKey(new Date()), 7);
 
+    // The full published catalog in canonical order, to resolve the specific
+    // next lesson for the Continue CTA (a deep link to one concrete lesson).
+    const catalogTopics = await listTopicsWithLessons("math");
+    const catalog = catalogTopics.flatMap((topic) =>
+      topic.lessons.map((lesson) => ({
+        id: lesson.id,
+        slug: lesson.slug,
+        title: lesson.title,
+      })),
+    );
+
     return {
       focusedSeconds,
       lessonsCompleted,
       topicsTouched: topics.size,
       streak,
-      continue: resolveContinue(rows, lessons),
+      continue: resolveContinue(rows, lessons, catalog),
       preview: false,
     };
   } catch {

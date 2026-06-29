@@ -29,7 +29,7 @@ export interface SkillMapNode {
   state: PlanItemState;
   /** Number of lessons in the topic — shown as a quiet count, never a score. */
   lessonCount: number;
-  /** Where this topic's lessons live (e.g. `/learn`). */
+  /** Deep link to the topic's next (or first) lesson, e.g. `/learn/<slug>`. */
   href: string;
 }
 

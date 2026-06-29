@@ -5,7 +5,8 @@ import { ensureActivePlan } from "@/features/plan/actions";
 import { SkillMap, type SkillMapNode } from "@/features/plan/SkillMap";
 import { buildPlan } from "@/lib/plan/generate";
 import { getActivePlanNodes } from "@/lib/plan/queries";
-import { DEFAULT_MATH_TOPICS, lessonCountForSlug } from "@/lib/plan/topics";
+import { DEFAULT_MATH_TOPICS, lessonCountForSlug, firstLessonSlugForTopic } from "@/lib/plan/topics";
+import { lessonHref } from "@/lib/plan/nextLesson";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const metadata: Metadata = {
@@ -80,7 +81,7 @@ function defaultPlanNodes(): SkillMapNode[] {
     title: item.title,
     state: item.state,
     lessonCount: lessonCountForSlug(item.topicSlug),
-    href: "/learn",
+    href: lessonHref(firstLessonSlugForTopic(item.topicSlug)),
   }));
 }
 
