@@ -25,7 +25,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
-- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 6 topics / 13 lessons / 39 problems. Migrations 0001-0006 (0006 = Batch A: authored math content + every problem is now multiple_choice; applied to live). Private uploads bucket work-uploads (signed URLs).
+- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 6 topics / 13 lessons / 39 problems. Migrations 0001-0007 (0006 = Batch A: authored math content + every problem is now multiple_choice; 0007 = trigger bumping notes.updated_at when a note's blocks change; both applied to live). Private uploads bucket work-uploads (signed URLs).
 - lessons.content jsonb now holds authored content for the 10 non-bundled lessons (Batch A); the 3 bundled-slug lessons still render from bundled content (their DB content stays placeholder, unused by the player).
 - .env.local (gitignored): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_*.
 - Env vars ARE set on Vercel Production + Preview (verified). Advisor remaining: enable "Leaked password protection" (Auth -> Password settings).

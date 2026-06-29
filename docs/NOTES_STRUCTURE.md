@@ -27,6 +27,11 @@
 - **NS-3 — relative timestamps.** Pure, locale-free `formatRelativeTime` (+ test)
   shows "2h ago / yesterday / 3w ago" on each note row, computed post-mount to
   avoid a hydration mismatch.
+- **NS-4 — honest note timestamps on body edits.** DB trigger (migration 0007)
+  bumps `notes.updated_at` whenever a note's blocks change
+  (insert/update/delete), so a body-only edit correctly reorders the list and
+  refreshes "edited X ago" — previously only title edits did. DB-enforced; no
+  app changes. (Surfaced by NS-3.)
 
 ## Backend backlog (do next, in order)
 - **NS-2 — note search.** Problem: no way to find a note among many. Approach:
@@ -40,7 +45,8 @@
   pure `formatRelativeTime(iso, now)` util (+ test) → "edited 2h ago"; show on
   the list + note header from `updatedAt`. Acceptance: stable, locale-light,
   pure-tested; nothing shown when `updatedAt` is null (offline demo).
-- **NS-4 — lesson ↔ notes loop.** Problem: a lesson links to its note (one way)
+- **NS-4b — lesson ↔ notes loop (lower priority).** Partly covered already by
+  NS-1's "From <lesson>" labels + the lesson's WorkArea reflection. Problem: a lesson links to its note (one way)
   but the lesson page never shows it. Approach: `getNotesForLesson(lessonId)`
   (owner-only) + a quiet "Your notes for this lesson" link on
   `/learn/[lessonSlug]` (below the player, near WorkArea). Acceptance: a learner
@@ -83,3 +89,4 @@
 ## Done-this-pass log
 - NS-1 (notes list previews + lesson labels) — shipped + live.
 - NS-3 (relative timestamps on the notes list) — shipped + live.
+- NS-4 (DB trigger: notes.updated_at bumps on block edits, migration 0007) — shipped + live.
