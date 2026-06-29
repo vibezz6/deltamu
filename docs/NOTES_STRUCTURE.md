@@ -104,6 +104,7 @@
 - E-1 (lessonGates progression-gating unit tests) — shipped.
 - E-2 (SessionSummary debrief RTL tests) — shipped.
 - Advisor hardening (migration 0008): pinned touch_note fn search_path + wrapped per-user RLS auth.uid() in (select ...) — cleared the search-path security warning + all 52 auth_rls_initplan perf warnings; applied to live + re-verified.
+- Coverage: repsFlow (Reps CTA), dwell (+ SSR branch), calibration (quadrants/verdict edges) unit tests — shipped; full suite green.
 
 ## Batch E — coverage + hygiene (proposed; safe + autonomous)
 The dead-state trims (sessionStarted + simpleMode) are done. The remaining
