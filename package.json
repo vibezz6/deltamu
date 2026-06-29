@@ -28,7 +28,7 @@
     "dev": "next dev -p 8080 -H 127.0.0.1",
     "build": "next build",
     "start": "next start -p 8080 -H 127.0.0.1",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
     "db:verify": "node scripts/verify-migrations.mjs",
