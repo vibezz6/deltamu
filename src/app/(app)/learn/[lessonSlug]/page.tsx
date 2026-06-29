@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { getLessonBySlug } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
+import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
 import { WorkArea } from "@/features/uploads/WorkArea";
 
@@ -63,6 +64,28 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
   const lesson = await getLessonBySlug(lessonSlug);
   if (!lesson) notFound();
+
+  // A published DB lesson with authored content runs the full deep-work player,
+  // exactly like a bundled sample (completion persists via the player's server
+  // action). Until its content is authored, fall through to the calm
+  // "Coming soon" placeholder below.
+  const pureLesson = dbLessonToPureLesson(lesson);
+  if (pureLesson) {
+    return (
+      <div className="w-full">
+        <Link
+          href="/learn"
+          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+        >
+          ← Back to lessons
+        </Link>
+        <div className="mt-6">
+          <LessonPlayer lesson={pureLesson} />
+        </div>
+        <WorkArea lessonSlug={pureLesson.slug} lessonTitle={pureLesson.title} />
+      </div>
+    );
+  }
 
   const problemCount = lesson.problems.length;
 
