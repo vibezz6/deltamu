@@ -55,6 +55,11 @@ export interface FractionBarSpec {
   filled: number;
 }
 
+export interface PercentGridSpec {
+  kind: "percentgrid";
+  percent: number;
+}
+
 export interface TeachBeat {
   /** Optional short label for this beat. */
   title?: string;
@@ -65,7 +70,7 @@ export interface TeachBeat {
   /** Optional one-line "the point" takeaway. */
   takeaway?: string;
   /** Optional inline visual (number line or fraction bar) for the beat. */
-  visual?: NumberLineSpec | FractionBarSpec;
+  visual?: NumberLineSpec | FractionBarSpec | PercentGridSpec;
 }
 
 export interface PureLesson {
@@ -332,6 +337,7 @@ export const SAMPLE_LESSONS: PureLesson[] = [
         body: "A percent is just a fraction over 100. To take a percent of a number, multiply by its decimal form.",
         example: { problem: "15% of 80", result: "0.15 × 80 = 12" },
         takeaway: "10% is easy to find first, then scale up.",
+        visual: { kind: "percentgrid", percent: 15 },
       },
       {
         title: "Ratios & proportions",
