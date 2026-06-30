@@ -13,6 +13,7 @@ import { SessionFooterMeta } from "@/features/stem/SessionFooterMeta";
 import { PitfallsCallout } from "@/features/stem/PitfallsCallout";
 import { confidenceFeedback } from "@/features/stem/calibration";
 import { NumberLine } from "@/features/stem/NumberLine";
+import { FractionBar } from "@/features/stem/FractionBar";
 import {
   useLessonMachine,
   STEP_LABELS,
@@ -277,7 +278,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                           <span>{beat.example.result}</span>
                         </div>
                       )}
-                      {beat.visual && <NumberLine spec={beat.visual} />}
+                      {beat.visual?.kind === "numberline" && <NumberLine spec={beat.visual} />}
+                      {beat.visual?.kind === "fractionbar" && <FractionBar spec={beat.visual} />}
                       {beat.takeaway && (
                         <p className="mt-1.5 text-[12.5px] italic text-[var(--text-muted)]">{beat.takeaway}</p>
                       )}

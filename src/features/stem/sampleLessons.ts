@@ -49,6 +49,12 @@ export interface NumberLineSpec {
   segment?: { from: number; to: number };
 }
 
+export interface FractionBarSpec {
+  kind: "fractionbar";
+  parts: number;
+  filled: number;
+}
+
 export interface TeachBeat {
   /** Optional short label for this beat. */
   title?: string;
@@ -58,8 +64,8 @@ export interface TeachBeat {
   example?: { problem: string; result: string };
   /** Optional one-line "the point" takeaway. */
   takeaway?: string;
-  /** Optional inline visual (e.g. a number line) that illustrates the beat. */
-  visual?: NumberLineSpec;
+  /** Optional inline visual (number line or fraction bar) for the beat. */
+  visual?: NumberLineSpec | FractionBarSpec;
 }
 
 export interface PureLesson {
@@ -230,6 +236,7 @@ export const SAMPLE_LESSONS: PureLesson[] = [
         body: "To multiply fractions, multiply the numerators together and the denominators together: a/b × c/d = ac/bd. No common denominator needed.",
         example: { problem: "2/3 × 4/5", result: "8/15" },
         takeaway: "Cross-cancel before you multiply to keep the numbers small.",
+        visual: { kind: "fractionbar", parts: 3, filled: 2 },
       },
       {
         title: "Divide = flip and multiply",
