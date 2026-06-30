@@ -8,6 +8,7 @@ import {
   type TopicWithLessons,
 } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
 import { getSampleLessons } from "@/features/stem/sampleLessons";
 
 export const metadata: Metadata = {
@@ -24,6 +25,48 @@ export const metadata: Metadata = {
  *   content only appears once the owner connects a project and the seed is
  *   applied — until then the configured branch simply shows an empty state.
  */
+interface LessonStatus {
+  completed: Set<string>;
+  started: Set<string>;
+}
+
+/** The signed-in owner's per-lesson progress (slugs), or empty sets when
+ *  unconfigured / anonymous so the catalog stays calm and never throws. */
+async function ownerLessonStatus(): Promise<LessonStatus> {
+  const empty: LessonStatus = { completed: new Set(), started: new Set() };
+  if (!isSupabaseConfigured()) return empty;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return empty;
+    const { data: prog } = await supabase
+      .from("user_progress")
+      .select("lesson_id, status")
+      .eq("user_id", user.id);
+    const rows = prog ?? [];
+    const ids = Array.from(new Set(rows.map((r) => r.lesson_id).filter(Boolean)));
+    if (ids.length === 0) return empty;
+    const { data: lessons } = await supabase
+      .from("lessons")
+      .select("id, slug")
+      .in("id", ids);
+    const idToSlug = new Map((lessons ?? []).map((l) => [l.id, l.slug]));
+    const completed = new Set<string>();
+    const started = new Set<string>();
+    for (const r of rows) {
+      const slug = idToSlug.get(r.lesson_id);
+      if (!slug) continue;
+      if (r.status === "completed") completed.add(slug);
+      else if (r.status === "started") started.add(slug);
+    }
+    return { completed, started };
+  } catch {
+    return empty;
+  }
+}
+
 export default async function LearnPage() {
   if (!isSupabaseConfigured()) {
     return <UnconfiguredLearn />;
@@ -36,6 +79,7 @@ export default async function LearnPage() {
       topics: await listTopicsWithLessons(subject.slug),
     })),
   );
+  const status = await ownerLessonStatus();
 
   return (
     <div className="max-w-2xl">
@@ -46,7 +90,7 @@ export default async function LearnPage() {
       ) : (
         <div className="mt-8 space-y-12">
           {sections.map(({ subject, topics }) => (
-            <SubjectSection key={subject.id} subject={subject} topics={topics} />
+            <SubjectSection key={subject.id} subject={subject} topics={topics} status={status} />
           ))}
         </div>
       )}
@@ -74,9 +118,11 @@ function Header() {
 function SubjectSection({
   subject,
   topics,
+  status,
 }: {
   subject: Subject;
   topics: TopicWithLessons[];
+  status: LessonStatus;
 }) {
   return (
     <section aria-labelledby={`subject-${subject.slug}`}>
@@ -99,14 +145,14 @@ function SubjectSection({
 
       <div className="mt-5 space-y-8">
         {topics.map((topic) => (
-          <TopicGroup key={topic.id} topic={topic} />
+          <TopicGroup key={topic.id} topic={topic} status={status} />
         ))}
       </div>
     </section>
   );
 }
 
-function TopicGroup({ topic }: { topic: TopicWithLessons }) {
+function TopicGroup({ topic, status }: { topic: TopicWithLessons; status: LessonStatus }) {
   return (
     <div>
       <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
@@ -140,11 +186,14 @@ function TopicGroup({ topic }: { topic: TopicWithLessons }) {
                       </p>
                     ) : null}
                   </div>
-                  {lesson.est_minutes ? (
-                    <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                      {lesson.est_minutes} min
-                    </span>
-                  ) : null}
+                  <div className="flex shrink-0 items-center gap-3">
+                    <LessonStatusChip slug={lesson.slug} status={status} />
+                    {lesson.est_minutes ? (
+                      <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                        {lesson.est_minutes} min
+                      </span>
+                    ) : null}
+                  </div>
                 </Card>
               </Link>
             </li>
@@ -152,6 +201,20 @@ function TopicGroup({ topic }: { topic: TopicWithLessons }) {
         </ul>
       )}
     </div>
+  );
+}
+
+function LessonStatusChip({ slug, status }: { slug: string; status: LessonStatus }) {
+  const label = status.completed.has(slug)
+    ? "Done"
+    : status.started.has(slug)
+      ? "In progress"
+      : null;
+  if (!label) return null;
+  return (
+    <span className="shrink-0 rounded-full border border-[var(--hairline)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+      {label}
+    </span>
   );
 }
 
