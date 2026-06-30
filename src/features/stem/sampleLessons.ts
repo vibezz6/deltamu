@@ -60,6 +60,14 @@ export interface PercentGridSpec {
   percent: number;
 }
 
+export interface RectangleSpec {
+  kind: "rectangle";
+  w: number;
+  h: number;
+  wLabel?: string;
+  hLabel?: string;
+}
+
 export interface TeachBeat {
   /** Optional short label for this beat. */
   title?: string;
@@ -70,7 +78,7 @@ export interface TeachBeat {
   /** Optional one-line "the point" takeaway. */
   takeaway?: string;
   /** Optional inline visual (number line or fraction bar) for the beat. */
-  visual?: NumberLineSpec | FractionBarSpec | PercentGridSpec;
+  visual?: NumberLineSpec | FractionBarSpec | PercentGridSpec | RectangleSpec;
 }
 
 export interface PureLesson {
