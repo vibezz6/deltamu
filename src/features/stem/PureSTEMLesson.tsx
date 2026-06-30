@@ -89,6 +89,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     guidedDwellDone,
     guidedIdx,
     tryIdx,
+    quizIdx,
     guidedReveals,
     guidedResult,
     handleComplete,
@@ -131,6 +132,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setConceptRestate,
     setGuidedIdx,
     setTryIdx,
+    setQuizIdx,
     setInterventionShown,
     setJot,
     setPracticeGate,
@@ -714,26 +716,44 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   <div className={cn("simple-subcard")}>
                     <div className="section-label mb-1 flex items-center gap-2">
                       <span className="text-[var(--accent)]">Prove it</span>
+                      {lesson.quiz.length > 1 && (
+                        <span className="ml-auto text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                          {quizIdx + 1} of {lesson.quiz.length}
+                        </span>
+                      )}
                     </div>
                     <div className="text-sm mb-3 text-[var(--text-muted)]">
-                      {sealed ? "Answer all — your results are revealed together at the end." : "Answer each and get immediate feedback."}
+                      {sealed ? "Answer all — your results are revealed together at the end." : "Answer and get immediate feedback."}
                     </div>
-                    {lesson.quiz.map((q, qi) => {
+                    {(() => {
+                      const qi = quizIdx;
+                      const q = lesson.quiz[qi];
+                      if (!q) return null;
                       const answered = quizSingle[qi] !== undefined;
                       const revealed = quizRevealed[qi];
                       const isCorrect = revealed && quizSingle[qi] === q.correct;
                       const showResult = revealed && !sealed;
+                      const isLastQ = qi >= lesson.quiz.length - 1;
+                      const armed = !!quizConfidence[qi];
                       return (
-                        <div key={qi} className={`mb-5 pb-5 ${qi < lesson.quiz.length - 1 ? "border-b border-[var(--rule)]" : ""}`}>
+                        <div key={qi} className="step-enter">
                           <div className={cn("font-medium mb-2 leading-snug", "text-[15px]")}>{qi + 1}. {q.q}</div>
-                          <div className={cn("space-y-1", "quiz-options")}>
+                          {/* Confidence first — commit how sure you are before the options unlock. */}
+                          {!revealed && (
+                            <ConfidencePicker
+                              value={quizConfidence[qi] ?? null}
+                              onPick={(c) => setQuizConfidence((prev) => ({ ...prev, [qi]: c }))}
+                            />
+                          )}
+                          <div className={cn("space-y-1 mt-3", "quiz-options")}>
                             {q.options.map((opt, oi) => {
                               const sel = quizSingle[qi] === oi;
+                              const locked = revealed || !armed;
                               return (
                                 <label key={oi}
-                                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius)] text-sm cursor-pointer transition-all ${showResult && oi === q.correct ? "bg-[var(--success-bg)] border border-[var(--success-border)]" : showResult && sel && !isCorrect ? "bg-[var(--danger-bg)] border border-[var(--danger-border)]" : revealed && sel ? "border border-[var(--accent-border)] bg-[var(--bg-hover)]" : "hover:bg-[var(--bg-hover)] border border-transparent"}`}>
+                                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius)] text-sm transition-all ${locked ? "cursor-not-allowed" : "cursor-pointer"} ${showResult && oi === q.correct ? "bg-[var(--success-bg)] border border-[var(--success-border)]" : showResult && sel && !isCorrect ? "bg-[var(--danger-bg)] border border-[var(--danger-border)]" : revealed && sel ? "border border-[var(--accent-border)] bg-[var(--bg-hover)]" : !armed && !revealed ? "border border-transparent opacity-50" : "hover:bg-[var(--bg-hover)] border border-transparent"}`}>
                                   <input type="radio" name={`cpq${qi}`} className="accent-[var(--accent)] shrink-0 mt-0.5"
-                                    checked={sel} onChange={() => handleQuizAnswer(qi, oi)} disabled={revealed} />
+                                    checked={sel} onChange={() => handleQuizAnswer(qi, oi)} disabled={locked} />
                                   <span className={`flex-1 ${showResult && oi === q.correct ? "font-medium text-[var(--success-fg)]" : ""}`}>{opt}</span>
                                   {showResult && oi === q.correct && <span className="text-[var(--success)] shrink-0">✓</span>}
                                   {showResult && sel && !isCorrect && <span className="text-[var(--danger)] shrink-0">✗</span>}
@@ -741,23 +761,19 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               );
                             })}
                           </div>
+                          {!armed && !revealed && (
+                            <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">Pick how sure you are first.</p>
+                          )}
                           {answered && !revealed && (
-                            <div className="mt-2">
-                              <ConfidencePicker
-                                value={quizConfidence[qi] ?? null}
-                                onPick={(c) => setQuizConfidence((prev) => ({ ...prev, [qi]: c }))}
-                              />
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                className="mt-2"
-                                disabled={!quizConfidence[qi]}
-                                onClick={() => checkQuizQuestion(qi)}
-                                data-step-action
-                              >
-                                {sealed ? "Lock answer" : "Check"}
-                              </Button>
-                            </div>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="mt-2"
+                              onClick={() => checkQuizQuestion(qi)}
+                              data-step-action
+                            >
+                              {sealed ? "Lock answer" : "Check"}
+                            </Button>
                           )}
                           {revealed && sealed && (
                             <div className="mt-2 ml-1 text-[12px] text-[var(--text-muted)] flex items-center gap-1.5" data-sealed-answered>
@@ -805,9 +821,22 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               )}
                             </div>
                           )}
+                          {/* One-at-a-time: advance within Prove-it once this one is locked/revealed. */}
+                          {revealed && !isLastQ && (
+                            <div className="mt-4">
+                              <Button
+                                variant="secondary"
+                                className="w-full py-2.5 text-[14px] font-medium"
+                                onClick={() => setQuizIdx((n) => n + 1)}
+                                data-step-action
+                              >
+                                Next question →
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
-                    })}
+                    })()}
                     {allQuizDone && (
                       <div className="mt-4 space-y-3">
                         {sealed ? (
