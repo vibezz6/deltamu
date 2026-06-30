@@ -991,7 +991,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
               "Continue to Lock it in" button, so it is excluded here and can
               never surface a finish CTA. */}
           {!showRecap ? (
-            <div className="pt-4 pb-8 space-y-3">
+            <div className="pt-3 pb-5 space-y-3">
               {canFinish ? (
                 <Button onClick={handleComplete} variant="primary" className="w-full py-2.5 text-[15px]" data-step-action>
                   Complete & Review
@@ -1011,7 +1011,8 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <p className="text-center text-[12px] text-[var(--text-subtle)] leading-relaxed">
                   {(() => {
                     if (currentStep === 0) return "Press Space to start the session";
-                    if (currentStep === 1 && !conceptRead) return "Read the idea and write a one-line summary above";
+                    if (currentStep === 1 && !conceptRevealed) return "Reveal the idea above to begin";
+                    if (currentStep === 1 && !conceptRead) return "Write a one-line summary above to continue";
                     if (currentStep === 1 && conceptRead && !(qcShown && qcThinkDone)) return "Answer the quick check — first think, then select";
                     if (currentStep === 1 && conceptRead && qcShown && qcThinkDone) return "Press Space to continue to Guided";
                     if (currentStep === 2 && !anyGuidedDone) return "Work through at least one guided problem above (paper first, then self-report)";
