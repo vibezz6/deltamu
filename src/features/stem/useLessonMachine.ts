@@ -352,6 +352,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [tryDwellDone, setTryDwellDone] = useState(false);
   const [practiceDwellDone, setPracticeDwellDone] = useState(false);
   const [guidedIdx, setGuidedIdx] = useState(0);
+  const [tryIdx, setTryIdx] = useState(0);
 
   useEffect(() => {
     if (currentStep === 2) {
@@ -367,7 +368,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       const t = setTimeout(() => setTryDwellDone(true), dwellMs(dwellTime));
       return () => clearTimeout(t);
     }
-  }, [currentStep, dwellTime]);
+  }, [currentStep, dwellTime, tryIdx]);
 
   useEffect(() => {
     if (currentStep === 4) {
@@ -612,6 +613,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     getStepIntervention,
     guidedDwellDone,
     guidedIdx,
+    tryIdx,
     guidedReveals,
     guidedResult,
     handleComplete,
@@ -654,6 +656,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setConceptRestate,
     setCurrentStep,
     setGuidedIdx,
+    setTryIdx,
     setInterventionShown,
     setJot,
     setPracticeGate,

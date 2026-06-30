@@ -88,6 +88,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     getStepIntervention,
     guidedDwellDone,
     guidedIdx,
+    tryIdx,
     guidedReveals,
     guidedResult,
     handleComplete,
@@ -129,6 +130,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setConceptRevealed,
     setConceptRestate,
     setGuidedIdx,
+    setTryIdx,
     setInterventionShown,
     setJot,
     setPracticeGate,
@@ -482,14 +484,23 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   {stepHint && currentStep === 3 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
                     <span>You try</span>
+                    {lesson.tryIt.length > 1 && (
+                      <span className="ml-auto text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                        {tryIdx + 1} of {lesson.tryIt.length}
+                      </span>
+                    )}
                   </div>
-                  <div className="space-y-5 mb-4">
-                    {lesson.tryIt.map((t, i) => {
+                  <div className="mb-4">
+                    {(() => {
+                      const i = tryIdx;
+                      const t = lesson.tryIt[i];
+                      if (!t) return null;
                       const gated = tryGates[i];
                       const thinkReady = tryThinkReady[i];
                       const reported = trySelfReported[i];
+                      const isLastTry = i >= lesson.tryIt.length - 1;
                       return (
-                        <div key={i}>
+                        <div key={i} className="step-enter">
                           <div className={cn("text-center font-mono tracking-[-0.015em] text-[var(--text-heading)]", "simple-problem-hero")}>
                             {practicePrompt(t)}
                           </div>
@@ -552,9 +563,22 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               </p>
                             </div>
                           )}
+                          {/* One-at-a-time: advance within You-try once this one is reported */}
+                          {reported && !isLastTry && (
+                            <div className="mt-4">
+                              <Button
+                                variant="secondary"
+                                className="w-full py-2.5 text-[14px] font-medium"
+                                onClick={() => setTryIdx((n) => n + 1)}
+                                data-step-action
+                              >
+                                Next you-try →
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
-                    })}
+                    })()}
                   </div>
                   <div className="text-xs text-[var(--text-muted)] italic pt-2 border-t border-[var(--rule)]">Self-report honestly. Understanding {">"} speed.</div>
                 </div>
