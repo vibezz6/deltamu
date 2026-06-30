@@ -53,6 +53,10 @@ export default async function DashboardPage() {
 
       <ContinueCard stats={stats} />
 
+      {nextFocus && nextFocus.dueCount > 0 ? (
+        <DueReviewCard count={nextFocus.dueCount} />
+      ) : null}
+
       <StatsGrid stats={stats} />
 
       <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
@@ -60,20 +64,7 @@ export default async function DashboardPage() {
       </p>
 
       {focusLine ? (
-        <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-          {focusLine}
-          {nextFocus && nextFocus.dueCount > 0 ? (
-            <>
-              {" "}
-              <Link
-                href="/review"
-                className="text-[var(--accent)] underline-offset-4 hover:underline"
-              >
-                Review →
-              </Link>
-            </>
-          ) : null}
-        </p>
+        <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{focusLine}</p>
       ) : null}
 
       <QuickLinks />
@@ -116,6 +107,30 @@ function ContinueCard({ stats }: { stats: DashboardStats }) {
         </div>
         <span className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">
           {continueVerb(target.kind)}
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </span>
+      </Card>
+    </Link>
+  );
+}
+
+function DueReviewCard({ count }: { count: number }) {
+  return (
+    <Link
+      href="/review"
+      className="mt-4 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    >
+      <Card interactive className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+            Due for a second look
+          </p>
+          <p className="mt-1.5 text-[15px] font-medium text-[var(--ink)]">
+            {count === 1 ? "1 thing is" : `${count} things are`} ready to revisit
+          </p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[var(--accent)]">
+          Review
           <ArrowRight className="h-4 w-4" aria-hidden />
         </span>
       </Card>

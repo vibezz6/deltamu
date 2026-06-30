@@ -58,6 +58,7 @@ export async function getActivePlanNodes(planId: string): Promise<SkillMapNode[]
       title: topic.title,
       state: item.state,
       lessonCount: topic.lessons.length,
+      completedCount: topic.lessons.filter((l) => completedSlugs.has(l.slug)).length,
       href: lessonHref(entrySlug),
     });
   }

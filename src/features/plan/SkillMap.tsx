@@ -29,6 +29,8 @@ export interface SkillMapNode {
   state: PlanItemState;
   /** Number of lessons in the topic — shown as a quiet count, never a score. */
   lessonCount: number;
+  /** Lessons completed in this topic, when known — for a quiet "N of M done". */
+  completedCount?: number;
   /** Deep link to the topic's next (or first) lesson, e.g. `/learn/<slug>`. */
   href: string;
 }
@@ -141,7 +143,7 @@ function NodeCard({
     >
       <div className="min-w-0">
         <p className="truncate text-[15px] font-medium text-[var(--ink)]">{node.title}</p>
-        <LessonCount count={node.lessonCount} />
+        <LessonCount count={node.lessonCount} done={node.completedCount} />
       </div>
       <StateChip label={label} tone="accent" />
     </Card>
@@ -156,7 +158,7 @@ function LockedNode({ node, label }: { node: SkillMapNode; label: string }) {
           <p className="truncate text-[15px] font-medium text-[var(--muted)]">
             {node.title}
           </p>
-          <LessonCount count={node.lessonCount} />
+          <LessonCount count={node.lessonCount} done={node.completedCount} />
         </div>
         <StateChip
           label={label}
@@ -184,10 +186,14 @@ function LockedNode({ node, label }: { node: SkillMapNode; label: string }) {
   );
 }
 
-function LessonCount({ count }: { count: number }) {
+function LessonCount({ count, done }: { count: number; done?: number }) {
+  const text =
+    done != null && done > 0
+      ? `${done} of ${count} done`
+      : `${count} ${count === 1 ? "lesson" : "lessons"}`;
   return (
     <p className="tabular mt-1 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-      {count} {count === 1 ? "lesson" : "lessons"}
+      {text}
     </p>
   );
 }
