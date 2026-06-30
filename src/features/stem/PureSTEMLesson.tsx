@@ -16,6 +16,7 @@ import { NumberLine } from "@/features/stem/NumberLine";
 import { FractionBar } from "@/features/stem/FractionBar";
 import { PercentGrid } from "@/features/stem/PercentGrid";
 import { AreaRect } from "@/features/stem/AreaRect";
+import { AngleVisual } from "@/features/stem/AngleVisual";
 import {
   useLessonMachine,
   STEP_LABELS,
@@ -284,6 +285,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                       {beat.visual?.kind === "fractionbar" && <FractionBar spec={beat.visual} />}
                       {beat.visual?.kind === "percentgrid" && <PercentGrid spec={beat.visual} />}
                       {beat.visual?.kind === "rectangle" && <AreaRect spec={beat.visual} />}
+                      {beat.visual?.kind === "angle" && <AngleVisual spec={beat.visual} />}
                       {beat.takeaway && (
                         <p className="mt-1.5 text-[12.5px] italic text-[var(--text-muted)]">{beat.takeaway}</p>
                       )}

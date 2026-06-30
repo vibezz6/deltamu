@@ -68,6 +68,12 @@ export interface RectangleSpec {
   hLabel?: string;
 }
 
+export interface AngleSpec {
+  kind: "angle";
+  degrees: number;
+  label?: string;
+}
+
 export interface TeachBeat {
   /** Optional short label for this beat. */
   title?: string;
@@ -78,7 +84,7 @@ export interface TeachBeat {
   /** Optional one-line "the point" takeaway. */
   takeaway?: string;
   /** Optional inline visual (number line or fraction bar) for the beat. */
-  visual?: NumberLineSpec | FractionBarSpec | PercentGridSpec | RectangleSpec;
+  visual?: NumberLineSpec | FractionBarSpec | PercentGridSpec | RectangleSpec | AngleSpec;
 }
 
 export interface PureLesson {
