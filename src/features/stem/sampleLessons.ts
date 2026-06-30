@@ -41,6 +41,14 @@ export interface QuizItem {
   topic?: string;
 }
 
+export interface NumberLineSpec {
+  kind: "numberline";
+  min: number;
+  max: number;
+  marks?: { at: number; label?: string; tone?: "accent" | "muted" }[];
+  segment?: { from: number; to: number };
+}
+
 export interface TeachBeat {
   /** Optional short label for this beat. */
   title?: string;
@@ -50,6 +58,8 @@ export interface TeachBeat {
   example?: { problem: string; result: string };
   /** Optional one-line "the point" takeaway. */
   takeaway?: string;
+  /** Optional inline visual (e.g. a number line) that illustrates the beat. */
+  visual?: NumberLineSpec;
 }
 
 export interface PureLesson {
@@ -106,6 +116,13 @@ export const SAMPLE_LESSONS: PureLesson[] = [
         body: "The absolute value |x| is how far a number sits from zero on the number line. Distance is never negative, so |x| is always zero or positive.",
         example: { problem: "|-9|", result: "9" },
         takeaway: "The bars ask how far from zero — not which side.",
+        visual: {
+          kind: "numberline",
+          min: -10,
+          max: 2,
+          marks: [{ at: -9, label: "-9", tone: "accent" }],
+          segment: { from: -9, to: 0 },
+        },
       },
       {
         title: "Signs & order",
