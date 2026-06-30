@@ -107,4 +107,15 @@ describe("SessionSummary", () => {
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it("recaps the lesson's key ideas when provided", () => {
+    render(<SessionSummary {...makeProps({ keyPoints: ["Integers", "Absolute value = distance"] })} />);
+    expect(screen.getByText(/key ideas/i)).toBeTruthy();
+    expect(screen.getByText("Absolute value = distance")).toBeTruthy();
+  });
+
+  it("omits the key-ideas recap when there are none", () => {
+    render(<SessionSummary {...makeProps({ keyPoints: [] })} />);
+    expect(screen.queryByText(/key ideas/i)).toBeNull();
+  });
 });

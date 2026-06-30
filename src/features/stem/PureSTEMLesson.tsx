@@ -1099,6 +1099,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 return nextL ? { title: nextL.title, hook: nextL.hook } : null;
               })()}
               hasJot={hasJot}
+              keyPoints={teachBeats.map((b) => b.title).filter((t): t is string => Boolean(t))}
               timerFormatted={timer.formattedTime}
               onContinue={confirmComplete}
               onStartNext={() => { saveReflection(); onComplete?.(buildStats(), buildCompletion()); }}

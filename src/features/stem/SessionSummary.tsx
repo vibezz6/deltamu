@@ -26,6 +26,8 @@ export interface SessionSummaryData {
   nextLesson: { title: string; hook: string } | null;
   hasJot: boolean;
   timerFormatted: string;
+  /** The lesson's teach-beat titles, recapped as "key ideas". */
+  keyPoints?: string[];
 }
 
 interface Props extends SessionSummaryData {
@@ -62,6 +64,7 @@ export function SessionSummary({
   nextLesson,
   hasJot,
   timerFormatted,
+  keyPoints,
   onContinue,
   onStartNext,
   onBack,
@@ -133,6 +136,20 @@ export function SessionSummary({
       )}
 
       <div className="text-[13.5px] leading-relaxed space-y-4 text-[var(--text)]">
+        {/* ── Key ideas — a calm recap of what the lesson taught (the teach-beat titles). ── */}
+        {keyPoints && keyPoints.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="section-label text-[var(--text-muted)]">Key ideas</p>
+            <ul className="space-y-1">
+              {keyPoints.map((point, i) => (
+                <li key={i} className="flex gap-2 text-[13px] text-[var(--text)]">
+                  <span className="text-[var(--accent)]" aria-hidden>·</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {/* ── The sealed answers resolve here — the run was sealed, so this is the reveal. ── */}
         {missedItemsCalibrated.length > 0 && (
           <div className="border-t border-[var(--rule)] pt-3 space-y-3">
