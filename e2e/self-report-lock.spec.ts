@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
  * self-report-lock — the WI-1 (Phase 1) contract.
  *
  * The deep-work player asks the learner to self-report ("Matched/Missed" at
- * Guided, "Got it/Review" at Reps) after working a problem on paper. WI-1 says:
+ * Guided, "Got it/Missed it" at Reps) after working a problem on paper. WI-1 says:
  * the FIRST verdict LOCKS — clicking a verdict records exactly ONE attempt and
  * queues at most ONE missedItems entry, and the verdict is not changeable.
  *
@@ -119,21 +119,21 @@ test.describe("deep-work player — WI-1 self-report lock", () => {
     await page.getByRole("button", { name: /start practice/i }).click();
 
     const gotIt = page.getByRole("button", { name: "Got it", exact: true });
-    const review = page.getByRole("button", { name: "Review", exact: true });
+    const missed = page.getByRole("button", { name: "Missed it", exact: true });
     await expect(gotIt).toBeVisible();
-    await expect(review).toBeVisible();
+    await expect(missed).toBeVisible();
 
-    await review.click();
+    await missed.click();
 
-    // (a) The locked label is shown exactly once and reads "You marked: Review".
+    // (a) The locked label is shown exactly once and reads "You marked: Missed it".
     const locked = page.locator("[data-self-report-locked]");
     await expect(locked).toHaveCount(1);
     await expect(locked).toBeVisible();
     await expect(locked).toContainText(/you marked:/i);
-    await expect(locked).toContainText(/review/i);
+    await expect(locked).toContainText(/missed it/i);
 
     // (b) Re-clicking is impossible: BOTH verdict buttons are gone from the DOM.
     await expect(gotIt).toHaveCount(0);
-    await expect(review).toHaveCount(0);
+    await expect(missed).toHaveCount(0);
   });
 });

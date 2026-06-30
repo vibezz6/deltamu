@@ -576,10 +576,10 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const getDebriefText = (): string => {
     if (attempts === 0) return "";
     const acc = Math.round((correct / attempts) * 100);
-    if (acc >= 90) return "Excellent session — you demonstrated strong understanding throughout.";
-    if (acc >= 70) return "Solid work. You understand most of the material — review the spots where you slipped.";
-    if (acc >= 50) return "You're getting there. The idea needs another pass — focus on the weak spots below before moving on.";
-    return "This material needs more reps. Go back to the idea and worked examples before your next session.";
+    if (acc >= 90) return "Session saved. That held together well.";
+    if (acc >= 70) return "Session saved. Most of it landed — the misses below are worth a second look.";
+    if (acc >= 50) return "Session saved. The idea needs another pass — start with the weak spots below.";
+    return "Session saved. Worth another run at the idea and the worked examples before your next session.";
   };
 
   return {

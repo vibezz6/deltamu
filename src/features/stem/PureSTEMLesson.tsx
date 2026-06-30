@@ -21,6 +21,7 @@ import {
   type LessonCompletion,
 } from "@/features/stem/useLessonMachine";
 import { nextFocusLabel } from "@/features/stem/srs";
+import { WorkArea } from "@/features/uploads/WorkArea";
 
 interface Props {
   lesson: PureLesson;
@@ -160,6 +161,11 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
   // V3 Decision 7 — Prove It is SEALED for short quizzes (≤6 Q): answers lock
   // with no per-question result; feedback resolves together in the Debrief.
   const sealed = lesson.quiz.length <= 6;
+  // Whether the learner actually missed something this session — gates the
+  // "What tripped you up?" reflection surface so it only shows when relevant.
+  const hadMisses =
+    mistakes.length > 0 ||
+    lesson.quiz.some((q, i) => quizRevealed[i] && quizSingle[i] !== q.correct);
 
   return (
     <div
@@ -279,7 +285,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   ) : (
                     <div className="mt-3 flex items-center gap-2 text-[12px] text-[var(--success)]">
                       <span>✓</span>
-                      <span>Concept processed</span>
+                      <span>Idea saved</span>
                     </div>
                   )}
 
@@ -299,7 +305,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                           {qcSelected === null && (
                             <ConfidencePicker value={qcConfidence} onPick={setQcConfidence} />
                           )}
-                          <div className="flex flex-col gap-1 mt-3 max-w-[44ch]">
+                          <div className="flex flex-col gap-1.5 mt-3">
                             {(lesson.quiz[0]?.options ?? ["-9", "9", "0", "18"]).map((opt, oi) => {
                               const sel = qcSelected === oi;
                               const correctIdx = lesson.quiz[0]?.correct ?? 1;
@@ -309,13 +315,14 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                               return (
                                 <button key={oi} onClick={() => handleQuickCheck(oi)} disabled={qcShown || !qcConfidence}
                                   className={cn(
-                                    "text-left font-mono text-[15px] py-1.5 pl-3 border-l-2 transition-all disabled:opacity-40",
-                                    isRight ? "border-[var(--success)] text-[var(--success-fg)] font-medium"
-                                      : isWrongSel ? "border-[var(--danger)] text-[var(--danger-fg)]"
-                                      : sel ? "border-[var(--accent)] text-[var(--text-heading)]"
-                                      : "border-transparent text-[var(--text)] hover:border-[var(--rule-strong)] hover:text-[var(--text-heading)]",
+                                    "flex w-full items-center gap-2.5 text-left font-mono text-[15px] px-3 py-2.5 rounded-[var(--radius)] border transition-all disabled:opacity-40 disabled:cursor-not-allowed",
+                                    isRight ? "border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-fg)] font-medium"
+                                      : isWrongSel ? "border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-fg)]"
+                                      : sel ? "border-[var(--accent-border)] bg-[var(--bg-hover)] text-[var(--text-heading)]"
+                                      : "border-[var(--rule)] text-[var(--text)] hover:bg-[var(--bg-hover)] hover:border-[var(--rule-strong)] hover:text-[var(--text-heading)]",
                                   )}>
-                                  {opt}{isRight ? <span className="ml-2 text-[var(--success)]">✓</span> : isWrongSel ? <span className="ml-2 text-[var(--danger)]">✗</span> : null}
+                                  <span className="flex-1">{opt}</span>
+                                  {isRight ? <span className="text-[var(--success)]">✓</span> : isWrongSel ? <span className="text-[var(--danger)]">✗</span> : null}
                                 </button>
                               );
                             })}
@@ -411,11 +418,14 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                                 <p className="text-[13.5px] leading-relaxed text-[var(--text)]">{ex.explanation}</p>
                               )}
                               {/* Comparison self-report: did your paper match? Locks after first click. */}
-                              <div className="flex gap-4 pt-1 text-[12px] font-mono">
+                              <div className="pt-1 text-[12px] font-mono">
                                 {guidedResult[i] === undefined ? (
                                   <>
-                                    <button onClick={() => markGuided(i, true)} className="text-[var(--text-muted)] hover:text-[var(--success-fg)] transition-colors" data-step-action>Matched</button>
-                                    <button onClick={() => markGuided(i, false)} className="text-[var(--text-muted)] hover:text-[var(--warning-fg)] transition-colors" data-step-action>Missed</button>
+                                    <div className="text-[11px] text-[var(--text-subtle)] mb-1.5 font-sans">Did your paper match?</div>
+                                    <div className="flex gap-2">
+                                      <button onClick={() => markGuided(i, true)} className="px-3 py-1.5 rounded-[var(--radius)] border border-[var(--rule)] text-[var(--text-muted)] hover:border-[var(--success-border)] hover:bg-[var(--success-bg)] hover:text-[var(--success-fg)] transition-colors" data-step-action>Matched</button>
+                                      <button onClick={() => markGuided(i, false)} className="px-3 py-1.5 rounded-[var(--radius)] border border-[var(--rule)] text-[var(--text-muted)] hover:border-[var(--warning-border)] hover:bg-[var(--warning-bg)] hover:text-[var(--warning-fg)] transition-colors" data-step-action>Missed</button>
+                                    </div>
                                   </>
                                 ) : (
                                   <span className="text-[var(--text-muted)]" data-self-report-locked>
@@ -512,14 +522,14 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                           {thinkReady && !reported && (
                             <div className="mt-3 flex gap-2">
                               <Button size="sm" variant="primary" onClick={() => handleTrySelfReport(i, true)} data-step-action>Got it</Button>
-                              <Button size="sm" variant="ghost" onClick={() => handleTrySelfReport(i, false)} data-step-action>Review</Button>
+                              <Button size="sm" variant="ghost" onClick={() => handleTrySelfReport(i, false)} data-step-action>Missed it</Button>
                             </div>
                           )}
                           {reported && (
                             <div className="mt-3 text-[12px] font-mono text-[var(--text-muted)]" data-self-report-locked>
                               You marked:{" "}
                               <span className={reported.correct ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
-                                {reported.correct ? "Got it" : "Review"}
+                                {reported.correct ? "Got it" : "Missed it"}
                               </span>
                             </div>
                           )}
@@ -587,28 +597,23 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                         {practicePrompt(repsSource[practiceIdx]) || "All done!"}
                       </div>
                       <div className={cn("simple-subcard")}>
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center mb-2">
                           <div className="section-label flex items-center gap-2">
                             <span>Reps · {practiceIdx + 1} of {repsSource.length}</span>
                           </div>
-                          {Object.keys(practiceChecked).length > 0 && (
-                            <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
-                              {Object.values(practiceChecked).filter((v) => v.correct).length}/{Object.keys(practiceChecked).length} correct
-                            </span>
-                          )}
                         </div>
 
                         {/* Self-report buttons — lock to one verdict per rep */}
                         {practiceChecked[practiceIdx] === undefined ? (
                           <div className="flex gap-2 mt-3">
                             <Button size="sm" variant="primary" onClick={() => checkPractice(true)} data-step-action>Got it</Button>
-                            <Button size="sm" variant="ghost" onClick={() => checkPractice(false)} data-step-action>Review</Button>
+                            <Button size="sm" variant="ghost" onClick={() => checkPractice(false)} data-step-action>Missed it</Button>
                           </div>
                         ) : (
                           <div className="mt-3 text-[12px] font-mono text-[var(--text-muted)]" data-self-report-locked>
                             You marked:{" "}
                             <span className={practiceChecked[practiceIdx].correct ? "text-[var(--success-fg)]" : "text-[var(--warning-fg)]"}>
-                              {practiceChecked[practiceIdx].correct ? "Got it" : "Review"}
+                              {practiceChecked[practiceIdx].correct ? "Got it" : "Missed it"}
                             </span>
                           </div>
                         )}
@@ -950,7 +955,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   <span className="btn-shortcut">Space</span>
                 </Button>
               ) : currentStep === 2 || currentStep === 4 || currentStep === 5 ? null : (
-                <div className="text-center text-[12px] text-[var(--text-subtle)] leading-relaxed border border-dashed border-[var(--rule)] rounded-[var(--radius)] py-3 px-4">
+                <p className="text-center text-[12px] text-[var(--text-subtle)] leading-relaxed">
                   {(() => {
                     if (currentStep === 0) return "Press Space to start the session";
                     if (currentStep === 1 && !conceptRead) return "Read the idea and write a one-line summary above";
@@ -962,7 +967,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     if (currentStep === 6 && !jot.trim()) return "Write a reflection below";
                     return "Keep going — you're making progress";
                   })()}
-                </div>
+                </p>
               )}
             </div>
           ) : (
@@ -1015,6 +1020,13 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             />
           )}
         </div>
+
+        {/* "What tripped you up?" — only at Lock-in, and only when something was
+            actually missed worth reflecting on. (Previously rendered under every
+            step at the page level.) */}
+        {!showRecap && currentStep >= 6 && hadMisses && (
+          <WorkArea lessonSlug={lesson.slug} lessonTitle={lesson.title} />
+        )}
       </div>
     </div>
   );
