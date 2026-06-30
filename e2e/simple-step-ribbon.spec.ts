@@ -53,8 +53,15 @@ test.describe("deep-work player — simple-step-ribbon", () => {
       await expect(page.getByText(/^the idea$/i).first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
 
-    // The "restate in your own words" prompt appears.
-    await expect(page.getByPlaceholder(/type your summary/i)).toBeVisible();
+    // Walk the teach beats until the "restate in your own words" prompt appears.
+    const summary = page.getByPlaceholder(/type your summary/i);
+    const nextBeat = page.getByRole("button", { name: "Next →", exact: true });
+    await expect(async () => {
+      if (!(await summary.isVisible().catch(() => false)) && (await nextBeat.isVisible().catch(() => false))) {
+        await nextBeat.click({ timeout: 2_000 });
+      }
+      await expect(summary).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
   });
 
   test("a calm count-up stopwatch is shown during the lesson", async ({ page }) => {

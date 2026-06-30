@@ -32,9 +32,13 @@ async function walkToGuided(page: Page): Promise<void> {
   // summary box appears), which also confirms the client island is interactive.
   // Every later click runs post-hydration, so it needs no such guard.
   const reveal = page.getByRole("button", { name: /reveal the idea/i });
+  const nextBeat = page.getByRole("button", { name: "Next →", exact: true });
   const summary = page.getByPlaceholder(/type your summary/i);
   await expect(async () => {
-    if (!(await summary.isVisible())) await reveal.click({ timeout: 2_000 });
+    if (!(await summary.isVisible().catch(() => false))) {
+      if (await reveal.isVisible().catch(() => false)) await reveal.click({ timeout: 2_000 });
+      else if (await nextBeat.isVisible().catch(() => false)) await nextBeat.click({ timeout: 2_000 });
+    }
     await expect(summary).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 

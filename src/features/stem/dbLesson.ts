@@ -4,6 +4,7 @@ import type {
   PracticeItem,
   WorkedExample,
   QuizItem,
+  TeachBeat,
 } from "@/features/stem/sampleLessons";
 
 /**
@@ -20,6 +21,7 @@ import type {
 export interface LessonContent {
   hook?: string;
   concept?: string;
+  teach?: TeachBeat[];
   workedExamples?: WorkedExample[];
   tryIt?: PracticeItem[];
   practice?: PracticeItem[];
@@ -122,6 +124,7 @@ export function dbLessonToPureLesson(lesson: LessonWithProblems): PureLesson | n
     title: lesson.title,
     hook,
     concept,
+    teach: Array.isArray(content.teach) ? content.teach : undefined,
     workedExamples,
     tryIt,
     practice: Array.isArray(content.practice) ? content.practice : [],

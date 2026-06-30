@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import type { PureLesson } from "@/features/stem/sampleLessons";
+import type { PureLesson, TeachBeat } from "@/features/stem/sampleLessons";
 import { practicePrompt, practiceSolution, practiceExplanation } from "@/features/stem/sampleLessons";
 import { cn } from "@/lib/cn";
 import { ConfidencePicker } from "@/features/stem/ConfidencePicker";
@@ -90,6 +90,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     guidedIdx,
     tryIdx,
     quizIdx,
+    teachIdx,
     guidedReveals,
     guidedResult,
     handleComplete,
@@ -133,6 +134,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setGuidedIdx,
     setTryIdx,
     setQuizIdx,
+    setTeachIdx,
     setInterventionShown,
     setJot,
     setPracticeGate,
@@ -170,6 +172,10 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
   const hadMisses =
     mistakes.length > 0 ||
     lesson.quiz.some((q, i) => quizRevealed[i] && quizSingle[i] !== q.correct);
+  // Progressive teach beats: prefer authored beats; fall back to one beat from concept.
+  const teachBeats: TeachBeat[] =
+    lesson.teach && lesson.teach.length > 0 ? lesson.teach : [{ body: lesson.concept }];
+  const allBeatsShown = teachIdx >= teachBeats.length - 1;
 
   return (
     <div
@@ -256,10 +262,37 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   <div className="section-label mb-2 flex items-center gap-2">
                     <span>The idea</span>
                   </div>
-                  <p className={cn("simple-concept-text")}>{lesson.concept}</p>
+                  {/* Progressive teach beats — explain one piece at a time */}
+                  {teachBeats.slice(0, teachIdx + 1).map((beat, bi) => (
+                    <div key={bi} className={cn("mb-4", bi === teachIdx && "step-enter")}>
+                      {beat.title && (
+                        <div className="section-label mb-1 text-[var(--accent)]">{beat.title}</div>
+                      )}
+                      <p className={cn("simple-concept-text")}>{beat.body}</p>
+                      {beat.example && (
+                        <div className="mt-2 inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--rule)] bg-[var(--bg-sunken)] px-3 py-1.5 font-mono text-[14px] text-[var(--text-heading)]">
+                          <span>{beat.example.problem}</span>
+                          <span className="text-[var(--accent)]">→</span>
+                          <span>{beat.example.result}</span>
+                        </div>
+                      )}
+                      {beat.takeaway && (
+                        <p className="mt-1.5 text-[12.5px] italic text-[var(--text-muted)]">{beat.takeaway}</p>
+                      )}
+                    </div>
+                  ))}
 
-                  {/* Active engagement: restate in your own words */}
-                  {!conceptRead ? (
+                  {/* Advance through the beats, then restate in your own words */}
+                  {!allBeatsShown ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setTeachIdx((n) => n + 1)}
+                      data-step-action
+                    >
+                      Next →
+                    </Button>
+                  ) : !conceptRead ? (
                     <div className="mt-4 pt-3 border-t border-[var(--rule)]">
                       <div className="text-[13px] text-[var(--text-muted)] mb-2">
                         In one sentence, what does this mean in your own words?

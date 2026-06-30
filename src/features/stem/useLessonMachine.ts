@@ -354,6 +354,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [guidedIdx, setGuidedIdx] = useState(0);
   const [tryIdx, setTryIdx] = useState(0);
   const [quizIdx, setQuizIdx] = useState(0);
+  const [teachIdx, setTeachIdx] = useState(0);
 
   useEffect(() => {
     if (currentStep === 2) {
@@ -616,6 +617,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     guidedIdx,
     tryIdx,
     quizIdx,
+    teachIdx,
     guidedReveals,
     guidedResult,
     handleComplete,
@@ -660,6 +662,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setGuidedIdx,
     setTryIdx,
     setQuizIdx,
+    setTeachIdx,
     setInterventionShown,
     setJot,
     setPracticeGate,

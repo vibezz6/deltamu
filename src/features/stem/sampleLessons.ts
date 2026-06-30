@@ -41,6 +41,17 @@ export interface QuizItem {
   topic?: string;
 }
 
+export interface TeachBeat {
+  /** Optional short label for this beat. */
+  title?: string;
+  /** The teaching sentence(s) for this beat. */
+  body: string;
+  /** A tiny worked micro-example: problem → result. */
+  example?: { problem: string; result: string };
+  /** Optional one-line "the point" takeaway. */
+  takeaway?: string;
+}
+
 export interface PureLesson {
   id: string;
   /** Stable URL slug — maps to the seeded DB lesson slug where reasonable. */
@@ -50,6 +61,8 @@ export interface PureLesson {
   title: string;
   hook: string;
   concept: string;
+  /** Progressive teaching beats (preferred). Falls back to a single beat from `concept`. */
+  teach?: TeachBeat[];
   workedExamples: WorkedExample[];
   tryIt: PracticeItem[];
   practice: PracticeItem[];
@@ -82,6 +95,25 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     hook: "The absolute foundation. Every calculation, every algorithm, every financial model starts here. Weak number sense is why most people struggle later.",
     concept:
       "Integers are whole numbers and their negatives (...-2, -1, 0, 1, 2...). Absolute value |x| is the distance from zero on the number line – always positive or zero. Order of operations (PEMDAS) and signs matter.",
+    teach: [
+      {
+        title: "Integers",
+        body: "Integers are the whole numbers and their negatives — ...-2, -1, 0, 1, 2... No fractions or decimals, just steps left and right of zero.",
+        example: { problem: "-2, 0, 7", result: "all integers" },
+      },
+      {
+        title: "Absolute value = distance",
+        body: "The absolute value |x| is how far a number sits from zero on the number line. Distance is never negative, so |x| is always zero or positive.",
+        example: { problem: "|-9|", result: "9" },
+        takeaway: "The bars ask how far from zero — not which side.",
+      },
+      {
+        title: "Signs & order",
+        body: "Subtracting a negative is the same as adding — the two minus signs cancel. And work through parentheses and ×/÷ before +/− (PEMDAS).",
+        example: { problem: "5 - (-3)", result: "8" },
+        takeaway: "A flipped sign on a subtraction is where most slips happen.",
+      },
+    ],
     workedExamples: [
       {
         problem: "Simplify: -12 + 7 - (-3)",
@@ -175,6 +207,25 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     hook: "Once you can add fractions, multiplication and division unlock real problem-solving — scaling recipes, splitting bills, working with rates. These operations are simpler than addition if you know the trick.",
     concept:
       "Multiplying fractions: multiply numerators together, multiply denominators together (a/b × c/d = ac/bd). Simplify early if you can. Dividing fractions: flip the second fraction upside down (the reciprocal) and multiply: a/b ÷ c/d = a/b × d/c. Mixed numbers should be converted to improper fractions first (2 1/3 = 7/3).",
+    teach: [
+      {
+        title: "Multiply straight across",
+        body: "To multiply fractions, multiply the numerators together and the denominators together: a/b × c/d = ac/bd. No common denominator needed.",
+        example: { problem: "2/3 × 4/5", result: "8/15" },
+        takeaway: "Cross-cancel before you multiply to keep the numbers small.",
+      },
+      {
+        title: "Divide = flip and multiply",
+        body: "To divide by a fraction, flip the second one (its reciprocal) and multiply. Division is really asking how many of the second fit into the first.",
+        example: { problem: "3/4 ÷ 2/3", result: "3/4 × 3/2 = 9/8" },
+        takeaway: "Only the second fraction flips.",
+      },
+      {
+        title: "Mixed numbers first",
+        body: "Turn any mixed number into an improper fraction before you multiply or divide — otherwise the flip breaks.",
+        example: { problem: "2 1/3", result: "7/3" },
+      },
+    ],
     workedExamples: [
       {
         problem: "Multiply: 2/3 × 4/5",
@@ -251,6 +302,25 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     hook: "Percents and ratios are everywhere: sales tax, tips, interest rates, battery life, election polls, map scales. If you can handle proportions, you can cut through the noise in half the headlines.",
     concept:
       "A percent is a fraction out of 100: 25% = 25/100 = 1/4. A ratio compares two quantities (e.g. 3:2). A proportion says two ratios are equal (a/b = c/d). The key tool: cross-multiply (a×d = b×c). To find a percent of a number: multiply by the decimal form (15% of 80 = 0.15 × 80 = 12). To find what percent one number is of another: divide then multiply by 100 (what % of 50 is 12? 12/50 = 0.24 = 24%).",
+    teach: [
+      {
+        title: "Percent = out of 100",
+        body: "A percent is just a fraction over 100. To take a percent of a number, multiply by its decimal form.",
+        example: { problem: "15% of 80", result: "0.15 × 80 = 12" },
+        takeaway: "10% is easy to find first, then scale up.",
+      },
+      {
+        title: "Ratios & proportions",
+        body: "A ratio compares two quantities (3:2). A proportion sets two ratios equal. When one piece is unknown, cross-multiply to solve.",
+        example: { problem: "4/1200 = x/2100", result: "x = 7" },
+      },
+      {
+        title: "Percent of the original",
+        body: "Percent off means you pay (100% − discount) of the original price, not of the sale price. Always check which whole the percent refers to.",
+        example: { problem: "$80 after 20% off", result: "0.80x = 80, x = $100" },
+        takeaway: "A 10% rise then a 10% drop does not return to the start.",
+      },
+    ],
     workedExamples: [
       {
         problem: "What is 30% of 200?",
