@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach } from "vitest";
+import { renderHook, act, cleanup } from "@testing-library/react";
+import { useLessonMachine } from "@/features/stem/useLessonMachine";
+import type { PureLesson } from "@/features/stem/sampleLessons";
+
+afterEach(cleanup);
+
+const lesson: PureLesson = {
+  id: "t1",
+  slug: "t1",
+  focus: "math",
+  title: "Test Lesson",
+  hook: "hook",
+  concept: "the idea",
+  workedExamples: [{ problem: "1 + 1", solution: "2", explanation: "add" }],
+  tryIt: ["try one"],
+  practice: ["p1", "p2"],
+  pitfalls: ["a trap"],
+  reflectPrompt: "reflect on this.",
+  quiz: [
+    { q: "Q0 (quick check)", options: ["a", "b"], correct: 0, explain: "" },
+    { q: "Q1", options: ["a", "b"], correct: 1, explain: "" },
+  ],
+};
+
+const setup = () => renderHook(() => useLessonMachine({ lesson }));
+
+describe("useLessonMachine", () => {
+  it("starts at step 1 with a clean slate", () => {
+    const { result } = setup();
+    expect(result.current.currentStep).toBe(1);
+    expect(result.current.attempts).toBe(0);
+    expect(result.current.correct).toBe(0);
+    expect(result.current.canFinish).toBe(false);
+  });
+
+  it("resumes a completed lesson at Lock-in (step 6)", () => {
+    const { result } = renderHook(() => useLessonMachine({ lesson, isCompleted: true }));
+    expect(result.current.currentStep).toBe(6);
+  });
+
+  it("records one attempt per Reps self-report and LOCKS it (WI-1)", () => {
+    const { result } = setup();
+    act(() => result.current.checkPractice(false));
+    expect(result.current.attempts).toBe(1);
+    expect(result.current.correct).toBe(0);
+    expect(result.current.mistakes.length).toBe(1);
+    // a second verdict on the same rep is a no-op — the verdict is locked
+    act(() => result.current.checkPractice(true));
+    expect(result.current.attempts).toBe(1);
+    expect(result.current.correct).toBe(0);
+  });
+
+  it("counts a correct Reps verdict, no mistake noted", () => {
+    const { result } = setup();
+    act(() => result.current.checkPractice(true));
+    expect(result.current.attempts).toBe(1);
+    expect(result.current.correct).toBe(1);
+    expect(result.current.mistakes.length).toBe(0);
+  });
+
+  it("won't advance past an unsatisfied gate", () => {
+    const { result } = setup();
+    act(() => result.current.advanceTo(2));
+    expect(result.current.currentStep).toBe(1);
+  });
+
+  it("never advances to the phantom step 7 (would strand Lock-in)", () => {
+    const { result } = setup();
+    act(() => result.current.advanceTo(7));
+    expect(result.current.currentStep).toBe(1);
+  });
+
+  it("Prove-It: confidence + answer + lock reveals and scores it", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(1, 1)); // correct is index 1
+    act(() => result.current.checkQuizQuestion(1));
+    expect(result.current.quizRevealed[1]).toBe(true);
+    expect(result.current.attempts).toBe(1);
+    expect(result.current.correct).toBe(1);
+  });
+
+  it("a locked Prove-It answer cannot be changed", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(1, 1));
+    act(() => result.current.checkQuizQuestion(1));
+    // try to change the answer after reveal — ignored
+    act(() => result.current.handleQuizAnswer(1, 0));
+    expect(result.current.quizSingle[1]).toBe(1);
+  });
+});
