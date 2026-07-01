@@ -76,6 +76,19 @@ export async function persistLessonCompletion(
   );
   const progressCount = progressError ? 0 : 1;
 
+  // ── activity_days: mark today studied so the calm dashboard streak is live
+  // (it was never written, so the streak was permanently zero). Best-effort +
+  // owner-scoped (RLS); the streak only needs studied=true. minutes is a bonus.
+  await supabase.from("activity_days").upsert(
+    {
+      user_id: user.id,
+      day: now.toISOString().slice(0, 10),
+      studied: true,
+      minutes: Math.max(1, Math.round(completion.timeSpentSeconds / 60)),
+    },
+    { onConflict: "user_id,day" },
+  );
+
   // ── Resolve the lesson's problems (ordered) for attempt + review mapping ──
   const { data: problems } = await supabase
     .from("problems")
