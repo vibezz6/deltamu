@@ -2,7 +2,7 @@ import "server-only";
 
 import { listTopicsWithLessons } from "@/lib/content/queries";
 import { createClient } from "@/lib/supabase/server";
-import { topicEntryLessonSlug, lessonHref } from "@/lib/plan/nextLesson";
+import { topicEntryLessonSlug, lessonHref, deriveTopicState } from "@/lib/plan/nextLesson";
 import type { SkillMapNode } from "@/features/plan/SkillMap";
 
 /**
@@ -53,12 +53,13 @@ export async function getActivePlanNodes(planId: string): Promise<SkillMapNode[]
     const topic = item.topic_id ? byId.get(item.topic_id) : undefined;
     if (!topic) continue;
     const entrySlug = topicEntryLessonSlug(topic.lessons, completedSlugs);
+    const completed = topic.lessons.filter((l) => completedSlugs.has(l.slug)).length;
     nodes.push({
       topicSlug: topic.slug,
       title: topic.title,
-      state: item.state,
+      state: deriveTopicState(item.state, completed, topic.lessons.length),
       lessonCount: topic.lessons.length,
-      completedCount: topic.lessons.filter((l) => completedSlugs.has(l.slug)).length,
+      completedCount: completed,
       href: lessonHref(entrySlug),
     });
   }

@@ -46,3 +46,24 @@ export function topicEntryLessonSlug(
 export function lessonHref(slug: string | null | undefined): string {
   return slug ? `/learn/${slug}` : "/learn";
 }
+
+/** A topic's plan state (mirrors the `plan_items.state` union, kept local so
+ *  this module stays dependency-free). */
+export type TopicState = "locked" | "available" | "in_progress" | "done" | "skipped";
+
+/**
+ * Derive a topic's LIVE state from actual progress, overriding the persisted
+ * plan state once the learner has made progress: every lesson done → "done",
+ * some done → "in_progress", otherwise keep the persisted state (the initial
+ * available / locked from calibration). Pure + deterministic — the plan reflects
+ * completion instead of freezing at creation.
+ */
+export function deriveTopicState(
+  persisted: TopicState,
+  completed: number,
+  total: number,
+): TopicState {
+  if (total > 0 && completed >= total) return "done";
+  if (completed > 0) return "in_progress";
+  return persisted;
+}

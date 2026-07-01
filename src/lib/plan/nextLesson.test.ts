@@ -3,6 +3,7 @@ import {
   nextUnfinishedLesson,
   topicEntryLessonSlug,
   lessonHref,
+  deriveTopicState,
 } from "@/lib/plan/nextLesson";
 
 const seq = (...slugs: string[]) => slugs.map((slug) => ({ slug }));
@@ -56,5 +57,22 @@ describe("lessonHref", () => {
     expect(lessonHref(null)).toBe("/learn");
     expect(lessonHref(undefined)).toBe("/learn");
     expect(lessonHref("")).toBe("/learn");
+  });
+});
+
+describe("deriveTopicState", () => {
+  it("marks a fully-completed topic done", () => {
+    expect(deriveTopicState("available", 3, 3)).toBe("done");
+  });
+  it("marks a partially-done topic in_progress (even if it was locked)", () => {
+    expect(deriveTopicState("available", 1, 3)).toBe("in_progress");
+    expect(deriveTopicState("locked", 1, 3)).toBe("in_progress");
+  });
+  it("keeps the persisted state when nothing is done yet", () => {
+    expect(deriveTopicState("available", 0, 3)).toBe("available");
+    expect(deriveTopicState("locked", 0, 3)).toBe("locked");
+  });
+  it("never marks an empty topic done", () => {
+    expect(deriveTopicState("available", 0, 0)).toBe("available");
   });
 });
