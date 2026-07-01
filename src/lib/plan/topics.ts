@@ -36,11 +36,11 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   percents: {
     title: "Percents",
-    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change", "rates-unit-rates"],
+    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change", "rates-unit-rates", "solving-proportions"],
   },
   "pre-algebra": {
     title: "Pre-Algebra",
-    lessons: ["order-of-operations", "exponents-powers", "square-roots", "scientific-notation"],
+    lessons: ["order-of-operations", "exponents-powers", "square-roots", "scientific-notation", "negative-exponents"],
   },
   "algebra-basics": {
     title: "Algebra Basics",
@@ -52,7 +52,7 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "data-statistics": {
     title: "Data & Statistics",
-    lessons: ["mean-median-mode", "range-and-spread", "probability-basics"],
+    lessons: ["mean-median-mode", "range-and-spread", "probability-basics", "choosing-average"],
   },
 };
 
