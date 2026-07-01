@@ -81,4 +81,14 @@ describe("SkillMap", () => {
     expect(links[0].getAttribute("href")).toBe("/learn/perimeter-area");
     expect(screen.getByText("Jump ahead")).toBeTruthy();
   });
+
+  it("shows within-topic progress once some lessons are done", () => {
+    render(<SkillMap nodes={[node({ lessonCount: 5, completedCount: 3 })]} />);
+    expect(screen.getByText(/3 of 5 done/i)).toBeTruthy();
+  });
+
+  it("shows a plain lesson count when nothing is done", () => {
+    render(<SkillMap nodes={[node({ lessonCount: 5 })]} />);
+    expect(screen.getByText(/5 lessons/i)).toBeTruthy();
+  });
 });
