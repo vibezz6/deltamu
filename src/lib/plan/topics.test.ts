@@ -25,11 +25,11 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     }
   });
 
-  it("mirrors the seeded counts (26 lessons total across 7 topics)", () => {
+  it("mirrors the seeded counts (31 lessons total across 7 topics)", () => {
     const total = DEFAULT_MATH_TOPICS.reduce((n, t) => n + t.lessons.length, 0);
-    expect(total).toBe(26);
-    expect(lessonCountForSlug("number-sense")).toBe(4);
-    expect(lessonCountForSlug("fractions")).toBe(4);
+    expect(total).toBe(31);
+    expect(lessonCountForSlug("number-sense")).toBe(5);
+    expect(lessonCountForSlug("fractions")).toBe(5);
     expect(lessonCountForSlug("algebra-basics")).toBe(5);
     expect(lessonCountForSlug("data-statistics")).toBe(2);
     expect(lessonCountForSlug("not-a-topic")).toBe(0);

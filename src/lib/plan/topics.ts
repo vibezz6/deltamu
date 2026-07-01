@@ -28,11 +28,11 @@ interface TopicMeta {
 const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], TopicMeta> = {
   "number-sense": {
     title: "Number Sense",
-    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers"],
+    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers", "adding-subtracting-integers"],
   },
   fractions: {
     title: "Fractions",
-    lessons: ["fractions-basics", "fraction-operations", "adding-fractions", "mixed-numbers"],
+    lessons: ["fractions-basics", "fraction-operations", "adding-fractions", "mixed-numbers", "comparing-fractions"],
   },
   percents: {
     title: "Percents",
@@ -40,7 +40,7 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "pre-algebra": {
     title: "Pre-Algebra",
-    lessons: ["order-of-operations", "exponents-powers", "square-roots"],
+    lessons: ["order-of-operations", "exponents-powers", "square-roots", "scientific-notation"],
   },
   "algebra-basics": {
     title: "Algebra Basics",
@@ -48,7 +48,7 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "geometry-basics": {
     title: "Geometry Basics",
-    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum"],
+    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum", "coordinate-plane", "volume-prisms"],
   },
   "data-statistics": {
     title: "Data & Statistics",
