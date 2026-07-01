@@ -36,7 +36,7 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   percents: {
     title: "Percents",
-    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change"],
+    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change", "rates-unit-rates"],
   },
   "pre-algebra": {
     title: "Pre-Algebra",
@@ -44,15 +44,15 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "algebra-basics": {
     title: "Algebra Basics",
-    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property"],
+    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property", "one-step-inequalities"],
   },
   "geometry-basics": {
     title: "Geometry Basics",
-    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum", "coordinate-plane", "volume-prisms"],
+    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum", "coordinate-plane", "volume-prisms", "pythagorean-theorem"],
   },
   "data-statistics": {
     title: "Data & Statistics",
-    lessons: ["mean-median-mode", "range-and-spread"],
+    lessons: ["mean-median-mode", "range-and-spread", "probability-basics"],
   },
 };
 
