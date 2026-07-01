@@ -1,7 +1,7 @@
 /**
  * Bundled default math topic catalog.
  *
- * The six seeded math topics, in canonical order, with their published-lesson
+ * The seven seeded math topics, in canonical order, with their published-lesson
  * counts mirrored from `supabase/migrations/0004_seed_math.sql`. This is the
  * screenshot-able fallback the {@link buildPlan} skill-map renders from when no
  * Supabase project is connected (or before the seed is applied), so `/plan`
@@ -28,27 +28,31 @@ interface TopicMeta {
 const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], TopicMeta> = {
   "number-sense": {
     title: "Number Sense",
-    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples"],
+    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers"],
   },
   fractions: {
     title: "Fractions",
-    lessons: ["fractions-basics", "fraction-operations"],
+    lessons: ["fractions-basics", "fraction-operations", "adding-fractions", "mixed-numbers"],
   },
   percents: {
     title: "Percents",
-    lessons: ["decimals-rounding", "percents-ratios"],
+    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change"],
   },
   "pre-algebra": {
     title: "Pre-Algebra",
-    lessons: ["order-of-operations", "exponents-powers"],
+    lessons: ["order-of-operations", "exponents-powers", "square-roots"],
   },
   "algebra-basics": {
     title: "Algebra Basics",
-    lessons: ["expressions-variables", "solving-equations"],
+    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property"],
   },
   "geometry-basics": {
     title: "Geometry Basics",
-    lessons: ["perimeter-area", "angles-lines"],
+    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum"],
+  },
+  "data-statistics": {
+    title: "Data & Statistics",
+    lessons: ["mean-median-mode", "range-and-spread"],
   },
 };
 
@@ -61,7 +65,7 @@ export interface DefaultMathTopic {
   lessons: string[];
 }
 
-/** The six math topics, in canonical order, for the offline default plan. */
+/** The seven math topics, in canonical order, for the offline default plan. */
 export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDER.map(
   (slug) => ({
     slug,

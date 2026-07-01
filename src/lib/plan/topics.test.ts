@@ -6,7 +6,7 @@ import {
 } from "@/lib/plan/topics";
 
 describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
-  it("has the six canonical math topics in order", () => {
+  it("has the seven canonical math topics in order", () => {
     expect(DEFAULT_MATH_TOPICS.map((t) => t.slug)).toEqual([
       "number-sense",
       "fractions",
@@ -14,6 +14,7 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
       "pre-algebra",
       "algebra-basics",
       "geometry-basics",
+      "data-statistics",
     ]);
   });
 
@@ -24,11 +25,13 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     }
   });
 
-  it("mirrors the seeded counts (13 lessons total across 6 topics)", () => {
+  it("mirrors the seeded counts (26 lessons total across 7 topics)", () => {
     const total = DEFAULT_MATH_TOPICS.reduce((n, t) => n + t.lessons.length, 0);
-    expect(total).toBe(13);
-    expect(lessonCountForSlug("number-sense")).toBe(3);
-    expect(lessonCountForSlug("fractions")).toBe(2);
+    expect(total).toBe(26);
+    expect(lessonCountForSlug("number-sense")).toBe(4);
+    expect(lessonCountForSlug("fractions")).toBe(4);
+    expect(lessonCountForSlug("algebra-basics")).toBe(5);
+    expect(lessonCountForSlug("data-statistics")).toBe(2);
     expect(lessonCountForSlug("not-a-topic")).toBe(0);
   });
 });

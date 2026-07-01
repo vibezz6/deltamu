@@ -28,7 +28,7 @@ import type { PlanItemState } from "@/lib/supabase/types";
  * The canonical math progression. Every generated plan is ordered by this list
  * regardless of the order topics arrive in, so the path always reads the same
  * gentle way: number sense → fractions → percents → pre-algebra → algebra →
- * geometry.
+ * geometry → data & statistics.
  */
 export const CANONICAL_MATH_TOPIC_ORDER = [
   "number-sense",
@@ -37,6 +37,7 @@ export const CANONICAL_MATH_TOPIC_ORDER = [
   "pre-algebra",
   "algebra-basics",
   "geometry-basics",
+  "data-statistics",
 ] as const;
 
 /** A topic slug known to the canonical math progression. */

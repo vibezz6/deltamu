@@ -5,7 +5,7 @@ import {
   type PlanTopicInput,
 } from "./generate";
 
-/** The six seeded math topics, given here in a deliberately shuffled order so
+/** The seven seeded math topics, given here in a deliberately shuffled order so
  *  the tests prove `buildPlan` imposes the canonical progression itself. */
 const SHUFFLED_TOPICS: PlanTopicInput[] = [
   { slug: "percents", title: "Percents" },
@@ -14,6 +14,7 @@ const SHUFFLED_TOPICS: PlanTopicInput[] = [
   { slug: "algebra-basics", title: "Algebra Basics" },
   { slug: "fractions", title: "Fractions" },
   { slug: "pre-algebra", title: "Pre-Algebra" },
+  { slug: "data-statistics", title: "Data & Statistics" },
 ];
 
 const slugsOf = (items: { topicSlug: string }[]) =>
@@ -60,7 +61,7 @@ describe("buildPlan — mid-progression recommendation", () => {
     const locked = plan
       .filter((item) => item.state === "locked")
       .map((item) => item.topicSlug);
-    expect(locked).toEqual(["algebra-basics", "geometry-basics"]);
+    expect(locked).toEqual(["algebra-basics", "geometry-basics", "data-statistics"]);
   });
 
   it("treats earlier topics as available on-ramps, never locked", () => {
@@ -111,7 +112,7 @@ describe("buildPlan — generation invariants", () => {
   });
 
   it("never locks the final topic when it is itself the recommendation", () => {
-    const plan = buildPlan(SHUFFLED_TOPICS, "geometry-basics");
+    const plan = buildPlan(SHUFFLED_TOPICS, "data-statistics");
     expect(plan.every((item) => item.state === "available")).toBe(true);
   });
 });
