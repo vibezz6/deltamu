@@ -6,6 +6,7 @@ import { FractionBar } from "@/features/stem/FractionBar";
 import { PercentGrid } from "@/features/stem/PercentGrid";
 import { AreaRect } from "@/features/stem/AreaRect";
 import { AngleVisual } from "@/features/stem/AngleVisual";
+import { TeachVisual } from "@/features/stem/TeachVisual";
 
 afterEach(cleanup);
 
@@ -58,5 +59,17 @@ describe("teach visuals", () => {
     expect(screen.getByText("90°")).toBeTruthy();
     expect(container.querySelectorAll("line").length).toBe(2);
     expect(container.querySelectorAll("polyline").length).toBe(1);
+  });
+
+  it("TeachVisual dispatches each kind to its component", () => {
+    expect(render(<TeachVisual visual={{ kind: "numberline", min: -2, max: 2 }} />).container.querySelector("svg")).toBeTruthy();
+    cleanup();
+    expect(render(<TeachVisual visual={{ kind: "fractionbar", parts: 2, filled: 1 }} />).container.querySelectorAll("rect").length).toBe(2);
+    cleanup();
+    expect(render(<TeachVisual visual={{ kind: "percentgrid", percent: 50 }} />).container.querySelectorAll("rect").length).toBe(100);
+    cleanup();
+    expect(render(<TeachVisual visual={{ kind: "rectangle", w: 2, h: 1 }} />).container.querySelector("svg")).toBeTruthy();
+    cleanup();
+    expect(render(<TeachVisual visual={{ kind: "angle", degrees: 45 }} />).container.querySelector("svg")).toBeTruthy();
   });
 });
