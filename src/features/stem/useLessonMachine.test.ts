@@ -122,4 +122,13 @@ describe("useLessonMachine", () => {
     expect(a.isCorrect).toBe(false);
     expect(a.understood).toBe(true);
   });
+
+  it("re-drills a You-try miss in Reps (mistake-memory)", () => {
+    const { result } = setup();
+    // With no misses yet, Reps is just the authored practice reps.
+    expect(result.current.repsSource).toHaveLength(2);
+    // Missing a You-try item queues it as the first thing Reps re-drills.
+    act(() => result.current.handleTrySelfReport(0, false));
+    expect(result.current.repsSource.length).toBe(3);
+  });
 });
