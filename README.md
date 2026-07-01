@@ -39,11 +39,32 @@ npm run test:e2e   # Playwright end-to-end (Chromium)
 ## Tech
 
 Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4, Zustand for
-state, Vitest for unit tests, and Playwright for end-to-end tests. Deployed on
-Vercel with Analytics and Speed Insights.
+state, Supabase (Postgres + auth + storage) for the backend, Vitest for unit
+tests, and Playwright for end-to-end tests. Deployed on Vercel with Analytics
+and Speed Insights.
 
-## Roadmap
+## How a lesson teaches
 
-This branch is the Next.js + design foundation. Supabase, authentication, and the
-deep-work lesson player land in later phases. The previous Vite/React-Router
-release is preserved on `main` and tag `v1.0.0-vite`.
+Click a lesson and it teaches you, one idea at a time — then makes you prove it
+and remembers what you missed:
+
+1. **Learn** — the idea is taught in short progressive *beats* (an idea + a worked
+   micro-example + a takeaway), revealed one at a time. Where a picture helps, an
+   inline visual comes with it: a number line, fraction bar, percent grid, labeled
+   rectangle, or angle. You restate the idea in a sentence before moving on.
+2. **Quick Check** — commit how sure you are, then answer.
+3. **Guided → You-try → Reps** — worked examples, then your turn, one task at a
+   time. You work on paper and self-report; Reps re-drills the items you just missed.
+4. **Prove-it** — a sealed check (answers lock; results are revealed together).
+5. **Lock-in** — a calm finish: a "key ideas" recap, a reflection, and — only when
+   you missed something — a note to your future self.
+
+Misses become **spaced-repetition Review** items (an expanding 1→3→7→16-day
+ladder) that resurface on your dashboard and plan until they're mastered. No
+gamification — no points, streaks, or live scoreboard.
+
+## Status
+
+Production. The Next.js app on `main` is live, backed by Supabase (auth, the
+shared math curriculum, per-user progress, spaced-repetition review, and private
+notes). The earlier Vite/React-Router release is preserved at tag `v1.0.0-vite`.
