@@ -131,4 +131,22 @@ describe("useLessonMachine", () => {
     act(() => result.current.handleTrySelfReport(0, false));
     expect(result.current.repsSource.length).toBe(3);
   });
+
+  it("checkQuizQuestion feeds the confidence-calibration log", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(1, 1));
+    act(() => result.current.checkQuizQuestion(1));
+    expect(result.current.calibration).toEqual([{ confidence: "sure", correct: true }]);
+  });
+
+  it("buildStats reports the Prove-It score", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(1, 1));
+    act(() => result.current.checkQuizQuestion(1));
+    const stats = result.current.buildStats();
+    expect(stats.quizScore).toBe(1);
+    expect(stats.quizTotal).toBe(2);
+  });
 });
