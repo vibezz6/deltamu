@@ -67,4 +67,6 @@ gamification — no points, streaks, or live scoreboard.
 
 Production. The Next.js app on `main` is live, backed by Supabase (auth, the
 shared math curriculum, per-user progress, spaced-repetition review, and private
-notes). The earlier Vite/React-Router release is preserved at tag `v1.0.0-vite`.
+notes). The curriculum spans seven topics — from number sense through introductory
+algebra, geometry, and statistics — each lesson taught in beats and sealed with a
+Prove-it check. The earlier Vite/React-Router release is preserved at tag `v1.0.0-vite`.
