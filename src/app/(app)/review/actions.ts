@@ -53,6 +53,14 @@ export async function recordReviewVerdict(
       .maybeSingle();
     if (!item) return { ok: false };
 
+    // Mark today studied so review-only days still count toward the calm streak.
+    // Best-effort: Supabase returns { error } rather than throwing, so a failure
+    // here never fails the verdict itself.
+    await supabase.from("activity_days").upsert(
+      { user_id: userId, day: new Date().toISOString().slice(0, 10), studied: true },
+      { onConflict: "user_id,day" },
+    );
+
     const schedule = nextSchedule(item.streak ?? 0, understood, Date.now());
 
     if (schedule.mastered) {
