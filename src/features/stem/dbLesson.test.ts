@@ -160,4 +160,23 @@ describe("dbLessonToPureLesson — field mapping + fallbacks", () => {
     expect(pure!.practice).toEqual([]);
     expect(pure!.pitfalls).toEqual([]);
   });
+
+  it("passes authored teach beats through to the player", () => {
+    const withTeach: LessonContent = {
+      ...fullContent,
+      teach: [
+        { title: "Idea", body: "The gist.", example: { problem: "1+1", result: "2" }, takeaway: "Add." },
+        { body: "More." },
+      ],
+    };
+    const pure = dbLessonToPureLesson(makeLesson(withTeach, [makeProblem({ sort_order: 1 })]));
+    expect(pure!.teach).toHaveLength(2);
+    expect(pure!.teach![0].title).toBe("Idea");
+    expect(pure!.teach![0].example).toEqual({ problem: "1+1", result: "2" });
+  });
+
+  it("leaves teach undefined when none is authored (player falls back to one beat)", () => {
+    const pure = dbLessonToPureLesson(makeLesson(fullContent, [makeProblem({ sort_order: 1 })]));
+    expect(pure!.teach).toBeUndefined();
+  });
 });
