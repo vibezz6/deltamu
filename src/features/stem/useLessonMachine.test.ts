@@ -91,4 +91,35 @@ describe("useLessonMachine", () => {
     act(() => result.current.handleQuizAnswer(1, 0));
     expect(result.current.quizSingle[1]).toBe(1);
   });
+
+  it("Guided self-report locks to one verdict too", () => {
+    const { result } = setup();
+    act(() => result.current.markGuided(0, false));
+    expect(result.current.attempts).toBe(1);
+    act(() => result.current.markGuided(0, true));
+    expect(result.current.attempts).toBe(1);
+  });
+
+  it("buildCompletion maps a revealed correct Prove-It answer (no review needed)", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "think" }));
+    act(() => result.current.handleQuizAnswer(1, 1));
+    act(() => result.current.checkQuizQuestion(1));
+    const a = result.current.buildCompletion().attempts.find((x) => x.proveItIndex === 1);
+    expect(a).toBeDefined();
+    expect(a!.isCorrect).toBe(true);
+    expect(a!.understood).toBeNull();
+    expect(a!.confidence).toBe("think");
+  });
+
+  it("buildCompletion carries the Lock-in verdict for a missed answer", () => {
+    const { result } = setup();
+    act(() => result.current.setQuizConfidence({ 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(1, 0));
+    act(() => result.current.checkQuizQuestion(1));
+    act(() => result.current.markUnderstanding(1, true));
+    const a = result.current.buildCompletion().attempts.find((x) => x.proveItIndex === 1)!;
+    expect(a.isCorrect).toBe(false);
+    expect(a.understood).toBe(true);
+  });
 });
