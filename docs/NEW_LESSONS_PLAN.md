@@ -30,30 +30,12 @@ Update topics.ts + test.
 Add migration, verify with doctor + db:verify + e2e + prod.
 
 ## Recommended New Lessons (4-6, judgment: gaps, visuals fit, progression, real value)
-1. **Prime Factorization** (Number Sense/Pre-Algebra)
-   - Hook: Factor trees for simplifying fractions and finding GCF/LCM.
-   - 3 teach: Factors definition + tree example, primes vs composites, using for GCF.
-   - Visual: Tree diagram (new or extend rectangle).
-   - 3 worked, tryIt, practice on trees, pitfalls (missing factors), reflect on real factorization (e.g. passwords?).
-
-2. **Intro to Functions** (Algebra Basics)
-   - Hook: Machines that take input and give output (vending, recipes).
-   - 3 teach: Input/output, rules as f(x), tables/graphs.
-   - Visual: Coordinate (new) or table.
-   - Ties expressions + coordinate-plane.
-
-3. **Similar Triangles** (Geometry)
-   - Hook: Shadows, maps, scale models.
-   - 3 teach: Corresponding angles, proportions, scale factor.
-   - Visual: Triangle overlays + coordinate.
-
-4. **Histograms** (Data & Statistics)
-   - Hook: Seeing patterns in data (test scores, weather).
-   - 3 teach: Bins, frequency, reading shape.
-   - Visual: Bar-like (new or percentgrid reuse).
-
-5. **Error Analysis Capstone** (cross)
-   - Collect common pitfalls from all topics, analyze why.
+1. ✅ **Prime Factorization** (0025) — shipped.
+2. ✅ **Intro to Functions** (0026) — shipped.
+3. ✅ **Similar Triangles** (0027) — shipped.
+4. ✅ **Histograms & Frequency** (0028, Data & Statistics, percentgrid) — shipped.
+5. **Multi-step Word Problems** (cross)
+6. **Error Analysis & Pitfalls Review** (cross).
 
 ## How to Implement in Grok Build
 - Use composer-2.5-fast or grok-4.3 for drafting content.

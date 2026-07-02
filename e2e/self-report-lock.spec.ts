@@ -51,7 +51,11 @@ async function walkToGuided(page: Page): Promise<void> {
   await page.getByRole("button", { name: "9", exact: true }).click(); // |-9| = 9 (correct)
 
   // Once the quick check resolves, the "Continue to Guided" CTA unlocks.
-  await page.getByRole("button", { name: /continue to guided/i }).click();
+  // Harden wait (CI timing) before click — similar to other step advances.
+  const continueGuided = page.getByRole("button", { name: /continue to guided/i });
+  await continueGuided.waitFor({ state: 'visible', timeout: 10000 });
+  await expect(continueGuided).toBeEnabled({ timeout: 2000 });
+  await continueGuided.click();
   await expect(page.getByRole("button", { name: /worked this on paper/i })).toBeVisible();
 }
 
@@ -72,6 +76,7 @@ test.describe("deep-work player — WI-1 self-report lock", () => {
 
     // Engage the first guided problem (paper-first gate), then reveal solution.
     await page.getByRole("button", { name: /worked this on paper/i }).click();
+    await page.getByRole("button", { name: /reveal solution/i }).waitFor({ state: 'visible' });
     await page.getByRole("button", { name: /reveal solution/i }).click();
 
     // Both verdict buttons are present before any self-report.
@@ -104,14 +109,26 @@ test.describe("deep-work player — WI-1 self-report lock", () => {
     await walkToGuided(page);
 
     // ── Step 2 Guided: attempt all three worked examples, then advance. ──
-    await page.getByRole("button", { name: /worked this on paper/i }).click();
+    let worked = page.getByRole("button", { name: /worked this on paper/i });
+    await worked.waitFor({ state: 'visible' });
+    await expect(worked).toBeEnabled({ timeout: 2000 });
+    await worked.click();
+    await page.getByRole("button", { name: /next guided/i }).waitFor({ state: 'visible' });
     await page.getByRole("button", { name: /next guided/i }).click();
 
-    await page.getByRole("button", { name: /worked this on paper/i }).click();
+    worked = page.getByRole("button", { name: /worked this on paper/i });
+    await worked.waitFor({ state: 'visible' });
+    await expect(worked).toBeEnabled({ timeout: 2000 });
+    await worked.click();
+    await page.getByRole("button", { name: /next guided/i }).waitFor({ state: 'visible' });
     await page.getByRole("button", { name: /next guided/i }).click();
 
-    await page.getByRole("button", { name: /worked this on paper/i }).click();
-    await page.getByRole("button", { name: /continue to you try/i }).click();
+    worked = page.getByRole("button", { name: /worked this on paper/i });
+    await worked.waitFor({ state: 'visible' });
+    await expect(worked).toBeEnabled({ timeout: 2000 });
+    await worked.click();
+    await page.getByRole("button", { name: /continue to you/i }).waitFor({ state: 'visible' });
+    await page.getByRole("button", { name: /continue to you/i }).click();
 
     // ── Step 3 You-try: self-report one item so anyTryDone unlocks Reps. ──
     await page.getByRole("button", { name: /worked this out on paper/i }).first().click();

@@ -1,6 +1,6 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-06-30 (catalog doubled: 7 topics / 38 lessons — expansion Batches 1-6 live).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-07-02 (42 lessons / 7 topics; 0028 histograms added).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
@@ -25,7 +25,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
-- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 38 lessons / 114 problems. Migrations 0001-0019 (0006 = Batch A authored math content + all-MC problems; 0007 = trigger bumping notes.updated_at on block changes; 0008 = advisor hardening: pinned the trigger fn search_path + wrapped per-user RLS auth.uid() in (select ...); 0009 = progressive "teach" beats for the 10 DB lessons; 0010-0013 teach visuals (number-line, fraction-bar, percent-grid, rectangle, angle) on the relevant lessons; 0014-0016 = catalog expansion Batches 1-3 (+13 authored lessons across every topic + a new Data & Statistics topic; 13 -> 26 lessons / 6 -> 7 topics); 0017 = Batch 4 (+5: adding/subtracting integers, comparing fractions, coordinate plane, volume, scientific notation) -> 31 lessons; 0018 = Batch 5 capstone (one-step inequalities, Pythagorean theorem [angle visual], intro probability, rates & unit rates) -> 35 lessons; 0019 = Batch 6 (solving proportions, zero & negative exponents, choosing an average) -> 38 lessons; all applied to live). Private uploads bucket work-uploads (signed URLs).
+- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 42 lessons. Migrations ... 0025-0028 (prime-factorization, intro-to-functions, similar-triangles, histograms); all applied to live. Private uploads bucket work-uploads (signed URLs).
 - lessons.content jsonb now holds authored content for the 10 non-bundled lessons (Batch A); the 3 bundled-slug lessons still render from bundled content (their DB content stays placeholder, unused by the player).
 - .env.local (gitignored): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_*.
 - Env vars ARE set on Vercel Production + Preview (verified). Advisors: 0008 cleared the function-search-path warning + all 52 auth_rls_initplan perf warnings (re-verified). Remaining: enable "Leaked password protection" (Auth -> Password settings, owner) + benign unused_index INFO (forward-looking FK indexes — keep).
@@ -37,7 +37,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Dependabot PRs open (noise) - batch or disable.
 
 ## SHIPPED (all verified + live on main)
-- Session 2026-06-30 (catalog expansion — doubled the curriculum): **13 -> 38 lessons across 6 -> 7 topics** (new topic: Data & Statistics). Migration 0014 (adding/subtracting fractions [fraction-bar visual], mixed numbers, multiply/divide integers, decimal ops, two-step equations); 0015 (circles, triangles & angle sum, square roots, percent change [percent-grid]); 0016 (combining like terms, distributive property, mean/median/mode, range & spread + the new topic); 0017 (adding/subtracting integers [number-line], comparing fractions [fraction-bar], coordinate plane, volume of prisms, scientific notation); 0018 (one-step inequalities, Pythagorean theorem, intro probability, rates & unit rates); 0019 (solving proportions, zero & negative exponents, choosing an average). Every lesson: teach beats + 3 worked examples + You-try + practice + pitfalls + reflection + 3 verified MC Prove-It problems; all auto-run the player (dbLessonToPureLesson gate met, verified live per-slug). Live plan is DB-driven so new content surfaces automatically (catalog + new-user plans; buildPlan keeps the extra topic); offline mirror (DEFAULT_MATH_TOPICS / CANONICAL_MATH_TOPIC_ORDER) + tests synced. doctor 280 + db:verify + e2e 5/5; applied to live; prod healthy.
+- Session 2026-06-30 + 2026-07 (catalog expansion): **13 -> 42 lessons across 7 topics**. Migrations continued: 0025 prime-factorization, 0026 intro-to-functions (coord), 0027 similar-triangles (angle+coord), 0028 histograms (data shape, percentgrid). Every new lesson follows exact Claude style. doctor + e2e green; applied; prod healthy.
 - Session 2026-06-30 (lesson teaching + whole-app retouch): player UI pass (declutter; "What tripped you up?" → Lock-in only on a miss; Quick Check clear options; You-try + Prove-it one task at a time; confidence-first). **Progressive "teach" beats** — the Learn step teaches in scaffolded steps (TeachBeat[] = idea + worked micro-example + takeaway + optional visual; teachIdx in useLessonMachine), authored across the whole catalog (3 bundled + migration 0009 for the 10 DB lessons). **Inline math visuals** — NumberLine + FractionBar components, a discriminated `visual` union on TeachBeat (migrations 0010 number-line on number-line-negatives, 0011 fraction-bar on fractions-basics). Loop-visible retouch: dashboard due-review card, plan "N of M" within-topic progress, catalog Done/In-progress chips. All green (doctor 242 + e2e 5/5 + db:verify) + live.
 - Session 2026-06-29 (later): ribbon → 6 real nodes (off-by-one fix); removed dead sessionStarted + simpleMode; notes structure (real previews, "From <lesson>", relative times, client search, trigger 0007 bumps updated_at, reflection→full-note link); advisor hardening 0008 (pinned trigger search_path + 52 RLS auth.uid() initplan); safe dep bumps (@supabase/ssr 0.12, lucide-react, tailwind); lint migrated `next lint` → ESLint CLI (`eslint .`); coverage to 242 tests. **Next 16 STAGED on branch `chore/next-16`** — fully on next@16 + eslint-config-next@16 (native flat config), green (doctor + e2e 5/5); the ONLY remaining gate is a SIGNED-IN preview smoke before ff-merge to main.
 - Batch A (2026-06-29) data-driven lessons: dbLessonToPureLesson (src/features/stem/dbLesson.ts) + learn/[lessonSlug] runs the full 7-step player for ANY published DB lesson with authored content (bundled = offline fallback; un-authored = "Coming soon"). Migration 0006 authored real content for the 10 non-bundled lessons + upgraded EVERY lesson's 3 problems to real multiple_choice Prove-It (quiz index == ordered-problem index, so SRS/review stay correct). Whole 13-lesson catalog now playable.
@@ -70,19 +70,19 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Verify: db:verify, doctor, e2e (env cleared), per-lesson player, prod.
 - Visuals: use/extend the 7 kinds (numberline, fractionbar, percentgrid, rectangle, angle, circle, coordinate). Add to TeachVisualSpec + component if new.
 
-**Planned new lessons (4-6, judgment: fill gaps, leverage visuals, real-world tie-ins, build progression):**
-1. "Prime Factorization" (Number Sense / Pre-Algebra) - factor trees. Visual: tree or factor diagram (extend rectangle or new). Beats: definition of factor, tree building, prime vs composite. 3 worked + MC.
-2. "Intro to Functions" (Algebra Basics) - input/output, rules. Visual: coordinate or table. Ties to expressions + coordinate.
-3. "Similar Triangles & Scale" (Geometry) - proportions in shapes. Builds on solving-proportions + coordinate. Visual: similar triangles.
-4. "Histograms & Frequency" (Data & Statistics) - visual data. New bar visual or use percentgrid. Builds on mean/median + probability.
-5. "Multi-step Word Problems" (cross topic capstone) - rate + percent + area. Integrates previous.
-6. "Error Analysis & Pitfalls Review" (review style) - common mistakes across topics.
+**Planned new lessons (continue; 0025-0028 done):**
+1. ✅ "Prime Factorization" (0025)
+2. ✅ "Intro to Functions" (0026)
+3. ✅ "Similar Triangles" (0027)
+4. ✅ "Histograms & Frequency" (0028) - bins + shape. percentgrid visual.
+5. "Multi-step Word Problems" (cross)
+6. "Error Analysis & Pitfalls Review" (cross).
 
 Authoring order: design content (hook/concept first), write migration (copy 0019 pattern), update topics, verify locally + apply via script/MCP, update AGENTS.
 
 ## Lessons review & polish (Grok Build, post notes work)
 **Review complete** (via code reads, migrations, DB queries via MCP, and subagent analysis):
-- All 38 lessons catalogued by topic (from topics.ts + DB).
+- All 41 lessons catalogued by topic (from topics.ts + DB).
 - Structure matches Claude's style in bundled samples: hook + concept + 2-3 progressive teach beats (with micro-example/takeaway/visual), 3 workedExamples (with explanation), tryIt/practice, 3-4 pitfalls, reflectPrompt, 3 MC quiz.
 - Strengths: progressive beats, paper-first, visuals when used, clean separation (dbLesson bridge), extensive tests.
 - Inconsistencies found:

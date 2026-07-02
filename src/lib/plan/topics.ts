@@ -48,11 +48,11 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "geometry-basics": {
     title: "Geometry Basics",
-    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum", "coordinate-plane", "volume-prisms", "pythagorean-theorem"],
+    lessons: ["perimeter-area", "angles-lines", "circles", "triangles-angle-sum", "coordinate-plane", "volume-prisms", "pythagorean-theorem", "similar-triangles"],
   },
   "data-statistics": {
     title: "Data & Statistics",
-    lessons: ["mean-median-mode", "range-and-spread", "probability-basics", "choosing-average"],
+    lessons: ["mean-median-mode", "range-and-spread", "probability-basics", "choosing-average", "histograms"],
   },
 };
 
