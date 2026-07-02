@@ -11,7 +11,7 @@ export function Skeleton({ className }: { className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "animate-pulse rounded-[var(--radius)] bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] motion-reduce:animate-none",
+        "animate-pulse rounded-[var(--radius)] bg-[var(--ink)]/[0.06] motion-reduce:animate-none",
         className,
       )}
     />
