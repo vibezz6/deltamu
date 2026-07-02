@@ -28,7 +28,7 @@ interface TopicMeta {
 const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], TopicMeta> = {
   "number-sense": {
     title: "Number Sense",
-    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers", "adding-subtracting-integers"],
+    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers", "adding-subtracting-integers", "prime-factorization"],
   },
   fractions: {
     title: "Fractions",
