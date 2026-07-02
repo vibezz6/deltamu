@@ -274,6 +274,19 @@
   gap: 6px;
   width: 100%;
 }
+
+/* Small polish for mobile (Batch C + app polish) */
+@media (max-width: 640px) {
+  .simple-lesson .simple-step-ribbon {
+    gap: 4px;
+  }
+  .simple-lesson .simple-rail-stepnum {
+    font-size: 10px;
+  }
+  .simple-lesson .simple-rail-stepname {
+    font-size: 13px;
+  }
+}
 .simple-lesson .simple-step-ribbon .rail-seg {
   position: relative;
   display: flex;

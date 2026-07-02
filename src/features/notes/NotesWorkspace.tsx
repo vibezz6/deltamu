@@ -31,6 +31,9 @@ export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => setNow(Date.now()), []);
   const [query, setQuery] = useState("");
+  // Small improvement: quick filter for notes that came from lesson reflections.
+  // This makes it easy to find "what tripped me up" notes across the flat list.
+  const [lessonOnly, setLessonOnly] = useState(false);
 
   const onNewNote = useCallback(async () => {
     if (!persist || busy) return;
@@ -41,7 +44,10 @@ export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
   }, [persist, busy, router]);
 
   const empty = notes.length === 0;
-  const visible = filterNotes(notes, query);
+  let visible = filterNotes(notes, query);
+  if (lessonOnly) {
+    visible = visible.filter((n) => !!n.lessonTitle);
+  }
 
   return (
     <div>
@@ -54,6 +60,23 @@ export function NotesWorkspace({ notes, persist }: NotesWorkspaceProps) {
           icon={<FilePlus2 className="h-4 w-4" aria-hidden />}
           label="New note"
         />
+        {/* Lesson notes filter — small UX win for quickly finding reflections
+            tied to specific lessons (common after deep-work sessions). */}
+        <button
+          type="button"
+          onClick={() => setLessonOnly(!lessonOnly)}
+          className={cn(
+            "inline-flex min-h-9 items-center gap-2 rounded-[var(--radius)] px-3 py-1.5 text-[13px] font-medium transition-colors",
+            "outline-none focus-visible:shadow-[var(--focus-ring)] border",
+            lessonOnly
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
+              : "border-[var(--rule)] text-[var(--text-subtle)] hover:text-[var(--ink)]"
+          )}
+          aria-pressed={lessonOnly}
+        >
+          <Notebook className="h-4 w-4" aria-hidden />
+          {lessonOnly ? "All notes" : "Lesson reflections"}
+        </button>
       </div>
 
       {empty ? (

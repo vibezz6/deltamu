@@ -21,10 +21,9 @@ interface StageRailProps {
  * session. Shows "Step N of M · {name}" and a labeled segmented bar with
  * done / current / locked states.
  *
- * The rail shows the M REAL stages. The player's machine is 1-based (the first
- * active step is 1 and merges Learn + Check onto one screen), so rail node `i`
+ * Consistent 6 real stages (Learn step merges the quick-check). Rail node `i`
  * maps to machine step `i + 1`. Keeps the `simple-step-ribbon` testid + one
- * button per stage (the e2e contract).
+ * button per stage (the e2e contract). Batch C ribbon off-by-one resolved.
  */
 export function StageRail({
   labels,

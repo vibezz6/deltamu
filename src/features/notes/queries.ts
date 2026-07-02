@@ -54,6 +54,9 @@ export interface NoteDetail {
   updatedAt: string | null;
   blocks: NoteBlock[];
   subnotes: { id: string; title: string | null; updatedAt: string | null }[];
+  /** If this note is a lesson reflection, the linked lesson info for context. */
+  lessonSlug?: string | null;
+  lessonTitle?: string | null;
 }
 
 export interface ReviewSnapshot {
@@ -259,7 +262,7 @@ export async function getNoteWithBlocks(id: string): Promise<NoteDetail | null> 
 
     const { data: note } = await supabase
       .from("notes")
-      .select("id, title, notebook_id, parent_note_id, updated_at")
+      .select("id, title, notebook_id, parent_note_id, updated_at, lesson_id")
       .eq("id", id)
       .eq("user_id", uid)
       .maybeSingle();
@@ -286,6 +289,22 @@ export async function getNoteWithBlocks(id: string): Promise<NoteDetail | null> 
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
 
+    // Fetch linked lesson info if present (small improvement for context in detail view).
+    let lessonSlug: string | null = null;
+    let lessonTitle: string | null = null;
+    const noteWithLesson = note as { lesson_id?: string | null };
+    if (noteWithLesson.lesson_id) {
+      const { data: les } = await supabase
+        .from("lessons")
+        .select("slug, title")
+        .eq("id", noteWithLesson.lesson_id)
+        .maybeSingle();
+      if (les) {
+        lessonSlug = les.slug;
+        lessonTitle = les.title;
+      }
+    }
+
     return {
       id: note.id,
       title: note.title,
@@ -298,6 +317,8 @@ export async function getNoteWithBlocks(id: string): Promise<NoteDetail | null> 
         title: c.title,
         updatedAt: c.updated_at,
       })),
+      lessonSlug,
+      lessonTitle,
     };
   } catch {
     return null;

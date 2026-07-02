@@ -21,6 +21,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -472,7 +474,7 @@ function BlockBody({
           onFocused={onFocused}
           onChange={onText}
           onKeyDown={onKeyDown}
-          placeholder="Write something…"
+          placeholder="Write something… (use $x^2$ for inline math, $$ for display)"
           ariaLabel="Text"
           className="text-[15px] leading-relaxed text-[var(--ink)]"
         />
@@ -905,16 +907,58 @@ function NoteReadView({ blocks }: { blocks: NoteBlock[] }) {
   );
 }
 
+function renderTextWithMath(text: string) {
+  // Simple support for inline $...$ and display $$...$$ math using KaTeX.
+  // This is a notes improvement so math study notes can include equations naturally.
+  if (!text.includes("$")) return text;
+
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  // Match $$...$$ first (display), then $...$
+  const regex = /\$\$([\s\S]+?)\$\$|\$([^\$]+?)\$/g;
+  let match;
+  let key = 0;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const latex = match[1] || match[2];
+    const isDisplay = !!match[1];
+    try {
+      const html = katex.renderToString(latex, {
+        throwOnError: false,
+        displayMode: isDisplay,
+      });
+      parts.push(
+        <span
+          key={key++}
+          className={isDisplay ? "block my-2" : "inline"}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      );
+    } catch {
+      parts.push(match[0]);
+    }
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
 function ReadBlock({ block }: { block: NoteBlock }) {
   switch (block.type) {
     case "heading":
       return (
-        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">{block.text}</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+          {renderTextWithMath(block.text)}
+        </h2>
       );
     case "text":
       return (
         <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[var(--ink)]">
-          {block.text}
+          {renderTextWithMath(block.text)}
         </p>
       );
     case "checklist":

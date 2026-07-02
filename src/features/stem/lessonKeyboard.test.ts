@@ -22,9 +22,9 @@ const fresh: GateState = {
 };
 
 describe("WI-7 B1 — the 7-step model survives the learnv3 removal", () => {
-  it("ships exactly 7 internal steps with 7 labels (the ribbon contract)", () => {
-    expect(TOTAL_STEPS).toBe(7);
-    expect(STEP_LABELS).toHaveLength(7);
+  it("ships exactly 6 internal steps with 6 labels (the ribbon contract, Batch C fixed)", () => {
+    expect(TOTAL_STEPS).toBe(6);
+    expect(STEP_LABELS).toHaveLength(6);
   });
 
   it("maps a pressed number-key (1..7) straight to internal step N-1", () => {
@@ -36,7 +36,7 @@ describe("WI-7 B1 — the 7-step model survives the learnv3 removal", () => {
 
   it("covers every rail node, one-to-one, in order", () => {
     const targets = Array.from({ length: TOTAL_STEPS }, (_, i) => stepForShortcut(i + 1));
-    expect(targets).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(targets).toEqual([0, 1, 2, 3, 4, 5]);
   });
 });
 

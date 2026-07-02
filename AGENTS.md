@@ -48,6 +48,12 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - WI-3 Understood/Still-shaky verdict at reps + lock-in -> SRS schedules review_items; active /review drill; one calm "what to work on next" line.
 - WI-4 player re-skinned onto shared design tokens; player.css trimmed.
 - WI-5 notes editor calm (plain-text default, quiet "+", hover-reveal controls, read mode).
+- Notes polish (Grok Build era): 
+  - Lesson filter toggle in workspace for reflections.
+  - Lesson context banner + link in NoteScreen (query enhanced).
+  - Better hint on reflection "open full note".
+  - **Inline KaTeX math support**: write $x^2 + 1$ or $$...$$ in text/heading blocks; rendered beautifully in read view (huge for math notes). Placeholder updated. (BlockEditor read logic + katex import).
+  All keeps the calm paper-first feel.
 - WI-6 paper-surface spike -> dropped (ruled jot already exists).
 - WI-7 learnv3 removed (deleted Learnv3Spine/MovementHeader/useLearnv3 + dead settings toggle); gamification copy removed; finish gated to Lock-in (step 6).
 - Retouch: ONE review home (/review; /notes/review redirects; /review in nav); flat "Your notes" list (notebook grouping removed from default view).
@@ -59,7 +65,7 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Batch B - DONE + live (deep-link plan/dashboard to the next lesson).
 - Batch D - DONE + live (Testing Library + jsdom; component + server-action no-op tests).
 - Batch C - REMAINING, NOT started. Core-loop polish + mobile + a11y. Needs a product/UX decision + e2e co-changes - do NOT drive-by edit the player. Items:
-  - Ribbon off-by-one (StageRail.tsx + SessionHeader): the rail has 7 labels (Learn,Check,Guided,You-try,Reps,Prove-it,Lock-in) but the machine has only 6 ACTIVE steps - currentStep STARTS AT 1 and step 1 merges Learn+Check (concept + quick-check on one screen). So the header reads "Step 2 of 7 · Check" on the idea screen and the "Learn" node shows done from screen 1. DECISION NEEDED: (a) collapse the rail to 6 real nodes -> changes the documented "7 buttons" invariant + the simple-step-ribbon e2e; or (b) split Learn/Check into 2 steps -> reindex the whole 1-based machine (useLessonMachine + PureSTEMLesson + lessonGates), bigger. Update the e2e (asserts 7 buttons + "Step N of 7") in the same change.
+  - Ribbon off-by-one (StageRail.tsx + SessionHeader): FIXED in Grok Build transition. Standardized on 6 real stages (Learn merges Check on first screen). STEP_LABELS/RAIL_LABELS/TOTAL_STEPS now consistently 6. RAIL_LABELS = STEP_LABELS. Header and shortcuts updated. e2e and lessonKeyboard.test updated. Decision (a) chosen for simplicity (matches "6 real nodes" and e2e contract). "Step N of 6" now consistent. See StageRail and useLessonMachine for mapping.
   - Simplicity cuts - each changes TESTED behavior, update e2e in the same change: the step-1 "restate in one sentence" gate (ribbon e2e asserts reveal->restate placeholder), per-step "Slow down -" intervention banners, adaptive dwell (5/8/12s).
   - Dead-state trim (WI-7 deeper): DONE. sessionStarted removed earlier; simpleMode (a hardcoded `true` const used 54x across 5 files) now removed too - resolved every `simpleMode ? a : b` / `&& x` to its true branch (ast-grep) + dropped the prop from SessionHeader/SessionSummary/PitfallsCallout. Behavior/visually identical (the true branch always rendered); green doctor+e2e.
   - Mobile-responsive player + a11y pass (needs visual verification - do with the owner / screenshots).

@@ -545,7 +545,8 @@ export async function saveMissedNote(args: {
     // Nothing to update and nothing meaningful to create — don't spawn an empty note.
     if (body.length === 0) return { ok: true, id: null };
 
-    // Create one lesson-linked note + one text block.
+    // Create one lesson-linked note + structured blocks: heading + text for the reflection.
+    // Small improvement: makes the "full note" from lesson reflection immediately useful.
     const sort = await nextSortOrder(supabase, "notes", {
       user_id: userId,
       parent_note_id: null,
@@ -562,9 +563,13 @@ export async function saveMissedNote(args: {
       .single();
     if (error || !created) return { ok: false, id: null };
 
-    const { error: blockError } = await supabase
-      .from("note_blocks")
-      .insert({ user_id: userId, note_id: created.id, type: "text", content, sort_order: 0 });
+    const headingContent: Json = { text: `Reflection on ${args.lessonTitle || "lesson"}` };
+    const blocksToInsert = [
+      { user_id: userId, note_id: created.id, type: "heading", content: headingContent, sort_order: 0 },
+      { user_id: userId, note_id: created.id, type: "text", content, sort_order: 1 },
+    ];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: blockError } = await supabase.from("note_blocks").insert(blocksToInsert as any);
     if (blockError) return { ok: false, id: null };
 
     revalidatePath("/notes");

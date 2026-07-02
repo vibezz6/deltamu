@@ -70,6 +70,22 @@ export function NoteScreen({ note, persist, backHref, backLabel }: NoteScreenPro
         <ModeToggle mode={mode} onChange={setMode} />
       </div>
 
+      {/* Small improvement: prominent lesson context when this note came from a
+          "what tripped you up?" reflection. Makes navigation back to the source
+          lesson trivial and reinforces the paper-first + reflection loop. */}
+      {note.lessonSlug && note.lessonTitle && (
+        <div className="mt-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--muted)] flex items-center gap-2">
+          <CornerDownRight className="h-3.5 w-3.5" aria-hidden />
+          Reflection from lesson:{" "}
+          <Link
+            href={`/learn/${note.lessonSlug}`}
+            className="font-medium text-[var(--ink)] underline decoration-dotted underline-offset-2 hover:text-[var(--accent)]"
+          >
+            {note.lessonTitle}
+          </Link>
+        </div>
+      )}
+
       {mode === "read" ? (
         <h1
           className={cn(

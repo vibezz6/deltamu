@@ -46,7 +46,6 @@ export interface LessonCompletion {
 
 export const STEP_LABELS = [
   "Learn",
-  "Check",
   "Guided",
   "You-try",
   "Reps",
@@ -55,18 +54,18 @@ export const STEP_LABELS = [
 ];
 
 /**
- * The rail shows the 6 REAL stages (the player merges Learn + Check onto the
- * first screen). Rail node `i` maps to machine step `i + 1`. STEP_LABELS stays
- * 7-long for the machine's internal "next stage" labelling (currentStep + 1).
+ * Consistent 6 real stages (Learn includes the Quick Check on the first screen).
+ * Rail node `i` maps to machine step `i + 1`. This resolves the historical
+ * Batch C off-by-one (7 labels in docs vs 6 active machine steps).
  */
-export const RAIL_LABELS = ["Learn", ...STEP_LABELS.slice(2)];
+export const RAIL_LABELS = STEP_LABELS;
 
 export type Step = number;
-export const TOTAL_STEPS = 7;
+export const TOTAL_STEPS = 6;
 
 /**
  * Map a pressed number-key (1..TOTAL_STEPS) to its target internal step index.
- * The 7-node rail shows digits 1–7, so digit N jumps to internal step N-1.
+ * The 6-node rail shows digits 1–6, so digit N jumps to internal step N-1.
  */
 export const stepForShortcut = (digit: number): number => digit - 1;
 

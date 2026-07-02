@@ -193,6 +193,7 @@ export function MissedNote({
           >
             Open as a full note →
           </Link>
+          <span className="ml-1 text-[var(--muted)]">(your reflection becomes the first block)</span>
         </p>
       ) : null}
 
