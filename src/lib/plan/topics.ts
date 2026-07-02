@@ -44,7 +44,7 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "algebra-basics": {
     title: "Algebra Basics",
-    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property", "one-step-inequalities"],
+    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property", "one-step-inequalities", "intro-to-functions"],
   },
   "geometry-basics": {
     title: "Geometry Basics",

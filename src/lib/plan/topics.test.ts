@@ -30,7 +30,7 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     expect(total).toBe(38);
     expect(lessonCountForSlug("number-sense")).toBe(6);
     expect(lessonCountForSlug("fractions")).toBe(5);
-    expect(lessonCountForSlug("algebra-basics")).toBe(6);
+    expect(lessonCountForSlug("algebra-basics")).toBe(7);
     expect(lessonCountForSlug("data-statistics")).toBe(4);
     expect(lessonCountForSlug("percents")).toBe(6);
     expect(lessonCountForSlug("pre-algebra")).toBe(5);
