@@ -61,6 +61,27 @@ export function nextSchedule(
 }
 
 /**
+ * Schedule after a PROVE-IT MISS, tempered by the learner's Lock-in verdict.
+ *
+ * "Got it now" advances the ladder like a correct recall — but a miss can
+ * never MASTER an item out of the queue: mastery is earned only by correct
+ * recalls during /review. At the top of the ladder the item is clamped to the
+ * longest interval and must still be recalled correctly once more to leave
+ * the queue. "Still shaky" (and the unanswered default) resets to due-tomorrow.
+ */
+export function nextScheduleAfterMiss(
+  priorStreak: number,
+  understood: boolean,
+  now: number = Date.now(),
+): ReviewSchedule {
+  const schedule = nextSchedule(priorStreak, understood, now);
+  if (!schedule.mastered) return schedule;
+  const streak = MASTERY_STREAK - 1;
+  const intervalDays = intervalDaysForStreak(streak);
+  return { streak, intervalDays, dueAt: now + intervalDays * DAY_MS, mastered: false };
+}
+
+/**
  * Best-effort classification of a missed problem into a mistake type from its
  * text. Mirrors the heuristic the Vite player used so review_items carry the
  * same coaching signal. Defaults to "calculation".

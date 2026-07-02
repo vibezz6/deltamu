@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   nextSchedule,
+  nextScheduleAfterMiss,
   MASTERY_STREAK,
   INTERVAL_DAYS,
   mistakeTypeLabel,
@@ -75,6 +76,34 @@ describe("nextSchedule — WI-3 Understood / Still-shaky progression", () => {
     expect(s.intervalDays).toBe(1);
     s = nextSchedule(s.streak, true, now); // recover → 1
     expect(s.streak).toBe(1);
+  });
+});
+
+describe("nextScheduleAfterMiss — a miss can never master an item", () => {
+  const now = 1_700_000_000_000;
+
+  it("matches nextSchedule below the mastery threshold", () => {
+    expect(nextScheduleAfterMiss(0, true, now)).toEqual(nextSchedule(0, true, now));
+    expect(nextScheduleAfterMiss(1, true, now)).toEqual(nextSchedule(1, true, now));
+    expect(nextScheduleAfterMiss(2, false, now)).toEqual(nextSchedule(2, false, now));
+  });
+
+  it("clamps at the top of the ladder instead of mastering out", () => {
+    // Regression: at prior streak 3, a miss + "Got it now" used to return
+    // mastered=true — and the persistence layer then DELETED the review item.
+    // An item could leave the queue forever without one correct recall.
+    const s = nextScheduleAfterMiss(MASTERY_STREAK - 1, true, now);
+    expect(s.mastered).toBe(false);
+    expect(s.streak).toBe(MASTERY_STREAK - 1);
+    expect(s.intervalDays).toBe(INTERVAL_DAYS[INTERVAL_DAYS.length - 1]); // 16
+    expect(s.dueAt).toBe(now + 16 * DAY_MS);
+  });
+
+  it('"Still shaky" still resets to due-tomorrow', () => {
+    const s = nextScheduleAfterMiss(MASTERY_STREAK - 1, false, now);
+    expect(s.streak).toBe(0);
+    expect(s.intervalDays).toBe(1);
+    expect(s.mastered).toBe(false);
   });
 });
 

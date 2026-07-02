@@ -1,6 +1,11 @@
 "use server";
 
-import { persistLessonCompletion, type PersistResult } from "@/features/stem/persistence";
+import { revalidatePath } from "next/cache";
+import {
+  persistLessonCompletion,
+  persistLessonStarted,
+  type PersistResult,
+} from "@/features/stem/persistence";
 import type { LessonCompletion } from "@/features/stem/useLessonMachine";
 
 /**
@@ -17,7 +22,32 @@ export async function recordLessonCompletion(
   completion: LessonCompletion,
 ): Promise<PersistResult> {
   try {
-    return await persistLessonCompletion(slug, completion);
+    const result = await persistLessonCompletion(slug, completion);
+    if (result.persisted) {
+      // Refresh every surface that reads progress / review so the learner
+      // never sees stale counts right after finishing a session.
+      revalidatePath("/dashboard");
+      revalidatePath("/plan");
+      revalidatePath("/review");
+      revalidatePath("/learn");
+    }
+    return result;
+  } catch {
+    return { persisted: false };
+  }
+}
+
+/**
+ * Server action invoked when the player mounts: mark the lesson "started" so
+ * the dashboard's Resume CTA can point back at it. Best-effort + throw-free;
+ * a completed lesson is never downgraded, and offline/anonymous it's a quiet
+ * server-side no-op.
+ */
+export async function recordLessonStarted(slug: string): Promise<{ persisted: boolean }> {
+  try {
+    const result = await persistLessonStarted(slug);
+    if (result.persisted) revalidatePath("/dashboard");
+    return { persisted: result.persisted };
   } catch {
     return { persisted: false };
   }
