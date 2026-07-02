@@ -66,9 +66,9 @@ describe("useLessonMachine", () => {
     expect(result.current.currentStep).toBe(1);
   });
 
-  it("never advances to the phantom step 7 (would strand Lock-in)", () => {
+  it("never advances beyond TOTAL_STEPS (would strand Lock-in)", () => {
     const { result } = setup();
-    act(() => result.current.advanceTo(7));
+    act(() => result.current.advanceTo(999));
     expect(result.current.currentStep).toBe(1);
   });
 

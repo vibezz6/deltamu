@@ -74,12 +74,28 @@ export interface AngleSpec {
   label?: string;
 }
 
+export interface CircleSpec {
+  kind: "circle";
+  radius: number;
+  label?: string;
+  /** Optional arc or diameter highlight */
+  highlight?: "arc" | "diameter";
+}
+
+export interface CoordinateSpec {
+  kind: "coordinate";
+  points?: { x: number; y: number; label?: string }[];
+  label?: string;
+}
+
 export type TeachVisualSpec =
   | NumberLineSpec
   | FractionBarSpec
   | PercentGridSpec
   | RectangleSpec
-  | AngleSpec;
+  | AngleSpec
+  | CircleSpec
+  | CoordinateSpec;
 
 export interface TeachBeat {
   /** Optional short label for this beat. */

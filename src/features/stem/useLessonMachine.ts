@@ -247,8 +247,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
 
   const advanceTo = (s: Step) => {
     // The player renders one step at a time (visibleStep uses ===), so there is
-    // no step beyond the last (TOTAL_STEPS-1 = 6). Advancing to a phantom step 7
-    // would hide the Lock-in reflection and strand the session.
+    // no step beyond the last. Advancing beyond would hide the Lock-in and strand the session.
     if (s >= TOTAL_STEPS) return;
     if (!canAdvanceTo(s)) return;
 
@@ -476,7 +475,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   // finish CTA at step 5 and let the learner skip Lock-in, where the
   // Understood / Still-shaky verdicts are set (unanswered misses then wrongly
   // default to still-shaky). Gating on currentStep keeps finish at Lock-in only.
-  const canFinish = currentStep === 6 && allQuizDone && hasJot;
+  const canFinish = currentStep === TOTAL_STEPS && allQuizDone && hasJot;
 
   const getNextAction = (): { label: string; enabled: boolean; action: () => void } => {
     if (showRecap) return { label: "Continue", enabled: true, action: () => onComplete?.(buildStats()) };
@@ -503,11 +502,17 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       if (!allQuizDone) return { label: "Answer all Prove It questions", enabled: false, action: () => {} };
       return { label: "Continue to Lock it in →", enabled: true, action: () => advanceTo(6) };
     }
-    if (currentStep < 7) {
-      return { label: allQuizDone ? "Lock it in" : "Finish Prove It first", enabled: allQuizDone, action: () => { if (allQuizDone) advanceTo(7); } };
-    }
     return { label: canFinish ? "Finish session" : "Write a reflection first", enabled: canFinish, action: handleComplete };
   };
+
+  const handleComplete = () => { if (canFinish) setShowRecap(true); };
+  const buildStats = (): SessionStats => ({
+    quizScore: correctQuiz,
+    quizTotal: totalQuiz,
+    accuracy: attempts > 0 ? Math.round((correct / attempts) * 100) : 0,
+    timeSeconds: timer.time,
+    topMistakeType: commonMistakeType.count > 0 ? (commonMistakeType.type as string) : null,
+  });
 
   const nextAction = getNextAction();
 
@@ -521,15 +526,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     onJumpToStep: (digit) => { const step = stepForShortcut(digit) + 1; if (canAdvanceTo(step)) advanceTo(step); },
     disabled: showRecap || showPauseDialog,
     swallowFocusToggle: true,
-  });
-
-  const handleComplete = () => { if (canFinish) setShowRecap(true); };
-  const buildStats = (): SessionStats => ({
-    quizScore: correctQuiz,
-    quizTotal: totalQuiz,
-    accuracy: attempts > 0 ? Math.round((correct / attempts) * 100) : 0,
-    timeSeconds: timer.time,
-    topMistakeType: commonMistakeType.count > 0 ? (commonMistakeType.type as string) : null,
   });
 
   // Assemble the per Prove-It payload for the persistence layer.

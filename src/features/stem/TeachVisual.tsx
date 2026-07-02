@@ -4,6 +4,8 @@ import { FractionBar } from "@/features/stem/FractionBar";
 import { PercentGrid } from "@/features/stem/PercentGrid";
 import { AreaRect } from "@/features/stem/AreaRect";
 import { AngleVisual } from "@/features/stem/AngleVisual";
+import { CircleVisual } from "@/features/stem/CircleVisual";
+import { CoordinateVisual } from "@/features/stem/CoordinateVisual";
 
 /**
  * TeachVisual — renders the right inline diagram for a teach beat's `visual`
@@ -22,6 +24,10 @@ export function TeachVisual({ visual }: { visual: TeachVisualSpec }) {
       return <AreaRect spec={visual} />;
     case "angle":
       return <AngleVisual spec={visual} />;
+    case "circle":
+      return <CircleVisual spec={visual} />;
+    case "coordinate":
+      return <CoordinateVisual spec={visual} />;
     default:
       return null;
   }

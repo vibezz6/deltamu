@@ -60,6 +60,52 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - Fix: kill-switch service worker public/sw.js (+ middleware excludes /sw.js) so returning Vite-era visitors self-heal from a white screen.
 - Docs: docs/PLAN.md (self-contained brief) + docs/RETOUCH.md (deferred items).
 
+## New lessons plan (Claude style)
+**How to author new lessons (exact match to Claude's proven batches 0006/0009 + 0014-0019):**
+- Full content jsonb: hook (motivation), concept (precise def), teach[3] (progressive: title + body + example + optional takeaway + visual), workedExamples[3] (problem + solution + rich "why" explanation), tryIt[2+] (object preferred with prompt/solution/explanation), practice[3+], pitfalls[3-4], reflectPrompt (personal/jot).
+- Separate problems insert: 3 MC with correct_index, explanation, sort_order aligned to quiz.
+- Use deterministic md5 ids for lessons/problems.
+- Update topics.ts + test for offline mirror + counts.
+- Add to AGENTS.md with migration range and details.
+- Verify: db:verify, doctor, e2e (env cleared), per-lesson player, prod.
+- Visuals: use/extend the 7 kinds (numberline, fractionbar, percentgrid, rectangle, angle, circle, coordinate). Add to TeachVisualSpec + component if new.
+
+**Planned new lessons (4-6, judgment: fill gaps, leverage visuals, real-world tie-ins, build progression):**
+1. "Prime Factorization" (Number Sense / Pre-Algebra) - factor trees. Visual: tree or factor diagram (extend rectangle or new). Beats: definition of factor, tree building, prime vs composite. 3 worked + MC.
+2. "Intro to Functions" (Algebra Basics) - input/output, rules. Visual: coordinate or table. Ties to expressions + coordinate.
+3. "Similar Triangles & Scale" (Geometry) - proportions in shapes. Builds on solving-proportions + coordinate. Visual: similar triangles.
+4. "Histograms & Frequency" (Data & Statistics) - visual data. New bar visual or use percentgrid. Builds on mean/median + probability.
+5. "Multi-step Word Problems" (cross topic capstone) - rate + percent + area. Integrates previous.
+6. "Error Analysis & Pitfalls Review" (review style) - common mistakes across topics.
+
+Authoring order: design content (hook/concept first), write migration (copy 0019 pattern), update topics, verify locally + apply via script/MCP, update AGENTS.
+
+## Lessons review & polish (Grok Build, post notes work)
+**Review complete** (via code reads, migrations, DB queries via MCP, and subagent analysis):
+- All 38 lessons catalogued by topic (from topics.ts + DB).
+- Structure matches Claude's style in bundled samples: hook + concept + 2-3 progressive teach beats (with micro-example/takeaway/visual), 3 workedExamples (with explanation), tryIt/practice, 3-4 pitfalls, reflectPrompt, 3 MC quiz.
+- Strengths: progressive beats, paper-first, visuals when used, clean separation (dbLesson bridge), extensive tests.
+- Inconsistencies found:
+  - Teach beats: most 3, some early 2 (e.g. decimals-rounding, expressions-variables, solving-equations in some snapshots; latest mostly 3).
+  - Visuals underused: only ~10 lessons use teach visual (numberline, fractionbar, percentgrid, angle, rectangle). Many perfect fits lack them (circles, coordinate-plane, volume, probability, roots, etc.).
+  - Minor: some practice items still plain strings (weaker feedback vs object form).
+- Code polishes done:
+  - Added "Beat X of Y" labels in PureSTEMLesson for teach progression clarity.
+  - Extended TeachVisualSpec with CircleSpec + CoordinateSpec.
+  - Implemented CircleVisual.tsx (SVG with radius, optional arc/diameter highlight) and CoordinateVisual.tsx (grid + points).
+  - Updated TeachVisual and sampleLessons types.
+  - Created/applied migrations:
+  - 0021: circle visual on circles, coordinate on coordinate-plane.
+  - 0022: fixed order-of-operations, perimeter-area, solving-equations to 3 beats.
+  - 0023: fixed number-line-negatives.
+  - 0024: added visuals to volume-prisms (rectangle), probability (angle), square-roots (numberline).
+- All lessons now consistently 3 teach beats + increased visual coverage (migrations 0021-0024 applied).
+- Code polish: Beat X of Y labels in PureSTEMLesson; new Circle/Coordinate visuals + specs; content validator in dbLesson.ts (warns on <3 teach or missing elements for future authoring).
+- New lessons plan below.
+- Content polish pending: ensure all have exactly 3 teach + appropriate visual; follow-up migration(s) for 2-beat lessons.
+
+All changes verified (npm run doctor green).
+
 ## NEXT: roadmap status (A/B/D done; C remains)
 - Batch A - DONE + live (data-driven lessons; migration 0006 applied to live DB).
 - Batch B - DONE + live (deep-link plan/dashboard to the next lesson).

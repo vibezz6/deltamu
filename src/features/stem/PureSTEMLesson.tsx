@@ -266,6 +266,11 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   {/* Progressive teach beats — explain one piece at a time */}
                   {teachBeats.slice(0, teachIdx + 1).map((beat, bi) => (
                     <div key={bi} className={cn("mb-4", bi === teachIdx && "step-enter")}>
+                      {teachBeats.length > 1 && (
+                        <div className="text-[10px] uppercase tracking-[0.1em] text-[var(--muted)] mb-0.5">
+                          Beat {bi + 1} of {teachBeats.length}
+                        </div>
+                      )}
                       {beat.title && (
                         <div className="section-label mb-1 text-[var(--accent)]">{beat.title}</div>
                       )}
@@ -907,7 +912,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
           {visibleStep(6) && (
             <>
               {currentStep > 6 ? (
-                <StepDone label="Lock in" timeSeconds={stepDurations[6]} isLast={currentStep === 7} />
+                <StepDone label="Lock in" timeSeconds={stepDurations[TOTAL_STEPS-1]} isLast={currentStep === TOTAL_STEPS} />
               ) : (
                 <div className={cn("mb-6 step-enter", "simple-step-card")}>
                   {stepHint && currentStep === 6 && <div className="step-hint-banner">{stepHint}</div>}
@@ -1039,7 +1044,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   className="continue-btn-live w-full py-2.5 text-[14px] flex items-center justify-between"
                   data-step-action
                 >
-                  <span>Continue to {STEP_LABELS[currentStep + 1]} <span className="btn-arrow">→</span></span>
+                  <span>{nextAction.label.replace(' →', '')} <span className="btn-arrow">→</span></span>
                   <span className="btn-shortcut">Space</span>
                 </Button>
               ) : currentStep === 2 || currentStep === 4 || currentStep === 5 ? null : (
@@ -1049,7 +1054,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     if (currentStep === 1 && !conceptRevealed) return "Reveal the idea above to begin";
                     if (currentStep === 1 && !conceptRead) return "Write a one-line summary above to continue";
                     if (currentStep === 1 && conceptRead && !(qcShown && qcThinkDone)) return "Answer the quick check — first think, then select";
-                    if (currentStep === 1 && conceptRead && qcShown && qcThinkDone) return "Press Space to continue to Guided";
+                    if (currentStep === 1 && conceptRead && qcShown && qcThinkDone) return `Press Space to continue to ${STEP_LABELS[1]}`;
                     if (currentStep === 2 && !anyGuidedDone) return "Work through at least one guided problem above (paper first, then self-report)";
                     if (currentStep === 3 && !anyTryDone) return "Try at least one You-try problem above (paper first)";
                     if (currentStep === 4 && !allPracticeDone) return `Complete all ${lesson.practice.length} reps above`;

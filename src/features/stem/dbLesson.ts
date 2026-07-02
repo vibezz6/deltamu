@@ -65,6 +65,24 @@ function problemToQuizItem(problem: Problem): QuizItem | null {
 }
 
 /**
+ * Basic validator for lesson content shape. Enforces Claude-style minimums
+ * (3+ teach beats preferred, visuals where logical, object practice preferred).
+ * Used for future authoring and audits.
+ */
+export function isValidLessonContent(content: Record<string, unknown>): { valid: boolean; issues: string[] } {
+  const issues: string[] = [];
+  if (!content?.concept) issues.push("missing concept");
+  const teach = (content?.teach as unknown[]) || [];
+  if (teach.length < 3) issues.push(`only ${teach.length} teach beats (target 3)`);
+  const worked = (content?.workedExamples as unknown[]) || [];
+  if (worked.length < 3) issues.push("need 3+ workedExamples");
+  const tryIt = (content?.tryIt as unknown[]) || [];
+  if (tryIt.length < 1) issues.push("need at least 1 tryIt");
+  // Note: full audit would check visuals on suitable topics, object vs string practice, etc.
+  return { valid: issues.length === 0, issues };
+}
+
+/**
  * Map a published DB lesson (+ its ordered problems) onto the {@link PureLesson}
  * shape the deep-work player consumes — the bridge that lets the player run the
  * whole seeded catalog, not just the bundled samples.
@@ -94,6 +112,13 @@ export function dbLessonToPureLesson(lesson: LessonWithProblems): PureLesson | n
 
   const tryIt = Array.isArray(content.tryIt) ? content.tryIt : [];
   if (tryIt.length === 0) return null;
+
+  // Optional runtime check (logs issues for authoring feedback)
+  const validation = isValidLessonContent(content as Record<string, unknown>);
+  if (!validation.valid) {
+    // In production could be silent; for dev/audits surface
+    console.warn(`Lesson ${lesson.slug} content issues:`, validation.issues);
+  }
 
   // Build the Prove-It quiz from problems in order; stop at the first row that
   // can't be a single-answer MC question to preserve index alignment.

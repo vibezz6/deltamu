@@ -111,7 +111,7 @@ test.describe("deep-work player — WI-1 self-report lock", () => {
     await page.getByRole("button", { name: /next guided/i }).click();
 
     await page.getByRole("button", { name: /worked this on paper/i }).click();
-    await page.getByRole("button", { name: /continue to you-try/i }).click();
+    await page.getByRole("button", { name: /continue to you try/i }).click();
 
     // ── Step 3 You-try: self-report one item so anyTryDone unlocks Reps. ──
     await page.getByRole("button", { name: /worked this out on paper/i }).first().click();

@@ -21,17 +21,17 @@ const fresh: GateState = {
   allQuizDone: false,
 };
 
-describe("WI-7 B1 — the 7-step model survives the learnv3 removal", () => {
+describe("the 6-step model (Batch C fix)", () => {
   it("ships exactly 6 internal steps with 6 labels (the ribbon contract, Batch C fixed)", () => {
     expect(TOTAL_STEPS).toBe(6);
     expect(STEP_LABELS).toHaveLength(6);
   });
 
-  it("maps a pressed number-key (1..7) straight to internal step N-1", () => {
+  it("maps a pressed number-key (1..TOTAL) straight to internal step N-1", () => {
     expect(stepForShortcut(1)).toBe(0);
     expect(stepForShortcut(2)).toBe(1); // the deleted movement map sent this to 2
     expect(stepForShortcut(3)).toBe(2);
-    expect(stepForShortcut(7)).toBe(6);
+    expect(stepForShortcut(6)).toBe(5);
   });
 
   it("covers every rail node, one-to-one, in order", () => {
