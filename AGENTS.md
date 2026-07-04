@@ -24,6 +24,32 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
   CI runs workers=1. The ribbon spec is hardened against a dev hydration race.
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
+## Secrets management (REQUIRED — do not bypass)
+
+Real secrets are NOT in `.env.local` — that file is a stub.  
+Storage: `~/.password-store/simplework/supabase/.env.local.gpg`  
+Encryption: RSA-4096 GPG key `45F4917C7ED9E5D5A15E4A818B9EB49135549322`  
+Backup: plaintext was moved to `.env.local.real-backup` — delete once confirmed working
+
+**Required startup before any `next dev`, `npm run doctor`, or any command that reads process.env:**
+```bash
+source scripts/inject-env.sh
+bash scripts/inject-env.sh npm run dev
+bash scripts/inject-env.sh npm run doctor
+```
+`inject-env.sh` decrypts `.env.local.gpg` into a temp fd, exports it into the child process environment, and never writes plaintext to disk. The stub `.env.local` stays empty/gitignored in git.
+
+If inject-env.sh fails (no GPG key / key mismatch), exit with an error. Do NOT fall back to an empty `.env`.
+
+## Grokcode (or any similar CLI AI agent)
+
+Before handing off any work to a CLI agent in this repo:
+1. Confirm it only has cwd access to /Users/clawbot/liqui/projects/simplework
+2. Confirm it cannot read ~/.ssh, ~/.gnupg, ~/.password-store, ~/.grok, or other secrets paths
+3. Run it via `bash scripts/inject-env.sh grok <args>` so it inherits env without seeing plaintext files
+4. It may `git add` + `git commit`; pushes to main require human approval
+5. Any agent changelog → simplework/.grok-changes/<timestamp>.md
+
 ## Supabase (LIVE)
 - Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 42 lessons. Migrations ... 0025-0028 (prime-factorization, intro-to-functions, similar-triangles, histograms); all applied to live. Private uploads bucket work-uploads (signed URLs).
 - lessons.content jsonb now holds authored content for the 10 non-bundled lessons (Batch A); the 3 bundled-slug lessons still render from bundled content (their DB content stays placeholder, unused by the player).

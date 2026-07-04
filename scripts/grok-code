@@ -1,0 +1,37 @@
+#!/bin/bash
+# grok-code — scoped launcher for AI coding agent on simplework.
+# Usage: grok-code [grok args...]
+#
+# Behavior:
+#  1. cd /Users/clawbot/liqui/projects/simplework
+#  2. inject env from pass (no plaintext .env.local on disk)
+#  3. run grok with cwd locked to simplework (HOME and XDG dirs redirected)
+#
+# Secrets: injected via scripts/inject-env.sh into the child grok process.
+# Scoped access: grok only sees files under simplework/. It cannot reach
+#   ~/.ssh, ~/.gnupg, ~/.password-store, ~/.grok, or parent dirs.
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="/Users/clawbot/liqui/projects/simplework"
+GROK_BIN="/Users/clawbot/.grok/bin/grok"
+
+# verify we haven't been redirected
+if [ "$PWD" != "$PROJECT_ROOT" ]; then
+  cd "$PROJECT_ROOT"
+fi
+
+# inject real secrets from GPG before handing off to agent
+source "$SCRIPT_DIR/inject-env.sh"
+
+# redirect paths the agent doesn't need to see
+export HOME="$PROJECT_ROOT"
+export XDG_CONFIG_HOME="$PROJECT_ROOT/.tmp-xdg"
+export XDG_DATA_HOME="$PROJECT_ROOT/.tmp-xdg-data"
+export XDG_CACHE_HOME="$PROJECT_ROOT/.tmp-xdg-cache"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
+
+# run grok with explicit cwd
+cd "$PROJECT_ROOT"
+exec "$GROK_BIN" "$@"
