@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import "@/features/stem/player.css";
 import { PureSTEMLesson } from "@/features/stem/PureSTEMLesson";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import type { SessionStats, LessonCompletion } from "@/features/stem/useLessonMachine";
-import { recordLessonCompletion } from "@/features/stem/actions";
+import { recordLessonCompletion, recordLessonStarted } from "@/features/stem/actions";
 
 interface Props {
   lesson: PureLesson;
@@ -25,6 +26,13 @@ interface Props {
  */
 export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
   const router = useRouter();
+
+  // Mark the lesson started (fire-and-forget) so the dashboard's Resume CTA
+  // can point back here. Best-effort: offline/anonymous it's a server no-op,
+  // and a completed lesson is never downgraded by a retake.
+  useEffect(() => {
+    recordLessonStarted(lesson.slug).catch(() => {});
+  }, [lesson.slug]);
 
   const handleComplete = async (_stats: SessionStats, completion?: LessonCompletion) => {
     if (completion) {

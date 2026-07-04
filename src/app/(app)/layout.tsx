@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { MobileNav } from "@/components/MobileNav";
 import { signOutAction } from "@/lib/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -64,6 +65,7 @@ export default async function AppLayout({
                 </Link>
               ))}
             </nav>
+            <MobileNav links={NAV_LINKS} />
           </div>
 
           <div className="flex items-center gap-2">

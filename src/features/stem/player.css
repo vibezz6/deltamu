@@ -483,7 +483,13 @@
 
 /* ── Reduced motion: settle instantly ── */
 @media (prefers-reduced-motion: reduce) {
+  /* The route fade is applied as an INLINE style on the player root
+     (PureSTEMLesson), so it needs !important to be stilled here. */
+  .simple-lesson {
+    animation: none !important;
+  }
   .simple-lesson .step-enter,
+  .simple-lesson .step-hint-banner,
   .simple-lesson .continue-btn-live,
   .simple-lesson .simple-completion-card,
   .simple-lesson .debrief-reveal,

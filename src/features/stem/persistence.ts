@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { nextSchedule } from "@/features/stem/srs";
+import { nextScheduleAfterMiss } from "@/features/stem/srs";
 import type { LessonCompletion } from "@/features/stem/useLessonMachine";
 
 export interface PersistResult {
@@ -11,6 +11,73 @@ export interface PersistResult {
   /** Why nothing was written (for logging / debugging). */
   reason?: "unconfigured" | "anonymous" | "no-lesson";
   counts?: { progress: number; attempts: number; reviews: number };
+}
+
+export interface StartResult {
+  persisted: boolean;
+  reason?: "unconfigured" | "anonymous" | "no-lesson" | "already-completed";
+}
+
+/**
+ * Mark a lesson STARTED for the signed-in owner — the write side of the
+ * dashboard's "Resume — pick up where you left off" CTA (resolveContinue
+ * surfaces the most-recently-touched `status='started'` row, sorted by
+ * `updated_at`). Same contract as {@link persistLessonCompletion}: a quiet,
+ * owner-only write via the session client under RLS, and a safe no-op when
+ * Supabase is unconfigured or nobody is signed in.
+ *
+ * A completed lesson is never downgraded by a retake — the completed row
+ * stays untouched.
+ */
+export async function persistLessonStarted(slug: string): Promise<StartResult> {
+  if (!isSupabaseConfigured()) return { persisted: false, reason: "unconfigured" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { persisted: false, reason: "anonymous" };
+
+  const { data: lesson } = await supabase
+    .from("lessons")
+    .select("id")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (!lesson) return { persisted: false, reason: "no-lesson" };
+
+  const { data: existing } = await supabase
+    .from("user_progress")
+    .select("id, status, started_at")
+    .eq("user_id", user.id)
+    .eq("lesson_id", lesson.id)
+    .maybeSingle();
+
+  if (existing?.status === "completed") {
+    return { persisted: false, reason: "already-completed" };
+  }
+
+  if (existing) {
+    // Touch the row (updated_at bumps via the set_updated_at trigger) so the
+    // Resume CTA's most-recently-touched sort stays fresh.
+    const { error } = await supabase
+      .from("user_progress")
+      .update({
+        status: "started",
+        started_at: existing.started_at ?? new Date().toISOString(),
+      })
+      .eq("id", existing.id)
+      .eq("user_id", user.id);
+    return { persisted: !error };
+  }
+
+  const { error } = await supabase.from("user_progress").insert({
+    user_id: user.id,
+    lesson_id: lesson.id,
+    status: "started",
+    started_at: new Date().toISOString(),
+  });
+  return { persisted: !error };
 }
 
 /**
@@ -27,8 +94,9 @@ export interface PersistResult {
  *     · lesson_attempts → one row per answered Prove-It problem
  *     · review_items   → schedule (expanding SRS ladder) for each MISSED problem,
  *                        using the learner's Lock-in verdict: "Got it now" advances
- *                        the streak (4-in-a-row masters it and leaves the queue),
- *                        "Still shaky" (the default) resets to due-tomorrow.
+ *                        the ladder (clamped below mastery — only correct recalls
+ *                        in /review master an item out of the queue), "Still
+ *                        shaky" (the default) resets to due-tomorrow.
  *
  * Prove-It answers are mapped to the lesson's seeded `problems` by order
  * (proveItIndex → the i-th published problem). Attempts/reviews are only written
@@ -147,22 +215,10 @@ export async function persistLessonCompletion(
         .eq("problem_id", problemId)
         .maybeSingle();
 
-      const schedule = nextSchedule(existing?.streak ?? 0, understood, now.getTime());
-
-      // Mastered (MASTERY_STREAK correct recalls in a row) → leave the active
-      // queue. There is no `mastered` column, so we drop any existing row and
-      // never insert a new one.
-      if (schedule.mastered) {
-        if (existing) {
-          const { error } = await supabase
-            .from("review_items")
-            .delete()
-            .eq("id", existing.id)
-            .eq("user_id", user.id);
-          if (!error) reviewsCount++;
-        }
-        continue;
-      }
+      // A miss can never master an item out of the queue — mastery is earned
+      // only by correct recalls in /review — so the schedule always lands on
+      // the ladder and the row is always written.
+      const schedule = nextScheduleAfterMiss(existing?.streak ?? 0, understood, now.getTime());
 
       if (existing) {
         const { error } = await supabase

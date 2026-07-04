@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { persistLessonCompletion } from "@/features/stem/persistence";
+import { persistLessonCompletion, persistLessonStarted } from "@/features/stem/persistence";
 import type { LessonCompletion } from "@/features/stem/useLessonMachine";
 
 const completion: LessonCompletion = {
@@ -34,6 +34,24 @@ describe("persistLessonCompletion — offline/anonymous-safe no-op", () => {
       auth: { getUser: async () => ({ data: { user: null } }) },
     } as never);
     const res = await persistLessonCompletion("integers-absolute-value", completion);
+    expect(res).toEqual({ persisted: false, reason: "anonymous" });
+  });
+});
+
+describe("persistLessonStarted — offline/anonymous-safe no-op", () => {
+  it("no-ops (and never builds a client) when Supabase is unconfigured", async () => {
+    vi.mocked(isSupabaseConfigured).mockReturnValue(false);
+    const res = await persistLessonStarted("integers-absolute-value");
+    expect(res).toEqual({ persisted: false, reason: "unconfigured" });
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("no-ops when configured but nobody is signed in", async () => {
+    vi.mocked(isSupabaseConfigured).mockReturnValue(true);
+    vi.mocked(createClient).mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: null } }) },
+    } as never);
+    const res = await persistLessonStarted("integers-absolute-value");
     expect(res).toEqual({ persisted: false, reason: "anonymous" });
   });
 });

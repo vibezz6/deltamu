@@ -205,7 +205,8 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
         );
         mistakeTracker.recordMistake({
           sectionId: `step-${currentStep}`,
-          sectionType: STEP_LABELS[currentStep] || "step",
+          // STEP_LABELS is 0-based; currentStep is 1-based.
+          sectionType: STEP_LABELS[currentStep - 1] || "step",
           questionId: mistakeNote.slice(0, 30),
           type: inferMistakeType(mistakeNote),
           userAnswer: "",
@@ -247,8 +248,9 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
 
   const advanceTo = (s: Step) => {
     // The player renders one step at a time (visibleStep uses ===), so there is
-    // no step beyond the last. Advancing beyond would hide the Lock-in and strand the session.
-    if (s >= TOTAL_STEPS) return;
+    // no step beyond the last. Advancing beyond would hide the Lock-in and strand
+    // the session. Lock-in IS step TOTAL_STEPS (6) — only steps beyond it are phantom.
+    if (s > TOTAL_STEPS) return;
     if (!canAdvanceTo(s)) return;
 
     const old = currentStep;
@@ -520,7 +522,9 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   useLessonKeyboard({
     currentStep,
     totalSteps: TOTAL_STEPS,
-    canAdvance: nextAction.enabled && currentStep < TOTAL_STEPS - 1,
+    // Space/Enter advances through every step transition (including Prove-it →
+    // Lock-in). Finishing at Lock-in stays an explicit click — never a keypress.
+    canAdvance: nextAction.enabled && currentStep < TOTAL_STEPS,
     onAdvance: () => nextAction.action(),
     onPause: () => setShowPauseDialog(true),
     onJumpToStep: (digit) => { const step = stepForShortcut(digit) + 1; if (canAdvanceTo(step)) advanceTo(step); },

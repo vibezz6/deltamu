@@ -72,6 +72,26 @@ describe("useLessonMachine", () => {
     expect(result.current.currentStep).toBe(1);
   });
 
+  it("advances from Prove-it to Lock-in (step 6) once all quiz answered", () => {
+    // Regression: the 7→6-step refactor turned the phantom-step guard
+    // (s >= TOTAL_STEPS) into a live block on Lock-in itself, so the
+    // "Continue to Lock it in" action (and rail/keyboard jumps) silently
+    // no-opped and a session could never finish.
+    const { result } = setup();
+    act(() => result.current.setCurrentStep(5));
+    act(() => result.current.setQuizConfidence({ 0: "sure", 1: "sure" }));
+    act(() => result.current.handleQuizAnswer(0, 0));
+    act(() => result.current.checkQuizQuestion(0));
+    act(() => result.current.handleQuizAnswer(1, 1));
+    act(() => result.current.checkQuizQuestion(1));
+    expect(result.current.allQuizDone).toBe(true);
+    act(() => result.current.advanceTo(6));
+    expect(result.current.currentStep).toBe(6);
+    expect(result.current.canFinish).toBe(false); // still needs a reflection jot
+    act(() => result.current.handleJotChange("what stuck: absolute value is distance"));
+    expect(result.current.canFinish).toBe(true);
+  });
+
   it("Prove-It: confidence + answer + lock reveals and scores it", () => {
     const { result } = setup();
     act(() => result.current.setQuizConfidence({ 1: "sure" }));
