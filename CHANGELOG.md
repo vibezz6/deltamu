@@ -32,7 +32,11 @@ Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
 - Review queue writes now deduplicate on `user_id, problem_id` at the database
   layer and use owner-scoped upserts to avoid duplicate due items under retries.
 - Account deletion now removes the owner's private upload objects before deleting
-  auth/table data, and stops if Storage cleanup fails.
+  auth/table data, also sweeps owner-prefixed Storage objects that lost metadata,
+  and stops if Storage cleanup fails.
+- The scoped env/agent launcher now avoids decrypted temp env files, preserves
+  argument forwarding when sourced, and keeps anonymous e2e scripts stable by
+  clearing Supabase public env and running Playwright serially.
 - The lesson player and live auth still arrive in later phases. The prior release
   is preserved on `main` and tag `v1.0.0-vite`.
 

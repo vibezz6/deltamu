@@ -43,6 +43,28 @@ function makeDeleteContext({
     })),
   };
   const storageBucket = {
+    list: vi.fn(async (prefix: string) => {
+      if (prefix === "user-1") {
+        return {
+          data: [{ name: "math" }, { name: "geometry" }, { name: ".emptyFolderPlaceholder" }],
+          error: null,
+        };
+      }
+      if (prefix === "user-1/math") {
+        return {
+          data: [
+            { name: "work-a.png" },
+            { name: "orphan.png" },
+            { name: ".emptyFolderPlaceholder" },
+          ],
+          error: null,
+        };
+      }
+      if (prefix === "user-1/geometry") {
+        return { data: [{ name: "work-c.png" }], error: null };
+      }
+      throw new Error(`Unexpected storage prefix ${prefix}`);
+    }),
     remove: vi.fn(async () => ({ error: storageError })),
   };
   const supabase = {
@@ -87,6 +109,8 @@ describe("deleteAccountAction — storage cleanup", () => {
     expect(storageBucket.remove).toHaveBeenCalledWith([
       "user-1/math/work-a.png",
       "user-1/math/work-b.png",
+      "user-1/math/orphan.png",
+      "user-1/geometry/work-c.png",
     ]);
     expect(admin.auth.admin.deleteUser).toHaveBeenCalledWith("user-1");
     expect(supabase.auth.signOut).toHaveBeenCalled();
@@ -108,6 +132,8 @@ describe("deleteAccountAction — storage cleanup", () => {
     expect(storageBucket.remove).toHaveBeenCalledWith([
       "user-1/math/work-a.png",
       "user-1/math/work-b.png",
+      "user-1/math/orphan.png",
+      "user-1/geometry/work-c.png",
     ]);
     expect(admin.auth.admin.deleteUser).not.toHaveBeenCalled();
     expect(supabase.auth.signOut).not.toHaveBeenCalled();

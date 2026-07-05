@@ -26,9 +26,9 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 
 ## Secrets management (REQUIRED — do not bypass)
 
-Real secrets are NOT in `.env.local` — that file is a stub.  
-Storage: `~/.password-store/simplework/supabase/.env.local.gpg`  
-Encryption: RSA-4096 GPG key `45F4917C7ED9E5D5A15E4A818B9EB49135549322`  
+Real secrets are NOT in `.env.local` — that file is a stub.
+Storage: `~/.password-store/simplework/supabase/.env.local.gpg`
+Encryption: RSA-4096 GPG key `45F4917C7ED9E5D5A15E4A818B9EB49135549322`
 Backup: plaintext was moved to `.env.local.real-backup` — delete once confirmed working
 
 **Required startup before any `next dev`, `npm run doctor`, or any command that reads process.env:**
@@ -37,7 +37,7 @@ source scripts/inject-env.sh
 bash scripts/inject-env.sh npm run dev
 bash scripts/inject-env.sh npm run doctor
 ```
-`inject-env.sh` decrypts `.env.local.gpg` into a temp fd, exports it into the child process environment, and never writes plaintext to disk. The stub `.env.local` stays empty/gitignored in git.
+`inject-env.sh` decrypts `.env.local.gpg` into process memory, exports it into the child process environment, and never writes plaintext to disk. The stub `.env.local` stays empty/gitignored in git.
 
 If inject-env.sh fails (no GPG key / key mismatch), exit with an error. Do NOT fall back to an empty `.env`.
 

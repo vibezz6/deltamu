@@ -19,6 +19,7 @@ playwright.config.*
 supabase/migrations/
 scripts/grok-code
 scripts/inject-env.sh
+scripts/inject-env.test.mjs
 scripts/verify-migrations.mjs
 scripts/apply-remote-migrations.mjs
 scripts/prod-smoke.mjs

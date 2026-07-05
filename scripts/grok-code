@@ -4,7 +4,7 @@
 #
 # Behavior:
 #  1. cd /Users/clawbot/liqui/projects/simplework
-#  2. inject env from pass (no plaintext .env.local on disk)
+#  2. inject env from GPG (no plaintext .env.local on disk)
 #  3. run grok with cwd locked to simplework (HOME and XDG dirs redirected)
 #
 # Secrets: injected via scripts/inject-env.sh into the child grok process.
@@ -15,14 +15,15 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="/Users/clawbot/liqui/projects/simplework"
-GROK_BIN="/Users/clawbot/.grok/bin/grok"
+GROK_BIN="${GROK_BIN_OVERRIDE:-/Users/clawbot/.grok/bin/grok}"
 
 # verify we haven't been redirected
 if [ "$PWD" != "$PROJECT_ROOT" ]; then
   cd "$PROJECT_ROOT"
 fi
 
-# inject real secrets from GPG before handing off to agent
+# inject real secrets from GPG before handing off to agent. When sourced,
+# inject-env.sh exports env and returns instead of executing our forwarded args.
 source "$SCRIPT_DIR/inject-env.sh"
 
 # redirect paths the agent doesn't need to see

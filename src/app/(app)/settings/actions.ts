@@ -112,24 +112,42 @@ async function removeOwnedUploadObjects(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
 ): Promise<string | null> {
+  const ownPrefix = `${userId}/`;
+  const paths = new Set<string>();
+
   const { data, error } = await supabase
     .from("uploads")
     .select("storage_path")
     .eq("user_id", userId);
   if (error) return error.message;
 
-  const ownPrefix = `${userId}/`;
-  const paths = Array.from(
-    new Set(
-      (data ?? [])
-        .map((row) => row.storage_path)
-        .filter((path): path is string => typeof path === "string" && path.startsWith(ownPrefix)),
-    ),
-  );
+  for (const row of data ?? []) {
+    const path = row.storage_path;
+    if (typeof path === "string" && path.startsWith(ownPrefix)) {
+      paths.add(path);
+    }
+  }
 
-  if (paths.length === 0) return null;
+  const bucket = supabase.storage.from(WORK_BUCKET);
+  const { data: folders, error: listError } = await bucket.list(userId);
+  if (listError) return listError.message;
 
-  const { error: storageError } = await supabase.storage.from(WORK_BUCKET).remove(paths);
+  for (const folder of folders ?? []) {
+    if (!folder.name || folder.name === ".emptyFolderPlaceholder") continue;
+    const folderPrefix = `${userId}/${folder.name}`;
+    const { data: objects, error: folderError } = await bucket.list(folderPrefix);
+    if (folderError) return folderError.message;
+
+    for (const object of objects ?? []) {
+      if (!object.name || object.name === ".emptyFolderPlaceholder") continue;
+      const path = `${folderPrefix}/${object.name}`;
+      if (path.startsWith(ownPrefix)) paths.add(path);
+    }
+  }
+
+  if (paths.size === 0) return null;
+
+  const { error: storageError } = await bucket.remove(Array.from(paths));
   return storageError?.message ?? null;
 }
 
