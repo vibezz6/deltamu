@@ -23,6 +23,8 @@ Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
   with per-user folder policies, and a `handle_new_user` profile trigger.
 - Hand-written `Database` types, `.env.example` + `SETUP.md`, and a no-Docker SQL
   validator (`npm run db:verify`) that applies the migrations on embedded-postgres.
+- Release-gate tooling now documents and runs env-injected `doctor`, DB verification,
+  bundled lesson e2e with Supabase public env cleared, and production smoke checks.
 - The lesson player and live auth still arrive in later phases. The prior release
   is preserved on `main` and tag `v1.0.0-vite`.
 

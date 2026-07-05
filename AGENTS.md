@@ -14,12 +14,12 @@ Simplework: a calm, paper-first, math-only deep-work study web app. Flow: accoun
 - Workflow: develop on `next` -> verify (npm run doctor + e2e) -> fast-forward merge next->main -> prod auto-deploys -> owner refreshes simplework-one. Owner data lives in Supabase and survives every redeploy. Owner works on simplework-one; agent works on `next`.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (280 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (286 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
 
 ## Build / verify rules (IMPORTANT)
-- Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
+- Green gate per change: `bash scripts/inject-env.sh npm run doctor`. Release gate before deploy/merge: `bash scripts/inject-env.sh npm run release:verify` (doctor + db:verify + bundled e2e with Supabase public env cleared + prod smoke). After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302/307 /login proves Supabase is wired into the build).
 - NEVER run next build / npm run doctor while `next dev` runs on :8080 (both write .next/). If a route 500s "Cannot find module './NNN.js'": kill 8080 -> rm -rf .next -> restart dev.
-- e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally:
+- e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally (or use `npm run test:e2e:bundled`):
   NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line
   CI runs workers=1. The ribbon spec is hardened against a dev hydration race.
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.

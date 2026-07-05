@@ -35,7 +35,7 @@ In the project, open **Project Settings → API** (gear icon, bottom-left):
 
 ## 3. Set them locally
 
-Copy the example file and fill in the three values:
+For a fresh fork or separate project, copy the example file and fill in the three values:
 
 ```bash
 cp .env.example .env.local
@@ -53,6 +53,13 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGci...        # service_role — secret
 npm run dev
 ```
 
+For the live owner repo, real secrets are injected at process runtime instead of kept in plaintext `.env.local`. Use the repo launcher:
+
+```bash
+bash scripts/inject-env.sh npm run dev
+bash scripts/inject-env.sh npm run doctor
+```
+
 ## 4. Apply the database migrations
 
 The schema lives in [`supabase/migrations`](./supabase/migrations):
@@ -60,15 +67,14 @@ The schema lives in [`supabase/migrations`](./supabase/migrations):
 - `0001_schema.sql` — 17 tables (curriculum + per-user data), indexes, triggers
 - `0002_rls.sql` — row-level security (default-deny) + the new-user trigger
 - `0003_storage.sql` — private `work-uploads` bucket + per-user object policies
+- Later migrations seed and polish the math curriculum, notes, review, and security posture.
 
 Pick **one** of the following.
 
 ### Option A — Dashboard SQL editor (no tools)
 
 1. Open **SQL Editor** in the dashboard.
-2. For each file **in order** (`0001`, then `0002`, then `0003`): open a new
-   query, paste the file's full contents, and click **Run**. Each should report
-   success with no errors.
+2. For each migration file **in filename order**: open a new query, paste the file's full contents, and click **Run**. Each should report success with no errors.
 
 ### Option B — Supabase CLI
 
@@ -94,6 +100,18 @@ Add the same three variables under **Project → Settings → Environment Variab
 - `SUPABASE_SERVICE_ROLE_KEY` (mark it secret; do **not** expose it)
 
 Redeploy so the values take effect.
+
+After deployment, smoke the public app:
+
+```bash
+npm run smoke:prod
+```
+
+Expected: `/` returns 200 and `/dashboard` redirects to `/login`. For a non-canonical public deployment URL, run:
+
+```bash
+SIMPLEWORK_SMOKE_URL=https://YOUR-DEPLOYMENT.vercel.app npm run smoke:prod
+```
 
 ---
 

@@ -31,7 +31,10 @@
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
+    "test:e2e:bundled": "NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line",
     "db:verify": "node scripts/verify-migrations.mjs",
+    "smoke:prod": "node scripts/prod-smoke.mjs",
+    "release:verify": "npm run doctor && npm run db:verify && npm run test:e2e:bundled && npm run smoke:prod",
     "doctor": "npm run lint && npm run test && npm run build"
   },
   "dependencies": {

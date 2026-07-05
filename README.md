@@ -24,17 +24,28 @@ follow the OS, with a manual `.dark` override.
 
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:8080
+bash scripts/inject-env.sh npm run dev   # http://127.0.0.1:8080, owner repo
+npm run dev                              # fresh forks with their own .env.local
 ```
+
+Do not run `next build` / `npm run doctor` while `next dev` is running on port 8080; both write `.next/`.
 
 ## Quality gate
 
 ```bash
-npm run doctor     # lint && test && build
-npm run test:e2e   # Playwright end-to-end (Chromium)
+bash scripts/inject-env.sh npm run doctor   # lint && test && build
+npm run db:verify                           # migrations + RLS on throwaway Postgres
+npm run test:e2e:bundled                    # core bundled lesson e2e with Supabase env cleared
+npm run smoke:prod                          # / is 200; /dashboard redirects to /login
 ```
 
-`npm run doctor` must exit 0 before any commit.
+`npm run doctor` must exit 0 before any commit. Before a release, run:
+
+```bash
+bash scripts/inject-env.sh npm run release:verify
+```
+
+`release:verify` runs the app gate, migration verifier, bundled e2e, and the production smoke check. Use `SIMPLEWORK_SMOKE_URL=https://... npm run smoke:prod` to smoke a different deployment URL.
 
 ## Tech
 

@@ -21,6 +21,8 @@ scripts/grok-code
 scripts/inject-env.sh
 scripts/verify-migrations.mjs
 scripts/apply-remote-migrations.mjs
+scripts/prod-smoke.mjs
+scripts/prod-smoke.test.mjs
 .grok-approved-list
 .grok-prompt-template.md
 .grok-changes/
