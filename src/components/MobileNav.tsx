@@ -42,7 +42,7 @@ export function MobileNav({ links }: MobileNavProps) {
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       >
         {open ? (
           <X className="h-[18px] w-[18px]" aria-hidden />
@@ -66,7 +66,7 @@ export function MobileNav({ links }: MobileNavProps) {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-[var(--radius)] px-3 py-2 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
+                  "flex min-h-11 items-center rounded-[var(--radius)] px-3 py-2 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
                   active
                     ? "font-medium text-[var(--ink)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",

@@ -27,6 +27,8 @@ Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
   bundled lesson e2e with Supabase public env cleared, and production smoke checks.
 - Lesson player rail now keeps all six stages finger-tappable on phones and exposes
   clearer step/lock-state names to assistive tech.
+- Mobile app shell now uses calmer phone spacing, keeps account controls from
+  crowding the masthead, and protects the mobile nav disclosure with component tests.
 - The lesson player and live auth still arrive in later phases. The prior release
   is preserved on `main` and tag `v1.0.0-vite`.
 

@@ -46,8 +46,8 @@ export default async function AppLayout({
   return (
     <div className="flex min-h-full flex-col">
       <header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
-        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3 sm:gap-6">
             <Link
               href="/dashboard"
               className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
@@ -72,12 +72,12 @@ export default async function AppLayout({
             {viewer ? (
               <>
                 <span
-                  className="max-w-[12rem] truncate text-sm text-[var(--muted)]"
+                  className="hidden max-w-[12rem] truncate text-sm text-[var(--muted)] sm:inline"
                   title={viewer}
                 >
                   {viewer}
                 </span>
-                <form action={signOutAction}>
+                <form action={signOutAction} className="hidden sm:block">
                   <Button type="submit" variant="ghost" size="sm">
                     Sign out
                   </Button>
@@ -97,7 +97,7 @@ export default async function AppLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </div>
