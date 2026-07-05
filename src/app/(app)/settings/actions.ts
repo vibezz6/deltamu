@@ -10,6 +10,7 @@ import {
   createServiceRoleClient,
   isServiceRoleConfigured,
 } from "@/lib/supabase/service";
+import { WORK_BUCKET } from "@/features/uploads/paths";
 
 /**
  * Owner-only account actions for the settings page.
@@ -107,6 +108,31 @@ const USER_TABLES = [
   "activity_days",
 ] as const;
 
+async function removeOwnedUploadObjects(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("uploads")
+    .select("storage_path")
+    .eq("user_id", userId);
+  if (error) return error.message;
+
+  const ownPrefix = `${userId}/`;
+  const paths = Array.from(
+    new Set(
+      (data ?? [])
+        .map((row) => row.storage_path)
+        .filter((path): path is string => typeof path === "string" && path.startsWith(ownPrefix)),
+    ),
+  );
+
+  if (paths.length === 0) return null;
+
+  const { error: storageError } = await supabase.storage.from(WORK_BUCKET).remove(paths);
+  return storageError?.message ?? null;
+}
+
 /**
  * Gather every row the signed-in owner owns into a single JSON document. Reads
  * run under owner-only RLS, so this can never reach across accounts; the
@@ -175,6 +201,9 @@ export async function deleteAccountAction(): Promise<DeleteResult> {
   const ctx = await owner();
   if (!ctx) return { ok: false, error: "Sign in to delete your account." };
   const { supabase, userId } = ctx;
+
+  const storageError = await removeOwnedUploadObjects(supabase, userId);
+  if (storageError) return { ok: false, error: storageError };
 
   if (isServiceRoleConfigured()) {
     const admin = createServiceRoleClient();
