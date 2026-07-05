@@ -14,6 +14,7 @@
 //   * storage.objects has 4 owner-scoped policies,
 //   * the math seed (0004) loaded: one active `math` subject (and NO other
 //     subjects — math-only), >= 6 topics, > 0 lessons, > 0 problems,
+//   * backend integrity indexes exist for race-prone owner queues,
 //   * the `anon` role CAN select public.lessons + public.problems (content is
 //     world-readable) but is DENIED insert on both (default-deny RLS + grants).
 //
@@ -246,6 +247,26 @@ try {
   const problemCount = problemCountRes.rows[0]?.n ?? 0;
   if (problemCount <= 0) bad("Math lessons have no problems");
   else ok(`Math has ${problemCount} problems (> 0)`);
+
+  console.log("\u2192 Asserting backend integrity indexes\u2026");
+  const reviewUnique = await client.query(
+    `select count(*)::int as n
+       from pg_index i
+       join pg_class idx on idx.oid = i.indexrelid
+       join pg_class tbl on tbl.oid = i.indrelid
+       join pg_namespace ns on ns.oid = tbl.relnamespace
+      where ns.nspname = 'public'
+        and tbl.relname = 'review_items'
+        and i.indisunique
+        and (
+          select array_agg(a.attname order by k.ord)
+            from unnest(i.indkey) with ordinality as k(attnum, ord)
+            join pg_attribute a on a.attrelid = tbl.oid and a.attnum = k.attnum
+        ) = array['user_id', 'problem_id']::name[]`,
+  );
+  if ((reviewUnique.rows[0]?.n ?? 0) < 1)
+    bad("review_items must have a unique user_id+problem_id index");
+  else ok("review_items has unique(user_id, problem_id)");
 
   console.log("\u2192 Asserting content RLS for the anon role\u2026");
   // The embedded cluster connects as the superuser/table owner, which bypasses

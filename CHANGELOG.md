@@ -29,6 +29,8 @@ Supabase web app in the Ink & Paper design (deep-indigo accent), math-only.
   clearer step/lock-state names to assistive tech.
 - Mobile app shell now uses calmer phone spacing, keeps account controls from
   crowding the masthead, and protects the mobile nav disclosure with component tests.
+- Review queue writes now deduplicate on `user_id, problem_id` at the database
+  layer and use owner-scoped upserts to avoid duplicate due items under retries.
 - The lesson player and live auth still arrive in later phases. The prior release
   is preserved on `main` and tag `v1.0.0-vite`.
 

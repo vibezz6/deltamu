@@ -207,7 +207,9 @@ export async function persistLessonCompletion(
       const understood = attempt.understood === true;
 
       // If a review row already exists for this problem, advance from its prior
-      // streak; otherwise start fresh.
+      // streak; otherwise start fresh. The final write is an owner-scoped upsert
+      // against the DB-level unique(user_id, problem_id) invariant, so double
+      // submits/races cannot create duplicate review queue rows.
       const { data: existing } = await supabase
         .from("review_items")
         .select("id, streak")
@@ -220,29 +222,18 @@ export async function persistLessonCompletion(
       // the ladder and the row is always written.
       const schedule = nextScheduleAfterMiss(existing?.streak ?? 0, understood, now.getTime());
 
-      if (existing) {
-        const { error } = await supabase
-          .from("review_items")
-          .update({
-            due_at: new Date(schedule.dueAt).toISOString(),
-            interval_days: schedule.intervalDays,
-            streak: schedule.streak,
-            last_reviewed_at: now.toISOString(),
-          })
-          .eq("id", existing.id)
-          .eq("user_id", user.id);
-        if (!error) reviewsCount++;
-      } else {
-        const { error } = await supabase.from("review_items").insert({
+      const { error } = await supabase.from("review_items").upsert(
+        {
           user_id: user.id,
           problem_id: problemId,
           due_at: new Date(schedule.dueAt).toISOString(),
           interval_days: schedule.intervalDays,
           streak: schedule.streak,
           last_reviewed_at: now.toISOString(),
-        });
-        if (!error) reviewsCount++;
-      }
+        },
+        { onConflict: "user_id,problem_id" },
+      );
+      if (!error) reviewsCount++;
     }
   }
 
