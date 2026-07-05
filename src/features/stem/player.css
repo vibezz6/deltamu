@@ -370,6 +370,16 @@
   .simple-lesson .simple-step-ribbon .rail-seg::before { display: none; }
   .simple-lesson .simple-step-ribbon { gap: 4px; }
 }
+@media (max-width: 640px) {
+  .simple-lesson .simple-step-ribbon .rail-seg {
+    min-height: 44px;
+    justify-content: center;
+    padding-block: 8px;
+  }
+  .simple-lesson .rail-seg-bar {
+    height: 6px;
+  }
+}
 
 /* ── Step transitions ── */
 .simple-lesson .step-enter { animation: step-in-premium 260ms var(--motion-ease) 30ms both; }

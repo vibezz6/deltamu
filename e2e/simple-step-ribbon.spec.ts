@@ -64,6 +64,23 @@ test.describe("deep-work player — simple-step-ribbon", () => {
     }).toPass({ timeout: 15_000 });
   });
 
+  test("keeps the six rail stages tappable and named on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(LESSON);
+
+    const ribbon = page.getByTestId("simple-step-ribbon");
+    await expect(ribbon).toBeVisible({ timeout: 10_000 });
+    await expect(ribbon.getByRole("button")).toHaveCount(6);
+
+    const heights = await ribbon.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().height)),
+    );
+    expect(heights.every((height) => height >= 44)).toBeTruthy();
+
+    await expect(ribbon.getByRole("button", { name: /step 1 of 6: learn.*current/i })).toBeVisible();
+    await expect(ribbon.getByRole("button", { name: /step 2 of 6: guided.*locked/i })).toBeVisible();
+  });
+
   test("a calm count-up stopwatch is shown during the lesson", async ({ page }) => {
     await page.goto(LESSON);
     await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 10_000 });

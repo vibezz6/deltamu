@@ -26,6 +26,28 @@ describe("StageRail", () => {
     expect(screen.getByText(/step 1 of 6/i)).toBeTruthy();
   });
 
+  it("exposes lesson progress and step context to assistive tech", () => {
+    render(
+      <StageRail
+        labels={RAIL}
+        currentStep={1}
+        totalSteps={6}
+        canAdvanceTo={(s) => s <= 1}
+        onJump={vi.fn()}
+        recentlyCompletedStep={null}
+        disabledReason={(s) => (s === 2 ? "Answer the quick check first" : "Complete the previous step first")}
+      />,
+    );
+
+    expect(screen.getByRole("group", { name: /lesson progress/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /step 1 of 6: learn.*current/i })).toBeTruthy();
+
+    const locked = screen.getByRole("button", {
+      name: /step 2 of 6: guided.*locked: answer the quick check first/i,
+    }) as HTMLButtonElement;
+    expect(locked.disabled).toBe(true);
+  });
+
   it("jumps to a reachable stage (node i → machine step i+1)", () => {
     const onJump = vi.fn();
     render(
@@ -39,7 +61,7 @@ describe("StageRail", () => {
         disabledReason={() => undefined}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /^A/ }));
+    fireEvent.click(screen.getByRole("button", { name: /step 1 of 3: a/i }));
     expect(onJump).toHaveBeenCalledWith(1);
   });
 
@@ -56,7 +78,7 @@ describe("StageRail", () => {
         disabledReason={() => "not yet"}
       />,
     );
-    const locked = screen.getByRole("button", { name: /^C/ }) as HTMLButtonElement;
+    const locked = screen.getByRole("button", { name: /step 3 of 3: c.*locked: not yet/i }) as HTMLButtonElement;
     expect(locked.disabled).toBe(true);
     fireEvent.click(locked);
     expect(onJump).not.toHaveBeenCalled();

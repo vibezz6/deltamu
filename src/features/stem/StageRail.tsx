@@ -44,16 +44,30 @@ export function StageRail({
           {labels[Math.min(currentStep - 1, totalSteps - 1)]}
         </span>
       </div>
-      <div className="simple-step-ribbon" aria-label="Lesson progress" data-testid="simple-step-ribbon">
+      <div
+        className="simple-step-ribbon"
+        role="group"
+        aria-label="Lesson progress"
+        data-testid="simple-step-ribbon"
+      >
         {labels.map((label, i) => {
           const step = i + 1;
           const can = canAdvanceTo(step);
           const isDone = currentStep > step;
           const isCurrent = currentStep === step;
           const isFutureGated = !can && step > currentStep;
+          const reason = isFutureGated ? disabledReason(step) : undefined;
+          const stateLabel = isDone
+            ? "completed"
+            : isCurrent
+              ? "current"
+              : isFutureGated
+                ? `locked${reason ? `: ${reason}` : ""}`
+                : "available";
           return (
             <button
               key={label}
+              type="button"
               className={cn(
                 "rail-seg",
                 isDone && "done",
@@ -68,8 +82,8 @@ export function StageRail({
               disabled={isFutureGated}
               aria-disabled={isFutureGated}
               aria-current={isCurrent ? "step" : undefined}
-              aria-label={`${label}${isDone ? " — completed" : isCurrent ? " — current" : ""}${isFutureGated ? " (locked)" : ""}`}
-              title={isFutureGated ? disabledReason(step) : label}
+              aria-label={`Step ${step} of ${totalSteps}: ${label} — ${stateLabel}`}
+              title={isFutureGated ? reason : label}
             >
               <span className="rail-seg-bar" />
               <span className="rail-seg-label">{label}</span>
