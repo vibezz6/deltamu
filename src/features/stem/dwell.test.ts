@@ -23,9 +23,15 @@ describe("dwell", () => {
   });
 
   it("collapses to ~0 under the e2e fast-dwell flag", () => {
-    setWindow((k) => (k === "learnv2_e2e_fastdwell" ? "1" : null));
+    setWindow((k) => (k === "simplework_e2e_fastdwell" ? "1" : null));
     expect(isFastDwell()).toBe(true);
     expect(dwellMs(12)).toBe(10);
+  });
+
+  it("still honors the legacy learnv2 fastdwell key", () => {
+    setWindow((k) => (k === "learnv2_e2e_fastdwell" ? "1" : null));
+    expect(isFastDwell()).toBe(true);
+    expect(dwellMs(8)).toBe(10);
   });
 
   it("is SSR-safe: with no window it never throws and uses the real delay", () => {

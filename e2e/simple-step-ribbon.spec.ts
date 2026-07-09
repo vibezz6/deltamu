@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
  *   1. the 6-node ribbon (data-testid="simple-step-ribbon") is present, and
  *   2. the first stage shows the idea (prediction beat → reveal → teach beats).
  *
- * The e2e fast-dwell flag (localStorage "learnv2_e2e_fastdwell") collapses the
+ * The e2e fast-dwell flag (localStorage "simplework_e2e_fastdwell") collapses the
  * paper-first think timers so the walk is fast and deterministic.
  */
 
@@ -17,7 +17,7 @@ test.describe("deep-work player — simple-step-ribbon", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       try {
-        localStorage.setItem("learnv2_e2e_fastdwell", "1");
+        localStorage.setItem("simplework_e2e_fastdwell", "1");
       } catch {
         /* storage may be unavailable; the test still works without fast-dwell */
       }

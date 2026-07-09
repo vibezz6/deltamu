@@ -4,13 +4,18 @@
 // In normal use these enforce desirable difficulty (you must sit with the
 // problem before the app lets you reveal). Under E2E we bypass them so a full
 // lesson can be walked quickly and deterministically: set localStorage
-// "learnv2_e2e_fastdwell" = "1" (the e2e seed does this). Production behaviour
-// is unchanged unless that flag is present.
+// "simplework_e2e_fastdwell" = "1" (the e2e seed does this). Production
+// behaviour is unchanged unless that flag is present.
+// Also honors the legacy "learnv2_e2e_fastdwell" key for one release.
+
+export const E2E_FASTDWELL_KEY = "simplework_e2e_fastdwell";
+const LEGACY_E2E_FASTDWELL_KEY = "learnv2_e2e_fastdwell";
 
 export function isFastDwell(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem("learnv2_e2e_fastdwell") === "1";
+    const ls = window.localStorage;
+    return ls.getItem(E2E_FASTDWELL_KEY) === "1" || ls.getItem(LEGACY_E2E_FASTDWELL_KEY) === "1";
   } catch {
     return false;
   }

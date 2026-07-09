@@ -65,11 +65,9 @@ Not done now to keep this pass low-risk and green; each is safe to take next.
   `useLessonMachine`/`SessionHeader` unreachable (the "Start session"/Begin block, the
   `advanceTo(7)` no-op, `stepDurations` always `{}` so `StepDone` times never render).
   *How:* remove the dead constants/branches one at a time, behind the existing tests.
-- **DONE — step-1 restate gate cut (2026-07-09).** No more "type your summary" before QC;
-  after teach beats, one continue button opens Quick Check. e2e co-updated.
-- **MED — player complexity (simplicity) remaining.** Per-step "Slow down —" intervention
-  banners; adaptive dwell (5/8/12s). Each is independently removable; one per change with
-  green doctor + e2e.
+- **DONE — step-1 restate gate cut (2026-07-09).**
+- **DONE — Slow down intervention banners removed (2026-07-09).**
+- **DONE — adaptive dwell simplified to fixed 8s; fastdwell key → simplework_e2e_fastdwell (2026-07-09).**
 - **LOW — doc drift / cosmetics:** `signInAction` + auth callback JSDoc say
   "/onboarding or /learn" but route to `/dashboard`; `dwell.ts` uses a stale
   `learnv2_e2e_fastdwell` key name (still wired to e2e — rename both together);

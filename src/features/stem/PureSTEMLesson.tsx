@@ -85,7 +85,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     focusLessons,
     getDebriefText,
     getStepDisabledReason,
-    getStepIntervention,
     guidedDwellDone,
     guidedIdx,
     tryIdx,
@@ -134,7 +133,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     setTryIdx,
     setQuizIdx,
     setTeachIdx,
-    setInterventionShown,
     setJot,
     setPracticeGate,
     setQcConfidence,
@@ -393,7 +391,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Guided" timeSeconds={stepDurations[2]} isLast={currentStep === 3} />
               ) : (
                 <div className={cn("mb-6 step-enter", "simple-step-card")}>
-                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 2 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
                     <span>Guided</span>
@@ -504,7 +501,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="You try" timeSeconds={stepDurations[3]} isLast={currentStep === 4} />
               ) : (
                 <div className={cn("mb-6 step-enter", "simple-step-card")}>
-                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 3 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className="section-label mb-3 flex items-center gap-2">
                     <span>You try</span>
@@ -617,7 +613,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Reps" timeSeconds={stepDurations[4]} isLast={currentStep === 5} />
               ) : (
                 <div className={cn("mb-6 step-enter", "simple-step-card")}>
-                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 4 && <div className="step-hint-banner">{stepHint}</div>}
                   {/* Mistake-memory Reps: drill the session's misses; if none, nothing to repair. */}
                   {repsSource.length === 0 && (
@@ -733,7 +728,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                 <StepDone label="Prove it" timeSeconds={stepDurations[5]} isLast={currentStep === 6} />
               ) : (
                 <div className={cn("mb-6 step-enter", "simple-step-card")}>
-                  {(() => { const msg = getStepIntervention(currentStep); return msg ? (<div className="mb-3 px-3 py-2 rounded-[var(--radius)] bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[12.5px] text-[var(--warning-fg)] flex items-start gap-2" role="alert"><span className="shrink-0 mt-0.5">⚠</span><span>Slow down — {msg}<button className="ml-2 underline text-[11px] opacity-70" onClick={() => setInterventionShown(p => ({ ...p, [currentStep]: true }))}>got it</button></span></div>) : null; })()}
                   {stepHint && currentStep === 5 && <div className="step-hint-banner">{stepHint}</div>}
                   <div className={cn("simple-subcard")}>
                     <div className="section-label mb-1 flex items-center gap-2">

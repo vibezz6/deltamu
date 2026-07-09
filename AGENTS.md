@@ -113,10 +113,11 @@ All changes verified (npm run doctor green).
 - Batch C - IN PROGRESS (simplicity cuts + mobile/a11y). Do NOT drive-by edit the player; one change per PR with e2e co-change.
   - Ribbon off-by-one: FIXED (6 real stages; TOTAL_STEPS=6).
   - Dead-state trim (sessionStarted + simpleMode): DONE.
-  - Step-1 restate gate: **DONE (2026-07-09)** — removed "type your summary" forced restate; after teach beats a single "Got it — move to Quick Check" continues. conceptRestate state removed. e2e ribbon + self-report-lock co-updated (reveal → teach beats → to-QC). doctor + 286 vitest + 5 e2e green.
-  - REMAINING simplicity cuts: per-step "Slow down —" intervention banners; adaptive dwell (5/8/12s). Each needs e2e co-change.
-  - Mobile-responsive player + a11y pass (needs visual verification with owner).
-  - LOW: dwell.ts stale key `learnv2_e2e_fastdwell` (rename with e2e/tests together); unused notebook exports (NS-5 keep-or-retire).
+  - Step-1 restate gate: **DONE (2026-07-09)** — no forced restate; single continue into QC. e2e co-updated.
+  - "Slow down —" intervention banners: **DONE (2026-07-09)** — removed getStepIntervention UI + state (PitfallsCallout/debrief still use commonMistakeType).
+  - Adaptive dwell 5/8/12: **DONE (2026-07-09)** — fixed 8s paper-first dwell; e2e still collapses via dwellMs.
+  - fastdwell key: **DONE** — `simplework_e2e_fastdwell` (legacy `learnv2_e2e_fastdwell` still honored).
+  - REMAINING: mobile-responsive player + a11y pass (visual with owner); unused notebook exports (NS-5 keep-or-retire).
 - NO model-invoked subagents on this machine (see TOOLING). A/B/D were done SERIALLY; do C serially too. Per batch: build on next -> npm run doctor + bundled e2e (env emptied) -> ff-merge next->main -> verify prod.
 
 ## TOOLING INCIDENT - the "dummy" problem (2026-06-28)

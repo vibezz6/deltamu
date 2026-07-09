@@ -14,7 +14,7 @@ import { test, expect, type Page } from "@playwright/test";
  * once, and asserts (a) the locked label is shown exactly once, and (b) the
  * verdict buttons are gone from the DOM (so re-clicking is impossible).
  *
- * The e2e fast-dwell flag (localStorage "learnv2_e2e_fastdwell") collapses the
+ * The e2e fast-dwell flag (localStorage "simplework_e2e_fastdwell") collapses the
  * paper-first think timers, exactly like simple-step-ribbon.spec.ts.
  */
 
@@ -62,7 +62,7 @@ test.describe("deep-work player — WI-1 self-report lock", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       try {
-        localStorage.setItem("learnv2_e2e_fastdwell", "1");
+        localStorage.setItem("simplework_e2e_fastdwell", "1");
       } catch {
         /* storage may be unavailable; the test still works without fast-dwell */
       }

@@ -162,11 +162,8 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   // ── Pause / exit confirmation ──
   const [showPauseDialog, setShowPauseDialog] = useState(false);
 
-  // ── Adaptive dwell timer ──
-  const [dwellTime, setDwellTime] = useState(8);
-
-  // ── Struggle intervention (3+ same-type mistakes on same step) ──
-  const [interventionShown, setInterventionShown] = useState<Record<number, boolean>>({});
+  // ── Paper-first dwell (fixed seconds; e2e collapses via dwellMs) ──
+  const dwellTime = 8;
 
   // ── Hooks ──
   const timer = useStopwatch({ autoStart: false });
@@ -219,25 +216,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     [currentStep, mistakeTracker],
   );
 
-  // ── Derived: struggle intervention for current step ──
-  const getStepIntervention = (step: number): string | null => {
-    if (interventionShown[step]) return null;
-    const sectionId = `step-${step}`;
-    const stepMistakes = mistakeTracker.getMistakesForSection(sectionId);
-    const typeCounts: Record<string, number> = {};
-    stepMistakes.forEach((m) => {
-      typeCounts[m.type] = (typeCounts[m.type] || 0) + 1;
-    });
-    const worst = Object.entries(typeCounts).sort(([, a], [, b]) => b - a)[0];
-    if (!worst || worst[1] < 3) return null;
-    const msgs: Record<string, string> = {
-      calculation: "Work each step on paper before answering",
-      attention: "Check your signs — they're the most common trap here",
-      conceptual: "This means the concept needs another read",
-    };
-    return msgs[worst[0]] ?? msgs.calculation;
-  };
-
   const STEP_HINTS: Record<number, string> = {
     2: "Work through each problem yourself first",
     3: "Same idea — your work, paper first",
@@ -264,17 +242,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       setTimeout(() => setStepHint(null), 2500);
     }
 
-    if (s > old) {
-      const stepMistakes = mistakeTracker.getMistakesForSection(`step-${old}`);
-      const stepWrong = stepMistakes.length;
-      const stepRight = attempts - stepWrong;
-      const stepAcc = attempts > 0 ? stepRight / attempts : 0.75;
-      if (stepAcc < 0.6) setDwellTime(12);
-      else if (stepAcc >= 0.9) setDwellTime(5);
-      else setDwellTime(8);
-      setInterventionShown((prev) => ({ ...prev, [old]: false }));
-    }
-
+    // Paper-first dwell stays a single calm constant (Batch C: no adaptive 5/8/12).
     setCurrentStep(s);
   };
 
@@ -610,7 +578,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     focusLessons,
     getDebriefText,
     getStepDisabledReason,
-    getStepIntervention,
     guidedDwellDone,
     guidedIdx,
     tryIdx,
@@ -660,7 +627,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     setTryIdx,
     setQuizIdx,
     setTeachIdx,
-    setInterventionShown,
     setJot,
     setPracticeGate,
     setQcConfidence,
