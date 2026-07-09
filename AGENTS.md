@@ -1,6 +1,6 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-07-02 (42 lessons / 7 topics; 0028 histograms added).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-07-09 (C1 restate gate cut; working tree /Users/clawbot/simplework @ main).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
@@ -110,12 +110,13 @@ All changes verified (npm run doctor green).
 - Batch A - DONE + live (data-driven lessons; migration 0006 applied to live DB).
 - Batch B - DONE + live (deep-link plan/dashboard to the next lesson).
 - Batch D - DONE + live (Testing Library + jsdom; component + server-action no-op tests).
-- Batch C - REMAINING, NOT started. Core-loop polish + mobile + a11y. Needs a product/UX decision + e2e co-changes - do NOT drive-by edit the player. Items:
-  - Ribbon off-by-one (StageRail.tsx + SessionHeader): FIXED in Grok Build transition. Standardized on 6 real stages (Learn merges Check on first screen). STEP_LABELS/RAIL_LABELS/TOTAL_STEPS now consistently 6. RAIL_LABELS = STEP_LABELS. Header and shortcuts updated. e2e and lessonKeyboard.test updated. Decision (a) chosen for simplicity (matches "6 real nodes" and e2e contract). "Step N of 6" now consistent. See StageRail and useLessonMachine for mapping.
-  - Simplicity cuts - each changes TESTED behavior, update e2e in the same change: the step-1 "restate in one sentence" gate (ribbon e2e asserts reveal->restate placeholder), per-step "Slow down -" intervention banners, adaptive dwell (5/8/12s).
-  - Dead-state trim (WI-7 deeper): DONE. sessionStarted removed earlier; simpleMode (a hardcoded `true` const used 54x across 5 files) now removed too - resolved every `simpleMode ? a : b` / `&& x` to its true branch (ast-grep) + dropped the prop from SessionHeader/SessionSummary/PitfallsCallout. Behavior/visually identical (the true branch always rendered); green doctor+e2e.
-  - Mobile-responsive player + a11y pass (needs visual verification - do with the owner / screenshots).
-  - LOW cosmetics: signInAction/auth-callback JSDoc FIXED (now say /dashboard). REMAINING: dwell.ts stale key "learnv2_e2e_fastdwell" (still wired to e2e - rename both together); unused notebook exports (createNotebook/listNotebooks/demoNotebook/NotebookView) - leave until the NS-5 notebooks keep-or-retire decision (pruning would preempt "revive").
+- Batch C - IN PROGRESS (simplicity cuts + mobile/a11y). Do NOT drive-by edit the player; one change per PR with e2e co-change.
+  - Ribbon off-by-one: FIXED (6 real stages; TOTAL_STEPS=6).
+  - Dead-state trim (sessionStarted + simpleMode): DONE.
+  - Step-1 restate gate: **DONE (2026-07-09)** — removed "type your summary" forced restate; after teach beats a single "Got it — move to Quick Check" continues. conceptRestate state removed. e2e ribbon + self-report-lock co-updated (reveal → teach beats → to-QC). doctor + 286 vitest + 5 e2e green.
+  - REMAINING simplicity cuts: per-step "Slow down —" intervention banners; adaptive dwell (5/8/12s). Each needs e2e co-change.
+  - Mobile-responsive player + a11y pass (needs visual verification with owner).
+  - LOW: dwell.ts stale key `learnv2_e2e_fastdwell` (rename with e2e/tests together); unused notebook exports (NS-5 keep-or-retire).
 - NO model-invoked subagents on this machine (see TOOLING). A/B/D were done SERIALLY; do C serially too. Per batch: build on next -> npm run doctor + bundled e2e (env emptied) -> ff-merge next->main -> verify prod.
 
 ## TOOLING INCIDENT - the "dummy" problem (2026-06-28)

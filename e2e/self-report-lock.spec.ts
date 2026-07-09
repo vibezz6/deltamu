@@ -25,25 +25,24 @@ async function walkToGuided(page: Page): Promise<void> {
   await page.goto(LESSON);
   await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 15_000 });
 
-  // ── Step 1: reveal the idea, restate it, answer the quick check ──
+  // ── Step 1: reveal the idea, walk teach beats, open QC, answer ──
   // The player is server-rendered, so its buttons exist in the DOM before React
   // hydration wires up their handlers — a click fired too early is a silent
   // no-op. Retry the FIRST interaction until it actually takes effect (the
-  // summary box appears), which also confirms the client island is interactive.
-  // Every later click runs post-hydration, so it needs no such guard.
+  // "move to Quick Check" CTA appears), which also confirms the client island
+  // is interactive. Every later click runs post-hydration.
   const reveal = page.getByRole("button", { name: /reveal the idea/i });
   const nextBeat = page.getByRole("button", { name: "Next →", exact: true });
-  const summary = page.getByPlaceholder(/type your summary/i);
+  const toQc = page.getByRole("button", { name: /move to quick check/i });
   await expect(async () => {
-    if (!(await summary.isVisible().catch(() => false))) {
+    if (!(await toQc.isVisible().catch(() => false))) {
       if (await reveal.isVisible().catch(() => false)) await reveal.click({ timeout: 2_000 });
       else if (await nextBeat.isVisible().catch(() => false)) await nextBeat.click({ timeout: 2_000 });
     }
-    await expect(summary).toBeVisible({ timeout: 2_000 });
+    await expect(toQc).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 
-  await summary.fill("Absolute value is the distance from zero.");
-  await page.getByRole("button", { name: /move to quick check/i }).click();
+  await toQc.click();
 
   // Arm the self-paced quick check, pick a confidence, then answer (correctly).
   await page.getByRole("button", { name: /show answer options/i }).click();

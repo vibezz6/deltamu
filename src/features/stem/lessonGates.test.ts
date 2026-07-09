@@ -70,7 +70,7 @@ describe("getStepDisabledReason", () => {
 
   it("explains each unmet engagement gate", () => {
     expect(getStepDisabledReason(1, base({ currentStep: 0, conceptRead: false }))).toBe(
-      "Read the concept and write a one-line summary",
+      "Read the concept first",
     );
     expect(getStepDisabledReason(2, base({ currentStep: 1, qcShown: false }))).toBe(
       "Answer the quick check first",

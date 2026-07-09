@@ -106,10 +106,10 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const [correct, setCorrect] = useState(0);
   const [mistakes, setMistakes] = useState<string[]>([]);
 
-  // ── Concept engagement gate: user must restate the concept before QC ──
+  // ── Concept engagement: reveal + walk teach beats, then open QC ──
+  // (No forced restate-in-your-own-words gate — simplicity cut Batch C.)
   const [conceptRead, setConceptRead] = useState(false);
   const [conceptRevealed, setConceptRevealed] = useState(false);
-  const [conceptRestate, setConceptRestate] = useState("");
 
   // ── Quick Check — think-first timer ──
   const [qcSelected, setQcSelected] = useState<number | null>(null);
@@ -484,7 +484,7 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     if (currentStep < 1) return { label: "Start → The idea", enabled: true, action: () => advanceTo(1) };
     if (currentStep < 2) {
       if (!conceptRevealed) return { label: "Reveal the idea to begin", enabled: false, action: () => {} };
-      if (!conceptRead) return { label: "Write your summary first", enabled: false, action: () => {} };
+      if (!conceptRead) return { label: "Finish the idea above first", enabled: false, action: () => {} };
       if (!(qcShown && qcThinkDone)) return { label: "Answer the quick check to continue", enabled: false, action: () => {} };
       return { label: "Continue to Guided →", enabled: true, action: () => advanceTo(2) };
     }
@@ -602,7 +602,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     commonMistakeType,
     conceptRead,
     conceptRevealed,
-    conceptRestate,
     confirmComplete,
     correct,
     correctQuiz,
@@ -656,7 +655,6 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     saveStatus,
     setConceptRead,
     setConceptRevealed,
-    setConceptRestate,
     setCurrentStep,
     setGuidedIdx,
     setTryIdx,

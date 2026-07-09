@@ -51,7 +51,7 @@ and remembers what you missed:
 1. **Learn** — the idea is taught in short progressive *beats* (an idea + a worked
    micro-example + a takeaway), revealed one at a time. Where a picture helps, an
    inline visual comes with it: a number line, fraction bar, percent grid, labeled
-   rectangle, or angle. You restate the idea in a sentence before moving on.
+   rectangle, or angle. When the beats are done, you continue into a quick check.
 2. **Quick Check** — commit how sure you are, then answer.
 3. **Guided → You-try → Reps** — worked examples, then your turn, one task at a
    time. You work on paper and self-report; Reps re-drills the items you just missed.

@@ -77,7 +77,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     commonMistakeType,
     conceptRead,
     conceptRevealed,
-    conceptRestate,
     confirmComplete,
     correct,
     correctQuiz,
@@ -131,7 +130,6 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
     saveStatus,
     setConceptRead,
     setConceptRevealed,
-    setConceptRestate,
     setGuidedIdx,
     setTryIdx,
     setQuizIdx,
@@ -289,7 +287,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     </div>
                   ))}
 
-                  {/* Advance through the beats, then restate in your own words */}
+                  {/* Advance through the beats, then a single calm continue into QC */}
                   {!allBeatsShown ? (
                     <Button
                       size="sm"
@@ -301,35 +299,19 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     </Button>
                   ) : !conceptRead ? (
                     <div className="mt-4 pt-3 border-t border-[var(--rule)]">
-                      <div className="text-[13px] text-[var(--text-muted)] mb-2">
-                        In one sentence, what does this mean in your own words?
-                      </div>
-                      <textarea
-                        className="w-full rounded-[var(--radius)] border border-[var(--rule)] bg-[var(--bg-sunken)] px-3 py-2 text-[13px] outline-none resize-none focus:border-[var(--accent-border)] transition-colors"
-                        rows={2}
-                        placeholder="Type your summary..."
-                        value={conceptRestate}
-                        onChange={(e) => setConceptRestate(e.target.value)}
-                      />
                       <Button
                         size="sm"
                         variant="secondary"
-                        className="mt-2"
                         onClick={() => setConceptRead(true)}
                         data-step-action
                       >
                         Got it — move to Quick Check
                       </Button>
-                      {conceptRestate.trim().length < 5 && (
-                        <p className="mt-1.5 text-[11px] text-[var(--text-subtle)]">
-                          Taking a moment to restate helps memory.
-                        </p>
-                      )}
                     </div>
                   ) : (
                     <div className="mt-3 flex items-center gap-2 text-[12px] text-[var(--success)]">
                       <span>✓</span>
-                      <span>Idea saved</span>
+                      <span>Ready for the check</span>
                     </div>
                   )}
 
@@ -1052,7 +1034,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                   {(() => {
                     if (currentStep === 0) return "Press Space to start the session";
                     if (currentStep === 1 && !conceptRevealed) return "Reveal the idea above to begin";
-                    if (currentStep === 1 && !conceptRead) return "Write a one-line summary above to continue";
+                    if (currentStep === 1 && !conceptRead) return "Finish the idea above, then continue to the quick check";
                     if (currentStep === 1 && conceptRead && !(qcShown && qcThinkDone)) return "Answer the quick check — first think, then select";
                     if (currentStep === 1 && conceptRead && qcShown && qcThinkDone) return `Press Space to continue to ${STEP_LABELS[1]}`;
                     if (currentStep === 2 && !anyGuidedDone) return "Work through at least one guided problem above (paper first, then self-report)";

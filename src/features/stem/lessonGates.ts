@@ -38,7 +38,7 @@ export function canAdvanceTo(s: number, g: GateState): boolean {
 export function getStepDisabledReason(s: number, g: GateState): string | undefined {
   if (canAdvanceTo(s, g)) return undefined;
   if (s > g.currentStep + 1) return "Complete the previous step first";
-  if (s === 1 && !g.conceptRead) return "Read the concept and write a one-line summary";
+  if (s === 1 && !g.conceptRead) return "Read the concept first";
   if (s === 2 && !(g.qcShown && g.qcThinkDone)) return "Answer the quick check first";
   if (s === 3 && !g.anyGuidedDone) return "Attempt at least one guided problem";
   if (s === 4 && !g.anyTryDone) return "Try at least one You Try problem";

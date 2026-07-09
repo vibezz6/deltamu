@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
  *
  * Boots a BUNDLED sample lesson (reachable with no backend) and asserts:
  *   1. the 6-node ribbon (data-testid="simple-step-ribbon") is present, and
- *   2. the first stage shows the idea (the prediction beat → reveal → restate).
+ *   2. the first stage shows the idea (prediction beat → reveal → teach beats).
  *
  * The e2e fast-dwell flag (localStorage "learnv2_e2e_fastdwell") collapses the
  * paper-first think timers so the walk is fast and deterministic.
@@ -36,7 +36,7 @@ test.describe("deep-work player — simple-step-ribbon", () => {
     await expect(page.getByText(/step \d+ of 6/i)).toBeVisible();
   });
 
-  test("the first stage shows the idea (reveal → restate)", async ({ page }) => {
+  test("the first stage shows the idea (reveal → teach beats)", async ({ page }) => {
     await page.goto(LESSON);
 
     await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 10_000 });
@@ -53,14 +53,15 @@ test.describe("deep-work player — simple-step-ribbon", () => {
       await expect(page.getByText(/^the idea$/i).first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
 
-    // Walk the teach beats until the "restate in your own words" prompt appears.
-    const summary = page.getByPlaceholder(/type your summary/i);
+    // Walk teach beats until the single continue into Quick Check is available
+    // (no forced restate-in-your-own-words gate).
+    const toQc = page.getByRole("button", { name: /move to quick check/i });
     const nextBeat = page.getByRole("button", { name: "Next →", exact: true });
     await expect(async () => {
-      if (!(await summary.isVisible().catch(() => false)) && (await nextBeat.isVisible().catch(() => false))) {
+      if (!(await toQc.isVisible().catch(() => false)) && (await nextBeat.isVisible().catch(() => false))) {
         await nextBeat.click({ timeout: 2_000 });
       }
-      await expect(summary).toBeVisible({ timeout: 2_000 });
+      await expect(toQc).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 15_000 });
   });
 
