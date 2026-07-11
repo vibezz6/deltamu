@@ -215,10 +215,10 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     ],
     practice: [
       {
-        prompt: "Convert -7/2 to decimal and percent (to 1 decimal).",
-        solution: "-3.5  and  -350%",
+        prompt: "Evaluate: |-12| - |5|. What does each bars mean on the number line?",
+        solution: "12 - 5 = 7",
         explanation:
-          "-7 ÷ 2 = -3.5. To get percent, multiply by 100: -3.5 × 100 = -350%. The negative travels through both conversions — it's a direction, not a magnitude.",
+          "|-12| is the distance from 0 to -12, which is 12. |5| is 5. Then subtract: 12 − 5 = 7. Absolute value first, then the outer operation.",
       },
       {
         prompt: "Simplify: 18 / 3 + 4 * (-2)",

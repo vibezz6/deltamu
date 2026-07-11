@@ -169,4 +169,23 @@ describe("useLessonMachine", () => {
     expect(stats.quizScore).toBe(1);
     expect(stats.quizTotal).toBe(2);
   });
+
+  it("QC miss records a lesson-specific mistake note (not a hardcoded concept)", () => {
+    const { result } = setup();
+    act(() => result.current.setQcConfidence("think"));
+    // wrong option for correct: 0
+    act(() => result.current.handleQuickCheck(1));
+    expect(result.current.mistakes.some((m) => m.includes("Q0 (quick check)"))).toBe(true);
+    expect(result.current.mistakes.some((m) => m === "Absolute value")).toBe(false);
+  });
+
+  it("Reps next-action remaining count uses repsSource, not practice.length", () => {
+    const { result } = setup();
+    // Jump past gates for this pure remaining-count assertion.
+    act(() => result.current.setCurrentStep(4));
+    // practice has 2 items → repsSource length 2 with no misses
+    expect(result.current.repsSource).toHaveLength(2);
+    expect(result.current.nextAction.enabled).toBe(false);
+    expect(result.current.nextAction.label).toMatch(/2 more reps/);
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "@/features/stem/player.css";
 import { PureSTEMLesson } from "@/features/stem/PureSTEMLesson";
@@ -21,11 +21,12 @@ interface Props {
  *      Supabase is unconfigured or the visitor is anonymous), then
  *   2. returns the learner to the lesson list.
  *
- * The persistence call goes to a server action, so no service-role key or
- * privileged logic ever ships to the browser.
+ * Abandon (pause → leave) navigates without writing completion / SRS.
+ * The service-role key never ships to the browser.
  */
 export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
   const router = useRouter();
+  const [persistNote, setPersistNote] = useState<string | null>(null);
 
   // Mark the lesson started (fire-and-forget) so the dashboard's Resume CTA
   // can point back here. Best-effort: offline/anonymous it's a server no-op,
@@ -34,26 +35,61 @@ export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
     recordLessonStarted(lesson.slug).catch(() => {});
   }, [lesson.slug]);
 
-  const handleComplete = async (_stats: SessionStats, completion?: LessonCompletion) => {
-    if (completion) {
-      // Await so the owner-only write lands before we navigate away. The action
-      // never throws (it resolves to a result), but guard regardless.
-      try {
-        await recordLessonCompletion(lesson.slug, completion);
-      } catch {
-        // Persistence is best-effort; the loop completes locally regardless.
-      }
-    }
+  const leaveToLearn = () => {
     router.push("/learn");
     router.refresh();
   };
 
+  const handleAbandon = () => {
+    // No completion payload — do not pretend the session finished.
+    leaveToLearn();
+  };
+
+  const handleComplete = async (_stats: SessionStats, completion?: LessonCompletion) => {
+    if (completion) {
+      try {
+        const result = await recordLessonCompletion(lesson.slug, completion);
+        // Anonymous / unconfigured are expected quiet no-ops. Any other
+        // non-persist (or catch) gets one calm line so signed-in learners
+        // aren't silently dropped.
+        if (
+          !result.persisted &&
+          result.reason !== "anonymous" &&
+          result.reason !== "unconfigured"
+        ) {
+          setPersistNote(
+            "Couldn't save this session to your account. The loop still finished on this device.",
+          );
+          // Brief beat so the line is readable before navigate.
+          await new Promise((r) => setTimeout(r, 1600));
+        }
+      } catch {
+        setPersistNote(
+          "Couldn't save this session to your account. The loop still finished on this device.",
+        );
+        await new Promise((r) => setTimeout(r, 1600));
+      }
+    }
+    leaveToLearn();
+  };
+
   return (
-    <PureSTEMLesson
-      lesson={lesson}
-      onComplete={handleComplete}
-      intention={intention}
-      plannedMinutes={plannedMinutes}
-    />
+    <>
+      {persistNote && (
+        <p
+          role="status"
+          className="mb-3 rounded-[var(--radius-md)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-3 py-2 text-[13px] text-[var(--text-muted)]"
+        >
+          {persistNote}
+        </p>
+      )}
+      <PureSTEMLesson
+        lesson={lesson}
+        onComplete={handleComplete}
+        onAbandon={handleAbandon}
+        intention={intention}
+        plannedMinutes={plannedMinutes}
+      />
+    </>
   );
 }

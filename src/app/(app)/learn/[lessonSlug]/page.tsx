@@ -7,7 +7,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
-import { WorkArea } from "@/features/uploads/WorkArea";
 
 interface LessonPageProps {
   params: Promise<{ lessonSlug: string }>;
@@ -30,11 +29,11 @@ export async function generateMetadata({
 /**
  * Lesson surface.
  *
- * - If a bundled sample lesson exists for this slug, render the deep-work player
- *   (works with OR without Supabase, so the loop is screenshot-able offline).
- *   When configured, completion persists via the player's server action.
- * - Otherwise fall back to the Phase-3 placeholder: fetch the published lesson
- *   by slug (404 when missing or when the project is unconfigured).
+ * - If a bundled sample lesson exists for this slug, it wins over DB content
+ *   (intentional: offline / e2e demos stay stable). Completion still persists
+ *   via the player's server action when Supabase + session are available.
+ * - Otherwise load published DB lesson content via dbLessonToPureLesson, or
+ *   show a calm "Coming soon" when content is not authored yet.
  */
 export default async function LessonPage({ params }: LessonPageProps) {
   const { lessonSlug } = await params;
@@ -125,8 +124,6 @@ export default async function LessonPage({ params }: LessonPageProps) {
           deep-work player from bundled content.
         </p>
       </Card>
-
-      <WorkArea lessonSlug={lessonSlug} lessonTitle={lesson.title} />
     </article>
   );
 }

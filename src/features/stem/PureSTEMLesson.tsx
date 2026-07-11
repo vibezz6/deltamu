@@ -27,6 +27,8 @@ import { WorkArea } from "@/features/uploads/WorkArea";
 interface Props {
   lesson: PureLesson;
   onComplete?: (stats: SessionStats, completion?: LessonCompletion) => void;
+  /** Leave the lesson without writing completion / SRS (pause → End session). */
+  onAbandon?: () => void;
   onReflect?: (text: string) => void;
   isCompleted?: boolean;
   /** The learner's typed intention (optional). */
@@ -58,7 +60,7 @@ function StepDone({ label, timeSeconds, isLast }: { label: string; timeSeconds?:
   );
 }
 
-export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, intention, plannedMinutes }: Props) {
+export function PureSTEMLesson({ lesson, onComplete, onAbandon, onReflect, isCompleted, intention, plannedMinutes }: Props) {
   const {
     advanceTo,
     stepDurations,
@@ -194,10 +196,23 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
             onClick={(e) => e.stopPropagation()}
           >
             <div className="text-lg font-semibold text-[var(--text-heading)] mb-2">Pause session?</div>
-            <p className="text-[13px] text-[var(--text-muted)] mb-5">Your progress is kept while this lesson is open. You can resume anytime.</p>
+            <p className="text-[13px] text-[var(--text-muted)] mb-5">
+              Progress saves when you <strong>finish</strong>. Closing this page or ending now restarts the lesson from the start.
+            </p>
             <div className="flex gap-2">
               <Button variant="primary" className="flex-1" onClick={() => setShowPauseDialog(false)}>Keep going</Button>
-              <Button variant="ghost" className="flex-1" onClick={() => { setShowPauseDialog(false); onComplete?.(buildStats()); }}>End session</Button>
+              <Button
+                variant="ghost"
+                className="flex-1"
+                onClick={() => {
+                  setShowPauseDialog(false);
+                  // Abandon — do not call onComplete with a completion payload (no fake save).
+                  if (onAbandon) onAbandon();
+                  else onComplete?.(buildStats());
+                }}
+              >
+                Leave without saving
+              </Button>
             </div>
           </div>
         </div>
@@ -960,7 +975,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     <div className="flex items-center justify-between mb-2">
                       <div className="section-label">Lock it in{mistakes.length > 0 && <span className="text-[var(--warning)]"> — focus on your weak spots above</span>}</div>
                       <div className="flex items-center gap-2">
-                        {saveStatus === "saved" && <span className="text-[10px] text-[var(--success)] transition-opacity">saved</span>}
+                        {saveStatus === "saved" && <span className="text-[10px] text-[var(--text-muted)] transition-opacity">for this debrief</span>}
                       </div>
                     </div>
                     {/* Smart reflection prompt chips (application/transfer, not summary) */}
@@ -991,9 +1006,11 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     </div>
                     <div className="flex items-center gap-3 mt-2">
                       <Button size="sm" onClick={saveReflection} data-step-action>
-                        {saveStatus === "saving" ? "Saving..." : "Save"}
+                        {saveStatus === "saving" ? "…" : "Keep for debrief"}
                       </Button>
-                      {saveStatus === "saved" && jot.trim() && <span className="text-[11px] text-[var(--text-muted)]">Saved for your debrief</span>}
+                      {saveStatus === "saved" && jot.trim() && (
+                        <span className="text-[11px] text-[var(--text-muted)]">Kept for this debrief only (not a cloud save)</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1033,7 +1050,7 @@ export function PureSTEMLesson({ lesson, onComplete, onReflect, isCompleted, int
                     if (currentStep === 1 && conceptRead && qcShown && qcThinkDone) return `Press Space to continue to ${STEP_LABELS[1]}`;
                     if (currentStep === 2 && !anyGuidedDone) return "Work through at least one guided problem above (paper first, then self-report)";
                     if (currentStep === 3 && !anyTryDone) return "Try at least one You-try problem above (paper first)";
-                    if (currentStep === 4 && !allPracticeDone) return `Complete all ${lesson.practice.length} reps above`;
+                    if (currentStep === 4 && !allPracticeDone) return `Complete all ${repsSource.length} reps above`;
                     if (currentStep === 6 && !jot.trim()) return "Write a reflection below";
                     return "Keep going — you're making progress";
                   })()}

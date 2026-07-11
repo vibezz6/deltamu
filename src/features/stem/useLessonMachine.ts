@@ -286,7 +286,10 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
     const expected = lesson.quiz[0]?.correct ?? 1;
     const ok = opt === expected;
     setCalibration((c) => [...c, { confidence: qcConfidence, correct: ok }]);
-    recordAttempt(ok, !ok ? "Absolute value" : undefined);
+    // Mistake note must be lesson-specific (never hardcode one concept title).
+    const qcMissNote =
+      lesson.quiz[0]?.q?.slice(0, 48) || lesson.title || "Quick check";
+    recordAttempt(ok, !ok ? qcMissNote : undefined);
     if (!ok) {
       const q = lesson.quiz[0];
       if (q) setMissedItems((prev) => dedupeMiss(prev, { prompt: q.q, solution: q.options[q.correct], explanation: q.explain }));
@@ -448,7 +451,8 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
   const canFinish = currentStep === TOTAL_STEPS && allQuizDone && hasJot;
 
   const getNextAction = (): { label: string; enabled: boolean; action: () => void } => {
-    if (showRecap) return { label: "Continue", enabled: true, action: () => onComplete?.(buildStats()) };
+    // Always pass buildCompletion so finish never navigates without a persist payload.
+    if (showRecap) return { label: "Continue", enabled: true, action: () => confirmComplete() };
     if (currentStep < 1) return { label: "Start → The idea", enabled: true, action: () => advanceTo(1) };
     if (currentStep < 2) {
       if (!conceptRevealed) return { label: "Reveal the idea to begin", enabled: false, action: () => {} };
@@ -465,7 +469,10 @@ export function useLessonMachine({ lesson, onComplete, onReflect, isCompleted }:
       return { label: "Continue to Reps →", enabled: true, action: () => advanceTo(4) };
     }
     if (currentStep < 5) {
-      if (!allPracticeDone) return { label: `Complete ${lesson.practice.length - Object.keys(practiceChecked).length} more reps`, enabled: false, action: () => {} };
+      if (!allPracticeDone) {
+        const remaining = Math.max(0, repsSource.length - Object.keys(practiceChecked).length);
+        return { label: `Complete ${remaining} more rep${remaining === 1 ? "" : "s"}`, enabled: false, action: () => {} };
+      }
       return { label: "Continue to Prove it →", enabled: true, action: () => advanceTo(5) };
     }
     if (currentStep < 6) {
