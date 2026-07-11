@@ -51,30 +51,17 @@ with a "New notebook" button.
 - **Stale copy:** dashboard "Notes" quick-link no longer says "notebooks, subnotes,
   review snapshots."
 
-## Deferred — prioritized notes for the next pass (with how-to)
-Not done now to keep this pass low-risk and green; each is safe to take next.
+## Later work (updated 2026-07-10)
 
-- **MED — 7-node ribbon off-by-one.** `StageRail` is 0-based (Learn=0…Lock-in=6) but the
-  player starts at `currentStep=1` (Learn+Check merged into step 1), so the "Learn"
-  node reads done from the first screen and the header can say "Step 2 of 7 · Check"
-  while showing "The idea." *How:* either collapse the rail to the 6 real steps, or
-  renumber so Learn is the first active node. Touch `StageRail.tsx` + the header; re-run
-  the ribbon e2e (it tolerates any N today, so add an explicit assertion).
-- **MED — deeper WI-7 dead-state trim.** `simpleMode` is a hardcoded `true` const and
-  `sessionStarted` is `useState(true)` and never set false, making several branches in
-  `useLessonMachine`/`SessionHeader` unreachable (the "Start session"/Begin block, the
-  `advanceTo(7)` no-op, `stepDurations` always `{}` so `StepDone` times never render).
-  *How:* remove the dead constants/branches one at a time, behind the existing tests.
-- **DONE — step-1 restate gate cut (2026-07-09).**
-- **DONE — Slow down intervention banners removed (2026-07-09).**
-- **DONE — adaptive dwell simplified to fixed 8s; fastdwell key → simplework_e2e_fastdwell (2026-07-09).**
-- **LOW — doc drift / cosmetics:** `signInAction` + auth callback JSDoc say
-  "/onboarding or /learn" but route to `/dashboard`; `dwell.ts` uses a stale
-  `learnv2_e2e_fastdwell` key name (still wired to e2e — rename both together);
-  unused exports left in place by design after the notes flatten (`createNotebook`,
-  `listNotebooks`, `demoNotebook`) — prune when convenient.
-- **Ops (dashboard-only, not code):** enable Supabase Auth "leaked password protection"
-  (HaveIBeenPwned) — the one standing security advisor.
+- **DONE — ribbon 6 stages + dead-state trim + restate cut + slow-down removed + fixed dwell.**
+- **DONE — PR1+PR2 trust/integrity (pause honesty, abandon path, QC labels, repsSource, jot copy, integers practice).**
+- **DONE — full-session e2e (`e2e/full-session.spec.ts`) + pause honesty assertion.**
+- **DEFERRED — mobile/a11y player** (owner desktop-only; skip unless requested).
+- **LOW — unused notebook exports** (`createNotebook`, `listNotebooks` unused from UI; `demoNotebook` still used by offline demo). Prune when convenient.
+- **LOW — `docs/PLAN.md` is a design archive** (still says 7-step / older catalog); trust AGENTS.md + code.
+- **Ops:** Supabase "leaked password protection"; rotate secrets before public launch.
+- **Content later:** Multi-step Word Problems; Error Analysis & Pitfalls Review.
+
 
 ## Guardrails held throughout
 RLS via the session client; service-role key server-only; every data path offline/

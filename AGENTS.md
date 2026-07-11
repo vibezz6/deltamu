@@ -1,10 +1,10 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-07-09 (C1 restate gate cut; working tree /Users/clawbot/simplework @ main).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-07-10 (PR1+PR2 trust/integrity + full-session e2e; working tree /Users/clawbot/simplework @ main).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
-Simplework: a calm, paper-first, math-only deep-work study web app. Flow: account -> onboarding (terms+name) -> calibration -> skill-map plan -> deep-work lesson player (7-step: Learn, Check, Guided, You-try, Reps, Prove-it, Lock-in; work on paper, self-report) -> spaced-repetition review of misses -> notes + work uploads -> dashboard. Design = "Ink & Paper", NO gamification, offline/anonymous-safe.
+Simplework: a calm, paper-first, math-only deep-work study web app. Flow: account -> onboarding (terms+name) -> calibration -> skill-map plan -> deep-work lesson player (**6 stages**: Learn [incl. Quick Check], Guided, You-try, Reps, Prove it, Lock in; work on paper, self-report) -> spaced-repetition review of Prove-It misses -> notes + work uploads -> dashboard. Design = "Ink & Paper", NO gamification, offline/anonymous-safe.
 
 ## Repo / branches / deploy (CURRENT)
 - Path: /Users/clawbot/liqui/projects/simplework. Remote: github.com/vibezz6/simplework (private).
@@ -14,7 +14,7 @@ Simplework: a calm, paper-first, math-only deep-work study web app. Flow: accoun
 - Workflow: develop on `next` -> verify (npm run doctor + e2e) -> fast-forward merge next->main -> prod auto-deploys -> owner refreshes simplework-one. Owner data lives in Supabase and survives every redeploy. Owner works on simplework-one; agent works on `next`.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (280 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify.
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~289 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright (ribbon, self-report lock, full-session, landing). Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify. No zustand (removed unused dep 2026-07-10).
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
@@ -106,19 +106,14 @@ Authoring order: design content (hook/concept first), write migration (copy 0019
 
 All changes verified (npm run doctor green).
 
-## NEXT: roadmap status (A/B/D done; C remains)
-- Batch A - DONE + live (data-driven lessons; migration 0006 applied to live DB).
-- Batch B - DONE + live (deep-link plan/dashboard to the next lesson).
-- Batch D - DONE + live (Testing Library + jsdom; component + server-action no-op tests).
-- Batch C - IN PROGRESS (simplicity cuts + mobile/a11y). Do NOT drive-by edit the player; one change per PR with e2e co-change.
-  - Ribbon off-by-one: FIXED (6 real stages; TOTAL_STEPS=6).
-  - Dead-state trim (sessionStarted + simpleMode): DONE.
-  - Step-1 restate gate: **DONE (2026-07-09)** — no forced restate; single continue into QC. e2e co-updated.
-  - "Slow down —" intervention banners: **DONE (2026-07-09)** — removed getStepIntervention UI + state (PitfallsCallout/debrief still use commonMistakeType).
-  - Adaptive dwell 5/8/12: **DONE (2026-07-09)** — fixed 8s paper-first dwell; e2e still collapses via dwellMs.
-  - fastdwell key: **DONE** — `simplework_e2e_fastdwell` (legacy `learnv2_e2e_fastdwell` still honored).
-  - REMAINING: mobile-responsive player + a11y pass (visual with owner); unused notebook exports (NS-5 keep-or-retire).
-- NO model-invoked subagents on this machine (see TOOLING). A/B/D were done SERIALLY; do C serially too. Per batch: build on next -> npm run doctor + bundled e2e (env emptied) -> ff-merge next->main -> verify prod.
+## NEXT: roadmap status
+- Batch A/B/D - DONE + live.
+- Batch C simplicity cuts - DONE (ribbon 6 stages, dead-state trim, restate gate cut, slow-down removed, fixed 8s dwell, fastdwell key).
+- **PR1+PR2 (2026-07-10) DONE + main:** honest pause/leave-without-saving; persist failure note; QC miss labels lesson-specific; reps CTAs use `repsSource`; jot "debrief only"; integers practice on-topic; dead WorkArea on coming-soon removed.
+- **PR4 full-session e2e DONE:** `e2e/full-session.spec.ts` (Learn→Lock-in + pause honesty). Run with env emptied like other player specs.
+- **Mobile/a11y player: DEFERRED** — owner does not use mobile; do not spend compute on it unless requested.
+- **Still open (low priority):** NS-5 unused notebook exports (`createNotebook`/`listNotebooks` unused from UI); doc drift in `docs/PLAN.md` (archive); new lessons (word problems, error analysis); ops leaked-password + secret rotation; Next 16 branch smoke.
+- Ship on `main` after `npm run doctor` + player e2e (env emptied). Prefer remove over add.
 
 ## TOOLING INCIDENT - the "dummy" problem (2026-06-28)
 - CORRECTION (2026-06-29, verified live): the root-cause theory below is WRONG. This session launched correctly as `--agent simplework` (confirmed via `ps`); `kiro-cli mcp list` shows simplework -> supabase+vercel; list_tables / execute_sql / apply_migration / @vercel ALL executed. MCP is FINE on simplework. But `delegate` is STILL absent from the live toolset - because `delegate` is NOT a real registered tool in kiro-cli 2.10.0 (it's in simplework.json tools, the agent loads, it never surfaces). So the "TELL: no delegate => default agent" heuristic is FALSE (this session = simplework + MCP + NO delegate). Relaunching does NOT bring delegate back; model-invoked subagents are unavailable. `/spawn` is a real TUI slash-command (user-driven), not a model tool. The earlier "dummy" errors were calls to a non-existent subagent tool, NOT MCP dropping. NET: don't chase delegate - run batches SERIALLY (everything works without it). Only unverified lead for real subagents: `kiro-cli chat --agent-engine v3` (different engine; untested/risky). Also killed a stray `kiro_cli_desktop` daemon this session (owner asked) so only one agent touches the repo/DB.

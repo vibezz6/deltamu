@@ -38,7 +38,7 @@ npm run test:e2e   # Playwright end-to-end (Chromium)
 
 ## Tech
 
-Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4, Zustand for
+Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4 for
 state, Supabase (Postgres + auth + storage) for the backend, Vitest for unit
 tests, and Playwright for end-to-end tests. Deployed on Vercel with Analytics
 and Speed Insights.
