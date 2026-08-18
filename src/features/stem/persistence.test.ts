@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { persistLessonCompletion, persistLessonStarted } from "@/features/stem/persistence";
-import type { LessonCompletion } from "@/features/stem/useLessonMachine";
+import type { LessonCompletion } from "@/features/stem/desk/types";
 
 const completion: LessonCompletion = {
   timeSpentSeconds: 90,

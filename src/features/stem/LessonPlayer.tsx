@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import "@/features/stem/player.css";
-import { PureSTEMLesson } from "@/features/stem/PureSTEMLesson";
+import { ProblemDesk } from "@/features/stem/desk/ProblemDesk";
+import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
-import type { SessionStats, LessonCompletion } from "@/features/stem/useLessonMachine";
 import { recordLessonCompletion, recordLessonStarted } from "@/features/stem/actions";
 
 interface Props {
@@ -24,7 +23,7 @@ interface Props {
  * Abandon (pause → leave) navigates without writing completion / SRS.
  * The service-role key never ships to the browser.
  */
-export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
+export function LessonPlayer({ lesson }: Props) {
   const router = useRouter();
   const [persistNote, setPersistNote] = useState<string | null>(null);
 
@@ -78,17 +77,15 @@ export function LessonPlayer({ lesson, intention, plannedMinutes }: Props) {
       {persistNote && (
         <p
           role="status"
-          className="mb-3 rounded-[var(--radius-md)] border border-[var(--rule-strong)] bg-[var(--bg-sunken)] px-3 py-2 text-[13px] text-[var(--text-muted)]"
+          className="mb-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--muted)]"
         >
           {persistNote}
         </p>
       )}
-      <PureSTEMLesson
+      <ProblemDesk
         lesson={lesson}
         onComplete={handleComplete}
         onAbandon={handleAbandon}
-        intention={intention}
-        plannedMinutes={plannedMinutes}
       />
     </>
   );

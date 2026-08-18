@@ -1,0 +1,190 @@
+.desk {
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.desk-shell {
+  margin: 0 auto;
+  display: flex;
+  min-height: 100dvh;
+  max-width: 40rem;
+  flex-direction: column;
+  padding: 1.25rem 1.25rem 2.5rem;
+}
+
+.desk-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.desk-title {
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.desk-count {
+  flex-shrink: 0;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.desk-bar {
+  margin-top: 0.6rem;
+  height: 2px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+
+.desk-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.desk-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 2.5rem;
+}
+
+.desk-kicker {
+  margin-bottom: 0.75rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.desk-stem {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.desk-prose {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.desk-hint {
+  margin-top: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.desk-example {
+  margin-top: 1rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.95rem;
+}
+
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+}
+
+.desk-why {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.desk-why-label {
+  margin-bottom: 0.35rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.desk-solution {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.desk-explain {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.desk-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+}
+
+.desk-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.95rem;
+}
+
+.desk-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.desk-option[data-selected="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.desk-option[data-correct="true"] {
+  border-color: #15803d;
+  background: color-mix(in srgb, #15803d 9%, var(--surface));
+}
+
+.desk-option[data-wrong="true"] {
+  border-color: #b91c1c;
+  background: color-mix(in srgb, #b91c1c 8%, var(--surface));
+}
+
+.desk-close h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.desk-miss {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk * {
+    transition: none !important;
+  }
+}

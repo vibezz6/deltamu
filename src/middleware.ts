@@ -24,12 +24,20 @@ import {
  * Lives in `src/` (alongside `app/`) because this project uses a `src`
  * directory; that is the canonical location for Next.js middleware here.
  */
+function nextWithPathname(request: NextRequest): NextResponse {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  return NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+}
+
 export async function middleware(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return NextResponse.next();
+    return nextWithPathname(request);
   }
 
-  let response = NextResponse.next({ request });
+  let response = nextWithPathname(request);
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
@@ -40,7 +48,7 @@ export async function middleware(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value),
         );
-        response = NextResponse.next({ request });
+        response = nextWithPathname(request);
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options),
         );

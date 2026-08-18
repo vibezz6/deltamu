@@ -17,15 +17,15 @@ Simplework: a calm, paper-first, math-only deep-work study web app. Flow: accoun
 - Local `.env.local` is missing on the canonical clone; liqui clone is only a pass-injection stub. Unsigned local = bundled/offline lessons. Full catalog + progress = production login.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~289 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright (ribbon, self-report lock, full-session, landing). Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify. No zustand (removed unused dep 2026-07-10).
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~289 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright (desk progress, self-report lock, full-session, landing). Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify. No zustand (removed unused dep 2026-07-10).
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
 - NEVER run next build / npm run doctor while `next dev` runs on :8080 (both write .next/). If a route 500s "Cannot find module './NNN.js'": kill 8080 -> rm -rf .next -> restart dev.
 - e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally:
   NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line
-  CI runs workers=1. The ribbon spec is hardened against a dev hydration race.
-- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="simple-step-ribbon" (6 buttons — the 6 real stages, node i = machine step i+1) + "Step N of 6"; data-step-action; data-self-report-locked + WI-1 locks; WI-3 Understood control (data-understanding-locked); data-testid="lesson-stopwatch". Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
+  CI runs workers=1. First desk click is hardened against a dev hydration race.
+- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="desk-progress" + data-testid="desk-stem"; data-step-action; data-self-report-locked + WI-1 locks; optional WI-3 Understood control (data-understanding-locked) on the close screen. No jot required to finish. No 8s dwell. Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
 - Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 42 lessons. Migrations ... 0025-0028 (prime-factorization, intro-to-functions, similar-triangles, histograms); all applied to live. Private uploads bucket work-uploads (signed URLs).

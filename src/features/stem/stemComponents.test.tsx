@@ -1,67 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { StageRail } from "@/features/stem/StageRail";
 import { ConfidencePicker } from "@/features/stem/ConfidencePicker";
 import { PitfallsCallout } from "@/features/stem/PitfallsCallout";
 
 afterEach(cleanup);
-
-const RAIL = ["Learn", "Guided", "You-try", "Reps", "Prove it", "Lock in"];
-
-describe("StageRail", () => {
-  it("renders one button per stage + a 'Step N of M' header", () => {
-    render(
-      <StageRail
-        labels={RAIL}
-        currentStep={1}
-        totalSteps={6}
-        canAdvanceTo={() => true}
-        onJump={vi.fn()}
-        recentlyCompletedStep={null}
-        disabledReason={() => undefined}
-      />,
-    );
-    expect(screen.getAllByRole("button")).toHaveLength(6);
-    expect(screen.getByText(/step 1 of 6/i)).toBeTruthy();
-  });
-
-  it("jumps to a reachable stage (node i → machine step i+1)", () => {
-    const onJump = vi.fn();
-    render(
-      <StageRail
-        labels={["A", "B", "C"]}
-        currentStep={2}
-        totalSteps={3}
-        canAdvanceTo={() => true}
-        onJump={onJump}
-        recentlyCompletedStep={null}
-        disabledReason={() => undefined}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: /^A/ }));
-    expect(onJump).toHaveBeenCalledWith(1);
-  });
-
-  it("locks + disables an unreachable future stage", () => {
-    const onJump = vi.fn();
-    render(
-      <StageRail
-        labels={["A", "B", "C"]}
-        currentStep={1}
-        totalSteps={3}
-        canAdvanceTo={(s) => s <= 1}
-        onJump={onJump}
-        recentlyCompletedStep={null}
-        disabledReason={() => "not yet"}
-      />,
-    );
-    const locked = screen.getByRole("button", { name: /^C/ }) as HTMLButtonElement;
-    expect(locked.disabled).toBe(true);
-    fireEvent.click(locked);
-    expect(onJump).not.toHaveBeenCalled();
-  });
-});
 
 describe("ConfidencePicker", () => {
   it("renders three options and reports the pick", () => {

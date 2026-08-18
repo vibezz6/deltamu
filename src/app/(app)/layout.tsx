@@ -1,10 +1,15 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MobileNav } from "@/components/MobileNav";
 import { signOutAction } from "@/lib/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+
+function isDeskPath(pathname: string): boolean {
+  return /^\/learn\/[^/]+$/.test(pathname);
+}
 
 /** Primary masthead navigation (the dashboard is the brand link itself). */
 const NAV_LINKS = [
@@ -41,6 +46,11 @@ async function getViewerLabel(): Promise<string | null> {
 export default async function AppLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const pathname = (await headers()).get("x-pathname") ?? "";
+  if (isDeskPath(pathname)) {
+    return <div className="min-h-full bg-[var(--bg)]">{children}</div>;
+  }
+
   const viewer = await getViewerLabel();
 
   return (

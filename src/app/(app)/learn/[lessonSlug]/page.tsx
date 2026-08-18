@@ -40,19 +40,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
   const sample = getSampleLessonBySlug(lessonSlug);
   if (sample) {
-    return (
-      <div className="w-full">
-        <Link
-          href="/learn"
-          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
-        >
-          ← Back to lessons
-        </Link>
-        <div className="mt-6">
-          <LessonPlayer lesson={sample} />
-        </div>
-      </div>
-    );
+    return <LessonPlayer lesson={sample} />;
   }
 
   if (!isSupabaseConfigured()) notFound();
@@ -66,19 +54,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
   // "Coming soon" placeholder below.
   const pureLesson = dbLessonToPureLesson(lesson);
   if (pureLesson) {
-    return (
-      <div className="w-full">
-        <Link
-          href="/learn"
-          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
-        >
-          ← Back to lessons
-        </Link>
-        <div className="mt-6">
-          <LessonPlayer lesson={pureLesson} />
-        </div>
-      </div>
-    );
+    return <LessonPlayer lesson={pureLesson} />;
   }
 
   const problemCount = lesson.problems.length;

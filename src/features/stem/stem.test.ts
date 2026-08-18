@@ -1,40 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { canAdvanceTo, getStepDisabledReason, type GateState } from "@/features/stem/lessonGates";
 import { nextSchedule, intervalDaysForStreak, MASTERY_STREAK, inferMistakeType } from "@/features/stem/srs";
 import { summarizeCalibration, calibrationMessage } from "@/features/stem/calibration";
 import { repsActionState } from "@/features/stem/repsFlow";
 import { getSampleLessonBySlug, getLessonsForFocus } from "@/features/stem/sampleLessons";
-
-const baseGate: GateState = {
-  currentStep: 1,
-  conceptRead: false,
-  qcShown: false,
-  qcThinkDone: false,
-  anyGuidedDone: false,
-  anyTryDone: false,
-  allPracticeDone: false,
-  allQuizDone: false,
-};
-
-describe("lessonGates", () => {
-  it("allows jumping back to earlier/completed steps", () => {
-    expect(canAdvanceTo(0, { ...baseGate, currentStep: 3 })).toBe(true);
-  });
-
-  it("blocks skipping more than one step forward", () => {
-    expect(canAdvanceTo(3, baseGate)).toBe(false);
-  });
-
-  it("gates the Quick Check step behind reading the concept", () => {
-    expect(canAdvanceTo(2, { ...baseGate, currentStep: 1 })).toBe(false);
-    expect(canAdvanceTo(2, { ...baseGate, currentStep: 1, qcShown: true, qcThinkDone: true })).toBe(true);
-  });
-
-  it("explains why a locked step is unreachable", () => {
-    expect(getStepDisabledReason(2, { ...baseGate, currentStep: 1 })).toMatch(/quick check/i);
-    expect(getStepDisabledReason(2, { ...baseGate, currentStep: 1, qcShown: true, qcThinkDone: true })).toBeUndefined();
-  });
-});
 
 describe("srs (expanding ladder)", () => {
   it("expands the interval on each correct recall: 1 → 3 → 7 → 16", () => {

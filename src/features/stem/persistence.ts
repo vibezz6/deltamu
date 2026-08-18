@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { nextScheduleAfterMiss } from "@/features/stem/srs";
-import type { LessonCompletion } from "@/features/stem/useLessonMachine";
+import type { LessonCompletion } from "@/features/stem/desk/types";
 
 export interface PersistResult {
   /** True only when rows were written to Supabase. */

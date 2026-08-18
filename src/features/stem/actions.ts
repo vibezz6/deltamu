@@ -6,7 +6,7 @@ import {
   persistLessonStarted,
   type PersistResult,
 } from "@/features/stem/persistence";
-import type { LessonCompletion } from "@/features/stem/useLessonMachine";
+import type { LessonCompletion } from "@/features/stem/desk/types";
 
 /**
  * Server action invoked by the lesson player when a session is completed.
