@@ -18,19 +18,6 @@ async function armFastdwell(page: Page) {
   });
 }
 
-/** Hydration-safe click until a post-condition appears. */
-async function clickUntil(
-  page: Page,
-  click: () => Promise<void>,
-  until: () => Promise<void>,
-  timeout = 15_000,
-) {
-  await expect(async () => {
-    await click();
-    await until();
-  }).toPass({ timeout });
-}
-
 async function walkLearnAndQc(page: Page) {
   await page.goto(LESSON);
   await expect(page.getByTestId("simple-step-ribbon")).toBeVisible({ timeout: 15_000 });
