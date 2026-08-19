@@ -30,7 +30,8 @@ export const GENERATED_MIGRATIONS = [
   "0025_add_prime_factorization.sql",
   "0026_add_intro_to_functions.sql",
   "0027_add_similar_triangles.sql",
-  "0028_add_histograms.sql"
+  "0028_add_histograms.sql",
+  "0030_add_english_first_steps.sql"
 ] as const;
 
 export type GeneratedProblem = {
@@ -63,6 +64,7 @@ export type GeneratedLesson = {
 
 export type GeneratedTopic = {
   id: string;
+  subject_id: string;
   slug: string;
   title: string;
   description: string | null;
@@ -74,18 +76,38 @@ export type GeneratedSubject = {
   slug: string;
   title: string;
   description: string | null;
+  sort_order: number;
 };
 
-export const GENERATED_SUBJECT: GeneratedSubject = {
-  "id": "fa81f16a-73da-8587-1172-3d40884833fb",
-  "slug": "math",
-  "title": "Math",
-  "description": "Number sense through the first steps of algebra and geometry — one idea at a time."
-};
+export const GENERATED_SUBJECTS: GeneratedSubject[] = [
+  {
+    "id": "5ff982a0-768e-1953-e8ef-83bc3e1c0203",
+    "slug": "english",
+    "title": "English",
+    "description": "English from zero for Spanish speakers — one idea, on paper.",
+    "sort_order": 0
+  },
+  {
+    "id": "fa81f16a-73da-8587-1172-3d40884833fb",
+    "slug": "math",
+    "title": "Math",
+    "description": "Number sense through the first steps of algebra and geometry — one idea at a time.",
+    "sort_order": 1
+  }
+];
 
 export const GENERATED_TOPICS: GeneratedTopic[] = [
   {
+    "id": "2f8b1775-d590-ff66-e8a0-f19f10e830d5",
+    "subject_id": "5ff982a0-768e-1953-e8ef-83bc3e1c0203",
+    "slug": "first-steps",
+    "title": "First steps",
+    "description": "Sounds Spanish does not have, cognates, false friends, and I am.",
+    "sort_order": 1
+  },
+  {
     "id": "e407e333-1aeb-ec48-14c1-86fcacdab591",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "number-sense",
     "title": "Number Sense",
     "description": "Integers, the number line, factors and multiples.",
@@ -93,6 +115,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "4f47c19d-b583-4da2-2432-3aebdcd263ac",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "fractions",
     "title": "Fractions",
     "description": "Reading, comparing and operating on fractions.",
@@ -100,6 +123,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "5268c517-115f-1786-de43-fd0ea12b1450",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "percents",
     "title": "Percents",
     "description": "Decimals, rounding, percents, ratios and proportions.",
@@ -107,6 +131,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "c1297579-7e7a-b762-2cc8-e8c5150dd8bb",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "pre-algebra",
     "title": "Pre-Algebra",
     "description": "Order of operations, exponents and powers.",
@@ -114,6 +139,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "1a4224d5-9024-f851-7e0a-da773c81316b",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "algebra-basics",
     "title": "Algebra Basics",
     "description": "Expressions, variables and solving simple equations.",
@@ -121,6 +147,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "54e1be17-cb28-939a-f4bf-a194668e2a94",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "geometry-basics",
     "title": "Geometry Basics",
     "description": "Perimeter, area, angles and lines.",
@@ -128,6 +155,7 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
   },
   {
     "id": "3a08058e-3c35-d726-2e9b-95266b28ca89",
+    "subject_id": "fa81f16a-73da-8587-1172-3d40884833fb",
     "slug": "data-statistics",
     "title": "Data & Statistics",
     "description": "Averages, spread, and reading data.",
@@ -136,6 +164,422 @@ export const GENERATED_TOPICS: GeneratedTopic[] = [
 ];
 
 export const GENERATED_LESSONS: GeneratedLesson[] = [
+  {
+    "id": "9983a513-8b22-3d43-bcc3-9e0238646395",
+    "topic_id": "2f8b1775-d590-ff66-e8a0-f19f10e830d5",
+    "slug": "english-sounds-spanish-misses",
+    "title": "Sounds Spanish does not have",
+    "summary": "ship vs sheep, th, and the quiet vowel in about.",
+    "difficulty": 1,
+    "content": {
+      "hook": "English has a few sounds Spanish does not. Hear them. Say them. That is the whole sitting.",
+      "teach": [
+        {
+          "body": "ship has a short i. sheep has a long ee. think starts with the tongue between the teeth (th). about starts with a quiet uh — the schwa. Say each pair out loud.",
+          "title": "Three new sounds",
+          "example": {
+            "result": "short i / long ee",
+            "problem": "ship / sheep"
+          },
+          "takeaway": "En español no hay esta i corta ni la th. Dilo en voz alta."
+        }
+      ],
+      "tryIt": [
+        {
+          "prompt": "On paper, write ship and sheep. Underline the vowel. Say both.",
+          "solution": "ship = short i; sheep = ee",
+          "explanation": "If they sound the same, you used Spanish i both times. Make ship shorter."
+        }
+      ],
+      "concept": "Three contrasts: ship vs sheep (short i vs ee), think (the th sound), and the quiet vowel in a-bout (schwa).",
+      "pitfalls": [
+        "Using the same Spanish i for ship and sheep.",
+        "Saying t or s instead of th in think."
+      ],
+      "practice": [],
+      "reflectPrompt": "Which pair is hardest for you: ship/sheep or think/sink?",
+      "workedExamples": [
+        {
+          "problem": "Which word has the long ee: ship, cheap, or bit?",
+          "solution": "cheap",
+          "explanation": "cheap = cheep. ship and bit use the short i. En español, cheap suena más como “chiip”."
+        }
+      ]
+    },
+    "est_minutes": 10,
+    "sort_order": 1,
+    "is_published": true,
+    "created_at": "2026-08-19T23:10:30.576Z",
+    "updated_at": "2026-08-19T23:10:30.576Z",
+    "problems": [
+      {
+        "id": "c0047361-7a17-aa19-6437-6de62ec57414",
+        "lesson_id": "9983a513-8b22-3d43-bcc3-9e0238646395",
+        "kind": "multiple_choice",
+        "prompt": "Which word has the long ee sound?",
+        "choices": [
+          "ship",
+          "bit",
+          "sheep",
+          "sit"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "sheep = ee. ship / bit / sit are short i. En español: sheep suena más largo.",
+        "sort_order": 1,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "d442645f-46e2-9b1a-784f-543d8ea06d79",
+        "lesson_id": "9983a513-8b22-3d43-bcc3-9e0238646395",
+        "kind": "multiple_choice",
+        "prompt": "think starts with which sound?",
+        "choices": [
+          "t as in tin",
+          "s as in sink",
+          "th — tongue between the teeth",
+          "f as in fin"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "th is not t or s. Tongue between the teeth.",
+        "sort_order": 2,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "2725829a-a32b-f1d3-b665-374f6138d07f",
+        "lesson_id": "9983a513-8b22-3d43-bcc3-9e0238646395",
+        "kind": "multiple_choice",
+        "prompt": "The first sound in about is",
+        "choices": [
+          "ah as in father",
+          "ay as in day",
+          "a quiet uh (schwa)",
+          "o as in go"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "Unstressed a in about is schwa — a quiet uh.",
+        "sort_order": 3,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      }
+    ]
+  },
+  {
+    "id": "59c195ab-999a-ded3-21ec-3ed15a61ba58",
+    "topic_id": "2f8b1775-d590-ff66-e8a0-f19f10e830d5",
+    "slug": "english-cognates-you-know",
+    "title": "Words you already know",
+    "summary": "familia, hospital, important — cousins you can use today.",
+    "difficulty": 1,
+    "content": {
+      "hook": "You already know hundreds of English words. They look like Spanish.",
+      "teach": [
+        {
+          "body": "family, hospital, animal, color, important. Drop the Spanish ending. Keep the root.",
+          "title": "Cousins, not copies",
+          "example": {
+            "result": "family",
+            "problem": "familia"
+          },
+          "takeaway": "La raíz es la misma. Cambia la cola: -ia → -y, -nte → -nt."
+        }
+      ],
+      "tryIt": [
+        {
+          "prompt": "On paper: familia, hospital, animal → English.",
+          "solution": "family, hospital, animal",
+          "explanation": "hospital and animal stay. familia becomes family."
+        }
+      ],
+      "concept": "Cognates are cousins: familia → family, hospital → hospital, importante → important. Use them. Do not invent extra letters.",
+      "pitfalls": [
+        "Keeping the Spanish ending (familia, importante).",
+        "Guessing a false friend — that is the next sitting."
+      ],
+      "practice": [],
+      "reflectPrompt": "Name three more Spanish words that look like English.",
+      "workedExamples": [
+        {
+          "problem": "Write the English cousin of importante.",
+          "solution": "important",
+          "explanation": "Drop -e. Not importante and not importate."
+        }
+      ]
+    },
+    "est_minutes": 10,
+    "sort_order": 2,
+    "is_published": true,
+    "created_at": "2026-08-19T23:10:30.576Z",
+    "updated_at": "2026-08-19T23:10:30.576Z",
+    "problems": [
+      {
+        "id": "4f85520c-28c8-4175-efe7-69769a4e88a5",
+        "lesson_id": "59c195ab-999a-ded3-21ec-3ed15a61ba58",
+        "kind": "multiple_choice",
+        "prompt": "Which English word matches familia?",
+        "choices": [
+          "familiar",
+          "famous",
+          "family",
+          "farmer"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "familia → family. familiar is a different word.",
+        "sort_order": 1,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "e2bde987-093d-1ca5-199b-9682f33e208a",
+        "lesson_id": "59c195ab-999a-ded3-21ec-3ed15a61ba58",
+        "kind": "multiple_choice",
+        "prompt": "importante in English is",
+        "choices": [
+          "importante",
+          "importate",
+          "important",
+          "imported"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "Drop the last e: important.",
+        "sort_order": 2,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "83c41ab4-9622-3ef2-07bd-d93fc755cb45",
+        "lesson_id": "59c195ab-999a-ded3-21ec-3ed15a61ba58",
+        "kind": "multiple_choice",
+        "prompt": "hospital in English is",
+        "choices": [
+          "hostel",
+          "hospital",
+          "hospice",
+          "hostal"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "Same word. Same meaning.",
+        "sort_order": 3,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      }
+    ]
+  },
+  {
+    "id": "4d16305b-ed22-746c-87de-65cd2360a721",
+    "topic_id": "2f8b1775-d590-ff66-e8a0-f19f10e830d5",
+    "slug": "english-false-friends",
+    "title": "False friends",
+    "summary": "embarrassed, actually, library — they do not mean what they look like.",
+    "difficulty": 1,
+    "content": {
+      "hook": "Some cousins lie. The letters look Spanish. The meaning does not.",
+      "teach": [
+        {
+          "body": "embarrassed = you feel shy or foolish, not pregnant (embarazada). actually = in fact, not currently (actualmente). library = a place with books to borrow, not a bookshop (librería).",
+          "title": "Three traps",
+          "example": {
+            "result": "I feel shy — not pregnant",
+            "problem": "I am embarrassed"
+          },
+          "takeaway": "Si se ve igual y el sentido es raro, para. Es un false friend."
+        }
+      ],
+      "tryIt": [
+        {
+          "prompt": "On paper: write the English for embarazada, actualmente, librería.",
+          "solution": "pregnant; currently / right now; bookshop / bookstore",
+          "explanation": "embarrassed / actually / library are the traps, not the translations."
+        }
+      ],
+      "concept": "embarrassed ≠ embarazada. actually ≠ actualmente. library ≠ librería. Learn the trap, then the real English word.",
+      "pitfalls": [
+        "Translating letter by letter.",
+        "Using library for a shop that sells books."
+      ],
+      "practice": [],
+      "reflectPrompt": "Which false friend have you used in real life?",
+      "workedExamples": [
+        {
+          "problem": "She is embarrassed. What happened?",
+          "solution": "She feels shy or foolish.",
+          "explanation": "Not pregnant. Pregnant is embarazada. En inglés: pregnant."
+        }
+      ]
+    },
+    "est_minutes": 10,
+    "sort_order": 3,
+    "is_published": true,
+    "created_at": "2026-08-19T23:10:30.576Z",
+    "updated_at": "2026-08-19T23:10:30.576Z",
+    "problems": [
+      {
+        "id": "eecb3c33-5eb0-5f2a-17fb-e377e05958be",
+        "lesson_id": "4d16305b-ed22-746c-87de-65cd2360a721",
+        "kind": "multiple_choice",
+        "prompt": "“I am embarrassed” means",
+        "choices": [
+          "I am pregnant",
+          "I feel shy or foolish",
+          "I am busy",
+          "I am late"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "embarrassed = shy/foolish. Pregnant = embarazada.",
+        "sort_order": 1,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "2d037ca0-2b4b-c633-8940-ca93cd4f8c49",
+        "lesson_id": "4d16305b-ed22-746c-87de-65cd2360a721",
+        "kind": "multiple_choice",
+        "prompt": "actually means",
+        "choices": [
+          "currently",
+          "in fact",
+          "actuallymente",
+          "right now"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "actually = in fact. currently = ahora / actualmente.",
+        "sort_order": 2,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "a7f876da-7e35-4df3-5f3b-38aeb6c813e8",
+        "lesson_id": "4d16305b-ed22-746c-87de-65cd2360a721",
+        "kind": "multiple_choice",
+        "prompt": "A library is",
+        "choices": [
+          "a shop that sells books",
+          "a place to borrow books",
+          "a school desk",
+          "a notebook"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "library = borrow. bookshop / bookstore = buy (librería).",
+        "sort_order": 3,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      }
+    ]
+  },
+  {
+    "id": "ff4ed66b-4342-41b8-93f6-473943ef1e4d",
+    "topic_id": "2f8b1775-d590-ff66-e8a0-f19f10e830d5",
+    "slug": "english-i-am",
+    "title": "I am",
+    "summary": "Soy and estoy are both I am. Use a before a job.",
+    "difficulty": 1,
+    "content": {
+      "hook": "Spanish splits soy and estoy. English does not. Both are I am.",
+      "teach": [
+        {
+          "body": "I am + noun (a teacher, a student). I am + adjective (tired, happy, ready). English does not switch verbs the way ser/estar do.",
+          "title": "One verb for both",
+          "example": {
+            "result": "I am a teacher / I am tired",
+            "problem": "Soy profesora / Estoy cansada"
+          },
+          "takeaway": "I am sirve para soy y para estoy. No olvides a delante de la profesión."
+        }
+      ],
+      "tryIt": [
+        {
+          "prompt": "On paper: Soy profesor. Estoy listo. → two English sentences.",
+          "solution": "I am a teacher. I am ready.",
+          "explanation": "a teacher (job). ready (how you feel). Both I am."
+        }
+      ],
+      "concept": "I am a teacher (soy). I am tired (estoy). Same verb. Use a before a job or type: I am a teacher, not I am teacher.",
+      "pitfalls": [
+        "I am teacher — missing a.",
+        "Using I am being for a simple state."
+      ],
+      "practice": [],
+      "reflectPrompt": "Write one soy sentence and one estoy sentence with I am.",
+      "workedExamples": [
+        {
+          "problem": "Say “Soy estudiante” in English.",
+          "solution": "I am a student.",
+          "explanation": "Need a before student. Not I am student. Not I am studenting."
+        }
+      ]
+    },
+    "est_minutes": 10,
+    "sort_order": 4,
+    "is_published": true,
+    "created_at": "2026-08-19T23:10:30.576Z",
+    "updated_at": "2026-08-19T23:10:30.576Z",
+    "problems": [
+      {
+        "id": "eacc450f-4715-2d27-9ac4-470be8515320",
+        "lesson_id": "ff4ed66b-4342-41b8-93f6-473943ef1e4d",
+        "kind": "multiple_choice",
+        "prompt": "“Soy profesora” in English is",
+        "choices": [
+          "I am teacher",
+          "I am a teacher",
+          "I am teaching",
+          "I am the teach"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "I am a teacher. The a is required. En español: soy profesora.",
+        "sort_order": 1,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "635595a3-f30d-2960-0c81-d8501c308cd0",
+        "lesson_id": "ff4ed66b-4342-41b8-93f6-473943ef1e4d",
+        "kind": "multiple_choice",
+        "prompt": "“Estoy cansado” in English is",
+        "choices": [
+          "I am a tired",
+          "I have tired",
+          "I am tired",
+          "I stay tired"
+        ],
+        "answer": {
+          "correct_index": 2
+        },
+        "explanation": "I am tired. No a before an adjective.",
+        "sort_order": 2,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      },
+      {
+        "id": "eb469e3a-fa65-5bda-201c-0ea7a164a6b4",
+        "lesson_id": "ff4ed66b-4342-41b8-93f6-473943ef1e4d",
+        "kind": "multiple_choice",
+        "prompt": "Which sentence is correct?",
+        "choices": [
+          "I am student",
+          "I am a student",
+          "I am the student always",
+          "I soy a student"
+        ],
+        "answer": {
+          "correct_index": 1
+        },
+        "explanation": "I am a student. Job/type needs a.",
+        "sort_order": 3,
+        "created_at": "2026-08-19T23:10:30.576Z"
+      }
+    ]
+  },
   {
     "id": "4d2c7891-f20d-3f9f-24e4-54dbb96f9a89",
     "topic_id": "e407e333-1aeb-ec48-14c1-86fcacdab591",
@@ -154,8 +598,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.148Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.520Z",
     "problems": [
       {
         "id": "aa7c002e-a7bc-6c37-6b50-49a609eae8e3",
@@ -173,7 +617,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Absolute value is distance from zero, so | -9 | = 9.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "98ee2565-378f-53ab-3596-effe65ff35cf",
@@ -191,7 +635,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "-4 + 6 = 2, and subtracting -2 adds 2, giving 4.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "0f1e616b-1b4b-65d0-f9f5-fc4f0e16b5de",
@@ -209,7 +653,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Parentheses first: 4 - 7 = -3. Then -3 x -3 = 9.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -323,8 +767,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 10,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.195Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.571Z",
     "problems": [
       {
         "id": "47570f0f-1b53-6b41-4c43-a810389871e2",
@@ -342,7 +786,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The greatest value sits furthest right on the number line; -3 is closest to zero.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "497f2285-b787-1719-c5e8-564ebcc64f1b",
@@ -360,7 +804,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Start at -5 and move 9 to the right: you land on 4.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "fcb69452-1771-2253-aa90-18b667e3a18e",
@@ -378,7 +822,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Least is furthest left on the line: -4, then -1, then 0, then 2.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -480,8 +924,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.178Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.550Z",
     "problems": [
       {
         "id": "c4053a43-bb7a-135b-6f11-f6157224bd88",
@@ -499,7 +943,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "24 / 8 = 3 with no remainder, so 8 is a factor of 24.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "76def38a-86e4-2fb9-a3ac-cd8c5710bceb",
@@ -517,7 +961,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Shared factors are 1, 2, 3, 6; the greatest is 6.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "1c220960-b6e9-9e15-5af8-ef585aec9d9d",
@@ -535,7 +979,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Multiples of 6: 6,12,18,24; of 8: 8,16,24. The smallest they share is 24.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -621,8 +1065,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.183Z",
-    "updated_at": "2026-08-19T02:02:38.183Z",
+    "created_at": "2026-08-19T23:10:30.557Z",
+    "updated_at": "2026-08-19T23:10:30.557Z",
     "problems": [
       {
         "id": "22725d1a-ca3e-b215-8038-1bdce73b359a",
@@ -640,7 +1084,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same signs → positive; 6x4 = 24.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "ede41ab6-0e7a-5f28-5291-e2bfaf84c14f",
@@ -658,7 +1102,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Different signs → negative; 15 ÷ 3 = 5 → -5.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "7a3acc1d-445b-131d-b284-a3d4b2de0b93",
@@ -676,7 +1120,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Three negatives (odd) → negative; 2x3x1 = 6 → -6.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       }
     ]
   },
@@ -782,8 +1226,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.188Z",
-    "updated_at": "2026-08-19T02:02:38.188Z",
+    "created_at": "2026-08-19T23:10:30.563Z",
+    "updated_at": "2026-08-19T23:10:30.563Z",
     "problems": [
       {
         "id": "627ffbbb-deb1-0169-b133-0bdb6feeaae5",
@@ -801,7 +1245,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Different signs: 7 - 3 = 4; the larger (7) is negative → -4.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "d624fc22-049a-65d8-bf1e-929256ae7841",
@@ -819,7 +1263,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same signs: 5 + 6 = 11, keep the negative → -11.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "9b67682a-dc3b-5c8f-1a2f-1377ea374580",
@@ -837,7 +1281,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Subtracting a negative adds: 3 + 2 = 5.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       }
     ]
   },
@@ -922,8 +1366,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 6,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.196Z",
-    "updated_at": "2026-08-19T02:02:38.196Z",
+    "created_at": "2026-08-19T23:10:30.573Z",
+    "updated_at": "2026-08-19T23:10:30.573Z",
     "problems": [
       {
         "id": "23b2ed1d-5154-4253-324f-641ccf94b99e",
@@ -941,7 +1385,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "12=2x2x3.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.196Z"
+        "created_at": "2026-08-19T23:10:30.573Z"
       },
       {
         "id": "197e25e7-f50e-fd86-ddb8-7f189562ddfd",
@@ -959,7 +1403,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "18/2=9/3=3.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.196Z"
+        "created_at": "2026-08-19T23:10:30.573Z"
       },
       {
         "id": "28a154e7-a4cb-1d5c-cc8b-3bd484eaeae1",
@@ -977,7 +1421,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Min powers 2 and 3.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.196Z"
+        "created_at": "2026-08-19T23:10:30.573Z"
       }
     ]
   },
@@ -1084,8 +1528,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.181Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.554Z",
     "problems": [
       {
         "id": "99857db1-6cfe-6144-cb87-7344ec3a3d76",
@@ -1103,7 +1547,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "GCF 3: 6/3 = 2 and 9/3 = 3, so 6/9 = 2/3.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "00c3fcb8-eeb1-9e63-4f97-a242b413b7b8",
@@ -1121,7 +1565,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "4/8 simplifies to 1/2 (divide both by 4).",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "a1da62f9-fa77-12e2-255b-82818ac8a3d6",
@@ -1139,7 +1583,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Common denominator 24: 3/4 = 18/24, 2/3 = 16/24, 5/8 = 15/24, 1/2 = 12/24. Largest is 3/4.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -1161,8 +1605,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 16,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.148Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.520Z",
     "problems": [
       {
         "id": "0098588c-7d98-8d02-2d4b-647eb5ffd7f5",
@@ -1180,7 +1624,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Multiply across: 3 x 2 = 6 and 5 x 7 = 35, giving 6/35.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "4f5e66d1-de92-6c3a-f993-9047f8333622",
@@ -1198,7 +1642,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Flip 4/5 to 5/4 and multiply: 2/3 x 5/4 = 10/12 = 5/6.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "0c3c71dc-86c7-4479-f277-5e432f19181c",
@@ -1216,7 +1660,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "'Of' means multiply: 1/2 x 3/4 = 3/8.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -1307,8 +1751,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.183Z",
-    "updated_at": "2026-08-19T02:02:38.183Z",
+    "created_at": "2026-08-19T23:10:30.557Z",
+    "updated_at": "2026-08-19T23:10:30.557Z",
     "problems": [
       {
         "id": "08e94314-4f23-bef9-6d44-3b31fcd77a5b",
@@ -1326,7 +1770,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same denominator — add the numerators: 1+2=3, over 4 → 3/4.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "e48e6467-1974-3775-6f0a-a795258f5ee2",
@@ -1344,7 +1788,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Common denominator 6: 3/6 + 2/6 = 5/6.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "72adde85-80cf-e767-e3e3-d9d5923e9ea7",
@@ -1362,7 +1806,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Common denominator 6: 5/6 - 3/6 = 2/6 = 1/3.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       }
     ]
   },
@@ -1448,8 +1892,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.183Z",
-    "updated_at": "2026-08-19T02:02:38.183Z",
+    "created_at": "2026-08-19T23:10:30.557Z",
+    "updated_at": "2026-08-19T23:10:30.557Z",
     "problems": [
       {
         "id": "3ba3d76e-33fd-a80a-9f3b-ae6cdd2b6b30",
@@ -1467,7 +1911,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2x3 + 1 = 7, over 3 → 7/3.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "b0e7c87c-3121-f060-d345-f0d640737a97",
@@ -1485,7 +1929,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "11 ÷ 4 = 2 remainder 3 → 2 3/4.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "08e835c0-7f28-dfbe-a5fa-c42ce3b852df",
@@ -1503,7 +1947,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "5x2 + 1 = 11, over 2 → 11/2.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       }
     ]
   },
@@ -1594,8 +2038,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.188Z",
-    "updated_at": "2026-08-19T02:02:38.188Z",
+    "created_at": "2026-08-19T23:10:30.563Z",
+    "updated_at": "2026-08-19T23:10:30.563Z",
     "problems": [
       {
         "id": "53c9f12a-d22c-27d8-acda-820bd99d60c6",
@@ -1613,7 +2057,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same denominator — more eighths is bigger.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "c567e3da-8a89-6644-324d-dbda51a6799d",
@@ -1631,7 +2075,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Common denominator 15: 10/15 vs 9/15 → 2/3.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "2cdb03cf-6aac-b3d5-2e6d-e14ae9d097c1",
@@ -1649,7 +2093,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same top; a smaller denominator means bigger pieces → 1/4 > 1/6.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       }
     ]
   },
@@ -1751,8 +2195,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 10,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.178Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.550Z",
     "problems": [
       {
         "id": "97544541-4dbf-936e-b499-854807fa5d18",
@@ -1770,7 +2214,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The digit after the tenths place is 6 (5 or more), so 4.5 rounds up to 4.6.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "bc1d2b28-78fd-99b9-ed98-7f3ed066bf1d",
@@ -1788,7 +2232,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Compare as 0.600, 0.590, 0.605, 0.561 - the greatest is 0.605.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "d2cefdb3-4f49-c920-95a1-b897b64c3215",
@@ -1806,7 +2250,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The next digit 6 rounds the tenths up; 29.9 becomes 30.0 as the 9 carries.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -1828,8 +2272,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 15,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.148Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.520Z",
     "problems": [
       {
         "id": "f9cb4a28-2270-b330-67b4-de36919716af",
@@ -1847,7 +2291,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "10% of 250 is 25, so 20% is 2 x 25 = 50.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "77f9c962-5904-c20e-c39a-f9a1b0cb9c92",
@@ -1865,7 +2309,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The discount is $15, and 15/50 = 0.30 = 30% off.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "b2ffb911-de58-4f5a-28d4-f956f47219f5",
@@ -1883,7 +2327,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2 parts = 20 cats, so 1 part = 10. Dogs are 3 parts = 30.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -1969,8 +2413,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.183Z",
-    "updated_at": "2026-08-19T02:02:38.183Z",
+    "created_at": "2026-08-19T23:10:30.557Z",
+    "updated_at": "2026-08-19T23:10:30.557Z",
     "problems": [
       {
         "id": "ed420aee-6f46-408d-58f3-ca88fb17eabf",
@@ -1988,7 +2432,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Line up the points: 2.50 + 1.75 = 4.25.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "63223e7c-c0bd-5e64-ea26-39c69fd261f3",
@@ -2006,7 +2450,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "3x4 = 12; two decimal places → 0.12.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "6a359cc2-aa6c-b533-1262-07eff5db3c66",
@@ -2024,7 +2468,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "5.0 - 1.2 = 3.8.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       }
     ]
   },
@@ -2114,8 +2558,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.184Z",
-    "updated_at": "2026-08-19T02:02:38.184Z",
+    "created_at": "2026-08-19T23:10:30.559Z",
+    "updated_at": "2026-08-19T23:10:30.559Z",
     "problems": [
       {
         "id": "59221a19-5139-9625-650e-c50be5790b9d",
@@ -2133,7 +2577,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "20% of 50 = 10 off → $40.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "434a15ce-b16d-234e-6953-07f8f3828312",
@@ -2151,7 +2595,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "20% of 30 = 6 → 30 + 6 = $36.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "53e34488-4baf-ae18-52bb-bfa02e23f539",
@@ -2169,7 +2613,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Change 10 / original 40 = 25%.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       }
     ]
   },
@@ -2255,8 +2699,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.189Z",
-    "updated_at": "2026-08-19T02:02:38.189Z",
+    "created_at": "2026-08-19T23:10:30.565Z",
+    "updated_at": "2026-08-19T23:10:30.565Z",
     "problems": [
       {
         "id": "4dcb73be-96bf-bd7a-e5ab-34705caca4ee",
@@ -2274,7 +2718,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "150 / 3 = 50 miles per hour.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "3cf986f2-111c-f331-fb63-de5dfba93616",
@@ -2292,7 +2736,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "12 / 4 = 3 dollars per notebook.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "dbfa448b-5e12-fe7a-0d45-6f2aefe6349d",
@@ -2310,7 +2754,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "$2/lb vs $3/lb — the 5 lb bag is cheaper per pound.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       }
     ]
   },
@@ -2396,8 +2840,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 6,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.191Z",
-    "updated_at": "2026-08-19T02:02:38.191Z",
+    "created_at": "2026-08-19T23:10:30.567Z",
+    "updated_at": "2026-08-19T23:10:30.567Z",
     "problems": [
       {
         "id": "2d3d58c6-4bf9-0734-057f-7b4b49388326",
@@ -2415,7 +2859,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Cross-multiply: 3x8 = 4x → 24 = 4x → x = 6.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "50f31fbe-dd08-fb09-e2cb-001acee486e5",
@@ -2433,7 +2877,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2x = 30 → x = 15.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "dc78287e-54e7-b488-88a9-e92fd947c2f9",
@@ -2451,7 +2895,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "4/6 = 10/x → 4x = 60 → x = 15.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       }
     ]
   },
@@ -2554,8 +2998,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 11,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.194Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.570Z",
     "problems": [
       {
         "id": "f4778354-994c-7b3d-aa14-035a81d31121",
@@ -2573,7 +3017,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Multiply first: 4 x 2 = 8, then 3 + 8 = 11.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "98688982-d90f-b50e-e011-79440f29e8c3",
@@ -2591,7 +3035,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Parentheses give 8; 2^2 = 4; then 8 x 4 = 32.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "b07ffda2-d39a-db19-abf3-c40aa24ffc59",
@@ -2609,7 +3053,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Equal rank, so left to right: 16 / 4 = 4, then 4 / 2 = 2.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -2711,8 +3155,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.178Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.550Z",
     "problems": [
       {
         "id": "772d2c30-7e48-b185-6b64-46370e515464",
@@ -2730,7 +3174,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2 multiplied by itself 6 times is 64.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "d60dbb04-4450-3fe1-6911-512abd604914",
@@ -2748,7 +3192,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Same base, so add exponents: 2 + 4 = 6, giving 3^6.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "22b19e67-ad63-d136-d434-33f865be0381",
@@ -2766,7 +3210,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "A negative raised to an odd power stays negative: (-2)(-2)(-2) = -8.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -2863,8 +3307,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.184Z",
-    "updated_at": "2026-08-19T02:02:38.195Z",
+    "created_at": "2026-08-19T23:10:30.559Z",
+    "updated_at": "2026-08-19T23:10:30.572Z",
     "problems": [
       {
         "id": "d2635cf9-6e40-efc0-942f-b31ed26fa6da",
@@ -2882,7 +3326,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "8 x 8 = 64.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "6c773215-4bda-64c4-d192-70c2184bf7be",
@@ -2900,7 +3344,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "9 x 9 = 81.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "7fd535c1-8590-8813-6eaa-0a79621a57a4",
@@ -2918,7 +3362,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "49 = 7 squared and 64 = 8 squared; 50 is just past 49, so between 7 and 8.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       }
     ]
   },
@@ -3004,8 +3448,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.188Z",
-    "updated_at": "2026-08-19T02:02:38.188Z",
+    "created_at": "2026-08-19T23:10:30.563Z",
+    "updated_at": "2026-08-19T23:10:30.563Z",
     "problems": [
       {
         "id": "be6914bd-0f2c-6e57-bbd4-435bbf33978b",
@@ -3023,7 +3467,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "4.5 (between 1 and 10) x 10^4; the decimal moved 4 places.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "1579fa3c-98e0-ab1d-d3a8-bfc3e89f4cb0",
@@ -3041,7 +3485,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Small number → negative exponent; the decimal moves 4 places → 7 x 10^-4.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "ce76ffe5-cad1-6da2-4bd9-1acee8020c56",
@@ -3059,7 +3503,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Move the decimal 5 places right → 300,000.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       }
     ]
   },
@@ -3145,8 +3589,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.191Z",
-    "updated_at": "2026-08-19T02:02:38.191Z",
+    "created_at": "2026-08-19T23:10:30.567Z",
+    "updated_at": "2026-08-19T23:10:30.567Z",
     "problems": [
       {
         "id": "7c478777-578f-7adc-a9eb-74b88f0fdfe4",
@@ -3164,7 +3608,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Any nonzero base to the power 0 is 1.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "46ca9343-32ee-96fc-f3bc-8d679155fcc8",
@@ -3182,7 +3626,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2^-3 = 1/2^3 = 1/8.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "b21e7873-58b8-9f53-f5f4-d66ad28d811b",
@@ -3200,7 +3644,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "x^-n = 1/x^n.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       }
     ]
   },
@@ -3302,8 +3746,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.178Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.550Z",
     "problems": [
       {
         "id": "a8379e10-a462-a83a-65a6-3d5829613ed9",
@@ -3321,7 +3765,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Substitute: 3(4) - 2 = 12 - 2 = 10.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "ef2ca53f-6b35-ba3a-542e-0b76871f0e2f",
@@ -3339,7 +3783,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Combine like terms: 7a + 3a = 10a; the -5 stays, giving 10a - 5.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "0cce8cea-f3b1-f2de-5c5d-eccc2ced57cb",
@@ -3357,7 +3801,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Twice x is 2x, and 'three less' subtracts 3: 2x - 3.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -3460,8 +3904,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 16,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.194Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.570Z",
     "problems": [
       {
         "id": "2504ceaa-e768-cfe1-6035-014beb48092b",
@@ -3479,7 +3923,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Subtract 6 from both sides: x = 4.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "dfd98609-0681-bad8-8596-8a1fb9477222",
@@ -3497,7 +3941,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Divide both sides by 6: x = 7.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "57e86cf5-38d5-b03c-8cb6-cf034d3a0d54",
@@ -3515,7 +3959,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Add 3: 2x = 14. Divide by 2: x = 7.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -3601,8 +4045,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 15,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.183Z",
-    "updated_at": "2026-08-19T02:02:38.183Z",
+    "created_at": "2026-08-19T23:10:30.557Z",
+    "updated_at": "2026-08-19T23:10:30.557Z",
     "problems": [
       {
         "id": "fdf9772b-4f4e-2366-9c85-932ca5969b1c",
@@ -3620,7 +4064,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Subtract 3: 2x = 8. Divide by 2: x = 4.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "2a3263a3-450b-ae63-f32b-9fd37e1de836",
@@ -3638,7 +4082,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Add 2: 5x = 15. Divide by 5: x = 3.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       },
       {
         "id": "2729acf9-a828-9bc0-c96d-255ae02191e8",
@@ -3656,7 +4100,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Subtract 4: x/3 = 2. Multiply by 3: x = 6.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.183Z"
+        "created_at": "2026-08-19T23:10:30.557Z"
       }
     ]
   },
@@ -3742,8 +4186,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.186Z",
-    "updated_at": "2026-08-19T02:02:38.186Z",
+    "created_at": "2026-08-19T23:10:30.561Z",
+    "updated_at": "2026-08-19T23:10:30.561Z",
     "problems": [
       {
         "id": "9cfd4bbc-6be8-762a-2544-efcf679b7ff3",
@@ -3761,7 +4205,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Add the coefficients: 3 + 5 = 8, keep x → 8x.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "558e7b3d-115e-40e3-6e3a-d8a297078782",
@@ -3779,7 +4223,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "7y - 2y = 5y; the 3 is a constant → 5y + 3.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "248aa813-c463-4894-7e84-606fe49e82a5",
@@ -3797,7 +4241,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Like terms share the same variable part; only 4x and 2x do.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       }
     ]
   },
@@ -3883,8 +4327,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.186Z",
-    "updated_at": "2026-08-19T02:02:38.186Z",
+    "created_at": "2026-08-19T23:10:30.561Z",
+    "updated_at": "2026-08-19T23:10:30.561Z",
     "problems": [
       {
         "id": "c5005e6c-6d87-69f7-6d66-06a8d425cd56",
@@ -3902,7 +4346,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "3 times x + 3 times 4 = 3x + 12.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "fd7082f0-1990-33af-98a5-9a2fd1dfaeed",
@@ -3920,7 +4364,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2 times 3x - 2 times 5 = 6x - 10.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "01e204d7-9510-a1a0-194e-fc91cb0906b0",
@@ -3938,7 +4382,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "-2 times x = -2x; -2 times 3 = -6 → -2x - 6.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       }
     ]
   },
@@ -4024,8 +4468,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 6,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.189Z",
-    "updated_at": "2026-08-19T02:02:38.189Z",
+    "created_at": "2026-08-19T23:10:30.565Z",
+    "updated_at": "2026-08-19T23:10:30.565Z",
     "problems": [
       {
         "id": "9abc44b0-0276-4d26-9a12-0bfe11c5fc74",
@@ -4043,7 +4487,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Subtract 3: x > 7 (no flip).",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "cad9fad0-15a3-2098-0a1b-6e135d0515d5",
@@ -4061,7 +4505,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Divide by -2 and flip: x > -4.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "9272912d-ca10-7c8d-174e-e2058e14fbdd",
@@ -4079,7 +4523,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Only when multiplying or dividing both sides by a negative number.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       }
     ]
   },
@@ -4178,8 +4622,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 7,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.197Z",
-    "updated_at": "2026-08-19T02:02:38.197Z",
+    "created_at": "2026-08-19T23:10:30.574Z",
+    "updated_at": "2026-08-19T23:10:30.574Z",
     "problems": [
       {
         "id": "202796ee-21c3-57c8-5869-45979b104eeb",
@@ -4197,7 +4641,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "2*5=10.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.197Z"
+        "created_at": "2026-08-19T23:10:30.574Z"
       },
       {
         "id": "2f88fd61-2435-d73b-dd3a-f06998313716",
@@ -4215,7 +4659,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "3+4=7.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.197Z"
+        "created_at": "2026-08-19T23:10:30.574Z"
       },
       {
         "id": "c9db5139-9405-99b9-7b2d-ce2cbb8a073b",
@@ -4233,7 +4677,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Definition: each input exactly one output.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.197Z"
+        "created_at": "2026-08-19T23:10:30.574Z"
       }
     ]
   },
@@ -4341,8 +4785,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.194Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.570Z",
     "problems": [
       {
         "id": "751ffa45-744e-e01b-25e1-66d314a652f1",
@@ -4360,7 +4804,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Area = length x width = 6 x 4 = 24 square units.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "675e7465-dd83-66c7-cd04-2c6351340bf0",
@@ -4378,7 +4822,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Perimeter = 4 x side = 4 x 7 = 28.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "9f75104e-a799-322a-25fe-6e1ac8fb0612",
@@ -4396,7 +4840,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Area = 1/2 x base x height = 1/2 x 12 x 5 = 30 square units.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -4501,8 +4945,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 11,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.148Z",
-    "updated_at": "2026-08-19T02:02:38.182Z",
+    "created_at": "2026-08-19T23:10:30.520Z",
+    "updated_at": "2026-08-19T23:10:30.556Z",
     "problems": [
       {
         "id": "c707ba78-ff18-1941-3bf7-17253dabf705",
@@ -4520,7 +4964,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Complementary angles add to 90: 90 - 30 = 60.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "dbd24f53-73ea-cf4d-6bc5-667ceeb7b2ef",
@@ -4538,7 +4982,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Supplementary angles add to 180: 180 - 95 = 85.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       },
       {
         "id": "c1ee9eff-0bab-d2d9-1e7d-f686b2be7ccf",
@@ -4556,7 +5000,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Vertical (opposite) angles are equal, so it is also 65 degrees.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.148Z"
+        "created_at": "2026-08-19T23:10:30.520Z"
       }
     ]
   },
@@ -4648,8 +5092,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.184Z",
-    "updated_at": "2026-08-19T02:02:38.193Z",
+    "created_at": "2026-08-19T23:10:30.559Z",
+    "updated_at": "2026-08-19T23:10:30.569Z",
     "problems": [
       {
         "id": "d543e0cf-4961-1c1e-2345-98aeb0786233",
@@ -4667,7 +5111,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "C = 2 pi r = 2 x 3.14 x 5 = 31.4.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "b64e172f-b25b-4d74-9436-5a119abe9287",
@@ -4685,7 +5129,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "A = pi r^2 = 3.14 x 25 = 78.5.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "afbd6fd4-3abb-1e8c-8b4c-0fa8a315914b",
@@ -4703,7 +5147,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Radius is half the diameter: 8 / 2 = 4.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       }
     ]
   },
@@ -4789,8 +5233,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.184Z",
-    "updated_at": "2026-08-19T02:02:38.184Z",
+    "created_at": "2026-08-19T23:10:30.559Z",
+    "updated_at": "2026-08-19T23:10:30.559Z",
     "problems": [
       {
         "id": "914f3e60-c1c6-d663-6b0c-b0250eec73e4",
@@ -4808,7 +5252,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "180 - 70 - 60 = 50.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "b316d8a9-5e10-afe2-4633-6939f187e914",
@@ -4826,7 +5270,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "0.5 x 10 x 6 = 30.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       },
       {
         "id": "a7304f74-d8d1-7e91-ae88-1f628ba4b8f6",
@@ -4844,7 +5288,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "All three add to 180; one is 90, so the other two add to 90.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.184Z"
+        "created_at": "2026-08-19T23:10:30.559Z"
       }
     ]
   },
@@ -4941,8 +5385,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.188Z",
-    "updated_at": "2026-08-19T02:02:38.193Z",
+    "created_at": "2026-08-19T23:10:30.563Z",
+    "updated_at": "2026-08-19T23:10:30.569Z",
     "problems": [
       {
         "id": "7db5784f-2c52-8388-08d6-e3301a37da76",
@@ -4960,7 +5404,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "x is first — across before up.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "cddfb728-2bef-f4b1-785c-9c187118d140",
@@ -4978,7 +5422,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "x negative (left), y positive (up): (-, +) → Quadrant II.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "b8d7c465-2b32-180f-f69b-eb63db60b0e1",
@@ -4996,7 +5440,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "(0, 0) is the origin, where the two axes cross.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       }
     ]
   },
@@ -5089,8 +5533,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 6,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.188Z",
-    "updated_at": "2026-08-19T02:02:38.195Z",
+    "created_at": "2026-08-19T23:10:30.563Z",
+    "updated_at": "2026-08-19T23:10:30.572Z",
     "problems": [
       {
         "id": "dfeb3aed-b799-cd01-4719-76d31f88b73f",
@@ -5108,7 +5552,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "V = 4 x 3 x 2 = 24 cubic units.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "a4f541bb-410b-ab79-d3f0-6468f96d590d",
@@ -5126,7 +5570,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "3 x 3 x 3 = 27.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       },
       {
         "id": "090cdb17-a821-dea4-7150-9da1b3a05b5d",
@@ -5144,7 +5588,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Volume fills space in three dimensions → cubic units.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.188Z"
+        "created_at": "2026-08-19T23:10:30.563Z"
       }
     ]
   },
@@ -5235,8 +5679,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 14,
     "sort_order": 7,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.189Z",
-    "updated_at": "2026-08-19T02:02:38.189Z",
+    "created_at": "2026-08-19T23:10:30.565Z",
+    "updated_at": "2026-08-19T23:10:30.565Z",
     "problems": [
       {
         "id": "30dbee99-c5ec-14c6-ad83-0b5e103b5cbe",
@@ -5254,7 +5698,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "6^2 + 8^2 = 100; square root of 100 = 10.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "ec886bfe-ae2f-2c60-dc02-7dee8a99ae96",
@@ -5272,7 +5716,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "25 + 144 = 169; square root of 169 = 13.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "bbb31502-3cb7-f7fd-1c5c-d83c2ffe883b",
@@ -5290,7 +5734,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "It applies only to right triangles.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       }
     ]
   },
@@ -5411,8 +5855,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 8,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.198Z",
-    "updated_at": "2026-08-19T02:02:38.198Z",
+    "created_at": "2026-08-19T23:10:30.575Z",
+    "updated_at": "2026-08-19T23:10:30.575Z",
     "problems": [
       {
         "id": "f1403a95-66c4-b8e6-7157-b1542e0872f4",
@@ -5430,7 +5874,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Matching angles (AAA) means the triangles are similar.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.575Z"
       },
       {
         "id": "a2f7522e-8d61-5757-da0a-8498e6d5f60f",
@@ -5448,7 +5892,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "12 / 4 = 3.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.575Z"
       },
       {
         "id": "24fb04af-0abb-57b4-0647-dda8380cb6d0",
@@ -5466,7 +5910,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "5 * 2 = 10.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.575Z"
       }
     ]
   },
@@ -5552,8 +5996,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 13,
     "sort_order": 1,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.186Z",
-    "updated_at": "2026-08-19T02:02:38.186Z",
+    "created_at": "2026-08-19T23:10:30.561Z",
+    "updated_at": "2026-08-19T23:10:30.561Z",
     "problems": [
       {
         "id": "53d56dac-7e60-e4aa-f2d3-cf145f615189",
@@ -5571,7 +6015,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "4 + 6 + 8 = 18; 18 / 3 = 6.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "c48ad922-e265-efdd-b77d-635018a329ff",
@@ -5589,7 +6033,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Sorted: 1, 3, 5, 7, 9 → the middle is 5.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "22317156-4e33-c363-148b-25f31070439c",
@@ -5607,7 +6051,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "4 appears most often (three times).",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       }
     ]
   },
@@ -5693,8 +6137,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 10,
     "sort_order": 2,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.186Z",
-    "updated_at": "2026-08-19T02:02:38.186Z",
+    "created_at": "2026-08-19T23:10:30.561Z",
+    "updated_at": "2026-08-19T23:10:30.561Z",
     "problems": [
       {
         "id": "a45e358a-62e9-66c6-6c1e-ab3bf6bb7d5c",
@@ -5712,7 +6156,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "20 - 5 = 15.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "8fee6b6b-feaa-abf8-5474-5dffc30dc177",
@@ -5730,7 +6174,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "All equal → 6 - 6 = 0.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       },
       {
         "id": "27f936e6-77ff-2fb6-f07e-9b01e6854aa3",
@@ -5748,7 +6192,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "max = min + range = 10 + 25 = 35.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.186Z"
+        "created_at": "2026-08-19T23:10:30.561Z"
       }
     ]
   },
@@ -5839,8 +6283,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 3,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.189Z",
-    "updated_at": "2026-08-19T02:02:38.195Z",
+    "created_at": "2026-08-19T23:10:30.565Z",
+    "updated_at": "2026-08-19T23:10:30.572Z",
     "problems": [
       {
         "id": "22dae28e-4a74-66e5-8929-854db4018430",
@@ -5858,7 +6302,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "3 red / 5 total = 3/5.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "c6d4b9a7-4719-4f62-fae0-a947998e2f2e",
@@ -5876,7 +6320,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "{2, 4, 6} = 3 of 6 → 1/2.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       },
       {
         "id": "42009cf1-a52d-e1c3-7ade-610458718999",
@@ -5894,7 +6338,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "0 means impossible; 1 means certain.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.189Z"
+        "created_at": "2026-08-19T23:10:30.565Z"
       }
     ]
   },
@@ -5980,8 +6424,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 12,
     "sort_order": 4,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.191Z",
-    "updated_at": "2026-08-19T02:02:38.191Z",
+    "created_at": "2026-08-19T23:10:30.567Z",
+    "updated_at": "2026-08-19T23:10:30.567Z",
     "problems": [
       {
         "id": "4e8774e2-9c40-6ead-b1f4-2d6b590a23c6",
@@ -5999,7 +6443,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The mean uses every value, so an outlier pulls it; the median resists.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "a0d4cd57-6608-3caa-b82e-3babe932fdd2",
@@ -6017,7 +6461,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The mode is the most frequent value.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       },
       {
         "id": "10c6481e-090a-b2c0-27cf-cfa2f0ac52bd",
@@ -6035,7 +6479,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "The median resists the high outliers that inflate the mean.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.191Z"
+        "created_at": "2026-08-19T23:10:30.567Z"
       }
     ]
   },
@@ -6125,8 +6569,8 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
     "est_minutes": 11,
     "sort_order": 5,
     "is_published": true,
-    "created_at": "2026-08-19T02:02:38.198Z",
-    "updated_at": "2026-08-19T02:02:38.198Z",
+    "created_at": "2026-08-19T23:10:30.576Z",
+    "updated_at": "2026-08-19T23:10:30.576Z",
     "problems": [
       {
         "id": "38b70473-9f1e-f7e1-4775-0b8ddb5a5e9f",
@@ -6144,7 +6588,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Continuous binned data has adjacent intervals.",
         "sort_order": 1,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.576Z"
       },
       {
         "id": "664f5962-9d91-d0fd-0720-eb2827b64dec",
@@ -6162,7 +6606,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "sqrt(50) ~7.",
         "sort_order": 2,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.576Z"
       },
       {
         "id": "e80d9ba2-9a66-45d6-bba0-4da57ea4e944",
@@ -6180,7 +6624,7 @@ export const GENERATED_LESSONS: GeneratedLesson[] = [
         },
         "explanation": "Long right tail = right skew.",
         "sort_order": 3,
-        "created_at": "2026-08-19T02:02:38.198Z"
+        "created_at": "2026-08-19T23:10:30.576Z"
       }
     ]
   }

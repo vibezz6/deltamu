@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_MATH_TOPICS } from "@/lib/plan/topics";
+import {
+  DEFAULT_ENGLISH_TOPICS,
+  DEFAULT_MATH_TOPICS,
+  sliceCatalogForContinue,
+  subjectForLessonSlug,
+} from "@/lib/plan/topics";
 
 describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
   it("has the seven canonical math topics in order", () => {
@@ -34,5 +39,54 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     expect(bySlug.percents).toBe(6);
     expect(bySlug["pre-algebra"]).toBe(5);
     expect(bySlug["geometry-basics"]).toBe(8);
+  });
+});
+
+describe("English first-steps mirror", () => {
+  it("has four A0 lessons in order", () => {
+    expect(DEFAULT_ENGLISH_TOPICS.map((t) => t.slug)).toEqual(["first-steps"]);
+    expect(DEFAULT_ENGLISH_TOPICS[0]?.lessons).toEqual([
+      "english-sounds-spanish-misses",
+      "english-cognates-you-know",
+      "english-false-friends",
+      "english-i-am",
+    ]);
+  });
+});
+
+describe("subjectForLessonSlug", () => {
+  it("maps known slugs and rejects unknown", () => {
+    expect(subjectForLessonSlug("english-i-am")).toBe("english");
+    expect(subjectForLessonSlug("integers-absolute-value")).toBe("math");
+    expect(subjectForLessonSlug("not-a-lesson")).toBeNull();
+  });
+});
+
+describe("sliceCatalogForContinue", () => {
+  const mixed = [
+    { slug: "english-sounds-spanish-misses" },
+    { slug: "english-cognates-you-know" },
+    { slug: "integers-absolute-value" },
+    { slug: "number-line-negatives" },
+  ];
+
+  it("keeps English when the last lesson was English", () => {
+    expect(
+      sliceCatalogForContinue(mixed, "english-sounds-spanish-misses").map((l) => l.slug),
+    ).toEqual(["english-sounds-spanish-misses", "english-cognates-you-know"]);
+  });
+
+  it("keeps Math when the last lesson was Math", () => {
+    expect(sliceCatalogForContinue(mixed, "integers-absolute-value").map((l) => l.slug)).toEqual([
+      "integers-absolute-value",
+      "number-line-negatives",
+    ]);
+  });
+
+  it("starts English on a clean slate", () => {
+    expect(sliceCatalogForContinue(mixed, null).map((l) => l.slug)).toEqual([
+      "english-sounds-spanish-misses",
+      "english-cognates-you-know",
+    ]);
   });
 });

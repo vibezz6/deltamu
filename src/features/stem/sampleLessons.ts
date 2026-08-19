@@ -9,6 +9,8 @@
 // slug, so the player renders for /learn/<seeded-slug> AND persistence can
 // resolve the matching DB lesson + problems by slug.
 
+import { ENGLISH_SAMPLE_LESSONS } from "./sampleEnglish";
+
 /**
  * A practice or "you try" item.
  *
@@ -114,7 +116,7 @@ export interface PureLesson {
   id: string;
   /** Stable URL slug — maps to the seeded DB lesson slug where reasonable. */
   slug: string;
-  focus: "math" | "cs" | "science";
+  focus: "math" | "english" | "cs" | "science";
   nodeId?: string;
   title: string;
   hook: string;
@@ -580,16 +582,20 @@ export const SAMPLE_LESSONS: PureLesson[] = [
 ];
 
 /** All bundled sample lessons for a focus area, in catalog order. */
-export function getLessonsForFocus(focus: "math" | "cs" | "science"): PureLesson[] {
-  return SAMPLE_LESSONS.filter((l) => l.focus === focus);
+export function getLessonsForFocus(
+  focus: "math" | "english" | "cs" | "science",
+): PureLesson[] {
+  return getSampleLessons().filter((l) => l.focus === focus);
 }
 
-/** All bundled sample lessons (math-only for now). */
+/** All bundled sample lessons. English first, then math. */
 export function getSampleLessons(): PureLesson[] {
-  return SAMPLE_LESSONS;
+  return [...ENGLISH_SAMPLE_LESSONS, ...SAMPLE_LESSONS];
 }
 
 /** Look up a bundled sample lesson by its slug, or null if none is bundled. */
 export function getSampleLessonBySlug(slug: string): PureLesson | null {
-  return SAMPLE_LESSONS.find((l) => l.slug === slug) ?? null;
+  return getSampleLessons().find((l) => l.slug === slug) ?? null;
 }
+
+export { ENGLISH_SAMPLE_LESSONS, ENGLISH_SAMPLE_SLUGS } from "./sampleEnglish";

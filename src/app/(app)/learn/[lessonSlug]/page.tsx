@@ -14,6 +14,7 @@ import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
 import { loadLessonCursor } from "@/features/stem/persistence";
 import { nextPlayableLesson } from "@/lib/plan/nextLesson";
+import { sliceCatalogForContinue, subjectForLessonSlug } from "@/lib/plan/topics";
 import type { NextLessonLink } from "@/features/stem/desk/ProblemDesk";
 
 interface LessonPageProps {
@@ -48,12 +49,14 @@ export async function generateMetadata({
  *   show a calm "Coming soon" when content is not authored yet.
  */
 async function resolveNextLesson(slug: string): Promise<NextLessonLink | null> {
-  const playable = getPlayableLessons();
+  const playable = sliceCatalogForContinue(getPlayableLessons(), slug);
   let catalog: { slug: string; title: string }[] = playable;
   if (isSupabaseConfigured()) {
     try {
-      const topics = await listTopicsWithLessons("math");
-      catalog = topics.flatMap((topic) => topic.lessons);
+      const subject = subjectForLessonSlug(slug) ?? "english";
+      const topics = await listTopicsWithLessons(subject);
+      const live = topics.flatMap((topic) => topic.lessons);
+      if (live.length > 0) catalog = live;
     } catch {
       catalog = playable;
     }

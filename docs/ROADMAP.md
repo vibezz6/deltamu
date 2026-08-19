@@ -55,7 +55,7 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**New lessons when someone needs them.** Multi-step word problems, then error-analysis. Same Claude shape, then `npm run catalog:extract`. Ask first.
+**More English when asked.** Articles (a/an/the), this/that, present simple + do-support. Same desk, then `npm run catalog:extract`. Apply `0030` on live Supabase if signed-in English progress should hit the account (guest already plays from the snapshot).
 
 ---
 
@@ -95,3 +95,4 @@ A session that does not move NOW is a wasted session.
 - Continue prefers due review as the one accent door.
 - Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.
 - Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.
+- English from zero: subject `english`, topic First steps, four A0 sittings for Spanish speakers. Same desk. Continue stays in-subject. Live `/learn` merges the snapshot if 0030 is not on the DB yet.

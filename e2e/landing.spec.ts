@@ -4,7 +4,7 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: /a quiet place to actually learn math\./i }),
+    page.getByRole("heading", { name: /a quiet place to actually learn\./i }),
   ).toBeVisible();
 
   const start = page.getByRole("link", { name: "Start" });
@@ -16,10 +16,11 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   );
 });
 
-test("learn home is math-only", async ({ page }) => {
+test("learn home lists English and Math only", async ({ page }) => {
   await page.goto("/learn");
 
   await expect(page.getByRole("heading", { name: "Lessons" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "English" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Math" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^CS$/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /computer science/i })).toHaveCount(0);
@@ -29,6 +30,10 @@ test("learn home is math-only", async ({ page }) => {
 test("unsigned learn lists the seeded catalog", async ({ page }) => {
   await page.goto("/learn");
 
+  await expect(page.getByRole("link", { name: /sounds spanish does not have/i })).toHaveAttribute(
+    "href",
+    "/learn/english-sounds-spanish-misses",
+  );
   await expect(page.getByRole("heading", { name: "Number Sense" })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /factors, multiples & divisibility/i }),

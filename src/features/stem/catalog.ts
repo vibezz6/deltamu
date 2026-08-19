@@ -1,7 +1,7 @@
 import type { LessonWithProblems } from "@/lib/content/queries";
 import {
   GENERATED_LESSONS,
-  GENERATED_SUBJECT,
+  GENERATED_SUBJECTS,
   GENERATED_TOPICS,
   type GeneratedLesson,
 } from "@/features/stem/catalog.generated";
@@ -81,10 +81,9 @@ export function getPlayableLessons(): PureLesson[] {
   return PLAYABLE_LESSONS;
 }
 
-/** Published seeded catalog for unsigned `/learn`, grouped by topic. */
+/** Published seeded catalog for unsigned `/learn`, grouped by subject then topic. */
 export function getOfflineCatalog(): {
-  subject: CatalogListSubject;
-  topics: CatalogListTopic[];
+  subjects: Array<{ subject: CatalogListSubject; topics: CatalogListTopic[] }>;
 } {
   const byTopic = new Map<string, CatalogListLesson[]>();
   for (const lesson of GENERATED_LESSONS) {
@@ -101,18 +100,20 @@ export function getOfflineCatalog(): {
   }
 
   return {
-    subject: {
-      id: GENERATED_SUBJECT.id,
-      slug: GENERATED_SUBJECT.slug,
-      title: GENERATED_SUBJECT.title,
-      description: GENERATED_SUBJECT.description,
-    },
-    topics: GENERATED_TOPICS.map((topic) => ({
-      id: topic.id,
-      slug: topic.slug,
-      title: topic.title,
-      description: topic.description,
-      lessons: byTopic.get(topic.id) ?? [],
+    subjects: GENERATED_SUBJECTS.map((subject) => ({
+      subject: {
+        id: subject.id,
+        slug: subject.slug,
+        title: subject.title,
+        description: subject.description,
+      },
+      topics: GENERATED_TOPICS.filter((topic) => topic.subject_id === subject.id).map((topic) => ({
+        id: topic.id,
+        slug: topic.slug,
+        title: topic.title,
+        description: topic.description,
+        lessons: byTopic.get(topic.id) ?? [],
+      })),
     })),
   };
 }

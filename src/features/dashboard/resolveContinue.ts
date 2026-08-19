@@ -1,4 +1,5 @@
 import { nextUnfinishedLesson } from "@/lib/plan/nextLesson";
+import { sliceCatalogForContinue } from "@/lib/plan/topics";
 import type { ContinueTarget } from "./types";
 
 export interface ProgressRow {
@@ -26,11 +27,23 @@ export interface CatalogLesson {
  *   - else, if anything is finished                → "Continue" the next lesson
  *   - else (a clean slate)                         → "Start" the first lesson
  */
+function lastProgressSlug(
+  rows: ProgressRow[],
+  lessons: Map<string, LessonMeta>,
+): string | null {
+  const sorted = [...rows].sort((a, b) =>
+    (b.updated_at ?? "").localeCompare(a.updated_at ?? ""),
+  );
+  const top = sorted[0];
+  return top ? (lessons.get(top.lesson_id)?.slug ?? null) : null;
+}
+
 export function resolveContinue(
   rows: ProgressRow[],
   lessons: Map<string, LessonMeta>,
   catalog: CatalogLesson[],
 ): ContinueTarget {
+  catalog = sliceCatalogForContinue(catalog, lastProgressSlug(rows, lessons));
   const inProgress = rows
     .filter((row) => row.status === "started" && lessons.has(row.lesson_id))
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
@@ -95,6 +108,7 @@ export function resolveLocalContinue(
   playable: { slug: string; title: string }[],
   progress: { completed: readonly string[]; lastSlug: string | null },
 ): ContinueTarget {
+  playable = sliceCatalogForContinue(playable, progress.lastSlug);
   const completed = new Set(progress.completed);
   const last = playable.find((lesson) => lesson.slug === progress.lastSlug);
   if (last && !completed.has(last.slug)) {

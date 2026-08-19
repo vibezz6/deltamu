@@ -9,7 +9,7 @@ export default function LandingPage() {
         </p>
 
         <h1 className="mt-6 text-4xl font-semibold leading-tight tracking-tight text-[var(--ink)] sm:text-5xl">
-          A quiet place to actually learn math.
+          A quiet place to actually learn.
         </h1>
 
         <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--muted)]">

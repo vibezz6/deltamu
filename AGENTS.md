@@ -13,19 +13,19 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
-- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only).
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only). `/learn` lists **English** then **Math**. Continue stays in the last subject (clean slate starts English).
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
 - Desk queue: one teach + one worked + tryIt[0] + quiz[0]. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.
 - This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
 - This-device SRS: missed checks in `simplework_local_review` / cookie `simplework_review`. Unsigned `/review` drills due items and reschedules with `nextSchedule`. No fake preview quiz.
-- Bundled slugs: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.
+- Bundled slugs: English first-steps (sounds, cognates, false friends, I am) plus math integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.
 - Offline catalog: `npm run catalog:extract` replays migrations (skips 0029) onto throwaway Postgres and emits `src/features/stem/catalog.generated.ts`. Unsigned `/learn` + Continue use the full playable list with no `.env.local`.
 - **Do not** add `.env.local` to this clone. Workflow: one NOW slice from `docs/ROADMAP.md` → doctor + e2e → push `main`. Do not fast-forward `next` onto `main`.
 - Open Dependabot PRs are noise. No major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Vitest (216) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify, catalog:extract.
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Vitest (226) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify, catalog:extract.
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200), /dashboard (200 guest), /notes (307 → /login proves the account guard still works).

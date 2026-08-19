@@ -6,6 +6,7 @@ import type {
   QuizItem,
   TeachBeat,
 } from "@/features/stem/sampleLessons";
+import { subjectForLessonSlug } from "@/lib/plan/topics";
 
 /**
  * The authored shape stored in `lessons.content` (jsonb).
@@ -145,7 +146,7 @@ export function dbLessonToPureLesson(lesson: LessonWithProblems): PureLesson | n
   return {
     id: lesson.id,
     slug: lesson.slug,
-    focus: "math",
+    focus: subjectForLessonSlug(lesson.slug) ?? "math",
     title: lesson.title,
     hook,
     concept,

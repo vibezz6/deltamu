@@ -2,7 +2,8 @@ import "server-only";
 
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { listTopicsWithLessons } from "@/lib/content/queries";
+import { listSubjects, listTopicsWithLessons } from "@/lib/content/queries";
+import { getPlayableLessons } from "@/features/stem/catalog";
 import { studyStreak, toDayKey } from "./stats";
 import type { DashboardStats } from "./types";
 import {
@@ -102,9 +103,11 @@ export async function getDashboardStats(): Promise<DashboardStats | null> {
     const studiedDays = (activity ?? []).map((row) => String(row.day).slice(0, 10));
     const streak = studyStreak(studiedDays, toDayKey(new Date()), 7);
 
-    // The full published catalog in canonical order, to resolve the specific
-    // next lesson for the Continue CTA (a deep link to one concrete lesson).
-    const catalogTopics = await listTopicsWithLessons("math");
+    // Full published catalog; resolveContinue slices to the last subject.
+    const subjects = await listSubjects();
+    const catalogTopics = (
+      await Promise.all(subjects.map((subject) => listTopicsWithLessons(subject.slug)))
+    ).flat();
     const catalog = catalogTopics.flatMap((topic) =>
       topic.lessons.map((lesson) => ({
         id: lesson.id,
@@ -112,6 +115,11 @@ export async function getDashboardStats(): Promise<DashboardStats | null> {
         title: lesson.title,
       })),
     );
+    const have = new Set(catalog.map((lesson) => lesson.slug));
+    for (const lesson of getPlayableLessons()) {
+      if (have.has(lesson.slug)) continue;
+      catalog.push({ id: lesson.id, slug: lesson.slug, title: lesson.title });
+    }
 
     return {
       focusedSeconds,

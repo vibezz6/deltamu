@@ -108,6 +108,19 @@ describe("resolveLocalContinue", () => {
     expect(target.kind).toBe("next");
   });
 
+  it("does not send an English finish into Math", () => {
+    const mixed = [
+      { slug: "english-sounds-spanish-misses", title: "Sounds" },
+      { slug: "english-cognates-you-know", title: "Cognates" },
+      { slug: "integers-absolute-value", title: "Integers" },
+    ];
+    const target = resolveLocalContinue(mixed, {
+      completed: ["english-sounds-spanish-misses"],
+      lastSlug: "english-sounds-spanish-misses",
+    });
+    expect(target.href).toBe("/learn/english-cognates-you-know");
+  });
+
   it("starts the first sample on a clean slate", () => {
     const target = resolveLocalContinue(playable, { completed: [], lastSlug: null });
     expect(target.href).toBe("/learn/integers-absolute-value");
@@ -121,6 +134,60 @@ describe("resolveLocalContinue", () => {
     });
     expect(target.href).toBe("/learn");
     expect(target.kind).toBe("next");
+  });
+});
+
+describe("resolveContinue — subject scope", () => {
+  const mixed = [
+    { id: "e1", slug: "english-sounds-spanish-misses", title: "Sounds Spanish does not have" },
+    { id: "e2", slug: "english-cognates-you-know", title: "Words you already know" },
+    { id: "m1", slug: "integers-absolute-value", title: "Integers & Absolute Value" },
+    { id: "m2", slug: "number-line-negatives", title: "Number Line" },
+  ];
+  const mixedLessons = new Map(
+    mixed.map((lesson) => [
+      lesson.id,
+      { slug: lesson.slug, title: lesson.title, topicId: "t" },
+    ]),
+  );
+
+  it("does not send an English finish into Math", () => {
+    const target = resolveContinue(
+      [
+        {
+          lesson_id: "e1",
+          status: "completed",
+          time_spent_seconds: 60,
+          updated_at: "2026-08-19T00:00:00Z",
+        },
+      ],
+      mixedLessons,
+      mixed,
+    );
+    expect(target.href).toBe("/learn/english-cognates-you-know");
+    expect(target.href).not.toBe("/learn/integers-absolute-value");
+  });
+
+  it("stays in Math after a Math finish", () => {
+    const target = resolveContinue(
+      [
+        {
+          lesson_id: "m1",
+          status: "completed",
+          time_spent_seconds: 60,
+          updated_at: "2026-08-19T00:00:00Z",
+        },
+      ],
+      mixedLessons,
+      mixed,
+    );
+    expect(target.href).toBe("/learn/number-line-negatives");
+  });
+
+  it("starts English on a clean slate", () => {
+    const target = resolveContinue([], mixedLessons, mixed);
+    expect(target.href).toBe("/learn/english-sounds-spanish-misses");
+    expect(target.kind).toBe("start");
   });
 });
 

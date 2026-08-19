@@ -75,3 +75,54 @@ export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDE
     lessons: MATH_TOPIC_META[slug].lessons,
   }),
 );
+
+export const CANONICAL_ENGLISH_TOPIC_ORDER = ["first-steps"] as const;
+
+const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number], TopicMeta> = {
+  "first-steps": {
+    title: "First steps",
+    lessons: [
+      "english-sounds-spanish-misses",
+      "english-cognates-you-know",
+      "english-false-friends",
+      "english-i-am",
+    ],
+  },
+};
+
+/** English A0 topics, in canonical order. */
+export const DEFAULT_ENGLISH_TOPICS: DefaultMathTopic[] = CANONICAL_ENGLISH_TOPIC_ORDER.map(
+  (slug) => ({
+    slug,
+    title: ENGLISH_TOPIC_META[slug].title,
+    lessonCount: ENGLISH_TOPIC_META[slug].lessons.length,
+    lessons: ENGLISH_TOPIC_META[slug].lessons,
+  }),
+);
+
+export type SubjectSlug = "math" | "english";
+
+const MATH_LESSON_SLUGS = new Set(DEFAULT_MATH_TOPICS.flatMap((topic) => topic.lessons));
+const ENGLISH_LESSON_SLUGS = new Set(DEFAULT_ENGLISH_TOPICS.flatMap((topic) => topic.lessons));
+
+/** Which subject a lesson slug belongs to, or null when unknown. */
+export function subjectForLessonSlug(slug: string): SubjectSlug | null {
+  if (ENGLISH_LESSON_SLUGS.has(slug)) return "english";
+  if (MATH_LESSON_SLUGS.has(slug)) return "math";
+  return null;
+}
+
+/**
+ * Continue / Next walk one subject. Unknown or missing lastSlug starts English
+ * (first subject). If the list has no rows for that subject, return the list
+ * unchanged so math-only fixtures still work.
+ */
+export function sliceCatalogForContinue<T extends { slug: string }>(
+  all: readonly T[],
+  lastSlug: string | null | undefined,
+): T[] {
+  const subject = subjectForLessonSlug(lastSlug ?? "") ?? "english";
+  const slugs = subject === "english" ? ENGLISH_LESSON_SLUGS : MATH_LESSON_SLUGS;
+  const sliced = all.filter((lesson) => slugs.has(lesson.slug));
+  return sliced.length > 0 ? sliced : [...all];
+}

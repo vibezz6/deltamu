@@ -75,11 +75,19 @@ export default async function LearnPage() {
   }
 
   const subjects = await listSubjects();
-  const sections = await Promise.all(
+  const live = await Promise.all(
     subjects.map(async (subject) => ({
       subject,
       topics: await listTopicsWithLessons(subject.slug),
     })),
+  );
+  const liveSlugs = new Set(live.map((section) => section.subject.slug));
+  const extra = getOfflineCatalog().subjects.filter(
+    (section) => !liveSlugs.has(section.subject.slug),
+  );
+  const rank = (slug: string) => (slug === "english" ? 0 : slug === "math" ? 1 : 9);
+  const sections = [...extra, ...live].sort(
+    (a, b) => rank(a.subject.slug) - rank(b.subject.slug),
   );
   const status = await ownerLessonStatus();
 
@@ -98,7 +106,7 @@ export default async function LearnPage() {
       )}
 
       <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        Math only · representative lessons run the deep-work player
+        English and math · one sitting at a time
       </p>
     </div>
   );
@@ -111,7 +119,7 @@ function Header() {
         Lessons
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-        One subject, studied deeply. More opens up as you go.
+        English from zero, or math. One sitting at a time.
       </p>
     </>
   );
@@ -269,16 +277,18 @@ async function deviceLessonStatus(): Promise<LessonStatus> {
 }
 
 async function UnconfiguredLearn() {
-  const { subject, topics } = getOfflineCatalog();
+  const { subjects } = getOfflineCatalog();
   const status = await deviceLessonStatus();
   return (
     <div className="max-w-2xl">
       <Header />
       <div className="mt-8 space-y-12">
-        <SubjectSection subject={subject} topics={topics} status={status} />
+        {subjects.map(({ subject, topics }) => (
+          <SubjectSection key={subject.id} subject={subject} topics={topics} status={status} />
+        ))}
       </div>
       <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        Math only · this device remembers your place
+        English and math · this device remembers your place
       </p>
     </div>
   );

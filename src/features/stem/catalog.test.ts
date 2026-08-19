@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_MATH_TOPICS } from "@/lib/plan/topics";
+import {
+  DEFAULT_ENGLISH_TOPICS,
+  DEFAULT_MATH_TOPICS,
+  sliceCatalogForContinue,
+} from "@/lib/plan/topics";
 import { nextPlayableLesson } from "@/lib/plan/nextLesson";
 import {
   GENERATED_LESSONS,
+  GENERATED_SUBJECTS,
   GENERATED_TOPICS,
 } from "@/features/stem/catalog.generated";
 import {
@@ -12,21 +17,29 @@ import {
   getPlayableLessons,
   HAND_AUTHORED_SAMPLE_SLUGS,
 } from "@/features/stem/catalog";
-import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
+import { ENGLISH_SAMPLE_SLUGS, getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 
 describe("offline catalog", () => {
-  it("snapshots every seeded published lesson", () => {
-    const seeded = DEFAULT_MATH_TOPICS.flatMap((topic) => topic.lessons);
-    expect(GENERATED_TOPICS.map((topic) => topic.slug)).toEqual(
-      DEFAULT_MATH_TOPICS.map((topic) => topic.slug),
+  it("snapshots math and English as two active subjects", () => {
+    expect(GENERATED_SUBJECTS.map((subject) => subject.slug)).toEqual(["english", "math"]);
+    const mathTopicIds = new Set(
+      GENERATED_TOPICS.filter((topic) => {
+        const subject = GENERATED_SUBJECTS.find((row) => row.id === topic.subject_id);
+        return subject?.slug === "math";
+      }).map((topic) => topic.id),
     );
-    expect(GENERATED_LESSONS.map((lesson) => lesson.slug)).toEqual(seeded);
-    expect(getOfflineCatalog().topics.flatMap((topic) => topic.lessons.map((l) => l.slug))).toEqual(
-      seeded,
+    const mathSlugs = GENERATED_LESSONS.filter((lesson) => mathTopicIds.has(lesson.topic_id)).map(
+      (lesson) => lesson.slug,
+    );
+    expect(mathSlugs).toEqual(DEFAULT_MATH_TOPICS.flatMap((topic) => topic.lessons));
+
+    const english = getOfflineCatalog().subjects.find((row) => row.subject.slug === "english");
+    expect(english?.topics.flatMap((topic) => topic.lessons.map((l) => l.slug))).toEqual(
+      DEFAULT_ENGLISH_TOPICS.flatMap((topic) => topic.lessons),
     );
   });
 
-  it("lets the four hand-authored samples win on their slugs", () => {
+  it("lets the four hand-authored math samples win on their slugs", () => {
     expect(HAND_AUTHORED_SAMPLE_SLUGS).toEqual([
       "integers-absolute-value",
       "number-line-negatives",
@@ -39,6 +52,17 @@ describe("offline catalog", () => {
       expect(sample).not.toBeNull();
       expect(playable).toBe(sample);
       expect(playable?.id.startsWith("stem-math-")).toBe(true);
+    }
+  });
+
+  it("lets the four English samples win on their slugs", () => {
+    expect([...ENGLISH_SAMPLE_SLUGS]).toEqual(DEFAULT_ENGLISH_TOPICS[0]?.lessons);
+    for (const slug of ENGLISH_SAMPLE_SLUGS) {
+      const sample = getSampleLessonBySlug(slug);
+      const playable = getPlayableLessonBySlug(slug);
+      expect(sample).not.toBeNull();
+      expect(playable).toBe(sample);
+      expect(playable?.focus).toBe("english");
     }
   });
 
@@ -55,13 +79,16 @@ describe("offline catalog", () => {
     expect(factors?.tryIt.length).toBeGreaterThan(0);
   });
 
-  it("walks Continue / next chips across the full playable list", () => {
+  it("walks Next inside one subject", () => {
     const playable = getPlayableLessons();
-    expect(nextPlayableLesson("integers-absolute-value", playable, playable)?.slug).toBe(
+    const math = sliceCatalogForContinue(playable, "integers-absolute-value");
+    const english = sliceCatalogForContinue(playable, "english-i-am");
+    expect(nextPlayableLesson("integers-absolute-value", math, math)?.slug).toBe(
       "number-line-negatives",
     );
-    expect(nextPlayableLesson("number-line-negatives", playable, playable)?.slug).toBe(
-      "factors-multiples",
+    expect(nextPlayableLesson("english-i-am", english, english)).toBeNull();
+    expect(nextPlayableLesson("english-sounds-spanish-misses", english, english)?.slug).toBe(
+      "english-cognates-you-know",
     );
   });
 });
