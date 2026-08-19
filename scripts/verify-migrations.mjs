@@ -198,7 +198,7 @@ try {
     bad(`storage.objects should have 4 policies, has ${storagePol.rows[0]?.n}`);
   else ok("storage.objects has 4 owner-scoped policies");
 
-  console.log("\u2192 Asserting seed content (math-only)\u2026");
+  console.log("\u2192 Asserting seed content (math + English)\u2026");
   const subj = await client.query(
     "select id, is_active from public.subjects where slug = 'math'",
   );
@@ -207,13 +207,20 @@ try {
     bad("Math subject must be is_active = true");
   else ok("Math subject seeded and active");
 
-  // Math-only: no other subjects should have leaked in.
-  const otherSubjects = await client.query(
-    "select count(*)::int as n from public.subjects where slug <> 'math'",
+  const english = await client.query(
+    "select id, is_active from public.subjects where slug = 'english'",
   );
-  if ((otherSubjects.rows[0]?.n ?? 0) !== 0)
-    bad(`expected math-only seed, found ${otherSubjects.rows[0].n} other subject(s)`);
-  else ok("seed is math-only (no cs/science subjects)");
+  if (english.rowCount !== 1) bad("English subject (slug 'english') not seeded");
+  else if (english.rows[0].is_active !== true)
+    bad("English subject must be is_active = true");
+  else ok("English subject seeded and active");
+
+  const leaked = await client.query(
+    "select count(*)::int as n from public.subjects where slug not in ('math', 'english')",
+  );
+  if ((leaked.rows[0]?.n ?? 0) !== 0)
+    bad(`expected only math + english, found ${leaked.rows[0].n} other subject(s)`);
+  else ok("seed has no CS/Science subjects");
 
   const mathId = subj.rows[0]?.id;
   const topicCount = await client.query(
@@ -247,6 +254,16 @@ try {
   if (problemCount <= 0) bad("Math lessons have no problems");
   else ok(`Math has ${problemCount} problems (> 0)`);
 
+  const allLessonCount = (
+    await client.query("select count(*)::int as n from public.lessons")
+  ).rows[0]?.n ?? 0;
+  const allProblemCount = (
+    await client.query("select count(*)::int as n from public.problems")
+  ).rows[0]?.n ?? 0;
+  if (allLessonCount < lessonCount + 4)
+    bad(`expected math + 4 English lessons, saw ${allLessonCount}`);
+  else ok(`catalog has ${allLessonCount} lessons (math + English)`);
+
   console.log("\u2192 Asserting content RLS for the anon role\u2026");
   // The embedded cluster connects as the superuser/table owner, which bypasses
   // RLS. Switching to the (non-owner, non-superuser) `anon` role makes RLS +
@@ -256,21 +273,21 @@ try {
     const anonLessons = await client.query(
       "select count(*)::int as n from public.lessons",
     );
-    if ((anonLessons.rows[0]?.n ?? 0) === lessonCount)
-      ok(`anon CAN select public.lessons (sees all ${lessonCount} rows)`);
+    if ((anonLessons.rows[0]?.n ?? 0) === allLessonCount)
+      ok(`anon CAN select public.lessons (sees all ${allLessonCount} rows)`);
     else
       bad(
-        `anon should read all ${lessonCount} lessons, saw ${anonLessons.rows[0]?.n}`,
+        `anon should read all ${allLessonCount} lessons, saw ${anonLessons.rows[0]?.n}`,
       );
 
     const anonProblems = await client.query(
       "select count(*)::int as n from public.problems",
     );
-    if ((anonProblems.rows[0]?.n ?? 0) === problemCount)
-      ok(`anon CAN select public.problems (sees all ${problemCount} rows)`);
+    if ((anonProblems.rows[0]?.n ?? 0) === allProblemCount)
+      ok(`anon CAN select public.problems (sees all ${allProblemCount} rows)`);
     else
       bad(
-        `anon should read all ${problemCount} problems, saw ${anonProblems.rows[0]?.n}`,
+        `anon should read all ${allProblemCount} problems, saw ${anonProblems.rows[0]?.n}`,
       );
 
     let lessonInsertDenied = false;
