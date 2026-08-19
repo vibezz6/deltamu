@@ -55,6 +55,19 @@ export function ProblemDesk({
         session.setShowPause(true);
         return;
       }
+      if (
+        item?.kind === "check" &&
+        !session.revealed &&
+        (event.key === "ArrowDown" || event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "ArrowLeft")
+      ) {
+        event.preventDefault();
+        const n = item.quiz.options.length;
+        if (n === 0) return;
+        const cur = session.selected ?? (event.key === "ArrowUp" || event.key === "ArrowLeft" ? 0 : -1);
+        const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
+        session.selectOption((cur + delta + n) % n);
+        return;
+      }
       if (event.key !== "Enter" && event.key !== " ") return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "TEXTAREA" || tag === "INPUT") return;

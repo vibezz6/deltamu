@@ -187,50 +187,50 @@ export const SAMPLE_LESSONS: PureLesson[] = [
           "Subtracting a negative is adding. Start at -12, add 7 (go right to -5), then add 3 (to -2). Distance from zero is 2, but sign is negative.",
       },
       {
-        problem: "What is | -15 | + | 4 | ?",
-        solution: "15 + 4 = 19",
+        problem: "What is $|-15| + |4|$ ?",
+        solution: "$15 + 4 = 19$",
         explanation:
-          "Absolute value ignores sign. |-15| means 15 units from 0. Then add the positive 4.",
+          "Absolute value ignores sign. $|-15|$ means 15 units from 0. Then add the positive 4.",
       },
       {
-        problem: "Evaluate: -3 * (4 - 7)",
-        solution: "-3 * (-3) = 9",
+        problem: "Evaluate: $-3 \\times (4 - 7)$",
+        solution: "$-3 \\times (-3) = 9$",
         explanation:
           "Inside parens first: 4-7 = -3. Negative times negative = positive. Think: three groups of negative 3 is positive 9.",
       },
     ],
     tryIt: [
       {
-        prompt: "Compute | -8 | - 5. Say out loud what absolute value does.",
-        solution: "8 - 5 = 3",
+        prompt: "Compute $|-8| - 5$. Say out loud what absolute value does.",
+        solution: "$8 - 5 = 3$",
         explanation:
-          "|-8| is the distance from 0 to -8, which is 8. Then subtract 5: 8 - 5 = 3. Absolute value turns the inside non-negative first, before any other operation.",
+          "$|-8|$ is the distance from 0 to -8, which is 8. Then subtract 5: $8 - 5 = 3$. Absolute value turns the inside non-negative first, before any other operation.",
       },
       {
-        prompt: "Simplify -5 + (-3) - (-2). Draw a number line if helpful.",
-        solution: "-5 - 3 + 2 = -6",
+        prompt: "Simplify $-5 + (-3) - (-2)$. Draw a number line if helpful.",
+        solution: "$-5 - 3 + 2 = -6$",
         explanation:
           "Adding a negative moves left: -5 + (-3) = -8. Subtracting a negative flips to adding: -8 - (-2) = -8 + 2 = -6. The sign flip on subtracting a negative is the whole game.",
       },
     ],
     practice: [
       {
-        prompt: "Evaluate: |-12| - |5|. What does each bars mean on the number line?",
-        solution: "12 - 5 = 7",
+        prompt: "Evaluate: $|-12| - |5|$. What does each bar mean on the number line?",
+        solution: "$12 - 5 = 7$",
         explanation:
           "|-12| is the distance from 0 to -12, which is 12. |5| is 5. Then subtract: 12 − 5 = 7. Absolute value first, then the outer operation.",
       },
       {
-        prompt: "Simplify: 18 / 3 + 4 * (-2)",
-        solution: "6 + (-8) = -2",
+        prompt: "Simplify: $18 / 3 + 4 \\times (-2)$",
+        solution: "$6 + (-8) = -2$",
         explanation:
           "Order of operations: division and multiplication first. 18/3 = 6, 4×(-2) = -8. Then add: 6 + (-8) = -2. A very common slip is to add 18+4 first.",
       },
       {
-        prompt: "What is the distance between -4 and 6 on the number line?",
-        solution: "|6 - (-4)| = |10| = 10",
+        prompt: "What is the distance between $-4$ and $6$ on the number line?",
+        solution: "$|6 - (-4)| = |10| = 10$",
         explanation:
-          "Distance is always non-negative, so take the absolute value of the difference: |6 - (-4)| = |10| = 10. Equivalently |-4 - 6| = |-10| = 10.",
+          "Distance is always non-negative, so take the absolute value of the difference: $|6 - (-4)| = |10| = 10$. Equivalently $|-4 - 6| = |-10| = 10$.",
       },
       {
         prompt: "True or false: |x| is always ≥ 0. Give an example.",
@@ -255,10 +255,10 @@ export const SAMPLE_LESSONS: PureLesson[] = [
         topic: "absolute-value",
       },
       {
-        q: "-4 + 6 - (-2) = ?",
+        q: "$-4 + 6 - (-2) =$ ?",
         options: ["0", "4", "8", "-8"],
         correct: 1,
-        explain: "-4 + 6 = 2, minus negative two = add 2 → 4.",
+        explain: "$-4 + 6 = 2$, minus negative two = add 2 → $4$.",
         topic: "signs",
       },
     ],
@@ -276,44 +276,44 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       {
         title: "Multiply straight across",
         body: "To multiply fractions, multiply the numerators together and the denominators together: a/b × c/d = ac/bd. No common denominator needed.",
-        example: { problem: "2/3 × 4/5", result: "8/15" },
+        example: { problem: "$\\frac{2}{3} \\times \\frac{4}{5}$", result: "$\\frac{8}{15}$" },
         takeaway: "Cross-cancel before you multiply to keep the numbers small.",
         visual: { kind: "fractionbar", parts: 3, filled: 2 },
       },
       {
         title: "Divide = flip and multiply",
         body: "To divide by a fraction, flip the second one (its reciprocal) and multiply. Division is really asking how many of the second fit into the first.",
-        example: { problem: "3/4 ÷ 2/3", result: "3/4 × 3/2 = 9/8" },
+        example: { problem: "$\\frac{3}{4} \\div \\frac{2}{3}$", result: "$\\frac{3}{4} \\times \\frac{3}{2} = \\frac{9}{8}$" },
         takeaway: "Only the second fraction flips.",
       },
       {
         title: "Mixed numbers first",
         body: "Turn any mixed number into an improper fraction before you multiply or divide — otherwise the flip breaks.",
-        example: { problem: "2 1/3", result: "7/3" },
+        example: { problem: "$2\\tfrac{1}{3}$", result: "$\\frac{7}{3}$" },
       },
     ],
     workedExamples: [
       {
-        problem: "Multiply: 2/3 × 4/5",
-        solution: "8/15",
+        problem: "Multiply: $\\frac{2}{3} \\times \\frac{4}{5}$",
+        solution: "$\\frac{8}{15}$",
         explanation:
           "Straight across: 2×4 = 8 for numerator, 3×5 = 15 for denominator. Already simplified since 8 and 15 share no common factors.",
       },
       {
-        problem: "Divide: 3/4 ÷ 2/3",
-        solution: "9/8 or 1 1/8",
+        problem: "Divide: $\\frac{3}{4} \\div \\frac{2}{3}$",
+        solution: "$\\frac{9}{8}$ or $1\\tfrac{1}{8}$",
         explanation:
           "Keep 3/4, flip 2/3 to 3/2, then multiply: 3/4 × 3/2 = 9/8. That's one whole and one-eighth. The 'flip and multiply' works because division asks 'how many of the second fit into the first?'",
       },
       {
-        problem: "Simplify first: 6/10 × 5/9",
-        solution: "1/3",
+        problem: "Simplify first: $\\frac{6}{10} \\times \\frac{5}{9}$",
+        solution: "$\\frac{1}{3}$",
         explanation:
           "Don't multiply huge numbers! Cross-cancel: 6 and 9 share factor 3 (becomes 2/3), 10 and 5 share factor 5 (becomes 2/1). So: 2/2 × 1/3 = 1/3. Crossing off before multiplying saves time.",
       },
       {
-        problem: "Compute: 1 1/2 ÷ 2/5",
-        solution: "15/4 or 3 3/4",
+        problem: "Compute: $1\\tfrac{1}{2} \\div \\frac{2}{5}$",
+        solution: "$\\frac{15}{4}$ or $3\\tfrac{3}{4}$",
         explanation:
           "Convert 1 1/2 to improper: (1×2 + 1)/2 = 3/2. Flip 2/5 to 5/2. Multiply: 3/2 × 5/2 = 15/4 = 3 3/4. Always convert mixed numbers first — otherwise the flip breaks.",
       },
@@ -340,22 +340,22 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       "Jot: Why does 'flip and multiply' work for division but not for addition? Use a real-world example (like splitting pizza or measuring ingredients).",
     quiz: [
       {
-        q: "3/5 × 2/7 = ?",
-        options: ["5/12", "6/35", "1/6", "3/35"],
+        q: "$\\frac{3}{5} \\times \\frac{2}{7} =$ ?",
+        options: ["$\\frac{5}{12}$", "$\\frac{6}{35}$", "$\\frac{1}{6}$", "$\\frac{3}{35}$"],
         correct: 1,
-        explain: "Multiply across: 3×2=6, 5×7=35 → 6/35.",
+        explain: "Multiply across: $3\\times 2=6$, $5\\times 7=35$ → $\\frac{6}{35}$.",
       },
       {
-        q: "2/3 ÷ 4/5 = ?",
-        options: ["8/15", "5/6", "10/12", "1/2"],
+        q: "$\\frac{2}{3} \\div \\frac{4}{5} =$ ?",
+        options: ["$\\frac{8}{15}$", "$\\frac{5}{6}$", "$\\frac{10}{12}$", "$\\frac{1}{2}$"],
         correct: 1,
-        explain: "Flip 4/5 to 5/4, multiply: 2/3 × 5/4 = 10/12 = 5/6.",
+        explain: "Flip $\\frac{4}{5}$ to $\\frac{5}{4}$, multiply: $\\frac{2}{3} \\times \\frac{5}{4} = \\frac{10}{12} = \\frac{5}{6}$.",
       },
       {
-        q: "What is 1/2 of 3/4? (Think: multiply)",
-        options: ["3/8", "1/3", "3/6", "4/6"],
+        q: "What is $\\frac{1}{2}$ of $\\frac{3}{4}$? (Think: multiply)",
+        options: ["$\\frac{3}{8}$", "$\\frac{1}{3}$", "$\\frac{3}{6}$", "$\\frac{4}{6}$"],
         correct: 0,
-        explain: "Of means multiply: 1/2 × 3/4 = 3/8.",
+        explain: "Of means multiply: $\\frac{1}{2} \\times \\frac{3}{4} = \\frac{3}{8}$.",
       },
     ],
   },
@@ -372,14 +372,14 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       {
         title: "Percent = out of 100",
         body: "A percent is just a fraction over 100. To take a percent of a number, multiply by its decimal form.",
-        example: { problem: "15% of 80", result: "0.15 × 80 = 12" },
+        example: { problem: "$15\\%$ of $80$", result: "$0.15 \\times 80 = 12$" },
         takeaway: "10% is easy to find first, then scale up.",
         visual: { kind: "percentgrid", percent: 15 },
       },
       {
         title: "Ratios & proportions",
         body: "A ratio compares two quantities (3:2). A proportion sets two ratios equal. When one piece is unknown, cross-multiply to solve.",
-        example: { problem: "4/1200 = x/2100", result: "x = 7" },
+        example: { problem: "$\\dfrac{4}{1200} = \\dfrac{x}{2100}$", result: "$x = 7$" },
       },
       {
         title: "Percent of the original",
@@ -436,7 +436,7 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       "Jot: Think of a recent purchase or price you saw. How could you quickly estimate a 15% tip or a 20%-off sale in your head? Write your mental shortcut.",
     quiz: [
       {
-        q: "What is 20% of 250?",
+        q: "What is $20\\%$ of $250$?",
         options: ["25", "50", "40", "20"],
         correct: 1,
         explain: "10% of 250 = 25, so 20% = 2 × 25 = 50.",
