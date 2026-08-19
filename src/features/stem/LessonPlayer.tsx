@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProblemDesk } from "@/features/stem/desk/ProblemDesk";
+import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
-import { recordLessonCompletion, recordLessonStarted } from "@/features/stem/actions";
+import {
+  recordLessonCompletion,
+  recordLessonCursor,
+  recordLessonStarted,
+} from "@/features/stem/actions";
 
 interface Props {
   lesson: PureLesson;
+  initialCursor?: DeskCursor | null;
   intention?: string;
   plannedMinutes?: number | null;
 }
@@ -23,9 +29,10 @@ interface Props {
  * Abandon (pause → leave) navigates without writing completion / SRS.
  * The service-role key never ships to the browser.
  */
-export function LessonPlayer({ lesson }: Props) {
+export function LessonPlayer({ lesson, initialCursor = null }: Props) {
   const router = useRouter();
   const [persistNote, setPersistNote] = useState<string | null>(null);
+  const cursorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mark the lesson started (fire-and-forget) so the dashboard's Resume CTA
   // can point back here. Best-effort: offline/anonymous it's a server no-op,
@@ -33,6 +40,22 @@ export function LessonPlayer({ lesson }: Props) {
   useEffect(() => {
     recordLessonStarted(lesson.slug).catch(() => {});
   }, [lesson.slug]);
+
+  const handleCursor = useCallback(
+    (cursor: DeskCursor | null) => {
+      if (cursorTimer.current) clearTimeout(cursorTimer.current);
+      cursorTimer.current = setTimeout(() => {
+        recordLessonCursor(lesson.slug, cursor).catch(() => {});
+      }, 600);
+    },
+    [lesson.slug],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (cursorTimer.current) clearTimeout(cursorTimer.current);
+    };
+  }, []);
 
   const leaveToLearn = () => {
     router.push("/learn");
@@ -84,6 +107,8 @@ export function LessonPlayer({ lesson }: Props) {
       )}
       <ProblemDesk
         lesson={lesson}
+        initialCursor={initialCursor}
+        onCursor={handleCursor}
         onComplete={handleComplete}
         onAbandon={handleAbandon}
       />

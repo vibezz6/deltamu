@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
+import { loadLessonCursor } from "@/features/stem/persistence";
 
 interface LessonPageProps {
   params: Promise<{ lessonSlug: string }>;
@@ -38,9 +39,11 @@ export async function generateMetadata({
 export default async function LessonPage({ params }: LessonPageProps) {
   const { lessonSlug } = await params;
 
+  const serverCursor = await loadLessonCursor(lessonSlug);
+
   const sample = getSampleLessonBySlug(lessonSlug);
   if (sample) {
-    return <LessonPlayer lesson={sample} />;
+    return <LessonPlayer lesson={sample} initialCursor={serverCursor} />;
   }
 
   if (!isSupabaseConfigured()) notFound();
@@ -54,7 +57,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
   // "Coming soon" placeholder below.
   const pureLesson = dbLessonToPureLesson(lesson);
   if (pureLesson) {
-    return <LessonPlayer lesson={pureLesson} />;
+    return <LessonPlayer lesson={pureLesson} initialCursor={serverCursor} />;
   }
 
   const problemCount = lesson.problems.length;

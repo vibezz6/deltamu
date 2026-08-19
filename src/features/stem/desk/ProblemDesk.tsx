@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
 import { useDeskSession } from "@/features/stem/desk/useDeskSession";
+import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import "@/features/stem/desk/desk.css";
 
 interface Props {
   lesson: PureLesson;
+  initialCursor?: DeskCursor | null;
+  onCursor?: (cursor: DeskCursor | null) => void;
   onComplete?: (stats: SessionStats, completion: LessonCompletion) => void;
   onAbandon?: () => void;
 }
@@ -28,8 +31,20 @@ function kicker(item: DeskItem): string {
   }
 }
 
-export function ProblemDesk({ lesson, onComplete, onAbandon }: Props) {
-  const session = useDeskSession({ lesson, onComplete, onAbandon });
+export function ProblemDesk({
+  lesson,
+  initialCursor,
+  onCursor,
+  onComplete,
+  onAbandon,
+}: Props) {
+  const session = useDeskSession({
+    lesson,
+    initialCursor,
+    onCursor,
+    onComplete,
+    onAbandon,
+  });
   const { item, index, total, closed } = session;
 
   useEffect(() => {

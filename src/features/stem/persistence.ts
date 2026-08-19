@@ -2,7 +2,9 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import type { Json } from "@/lib/supabase/types";
 import { nextScheduleAfterMiss } from "@/features/stem/srs";
+import { parseCursor, type DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion } from "@/features/stem/desk/types";
 
 export interface PersistResult {
@@ -16,6 +18,102 @@ export interface PersistResult {
 export interface StartResult {
   persisted: boolean;
   reason?: "unconfigured" | "anonymous" | "no-lesson" | "already-completed";
+}
+
+/**
+ * Load the signed-in owner's in-session desk cursor for a lesson.
+ * Null when unconfigured, anonymous, completed, missing, or malformed.
+ */
+export async function loadLessonCursor(slug: string): Promise<DeskCursor | null> {
+  if (!isSupabaseConfigured()) return null;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
+
+    const { data: lesson } = await supabase
+      .from("lessons")
+      .select("id")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+    if (!lesson) return null;
+
+    const { data: row } = await supabase
+      .from("user_progress")
+      .select("cursor, status")
+      .eq("user_id", user.id)
+      .eq("lesson_id", lesson.id)
+      .maybeSingle();
+    if (!row || row.status === "completed") return null;
+    return parseCursor(row.cursor, slug);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Save (or clear) the desk cursor on a started progress row.
+ * Never writes onto a completed lesson. Safe no-op offline / anonymous.
+ * A missing `cursor` column (migration not applied) is swallowed.
+ */
+export async function persistLessonCursor(
+  slug: string,
+  cursor: DeskCursor | null,
+): Promise<StartResult> {
+  if (!isSupabaseConfigured()) return { persisted: false, reason: "unconfigured" };
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { persisted: false, reason: "anonymous" };
+
+    const { data: lesson } = await supabase
+      .from("lessons")
+      .select("id")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+    if (!lesson) return { persisted: false, reason: "no-lesson" };
+
+    const { data: existing } = await supabase
+      .from("user_progress")
+      .select("id, status, started_at")
+      .eq("user_id", user.id)
+      .eq("lesson_id", lesson.id)
+      .maybeSingle();
+
+    if (existing?.status === "completed") {
+      return { persisted: false, reason: "already-completed" };
+    }
+
+    const parsed = cursor ? parseCursor(cursor, slug) : null;
+    const payload = (parsed ?? null) as Json | null;
+
+    if (existing) {
+      const { error } = await supabase
+        .from("user_progress")
+        .update({ cursor: payload })
+        .eq("id", existing.id)
+        .eq("user_id", user.id);
+      return { persisted: !error };
+    }
+
+    const { error } = await supabase.from("user_progress").insert({
+      user_id: user.id,
+      lesson_id: lesson.id,
+      status: "started",
+      started_at: new Date().toISOString(),
+      cursor: payload,
+    });
+    return { persisted: !error };
+  } catch {
+    return { persisted: false };
+  }
 }
 
 /**
@@ -143,6 +241,16 @@ export async function persistLessonCompletion(
     { onConflict: "user_id,lesson_id" },
   );
   const progressCount = progressError ? 0 : 1;
+
+  // Best-effort: drop the in-session cursor so Resume doesn't reopen a finished desk.
+  // Separate from the upsert so a missing `cursor` column can't fail the completion write.
+  if (!progressError) {
+    await supabase
+      .from("user_progress")
+      .update({ cursor: null })
+      .eq("user_id", user.id)
+      .eq("lesson_id", lessonId);
+  }
 
   // ── activity_days: mark today studied so the calm dashboard streak is live
   // (it was never written, so the streak was permanently zero). Best-effort +

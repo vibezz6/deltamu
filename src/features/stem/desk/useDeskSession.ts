@@ -11,6 +11,7 @@ import {
 import { compileQueue, insertMissRep, type DeskItem } from "@/features/stem/desk/compileQueue";
 import {
   clearCursor,
+  preferCursor,
   readCursor,
   writeCursor,
   type CursorStore,
@@ -23,6 +24,8 @@ export type AttemptVerdict = "ok" | "miss";
 interface Args {
   lesson: PureLesson;
   store?: CursorStore | null;
+  initialCursor?: DeskCursor | null;
+  onCursor?: (cursor: DeskCursor | null) => void;
   onComplete?: (stats: SessionStats, completion: LessonCompletion) => void;
   onAbandon?: () => void;
 }
@@ -35,12 +38,22 @@ function asAttempt(item: DeskItem | undefined): PracticeItem | null {
   return item?.kind === "attempt" ? item.item : null;
 }
 
-export function useDeskSession({ lesson, store, onComplete, onAbandon }: Args) {
+export function useDeskSession({
+  lesson,
+  store,
+  initialCursor = null,
+  onCursor,
+  onComplete,
+  onAbandon,
+}: Args) {
   const startedAt = useRef(Date.now());
   const hydrated = useRef(false);
 
   const initial = useMemo(() => {
-    const cursor = readCursor(lesson.slug, store ?? undefined);
+    const cursor = preferCursor(
+      initialCursor,
+      readCursor(lesson.slug, store ?? undefined),
+    );
     const extras = cursor?.extraReps ?? [];
     const queue = withExtras(lesson, extras);
     const max = Math.max(0, queue.length - 1);
@@ -55,7 +68,7 @@ export function useDeskSession({ lesson, store, onComplete, onAbandon }: Args) {
     };
     // store identity is caller-owned; lesson.slug is the restore key
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lesson, lesson.slug]);
+  }, [lesson, lesson.slug, initialCursor]);
 
   const [queue, setQueue] = useState<DeskItem[]>(initial.queue);
   const [extras, setExtras] = useState<PracticeItem[]>(initial.extras);
@@ -96,8 +109,9 @@ export function useDeskSession({ lesson, store, onComplete, onAbandon }: Args) {
         extraReps: next.extras ?? extras,
       };
       writeCursor(payload, store ?? undefined);
+      onCursor?.(payload);
     },
-    [lesson.slug, index, closed, revealedMap, selectedMap, verdicts, extras, store],
+    [lesson.slug, index, closed, revealedMap, selectedMap, verdicts, extras, store, onCursor],
   );
 
   useEffect(() => {
@@ -256,6 +270,7 @@ export function useDeskSession({ lesson, store, onComplete, onAbandon }: Args) {
     const stats = buildStats();
     const completion = buildCompletion();
     clearCursor(lesson.slug, store ?? undefined);
+    onCursor?.(null);
     onComplete?.(stats, completion);
   };
 

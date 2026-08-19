@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import {
   persistLessonCompletion,
+  persistLessonCursor,
   persistLessonStarted,
   type PersistResult,
 } from "@/features/stem/persistence";
+import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion } from "@/features/stem/desk/types";
 
 /**
@@ -47,6 +49,19 @@ export async function recordLessonStarted(slug: string): Promise<{ persisted: bo
   try {
     const result = await persistLessonStarted(slug);
     if (result.persisted) revalidatePath("/dashboard");
+    return { persisted: result.persisted };
+  } catch {
+    return { persisted: false };
+  }
+}
+
+/** Debounced by the player. Best-effort; never throws into the study loop. */
+export async function recordLessonCursor(
+  slug: string,
+  cursor: DeskCursor | null,
+): Promise<{ persisted: boolean }> {
+  try {
+    const result = await persistLessonCursor(slug, cursor);
     return { persisted: result.persisted };
   } catch {
     return { persisted: false };

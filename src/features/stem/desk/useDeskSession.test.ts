@@ -115,6 +115,26 @@ describe("useDeskSession", () => {
     expect(completion.attempts[0]?.isCorrect).toBe(true);
   });
 
+  it("hydrates from a server cursor when local storage is empty", () => {
+    const { result } = renderHook(() =>
+      useDeskSession({
+        lesson: integers,
+        store: memoryStore(),
+        initialCursor: {
+          v: 1,
+          slug: integers.slug,
+          index: 4,
+          closed: false,
+          revealed: {},
+          selected: {},
+          verdicts: {},
+          extraReps: [],
+        },
+      }),
+    );
+    expect(result.current.index).toBe(4);
+  });
+
   it("restores the item index from the cursor store", () => {
     const store = memoryStore();
     const first = renderHook(() => useDeskSession({ lesson: integers, store }));

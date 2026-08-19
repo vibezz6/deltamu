@@ -2,10 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   clearCursor,
   cursorKey,
+  parseCursor,
+  preferCursor,
   readCursor,
   writeCursor,
   type CursorStore,
+  type DeskCursor,
 } from "@/features/stem/desk/cursor";
+
+function cursor(partial: Partial<DeskCursor> & Pick<DeskCursor, "slug" | "index">): DeskCursor {
+  return {
+    v: 1,
+    closed: false,
+    revealed: {},
+    selected: {},
+    verdicts: {},
+    extraReps: [],
+    ...partial,
+  };
+}
 
 function memoryStore(): CursorStore {
   const map = new Map<string, string>();
@@ -80,3 +95,43 @@ describe("desk cursor", () => {
     expect(store.getItem(cursorKey("integers-absolute-value"))).toBeNull();
   });
 });
+
+describe("parseCursor", () => {
+  it("accepts a valid payload for the requested slug", () => {
+    const got = parseCursor(
+      cursor({ slug: "integers-absolute-value", index: 3 }),
+      "integers-absolute-value",
+    );
+    expect(got?.index).toBe(3);
+  });
+
+  it("rejects the wrong slug, version, or missing index", () => {
+    expect(parseCursor(cursor({ slug: "other", index: 1 }), "integers-absolute-value")).toBeNull();
+    expect(parseCursor({ ...cursor({ slug: "integers-absolute-value", index: 1 }), v: 2 }, "integers-absolute-value")).toBeNull();
+    expect(parseCursor({ slug: "integers-absolute-value" }, "integers-absolute-value")).toBeNull();
+    expect(parseCursor(null, "integers-absolute-value")).toBeNull();
+  });
+});
+
+describe("preferCursor", () => {
+  it("picks the cursor that is further through the lesson", () => {
+    const early = cursor({ slug: "integers-absolute-value", index: 1 });
+    const later = cursor({ slug: "integers-absolute-value", index: 6 });
+    expect(preferCursor(early, later)?.index).toBe(6);
+    expect(preferCursor(later, early)?.index).toBe(6);
+  });
+
+  it("on a tie, prefers the one with more revealed items", () => {
+    const thin = cursor({ slug: "x", index: 2, revealed: { a: true } });
+    const rich = cursor({ slug: "x", index: 2, revealed: { a: true, b: true } });
+    expect(preferCursor(thin, rich)?.revealed).toEqual({ a: true, b: true });
+  });
+
+  it("returns whichever side exists", () => {
+    const only = cursor({ slug: "x", index: 2 });
+    expect(preferCursor(only, null)).toBe(only);
+    expect(preferCursor(null, only)).toBe(only);
+    expect(preferCursor(null, null)).toBeNull();
+  });
+});
+

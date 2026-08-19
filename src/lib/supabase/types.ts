@@ -247,6 +247,7 @@ export interface Database {
           started_at: string | null;
           completed_at: string | null;
           updated_at: string;
+          cursor: Json | null;
         };
         Insert: {
           id?: string;
@@ -259,6 +260,7 @@ export interface Database {
           started_at?: string | null;
           completed_at?: string | null;
           updated_at?: string;
+          cursor?: Json | null;
         };
         Update: {
           id?: string;
@@ -271,6 +273,7 @@ export interface Database {
           started_at?: string | null;
           completed_at?: string | null;
           updated_at?: string;
+          cursor?: Json | null;
         };
         Relationships: [];
       };
