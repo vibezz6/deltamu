@@ -14,7 +14,6 @@ function isDeskPath(pathname: string): boolean {
 /** Primary masthead navigation (the dashboard is the brand link itself). */
 const NAV_LINKS = [
   { href: "/learn", label: "Lessons" },
-  { href: "/notes", label: "Notes" },
   { href: "/review", label: "Review" },
 ] as const;
 

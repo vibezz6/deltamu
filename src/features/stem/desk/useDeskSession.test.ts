@@ -123,7 +123,7 @@ describe("useDeskSession", () => {
         initialCursor: {
           v: 1,
           slug: integers.slug,
-          index: 4,
+          index: 3,
           closed: false,
           revealed: {},
           selected: {},
@@ -132,7 +132,7 @@ describe("useDeskSession", () => {
         },
       }),
     );
-    expect(result.current.index).toBe(4);
+    expect(result.current.index).toBe(3);
   });
 
   it("restores the item index from the cursor store", () => {

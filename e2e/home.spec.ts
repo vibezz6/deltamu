@@ -12,9 +12,10 @@ test("continue home is one click to a lesson", async ({ page }) => {
   await expect(page.getByText(/no scores, no streaks/i)).toHaveCount(0);
 });
 
-test("guest path has no plan or calibration", async ({ page }) => {
+test("guest path has no plan, notes, or calibration", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page.getByRole("link", { name: /^plan$/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^notes$/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /calibration/i })).toHaveCount(0);
 
   await page.goto("/settings");

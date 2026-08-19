@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
-import { resolveLocalContinue } from "@/features/dashboard/resolveContinue";
+import { preferDueReview, resolveLocalContinue } from "@/features/dashboard/resolveContinue";
 import { getDashboardStats, getNextFocus } from "@/features/dashboard/queries";
 import {
   continueVerb,
@@ -62,6 +62,7 @@ export default async function DashboardPage() {
   const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
   const stats = await overlayLocalProgress(live ?? demoDashboardStats());
   const dueCount = nextFocus?.dueCount ?? (await localDueCount(stats.preview));
+  const target = preferDueReview(dueCount, stats.continue);
 
   return (
     <div className="mx-auto max-w-xl pt-6">
@@ -78,9 +79,7 @@ export default async function DashboardPage() {
         One problem. Work it on paper.
       </p>
 
-      <ContinueCard stats={stats} />
-
-      {dueCount > 0 ? <DueReviewCard count={dueCount} /> : null}
+      <ContinueCard target={target} />
 
       <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
         {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
@@ -91,9 +90,6 @@ export default async function DashboardPage() {
       <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--muted)]">
         <Link href="/learn" className="hover:text-[var(--ink)]">
           Lessons
-        </Link>
-        <Link href="/notes" className="hover:text-[var(--ink)]">
-          Notes
         </Link>
         <Link href="/review" className="hover:text-[var(--ink)]">
           Review
@@ -113,8 +109,7 @@ function PreviewBadge() {
   );
 }
 
-function ContinueCard({ stats }: { stats: DashboardStats }) {
-  const target = stats.continue;
+function ContinueCard({ target }: { target: DashboardStats["continue"] }) {
   if (!target) return null;
 
   return (
@@ -139,31 +134,6 @@ function ContinueCard({ stats }: { stats: DashboardStats }) {
         </div>
         <span className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">
           {continueVerb(target.kind)}
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </span>
-      </Card>
-    </Link>
-  );
-}
-
-function DueReviewCard({ count }: { count: number }) {
-  return (
-    <Link
-      href="/review"
-      data-testid="due-review-cta"
-      className="mt-4 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    >
-      <Card interactive className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-            Due now
-          </p>
-          <p className="mt-1.5 text-[15px] font-medium text-[var(--ink)]">
-            {count === 1 ? "1 thing" : `${count} things`} to revisit
-          </p>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[var(--accent)]">
-          Review
           <ArrowRight className="h-4 w-4" aria-hidden />
         </span>
       </Card>

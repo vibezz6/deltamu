@@ -19,7 +19,7 @@ function firstTeach(lesson: PureLesson): TeachBeat {
   return { body: lesson.concept };
 }
 
-/** Compile a lesson: one idea, one worked, the tries, then checks. */
+/** Compile a sitting: one idea, one worked, one try, one check. */
 export function compileQueue(lesson: PureLesson): DeskItem[] {
   const items: DeskItem[] = [{ id: "teach-0", kind: "teach", beat: firstTeach(lesson) }];
 
@@ -28,13 +28,15 @@ export function compileQueue(lesson: PureLesson): DeskItem[] {
     items.push({ id: "worked-0", kind: "worked", example: worked });
   }
 
-  lesson.tryIt.forEach((item, i) => {
-    items.push({ id: `try-${i}`, kind: "attempt", item, source: "try" });
-  });
+  const tryIt = lesson.tryIt[0];
+  if (tryIt !== undefined) {
+    items.push({ id: "try-0", kind: "attempt", item: tryIt, source: "try" });
+  }
 
-  lesson.quiz.forEach((quiz, i) => {
-    items.push({ id: `check-${i}`, kind: "check", quiz, proveItIndex: i });
-  });
+  const quiz = lesson.quiz[0];
+  if (quiz) {
+    items.push({ id: "check-0", kind: "check", quiz, proveItIndex: 0 });
+  }
 
   return items;
 }

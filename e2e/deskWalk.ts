@@ -23,7 +23,7 @@ export async function walkDesk(
   page: Page,
   {
     path = LESSON,
-    answers = ["9", "4"],
+    answers = ["9"],
     until,
   }: {
     path?: string;

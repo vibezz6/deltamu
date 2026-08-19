@@ -55,23 +55,13 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**One try, one check.** Compile `tryIt[0]` + `quiz[0]` only. Extra tries/checks stay in the JSON. A paper miss can still insert one repair.
-
-Acceptance: unsigned integers is 4 desk steps (paper at 3, one check); `walkDesk` follows the queue; `npm run doctor` + emptied-env e2e still green.
-
----
-
-## Next (ordered)
-
-1. **Continue prefers due review.** When something is due, the one accent CTA is `/review`. No second due card.
-2. **Notes attic.** Guest (and default) nav is Lessons · Review. `/notes` stays gated for people who know the URL.
+**New lessons when someone needs them.** Multi-step word problems, then error-analysis. Same Claude shape, then `npm run catalog:extract`. Ask first.
 
 ---
 
 ## Later
 
 - Apply `0029_progress_cursor.sql` on live Supabase **only if** we care about signed-in item-resume across browsers. Ask first.
-- New lessons (multi-step word problems, error-analysis). Same Claude shape, then re-run the catalog extract.
 - Flatten notes (kill subnotes). Only if someone actually uses notes.
 - Secret rotation + leaked-password protection before any public launch.
 - Next 16 (`chore/next-16`) after a signed-in smoke. Dependabot majors stay noise.
@@ -101,3 +91,6 @@ Acceptance: unsigned integers is 4 desk steps (paper at 3, one check); `walkDesk
 - Thin desk: one idea + one worked + tries + checks. First paper attempt is step 3.
 - Student path has no Plan or Calibration. `/learn` is Lessons. `/review` is the drill only.
 - Honest close: “That’s the sitting.” No percent. Miss verdict is on the check.
+- One try, one check per sitting. Integers is 4 desk steps.
+- Continue prefers due review as the one accent door.
+- Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.

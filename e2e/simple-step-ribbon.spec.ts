@@ -46,7 +46,7 @@ test.describe("deep-work player — problem desk", () => {
     await page.getByRole("button", { name: "Next →", exact: true }).click();
     await page.getByRole("button", { name: /show solution/i }).click();
     await page.getByRole("button", { name: "Next →", exact: true }).click();
-    await expect(page.getByTestId("desk-progress")).toHaveText(/3\s*\/\s*6/);
+    await expect(page.getByTestId("desk-progress")).toHaveText(/3\s*\/\s*4/);
     await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible();
   });
 });

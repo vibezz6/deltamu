@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolveContinue, resolveLocalContinue } from "@/features/dashboard/resolveContinue";
+import {
+  preferDueReview,
+  resolveContinue,
+  resolveLocalContinue,
+} from "@/features/dashboard/resolveContinue";
 
 const catalog = [
   { id: "l1", slug: "integers-absolute-value", title: "Integers & Absolute Value" },
@@ -117,5 +121,28 @@ describe("resolveLocalContinue", () => {
     });
     expect(target.href).toBe("/learn");
     expect(target.kind).toBe("next");
+  });
+});
+
+describe("preferDueReview", () => {
+  const lesson = {
+    href: "/learn/integers-absolute-value",
+    label: "Integers",
+    context: "Begin with the basics",
+    kind: "start" as const,
+  };
+
+  it("leaves the lesson target when nothing is due", () => {
+    expect(preferDueReview(0, lesson)).toEqual(lesson);
+  });
+
+  it("points Continue at review when something is due", () => {
+    expect(preferDueReview(1, lesson)).toEqual({
+      href: "/review",
+      label: "1 thing to revisit",
+      context: "Due now",
+      kind: "review",
+    });
+    expect(preferDueReview(3, lesson)?.label).toBe("3 things to revisit");
   });
 });

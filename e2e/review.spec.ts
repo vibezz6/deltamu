@@ -22,12 +22,13 @@ test("unsigned miss lands on review and reschedules", async ({ page }) => {
     }
   });
 
-  await walkDesk(page, { answers: ["-9", "4"] });
+  await walkDesk(page, { answers: ["-9"] });
   await expect(page.getByRole("heading", { name: /that.?s the sitting/i })).toBeVisible({
     timeout: 10_000,
   });
   await page.getByRole("button", { name: /^done$/i }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+  await expect(page.getByTestId("continue-cta")).toHaveAttribute("href", "/review");
 
   await page.goto("/review");
   await expect(page.getByTestId("desk-stem")).toBeVisible({ timeout: 10_000 });

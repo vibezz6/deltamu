@@ -1,6 +1,6 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18.
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-19.
 > Living plan: `docs/ROADMAP.md` (wins over this file on product direction).
 > If this file conflicts with the repo, trust the repo + `git log`.
 
@@ -13,10 +13,10 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
-- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated. Student nav is Lessons / Notes / Review — no Plan, no Calibration.
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated. Student nav is Lessons · Review. Notes is attic (URL only).
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
-- Desk queue: one teach beat + one worked example + tryIt + quiz checks. Misses can still insert a repair before the first check. No static practice pair.
+- Desk queue: one teach + one worked + tryIt[0] + quiz[0]. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.
 - This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
 - This-device SRS: missed checks in `simplework_local_review` / cookie `simplework_review`. Unsigned `/review` drills due items and reschedules with `nextSchedule`. No fake preview quiz.
 - Bundled slugs: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.

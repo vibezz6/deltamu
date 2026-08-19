@@ -130,3 +130,17 @@ export function resolveLocalContinue(
     kind: "next",
   };
 }
+
+/** Due review wins the one Continue door. Zero due leaves the lesson target. */
+export function preferDueReview(
+  dueCount: number,
+  lesson: ContinueTarget | null,
+): ContinueTarget | null {
+  if (dueCount <= 0) return lesson;
+  return {
+    href: "/review",
+    label: dueCount === 1 ? "1 thing to revisit" : `${dueCount} things to revisit`,
+    context: "Due now",
+    kind: "review",
+  };
+}
