@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveContinue } from "@/features/dashboard/resolveContinue";
+import { resolveContinue, resolveLocalContinue } from "@/features/dashboard/resolveContinue";
 
 const catalog = [
   { id: "l1", slug: "integers-absolute-value", title: "Integers & Absolute Value" },
@@ -65,5 +65,42 @@ describe("resolveContinue", () => {
     const target = resolveContinue([], lessons, catalog);
     expect(target.href.startsWith("/learn/")).toBe(true);
     expect(target.href).not.toBe("/learn");
+  });
+});
+
+describe("resolveLocalContinue", () => {
+  const playable = catalog.map(({ slug, title }) => ({ slug, title }));
+
+  it("resumes an unfinished last lesson", () => {
+    const target = resolveLocalContinue(playable, {
+      completed: [],
+      lastSlug: "fractions-basics",
+    });
+    expect(target.href).toBe("/learn/fractions-basics");
+    expect(target.kind).toBe("resume");
+  });
+
+  it("continues the next sample after a completion", () => {
+    const target = resolveLocalContinue(playable, {
+      completed: ["integers-absolute-value"],
+      lastSlug: "integers-absolute-value",
+    });
+    expect(target.href).toBe("/learn/fractions-basics");
+    expect(target.kind).toBe("next");
+  });
+
+  it("starts the first sample on a clean slate", () => {
+    const target = resolveLocalContinue(playable, { completed: [], lastSlug: null });
+    expect(target.href).toBe("/learn/integers-absolute-value");
+    expect(target.kind).toBe("start");
+  });
+
+  it("points at the catalog when every sample is done", () => {
+    const target = resolveLocalContinue(playable, {
+      completed: playable.map((lesson) => lesson.slug),
+      lastSlug: playable[playable.length - 1]?.slug ?? null,
+    });
+    expect(target.href).toBe("/learn");
+    expect(target.kind).toBe("next");
   });
 });

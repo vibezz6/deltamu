@@ -86,3 +86,47 @@ export function resolveContinue(
     kind: "start",
   };
 }
+
+/**
+ * Continue target from this-device progress (unsigned / preview). Same
+ * resume → next-unfinished → start shape as {@link resolveContinue}.
+ */
+export function resolveLocalContinue(
+  playable: { slug: string; title: string }[],
+  progress: { completed: readonly string[]; lastSlug: string | null },
+): ContinueTarget {
+  const completed = new Set(progress.completed);
+  const last = playable.find((lesson) => lesson.slug === progress.lastSlug);
+  if (last && !completed.has(last.slug)) {
+    return {
+      href: `/learn/${last.slug}`,
+      label: last.title,
+      context: "Pick up where you left off",
+      kind: "resume",
+    };
+  }
+
+  const next = nextUnfinishedLesson(playable, completed);
+  if (next && completed.size > 0) {
+    return {
+      href: `/learn/${next.slug}`,
+      label: next.title,
+      context: "Next in your plan",
+      kind: "next",
+    };
+  }
+  if (next) {
+    return {
+      href: `/learn/${next.slug}`,
+      label: next.title,
+      context: "Begin with the basics",
+      kind: "start",
+    };
+  }
+  return {
+    href: "/learn",
+    label: "Browse lessons",
+    context: "Samples done",
+    kind: "next",
+  };
+}

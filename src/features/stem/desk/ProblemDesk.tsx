@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
@@ -11,11 +11,21 @@ import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types"
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import "@/features/stem/desk/desk.css";
 
+export interface NextLessonLink {
+  slug: string;
+  title: string;
+}
+
 interface Props {
   lesson: PureLesson;
   initialCursor?: DeskCursor | null;
+  nextLesson?: NextLessonLink | null;
   onCursor?: (cursor: DeskCursor | null) => void;
-  onComplete?: (stats: SessionStats, completion: LessonCompletion) => void;
+  onComplete?: (
+    stats: SessionStats,
+    completion: LessonCompletion,
+    choice?: "home" | "next",
+  ) => void;
   onAbandon?: () => void;
 }
 
@@ -35,15 +45,17 @@ function kicker(item: DeskItem): string {
 export function ProblemDesk({
   lesson,
   initialCursor,
+  nextLesson = null,
   onCursor,
   onComplete,
   onAbandon,
 }: Props) {
+  const finishChoice = useRef<"home" | "next">("home");
   const session = useDeskSession({
     lesson,
     initialCursor,
     onCursor,
-    onComplete,
+    onComplete: (stats, completion) => onComplete?.(stats, completion, finishChoice.current),
     onAbandon,
   });
   const { item, index, total, closed } = session;
@@ -51,6 +63,7 @@ export function ProblemDesk({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (closed) return;
         event.preventDefault();
         session.setShowPause(true);
         return;
@@ -71,11 +84,17 @@ export function ProblemDesk({
       if (event.key !== "Enter" && event.key !== " ") return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "TEXTAREA" || tag === "INPUT") return;
-      event.preventDefault();
       if (closed) {
-        if (session.canFinish) session.finish();
+        // Let focused close-screen controls (understanding, Next, Done) fire.
+        if (tag === "BUTTON" || tag === "A") return;
+        event.preventDefault();
+        if (session.canFinish) {
+          finishChoice.current = nextLesson ? "next" : "home";
+          session.finish();
+        }
         return;
       }
+      event.preventDefault();
       if (item?.kind === "worked" && !session.revealed) {
         session.revealWorked();
         return;
@@ -150,7 +169,15 @@ export function ProblemDesk({
         </div>
 
         {closed ? (
-          <CloseScreen lesson={lesson} session={session} />
+          <CloseScreen
+            lesson={lesson}
+            session={session}
+            nextLesson={nextLesson}
+            onFinish={(choice) => {
+              finishChoice.current = choice;
+              session.finish();
+            }}
+          />
         ) : item ? (
           <section className="desk-body" key={item.id}>
             <div className="desk-kicker">{kicker(item)}</div>
@@ -328,9 +355,13 @@ function Why({ solution, explanation }: { solution?: string; explanation?: strin
 function CloseScreen({
   lesson,
   session,
+  nextLesson,
+  onFinish,
 }: {
   lesson: PureLesson;
   session: ReturnType<typeof useDeskSession>;
+  nextLesson: NextLessonLink | null;
+  onFinish: (choice: "home" | "next") => void;
 }) {
   const stats = session.buildStats();
   return (
@@ -400,7 +431,20 @@ function CloseScreen({
       </label>
 
       <div className="desk-actions">
-        <Button data-step-action onClick={session.finish}>
+        {nextLesson ? (
+          <Button
+            data-step-action
+            data-testid="next-lesson"
+            onClick={() => onFinish("next")}
+          >
+            Next · {nextLesson.title}
+          </Button>
+        ) : null}
+        <Button
+          data-step-action
+          variant={nextLesson ? "ghost" : "primary"}
+          onClick={() => onFinish("home")}
+        >
           Done
         </Button>
       </div>

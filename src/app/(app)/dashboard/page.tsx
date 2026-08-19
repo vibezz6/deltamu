@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
+import { resolveLocalContinue } from "@/features/dashboard/resolveContinue";
 import { getDashboardStats, getNextFocus } from "@/features/dashboard/queries";
 import {
   continueVerb,
@@ -10,20 +12,43 @@ import {
   studyStreakLabel,
 } from "@/features/dashboard/stats";
 import type { DashboardStats } from "@/features/dashboard/types";
+import { getSampleLessons } from "@/features/stem/sampleLessons";
+import {
+  LOCAL_PROGRESS_COOKIE,
+  parseLocalProgress,
+} from "@/features/stem/desk/localProgress";
 
 export const metadata: Metadata = {
   title: "Continue",
 };
+
+async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardStats> {
+  if (!stats.preview) return stats;
+  const jar = await cookies();
+  const local = parseLocalProgress(jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null);
+  if (!local || (!local.lastSlug && local.completed.length === 0)) return stats;
+  const playable = getSampleLessons().map((lesson) => ({
+    slug: lesson.slug,
+    title: lesson.title,
+  }));
+  return {
+    ...stats,
+    continue: resolveLocalContinue(playable, local),
+    lessonsCompleted: local.completed.length,
+  };
+}
 
 /**
  * /dashboard — the Continue home.
  *
  * One job: get the learner onto a problem (or due review) in one click.
  * Stats stay as a quiet footer. Calibration is not on this path.
+ * Unsigned traffic uses the demo numbers, then overlays this-device progress
+ * from the `simplework_progress` cookie so Continue stays honest.
  */
 export default async function DashboardPage() {
   const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
-  const stats = live ?? demoDashboardStats();
+  const stats = await overlayLocalProgress(live ?? demoDashboardStats());
   const dueCount = nextFocus?.dueCount ?? 0;
 
   return (
@@ -140,8 +165,8 @@ function DueReviewCard({ count }: { count: number }) {
 function PreviewNote() {
   return (
     <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
-      Sample path — sign in to keep progress. Open the lesson and you&rsquo;ll
-      land on a problem, not a wizard.
+      This device remembers your place. Sign in to keep progress across
+      browsers.
     </p>
   );
 }

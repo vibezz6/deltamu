@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
-import { getLessonBySlug } from "@/lib/content/queries";
+import { getLessonBySlug, listTopicsWithLessons } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
+import { getSampleLessonBySlug, getSampleLessons } from "@/features/stem/sampleLessons";
 import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
 import { loadLessonCursor } from "@/features/stem/persistence";
+import { nextPlayableLesson } from "@/lib/plan/nextLesson";
+import type { NextLessonLink } from "@/features/stem/desk/ProblemDesk";
 
 interface LessonPageProps {
   params: Promise<{ lessonSlug: string }>;
@@ -36,14 +38,33 @@ export async function generateMetadata({
  * - Otherwise load published DB lesson content via dbLessonToPureLesson, or
  *   show a calm "Coming soon" when content is not authored yet.
  */
+async function resolveNextLesson(slug: string): Promise<NextLessonLink | null> {
+  let catalog: { slug: string; title: string }[] | null = null;
+  if (isSupabaseConfigured()) {
+    try {
+      const topics = await listTopicsWithLessons("math");
+      catalog = topics.flatMap((topic) => topic.lessons);
+    } catch {
+      catalog = null;
+    }
+  }
+  const next = nextPlayableLesson(slug, catalog, getSampleLessons());
+  return next ? { slug: next.slug, title: next.title } : null;
+}
+
 export default async function LessonPage({ params }: LessonPageProps) {
   const { lessonSlug } = await params;
 
-  const serverCursor = await loadLessonCursor(lessonSlug);
+  const [serverCursor, nextLesson] = await Promise.all([
+    loadLessonCursor(lessonSlug),
+    resolveNextLesson(lessonSlug),
+  ]);
 
   const sample = getSampleLessonBySlug(lessonSlug);
   if (sample) {
-    return <LessonPlayer lesson={sample} initialCursor={serverCursor} />;
+    return (
+      <LessonPlayer lesson={sample} initialCursor={serverCursor} nextLesson={nextLesson} />
+    );
   }
 
   if (!isSupabaseConfigured()) notFound();
@@ -57,7 +78,13 @@ export default async function LessonPage({ params }: LessonPageProps) {
   // "Coming soon" placeholder below.
   const pureLesson = dbLessonToPureLesson(lesson);
   if (pureLesson) {
-    return <LessonPlayer lesson={pureLesson} initialCursor={serverCursor} />;
+    return (
+      <LessonPlayer
+        lesson={pureLesson}
+        initialCursor={serverCursor}
+        nextLesson={nextLesson}
+      />
+    );
   }
 
   const problemCount = lesson.problems.length;

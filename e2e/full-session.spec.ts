@@ -58,10 +58,10 @@ test.describe("deep-work player — full session", () => {
     await walkDesk(page);
 
     await expect(page.getByText(/session saved/i)).toBeVisible({ timeout: 10_000 });
-    const finish = page.getByRole("button", { name: /^done$/i });
-    await expect(finish).toBeEnabled();
-    await finish.click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    const next = page.getByTestId("next-lesson");
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(page).toHaveURL(/\/learn\/fraction-operations/, { timeout: 15_000 });
   });
 
   test("pause dialog is honest about device save vs account finish", async ({ page }) => {

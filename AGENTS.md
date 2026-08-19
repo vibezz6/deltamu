@@ -1,19 +1,21 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18 (v3 Problem Desk).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18 (v3 on main).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
 Simplework: a calm, paper-first, math-only deep-work study app. Flow: account → onboarding → Continue home → Problem Desk (teach / worked / attempt / check) → SRS review of Prove-It misses (same desk chrome) → notes. Ink & Paper. No gamification, no 6-stage wizard, no dwell timers, no jot-to-finish. Offline/anonymous-safe.
 
 ## Repo / branches / deploy (CURRENT)
-- Canonical checkout: `/Users/clawbot/simplework`. v3 lives on `feat/v3-desk` (merge to `main` to ship).
-- Stale checkout: `/Users/clawbot/liqui/projects/simplework` on `next` — diverged. Not this product line.
+- Canonical checkout: `/Users/clawbot/simplework` on `main` (v3 desk is shipped here).
+- `feat/v3-desk` is historical (merged). Stale checkout: `/Users/clawbot/liqui/projects/simplework` on `next` — diverged. Not this product line.
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Data in Supabase survives deploys.
-- Server item-resume needs migration `0029_progress_cursor.sql` applied to live Supabase.
-- Workflow: develop on a branch from `main` → `npm run doctor` + e2e → merge to `main`. Do not fast-forward `next` onto `main`.
+- Server item-resume needs migration `0029_progress_cursor.sql` applied to live Supabase (ask first; localStorage resume already works).
+- Close screen: primary **Next · {title}** (catalog when Supabase is up, else bundled samples) + ghost **Done** → `/dashboard`. Enter on the close screen follows Next.
+- Unsigned Continue: `simplework_progress` cookie + `simplework_local_progress` localStorage. Dashboard overlays the demo CTA so this device does not reset to lesson 1.
+- Workflow: land on `main` after `npm run doctor` + e2e. Do not fast-forward `next` onto `main`.
 - Open Dependabot PRs are noise; several failed CI. Do not merge major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 - Local `.env.local` is missing on the canonical clone; liqui clone is only a pass-injection stub. Unsigned local = bundled/offline lessons. Full catalog + progress = production login.
 
@@ -137,7 +139,7 @@ All changes verified (npm run doctor green).
 - liquifoundation@gmail.com (real, confirmed, owner). swtest@example.com (e2e/test).
 
 ## Resume (new session) - do this first
-1. Launch the simplework agent (carries @supabase + @vercel MCP - verified working). NOTE: `delegate` / model-subagents are NOT available in kiro-cli 2.10.0 regardless of launch (see TOOLING CORRECTION) - work SERIALLY; do NOT relaunch chasing delegate.
-2. State: next & main both at 3934d5c (Batch A/B/D shipped + live). Prod = https://simplework-one.vercel.app (fetch / =200, /dashboard =307->/login). A `next dev` may be on :8080 (kill before any doctor/build).
-3. GOAL: Batch C (the only remaining roadmap batch) - see NEXT. Start with the ribbon off-by-one but get the (a)-vs-(b) decision first; each simplicity cut needs an e2e co-change. One change at a time: green doctor + bundled e2e -> ff-merge -> verify prod.
-4. Pending ops (pre-launch): enable Supabase "Leaked password protection" (Auth -> Password settings); rotate the service_role key + DB password pasted in chat. Dependabot PRs open (noise). 2 moderate npm advisories are dev-only (jsdom/testing-library transitive), not in the prod bundle.
+1. Work in `/Users/clawbot/simplework` on `main`. Kill `:8080` before `npm run doctor` / `next build`.
+2. v3 desk is on `origin/main`. Prod = https://simplework-one.vercel.app (`/` = 200, `/dashboard` = 307 → `/login` when signed out).
+3. Remaining product: apply `0029` (ask first); more authored lessons (word problems, error analysis); keep the desk thin. Ignore `next` / Learn v2.
+4. Pending ops (pre-launch): enable Supabase "Leaked password protection"; rotate the service_role key + DB password pasted in chat. Dependabot PRs are noise.

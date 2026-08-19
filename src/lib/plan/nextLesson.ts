@@ -42,6 +42,33 @@ export function topicEntryLessonSlug(
   return (next ?? topicLessonsInOrder[0]).slug;
 }
 
+/** The lesson immediately after `currentSlug` in catalog order, or null. */
+export function nextLessonAfter<T extends SequencedLesson>(
+  ordered: readonly T[],
+  currentSlug: string,
+): T | null {
+  const i = ordered.findIndex((lesson) => lesson.slug === currentSlug);
+  if (i < 0 || i >= ordered.length - 1) return null;
+  return ordered[i + 1];
+}
+
+/**
+ * Next lesson after `slug`. When a live catalog is available and contains the
+ * slug, walk that list (end of catalog → null). Otherwise walk `fallback`
+ * (bundled samples) so unsigned/offline still has a playable Next.
+ */
+export function nextPlayableLesson<T extends SequencedLesson>(
+  slug: string,
+  catalog: readonly T[] | null | undefined,
+  fallback: readonly T[],
+): T | null {
+  if (catalog && catalog.length > 0) {
+    const i = catalog.findIndex((lesson) => lesson.slug === slug);
+    if (i >= 0) return i < catalog.length - 1 ? catalog[i + 1] : null;
+  }
+  return nextLessonAfter(fallback, slug);
+}
+
 /** `/learn/<slug>` when a slug resolves, else the generic `/learn` catalog. */
 export function lessonHref(slug: string | null | undefined): string {
   return slug ? `/learn/${slug}` : "/learn";

@@ -22,8 +22,8 @@ export function demoDashboardStats(): DashboardStats {
     ? {
         href: `/learn/${first.slug}`,
         label: first.title,
-        context: "Pick up where you left off",
-        kind: "resume" as const,
+        context: "Begin with the basics",
+        kind: "start" as const,
       }
     : {
         href: "/learn",

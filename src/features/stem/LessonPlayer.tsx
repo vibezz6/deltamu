@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ProblemDesk } from "@/features/stem/desk/ProblemDesk";
+import { ProblemDesk, type NextLessonLink } from "@/features/stem/desk/ProblemDesk";
 import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
@@ -11,10 +11,12 @@ import {
   recordLessonCursor,
   recordLessonStarted,
 } from "@/features/stem/actions";
+import { markLocalCompleted, markLocalStarted } from "@/features/stem/desk/localProgress";
 
 interface Props {
   lesson: PureLesson;
   initialCursor?: DeskCursor | null;
+  nextLesson?: NextLessonLink | null;
   intention?: string;
   plannedMinutes?: number | null;
 }
@@ -24,12 +26,16 @@ interface Props {
  * route. It owns the player CSS import, and on completion it:
  *   1. persists the session (plug-in-ready owner-only writes; safe no-op when
  *      Supabase is unconfigured or the visitor is anonymous), then
- *   2. returns the learner to the lesson list.
+ *   2. returns the learner to Continue, or the next lesson if they asked.
  *
  * Abandon (pause → leave) navigates without writing completion / SRS.
  * The service-role key never ships to the browser.
  */
-export function LessonPlayer({ lesson, initialCursor = null }: Props) {
+export function LessonPlayer({
+  lesson,
+  initialCursor = null,
+  nextLesson = null,
+}: Props) {
   const router = useRouter();
   const [persistNote, setPersistNote] = useState<string | null>(null);
   const cursorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -38,6 +44,7 @@ export function LessonPlayer({ lesson, initialCursor = null }: Props) {
   // can point back here. Best-effort: offline/anonymous it's a server no-op,
   // and a completed lesson is never downgraded by a retake.
   useEffect(() => {
+    markLocalStarted(lesson.slug);
     recordLessonStarted(lesson.slug).catch(() => {});
   }, [lesson.slug]);
 
@@ -57,18 +64,23 @@ export function LessonPlayer({ lesson, initialCursor = null }: Props) {
     };
   }, []);
 
-  const leaveToLearn = () => {
-    router.push("/dashboard");
+  const leaveTo = (href: string) => {
+    router.push(href);
     router.refresh();
   };
 
   const handleAbandon = () => {
     // No completion payload — do not pretend the session finished.
-    leaveToLearn();
+    leaveTo("/dashboard");
   };
 
-  const handleComplete = async (_stats: SessionStats, completion?: LessonCompletion) => {
+  const handleComplete = async (
+    _stats: SessionStats,
+    completion?: LessonCompletion,
+    choice: "home" | "next" = "home",
+  ) => {
     if (completion) {
+      markLocalCompleted(lesson.slug);
       try {
         const result = await recordLessonCompletion(lesson.slug, completion);
         // Anonymous / unconfigured are expected quiet no-ops. Any other
@@ -92,7 +104,9 @@ export function LessonPlayer({ lesson, initialCursor = null }: Props) {
         await new Promise((r) => setTimeout(r, 1600));
       }
     }
-    leaveToLearn();
+    const href =
+      choice === "next" && nextLesson ? `/learn/${nextLesson.slug}` : "/dashboard";
+    leaveTo(href);
   };
 
   return (
@@ -108,6 +122,7 @@ export function LessonPlayer({ lesson, initialCursor = null }: Props) {
       <ProblemDesk
         lesson={lesson}
         initialCursor={initialCursor}
+        nextLesson={nextLesson}
         onCursor={handleCursor}
         onComplete={handleComplete}
         onAbandon={handleAbandon}
