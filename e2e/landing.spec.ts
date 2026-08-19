@@ -18,3 +18,15 @@ test("learn home is math-only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Math" })).toBeVisible();
   await expect(page.getByText(/cs|science/i)).toHaveCount(0);
 });
+
+test("unsigned catalog marks a completed sample", async ({ page, context }) => {
+  await context.addCookies([
+    {
+      name: "simplework_progress",
+      value: "1|integers-absolute-value|integers-absolute-value",
+      url: "http://127.0.0.1:8080",
+    },
+  ]);
+  await page.goto("/learn");
+  await expect(page.getByText(/^done$/i)).toBeVisible();
+});

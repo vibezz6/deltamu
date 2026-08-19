@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { Card } from "@/components/ui/Card";
 import {
   listSubjects,
@@ -10,6 +11,10 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { getSampleLessons } from "@/features/stem/sampleLessons";
+import {
+  LOCAL_PROGRESS_COOKIE,
+  parseLocalProgress,
+} from "@/features/stem/desk/localProgress";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -236,8 +241,19 @@ function EmptyContentNote() {
   );
 }
 
-function UnconfiguredLearn() {
+async function deviceLessonStatus(): Promise<LessonStatus> {
+  const jar = await cookies();
+  const local = parseLocalProgress(jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null);
+  if (!local) return { completed: new Set(), started: new Set() };
+  const completed = new Set(local.completed);
+  const started = new Set<string>();
+  if (local.lastSlug && !completed.has(local.lastSlug)) started.add(local.lastSlug);
+  return { completed, started };
+}
+
+async function UnconfiguredLearn() {
   const sampleLessons = getSampleLessons();
+  const status = await deviceLessonStatus();
   return (
     <div className="max-w-2xl">
       <Header />
@@ -277,9 +293,12 @@ function UnconfiguredLearn() {
                       {lesson.hook.split(/[.!?]/)[0]}.
                     </p>
                   </div>
-                  <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                    {Math.max(5, lesson.practice.length * 2 + lesson.quiz.length)} min
-                  </span>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <LessonStatusChip slug={lesson.slug} status={status} />
+                    <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                      {Math.max(5, lesson.practice.length * 2 + lesson.quiz.length)} min
+                    </span>
+                  </div>
                 </Card>
               </Link>
             </li>
@@ -297,7 +316,7 @@ function UnconfiguredLearn() {
       </p>
 
       <p className="mt-6 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        Math only · progress saves once a project is connected
+        Math only · this device remembers your place
       </p>
     </div>
   );

@@ -80,7 +80,6 @@ export function useDeskSession({
   const [verdicts, setVerdicts] = useState<Record<string, AttemptVerdict>>(initial.verdicts);
   const [understanding, setUnderstanding] = useState<Record<string, "understood" | "shaky">>({});
   const [showPause, setShowPause] = useState(false);
-  const [jot, setJot] = useState("");
 
   const queueRef = useRef(queue);
   const indexRef = useRef(index);
@@ -294,8 +293,6 @@ export function useDeskSession({
     verdict: item ? verdicts[item.id] : undefined,
     showPause,
     setShowPause,
-    jot,
-    setJot,
     understanding,
     missedChecks,
     jumpTo,

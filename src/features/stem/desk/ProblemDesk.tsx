@@ -170,7 +170,6 @@ export function ProblemDesk({
 
         {closed ? (
           <CloseScreen
-            lesson={lesson}
             session={session}
             nextLesson={nextLesson}
             onFinish={(choice) => {
@@ -353,12 +352,10 @@ function Why({ solution, explanation }: { solution?: string; explanation?: strin
 }
 
 function CloseScreen({
-  lesson,
   session,
   nextLesson,
   onFinish,
 }: {
-  lesson: PureLesson;
   session: ReturnType<typeof useDeskSession>;
   nextLesson: NextLessonLink | null;
   onFinish: (choice: "home" | "next") => void;
@@ -418,17 +415,6 @@ function CloseScreen({
           })}
         </div>
       ) : null}
-
-      <label className="mt-8 block">
-        <span className="desk-kicker">Optional note</span>
-        <textarea
-          className="mt-2 w-full resize-none rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
-          rows={3}
-          placeholder={lesson.reflectPrompt}
-          value={session.jot}
-          onChange={(event) => session.setJot(event.target.value)}
-        />
-      </label>
 
       <div className="desk-actions">
         {nextLesson ? (
