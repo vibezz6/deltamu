@@ -95,4 +95,4 @@ A session that does not move NOW is a wasted session.
 - Continue prefers due review as the one accent door.
 - Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.
 - Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.
-- English from zero: subject `english`, topic First steps, four A0 sittings for Spanish speakers. Same desk. Continue stays in-subject. Live `/learn` merges the snapshot if 0030 is not on the DB yet.
+- English from zero: subject `english`, First steps. Street/sound sittings name noun, verb, and adjective in English and Honduran Spanish, then sounds, cognates, false friends, I am. Same desk. Continue stays in-subject.

@@ -30,9 +30,9 @@ test("learn home lists English and Math only", async ({ page }) => {
 test("unsigned learn lists the seeded catalog", async ({ page }) => {
   await page.goto("/learn");
 
-  await expect(page.getByRole("link", { name: /sounds spanish does not have/i })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /nouns/i })).toHaveAttribute(
     "href",
-    "/learn/english-sounds-spanish-misses",
+    "/learn/english-nouns-names",
   );
   await expect(page.getByRole("heading", { name: "Number Sense" })).toBeVisible();
   await expect(

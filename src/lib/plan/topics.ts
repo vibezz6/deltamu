@@ -82,6 +82,9 @@ const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number],
   "first-steps": {
     title: "First steps",
     lessons: [
+      "english-nouns-names",
+      "english-verbs-do",
+      "english-adjectives-how",
       "english-sounds-spanish-misses",
       "english-cognates-you-know",
       "english-false-friends",
