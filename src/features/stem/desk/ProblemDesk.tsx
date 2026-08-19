@@ -314,9 +314,35 @@ function ItemBody({
       ) : null}
       <div className="desk-actions">
         {session.revealed ? (
-          <Button data-step-action onClick={session.next}>
-            Next →
-          </Button>
+          session.selected !== item.quiz.correct ? (
+            <>
+              <Button
+                data-step-action
+                data-understanding-action
+                variant="ghost"
+                onClick={() => {
+                  session.markUnderstanding(item.id, false);
+                  session.next();
+                }}
+              >
+                Still shaky
+              </Button>
+              <Button
+                data-step-action
+                data-understanding-action
+                onClick={() => {
+                  session.markUnderstanding(item.id, true);
+                  session.next();
+                }}
+              >
+                I see it
+              </Button>
+            </>
+          ) : (
+            <Button data-step-action onClick={session.next}>
+              Next →
+            </Button>
+          )
         ) : (
           <Button
             data-step-action
@@ -359,61 +385,15 @@ function CloseScreen({
   nextLesson: NextLessonLink | null;
   onFinish: (choice: "home" | "next") => void;
 }) {
-  const stats = session.buildStats();
   return (
     <section className="desk-body desk-close">
       <p className="desk-kicker">Done</p>
-      <h2 className="text-[1.5rem] font-semibold tracking-tight">Session saved.</h2>
+      <h2 className="text-[1.5rem] font-semibold tracking-tight">That&rsquo;s the sitting.</h2>
       <p className="mt-3 text-[0.95rem] leading-relaxed text-[var(--muted)]">
-        {stats.quizTotal > 0
-          ? `${stats.quizScore} of ${stats.quizTotal} checks correct.`
-          : "You worked the idea through."}{" "}
-        {stats.accuracy > 0 ? `Overall ${stats.accuracy}% on the items you marked.` : null}
+        {session.missedChecks.length > 0
+          ? "You worked it on paper. That miss is waiting in Review."
+          : "You worked it on paper."}
       </p>
-
-      {session.missedChecks.length > 0 ? (
-        <div className="mt-8">
-          <div className="desk-kicker">Before you go</div>
-          {session.missedChecks.map((row) => {
-            if (row.kind !== "check") return null;
-            const verdict = session.understanding[row.id];
-            return (
-              <div key={row.id} className="desk-miss">
-                <span className="min-w-0 truncate text-sm">{row.quiz.q}</span>
-                {verdict ? (
-                  <span
-                    className="shrink-0 font-mono text-xs text-[var(--muted)]"
-                    data-understanding-locked
-                  >
-                    {verdict === "understood" ? "Got it now" : "Still shaky"}
-                  </span>
-                ) : (
-                  <span className="flex shrink-0 gap-3 font-mono text-xs">
-                    <button
-                      type="button"
-                      data-step-action
-                      data-understanding-action
-                      className="text-[var(--muted)] hover:text-[var(--ink)]"
-                      onClick={() => session.markUnderstanding(row.id, true)}
-                    >
-                      Got it now
-                    </button>
-                    <button
-                      type="button"
-                      data-step-action
-                      data-understanding-action
-                      className="text-[var(--muted)] hover:text-[var(--ink)]"
-                      onClick={() => session.markUnderstanding(row.id, false)}
-                    >
-                      Still shaky
-                    </button>
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      ) : null}
 
       <div className="desk-actions">
         {nextLesson ? (

@@ -1,4 +1,4 @@
-import { nextSchedule } from "@/features/stem/srs";
+import { nextSchedule, nextScheduleAfterMiss } from "@/features/stem/srs";
 import type { LessonCompletion } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
 import type { CursorStore } from "@/features/stem/desk/cursor";
@@ -177,6 +177,10 @@ export function recordLocalMisses(
     const quiz = lesson.quiz[attempt.proveItIndex];
     if (!quiz || quiz.options.length < 2) continue;
     const id = missId(lesson.slug, attempt.proveItIndex);
+    const understood = attempt.understood === true;
+    const schedule = understood
+      ? nextScheduleAfterMiss(0, true, now)
+      : { dueAt: now, streak: 0, intervalDays: 1 };
     const next: LocalReviewItem = {
       id,
       slug: lesson.slug,
@@ -185,9 +189,9 @@ export function recordLocalMisses(
       choices: quiz.options.slice(),
       correct: quiz.correct,
       explain: quiz.explain,
-      dueAt: now,
-      streak: 0,
-      intervalDays: 1,
+      dueAt: schedule.dueAt,
+      streak: schedule.streak,
+      intervalDays: schedule.intervalDays,
     };
     items = items.filter((item) => item.id !== id);
     items.push(next);

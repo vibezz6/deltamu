@@ -12,7 +12,9 @@ function actions(page: Page) {
     check: page.getByRole("button", { name: /^check$/i }),
     show: page.getByRole("button", { name: /show solution/i }),
     gotIt: page.getByRole("button", { name: "Got it", exact: true }),
-    saved: page.getByText(/session saved/i),
+    saved: page.getByRole("heading", { name: /that.?s the sitting/i }),
+    shaky: page.getByRole("button", { name: /still shaky/i }),
+    seeIt: page.getByRole("button", { name: /i see it/i }),
   };
 }
 
@@ -38,7 +40,9 @@ export async function walkDesk(
     if (until && (await until())) return;
     if (await ui.saved.isVisible().catch(() => false)) return;
 
-    await expect(ui.check.or(ui.show).or(ui.gotIt).or(ui.next).or(ui.saved)).toBeVisible({
+    await expect(
+      ui.check.or(ui.show).or(ui.gotIt).or(ui.next).or(ui.shaky).or(ui.seeIt).or(ui.saved),
+    ).toBeVisible({
       timeout: 10_000,
     });
 
@@ -50,7 +54,9 @@ export async function walkDesk(
       if (!answer) throw new Error("walkDesk ran out of check answers");
       await page.getByRole("radio", { name: answer, exact: true }).click();
       await ui.check.click();
-      await clickNext(page);
+      await expect(ui.shaky.or(ui.next)).toBeVisible({ timeout: 10_000 });
+      if (await ui.shaky.isVisible()) await ui.shaky.click();
+      else await clickNext(page);
       answerAt += 1;
       continue;
     }

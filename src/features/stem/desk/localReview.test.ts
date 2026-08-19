@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSchedule } from "@/features/stem/srs";
+import { nextSchedule, nextScheduleAfterMiss } from "@/features/stem/srs";
 import type { CursorStore } from "@/features/stem/desk/cursor";
 import type { LessonCompletion } from "@/features/stem/desk/types";
 import type { PureLesson } from "@/features/stem/sampleLessons";
@@ -45,7 +45,7 @@ const lesson = {
   ],
 } as PureLesson;
 
-function completion(misses: number[]): LessonCompletion {
+function completion(misses: number[], understood: boolean | null = null): LessonCompletion {
   return {
     timeSpentSeconds: 30,
     scorePercent: 0,
@@ -55,7 +55,7 @@ function completion(misses: number[]): LessonCompletion {
       selected: misses.includes(i) ? 0 : 1,
       confidence: null,
       mistakeType: misses.includes(i) ? "attention" : null,
-      understood: null,
+      understood: misses.includes(i) ? understood : null,
     })),
   };
 }
@@ -103,6 +103,15 @@ describe("recordLocalMisses", () => {
     expect(dueLocalReviews(queue, now)).toHaveLength(1);
     expect(dueLocalReviews(queue, now - 1)).toHaveLength(0);
     expect(readLocalReview(store).items).toHaveLength(1);
+  });
+
+  it("schedules an understood miss for later, not now", () => {
+    const store = memoryStore();
+    const now = 1_500_000;
+    const queue = recordLocalMisses(lesson, completion([0], true), store, now);
+    const expected = nextScheduleAfterMiss(0, true, now);
+    expect(queue.items[0]?.dueAt).toBe(expected.dueAt);
+    expect(dueLocalReviews(queue, now)).toHaveLength(0);
   });
 
   it("ignores correct checks and missing quiz rows", () => {

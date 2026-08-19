@@ -21,7 +21,11 @@ test.describe("deep-work player — full session", () => {
     test.setTimeout(120_000);
     await walkDesk(page);
 
-    await expect(page.getByText(/session saved/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: /that.?s the sitting/i })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByText(/\d+ of \d+ checks/i)).toHaveCount(0);
+    await expect(page.getByText(/%/)).toHaveCount(0);
     const next = page.getByTestId("next-lesson");
     await expect(next).toBeVisible();
     await next.click();

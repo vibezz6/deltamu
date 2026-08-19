@@ -55,9 +55,16 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
+**One try, one check.** Compile `tryIt[0]` + `quiz[0]` only. Extra tries/checks stay in the JSON. A paper miss can still insert one repair.
 
-Acceptance: close screen heading is honest; no percent scoreboard; miss verdict is on the miss, not a second end quiz; `npm run doctor` + emptied-env e2e still green.
+Acceptance: unsigned integers is 4 desk steps (paper at 3, one check); `walkDesk` follows the queue; `npm run doctor` + emptied-env e2e still green.
+
+---
+
+## Next (ordered)
+
+1. **Continue prefers due review.** When something is due, the one accent CTA is `/review`. No second due card.
+2. **Notes attic.** Guest (and default) nav is Lessons · Review. `/notes` stays gated for people who know the URL.
 
 ---
 
@@ -93,3 +100,4 @@ Acceptance: close screen heading is honest; no percent scoreboard; miss verdict 
 - This-device SRS: missed checks persist locally; unsigned `/review` is a real `nextSchedule` drill.
 - Thin desk: one idea + one worked + tries + checks. First paper attempt is step 3.
 - Student path has no Plan or Calibration. `/learn` is Lessons. `/review` is the drill only.
+- Honest close: “That’s the sitting.” No percent. Miss verdict is on the check.
