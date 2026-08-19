@@ -91,37 +91,106 @@ export default async function LearnPage() {
   );
   const status = await ownerLessonStatus();
 
+  return <LearnCatalog sections={sections} status={status} />;
+}
+
+function LearnCatalog({
+  sections,
+  status,
+}: {
+  sections: Array<{
+    subject: Pick<Subject, "id" | "slug" | "title" | "description">;
+    topics: Array<
+      Pick<TopicWithLessons, "id" | "title"> & {
+        lessons: Array<
+          Pick<
+            TopicWithLessons["lessons"][number],
+            "id" | "slug" | "title" | "summary" | "est_minutes"
+          >
+        >;
+      }
+    >;
+  }>;
+  status: LessonStatus;
+}) {
+  if (sections.length === 0) {
+    return (
+      <div className="max-w-2xl">
+        <EmptyContentNote />
+      </div>
+    );
+  }
+
+  const english = sections.find((section) => section.subject.slug === "english");
+  const math = sections.find((section) => section.subject.slug === "math");
+  const rest = sections.filter(
+    (section) => section.subject.slug !== "english" && section.subject.slug !== "math",
+  );
+
   return (
     <div className="max-w-2xl">
-      <Header />
-
-      {sections.length === 0 ? (
-        <EmptyContentNote />
+      {english ? (
+        <EnglishCourse topics={english.topics} status={status} />
       ) : (
-        <div className="mt-8 space-y-12">
-          {sections.map(({ subject, topics }) => (
-            <SubjectSection key={subject.id} subject={subject} topics={topics} status={status} />
-          ))}
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">Lessons</h1>
       )}
 
-      <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        English and math · one sitting at a time
-      </p>
+      {math ? (
+        <div className="mt-16 border-t border-[var(--hairline)] pt-10">
+          <SubjectSection subject={math.subject} topics={math.topics} status={status} quiet />
+        </div>
+      ) : null}
+
+      {rest.map((section) => (
+        <div key={section.subject.id} className="mt-16">
+          <SubjectSection
+            subject={section.subject}
+            topics={section.topics}
+            status={status}
+          />
+        </div>
+      ))}
     </div>
   );
 }
 
-function Header() {
+function EnglishCourse({
+  topics,
+  status,
+}: {
+  topics: Array<
+    Pick<TopicWithLessons, "id" | "title"> & {
+      lessons: Array<
+        Pick<
+          TopicWithLessons["lessons"][number],
+          "id" | "slug" | "title" | "summary" | "est_minutes"
+        >
+      >;
+    }
+  >;
+  status: LessonStatus;
+}) {
   return (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-        Lessons
-      </h1>
-      <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-        English from zero, or math. One sitting at a time.
+    <section aria-labelledby="english-heading">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+        English
       </p>
-    </>
+      <h1
+        id="english-heading"
+        className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]"
+      >
+        English from zero
+      </h1>
+      <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-[var(--muted)]">
+        De cero. De oído. English and español de Honduras — not Spain. One
+        sitting. Paper. Say it out loud.
+      </p>
+      <div className="mt-10 space-y-10">
+        {topics.map((topic) => (
+          <TopicGroup key={topic.id} topic={topic} status={status} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -129,6 +198,7 @@ function SubjectSection({
   subject,
   topics,
   status,
+  quiet = false,
 }: {
   subject: Pick<Subject, "id" | "slug" | "title" | "description">;
   topics: Array<Pick<TopicWithLessons, "id" | "title"> & {
@@ -137,13 +207,18 @@ function SubjectSection({
     >;
   }>;
   status: LessonStatus;
+  quiet?: boolean;
 }) {
   return (
     <section aria-labelledby={`subject-${subject.slug}`}>
       <div className="flex items-baseline justify-between gap-4">
         <h2
           id={`subject-${subject.slug}`}
-          className="text-base font-medium text-[var(--ink)]"
+          className={
+            quiet
+              ? "text-base font-medium text-[var(--muted)]"
+              : "text-base font-medium text-[var(--ink)]"
+          }
         >
           {subject.title}
         </h2>
@@ -279,17 +354,5 @@ async function deviceLessonStatus(): Promise<LessonStatus> {
 async function UnconfiguredLearn() {
   const { subjects } = getOfflineCatalog();
   const status = await deviceLessonStatus();
-  return (
-    <div className="max-w-2xl">
-      <Header />
-      <div className="mt-8 space-y-12">
-        {subjects.map(({ subject, topics }) => (
-          <SubjectSection key={subject.id} subject={subject} topics={topics} status={status} />
-        ))}
-      </div>
-      <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        English and math · this device remembers your place
-      </p>
-    </div>
-  );
+  return <LearnCatalog sections={subjects} status={status} />;
 }

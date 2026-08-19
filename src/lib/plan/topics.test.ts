@@ -43,12 +43,18 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
 });
 
 describe("English first-steps mirror", () => {
-  it("has the A0 street-grammar sittings first", () => {
-    expect(DEFAULT_ENGLISH_TOPICS.map((t) => t.slug)).toEqual(["first-steps"]);
-    expect(DEFAULT_ENGLISH_TOPICS[0]?.lessons).toEqual([
+  it("is four topics from zero", () => {
+    expect(DEFAULT_ENGLISH_TOPICS.map((t) => t.slug)).toEqual([
+      "the-pieces",
+      "sound",
+      "words-you-have",
+      "first-sentence",
+    ]);
+    expect(DEFAULT_ENGLISH_TOPICS.flatMap((t) => t.lessons)).toEqual([
       "english-nouns-names",
       "english-verbs-do",
       "english-adjectives-how",
+      "english-letters-you-know",
       "english-sounds-spanish-misses",
       "english-cognates-you-know",
       "english-false-friends",

@@ -23,7 +23,7 @@ test("guest path has no plan, notes, or calibration", async ({ page }) => {
   await expect(page.getByRole("link", { name: /calibration/i })).toHaveCount(0);
 
   await page.goto("/learn");
-  await expect(page.getByRole("heading", { name: "Lessons" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /english from zero/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pick a track" })).toHaveCount(0);
 });
 

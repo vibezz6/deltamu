@@ -13,7 +13,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
-- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only). `/learn` lists **English** then **Math**. Continue stays in the last subject (clean slate starts English). English sittings are bilingual: English + Honduran Spanish (voseo).
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only). `/learn` opens with an **English from zero** heading (Honduran Spanish + English); Math sits below a rule, separate. Continue stays in the last subject (clean slate starts English). English is four topics: pieces, sound, words you have, first sentence.
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
 - Desk queue: one teach + one worked + tryIt[0] + quiz[0]. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.

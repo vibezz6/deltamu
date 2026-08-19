@@ -4,6 +4,7 @@ export const ENGLISH_SAMPLE_SLUGS = [
   "english-nouns-names",
   "english-verbs-do",
   "english-adjectives-how",
+  "english-letters-you-know",
   "english-sounds-spanish-misses",
   "english-cognates-you-know",
   "english-false-friends",
@@ -20,7 +21,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e0n",
     slug: "english-nouns-names",
     focus: "english",
-    title: "Nouns / Sustantivos — names you can say",
+    title: "1 · Nouns / Sustantivos — names you can say",
     hook: "A noun is a name. Person, place, thing. Say it. Point at it.\nUn noun, un sustantivo, es un nombre. Persona, lugar, cosa. Decilo. Señalalo.",
     concept:
       "Noun = name. Sustantivo = nombre. car / carro. kid / cipote. shop / pulpería.\nSi lo podés nombrar o señalar, es un noun.",
@@ -96,7 +97,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e0v",
     slug: "english-verbs-do",
     focus: "english",
-    title: "Verbs / Verbos — what you do",
+    title: "2 · Verbs / Verbos — what you do",
     hook: "A verb is the do. Eat. Go. Talk. I am.\nUn verb, un verbo, es el hacer. Comer. Ir. Platicar. Yo soy.",
     concept:
       "Verb = do. Verbo = hacer. If you can do it, it’s a verb.\nSi lo podés hacer, es un verb.",
@@ -166,7 +167,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e0a",
     slug: "english-adjectives-how",
     focus: "english",
-    title: "Adjectives / Adjetivos — how it is",
+    title: "3 · Adjectives / Adjetivos — how it is",
     hook: "An adjective tells how. Tired. Hot. Big. Happy.\nUn adjective, un adjetivo, dice cómo. Cansado. Caliente. Grande. Feliz.",
     concept:
       "Adjective = how it is. Adjetivo = cómo es o cómo está.\nNot the name. Not the do. The flavor.",
@@ -239,10 +240,87 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     ],
   },
   {
+    id: "stem-english-e0l",
+    slug: "english-letters-you-know",
+    focus: "english",
+    title: "4 · Letters you know / Letras que ya sabés",
+    hook: "Most letters you already know. A few lie.\nCasi todas las letras ya las sabés. Unas cuantas mienten.",
+    concept:
+      "Same shape, sometimes a different sound. H is said in English. J is not jota. I is not always ee.\nMisma forma, a veces otro sonido.",
+    teach: [
+      {
+        title: "Say the ones that change / Decí las que cambian",
+        body: "A, E, O, M, S — you already have these. Say them. Now the liars: H in Honduras is silent (hola). In English hat, the H is a breath. J in Spanish is jota (jugo). In English jam, it is “j”. I in Spanish is ee. In English it can be ee (machine) or the short i from ship.\n\nDecí: H-hat. No es muda. Decí: J-jam. No es jota. Decí: I-ship. Corta. These are letters, not nouns. Sound first.",
+        example: { problem: "hola vs hat", result: "H silent / H muda · H said / H se oye" },
+        takeaway:
+          "Same letter, sometimes a new sound. Say it.\nMisma letra, a veces sonido nuevo. Decila.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Does English say the H in hat? / ¿En hat se oye la H?",
+        solution: "Yes. A breath. / Sí. Un aire.",
+        explanation:
+          "hola hides the H. hat does not.\nen hola la H no se oye. en hat sí.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: write H, J, I. Say hat, jam, ship.\nEn el papel: escribí H, J, I. Decí hat, jam, ship.",
+        solution: "H = breath. J = “j”. I in ship = short i.",
+        explanation:
+          "Not hola, not jota, not the Spanish i.\nNo es hola, no es jota, no es la i del español.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "Silent H like hola. / Dejar la H muda como en hola.",
+      "Reading J as jota. / Leer J como jota.",
+    ],
+    reflectPrompt:
+      "Say hat, jam, ship. Which one felt weird?\nDecí hat, jam, ship. ¿Cuál se te hizo raro?",
+    quiz: [
+      {
+        q: "The H in hat is / La H en hat",
+        options: [
+          "silent like hola / muda como hola",
+          "a breath you say / un aire que se oye",
+          "like jota",
+          "like F",
+        ],
+        correct: 1,
+        explain: "English says H. Spanish hola does not.\nEn inglés la H se oye.",
+      },
+      {
+        q: "English J in jam is / La J de jam es",
+        options: [
+          "jota like jugo",
+          "the “j” sound / el sonido j inglés",
+          "silent / muda",
+          "like H",
+        ],
+        correct: 1,
+        explain: "Not jota. Jam starts with English j.\nNo es jota.",
+      },
+      {
+        q: "The I in ship is / La I de ship es",
+        options: [
+          "the Spanish ee / la i del español",
+          "the short i / la i corta",
+          "silent / muda",
+          "like ay in day",
+        ],
+        correct: 1,
+        explain: "Short i. Not the Spanish i.\nI corta. No es la i de Honduras.",
+      },
+    ],
+  },
+  {
     id: "stem-english-e1",
     slug: "english-sounds-spanish-misses",
     focus: "english",
-    title: "Sounds Spanish does not have / Sonidos que el español no tiene",
+    title: "5 · Sounds Spanish does not have / Sonidos que el español no tiene",
     hook: "These are sounds, not nouns or verbs. Hear them. Say them.\nEsto son sonidos, no nouns ni verbs. Escuchalos. Decilos.",
     concept:
       "Three contrasts: ship vs sheep (short i vs ee), think (th), about (schwa).\nTres contrastes: ship / sheep (i corta / ee), think (th), about (vocal suave).",
@@ -318,7 +396,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e2",
     slug: "english-cognates-you-know",
     focus: "english",
-    title: "Words you already know / Palabras que ya sabés",
+    title: "6 · Words you already know / Palabras que ya sabés",
     hook: "You already know hundreds of English words. They look like Spanish.\nYa conocés cientos de palabras en inglés. Se parecen al español.",
     concept:
       "Cognates are cousins: familia → family (noun), hospital → hospital (noun), importante → important (adjective).\nLos cognados son primos. family es noun. important es adjective.",
@@ -384,7 +462,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e3",
     slug: "english-false-friends",
     focus: "english",
-    title: "False friends / Falsos amigos",
+    title: "7 · False friends / Falsos amigos",
     hook: "Some cousins lie. The letters look Spanish. The meaning does not.\nAlgunos primos mienten. Las letras se ven en español. El sentido no.",
     concept:
       "embarrassed (adjective) ≠ embarazada. actually ≠ actualmente. library (noun) ≠ librería.\nembarrassed es adjective (pena). library es noun (biblioteca).",
@@ -468,7 +546,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
     id: "stem-english-e4",
     slug: "english-i-am",
     focus: "english",
-    title: "I am / Yo soy y yo estoy",
+    title: "8 · I am / Yo soy y yo estoy",
     hook: "I am = verb. teacher = noun. tired = adjective.\nI am = verbo. teacher = noun. tired = adjective.",
     concept:
       "I am a teacher (soy + noun). I am tired (estoy + adjective). Same verb: am.\nI am a teacher (soy + noun). I am tired (estoy + adjective). El mismo verb: am.",

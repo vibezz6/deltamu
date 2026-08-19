@@ -56,7 +56,9 @@ describe("offline catalog", () => {
   });
 
   it("lets the four English samples win on their slugs", () => {
-    expect([...ENGLISH_SAMPLE_SLUGS]).toEqual(DEFAULT_ENGLISH_TOPICS[0]?.lessons);
+    expect([...ENGLISH_SAMPLE_SLUGS]).toEqual(
+      DEFAULT_ENGLISH_TOPICS.flatMap((topic) => topic.lessons),
+    );
     for (const slug of ENGLISH_SAMPLE_SLUGS) {
       const sample = getSampleLessonBySlug(slug);
       const playable = getPlayableLessonBySlug(slug);

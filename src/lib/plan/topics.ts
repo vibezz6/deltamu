@@ -76,20 +76,29 @@ export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDE
   }),
 );
 
-export const CANONICAL_ENGLISH_TOPIC_ORDER = ["first-steps"] as const;
+export const CANONICAL_ENGLISH_TOPIC_ORDER = [
+  "the-pieces",
+  "sound",
+  "words-you-have",
+  "first-sentence",
+] as const;
 
 const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number], TopicMeta> = {
-  "first-steps": {
-    title: "First steps",
-    lessons: [
-      "english-nouns-names",
-      "english-verbs-do",
-      "english-adjectives-how",
-      "english-sounds-spanish-misses",
-      "english-cognates-you-know",
-      "english-false-friends",
-      "english-i-am",
-    ],
+  "the-pieces": {
+    title: "1 · The pieces / Las piezas",
+    lessons: ["english-nouns-names", "english-verbs-do", "english-adjectives-how"],
+  },
+  sound: {
+    title: "2 · Sound / El oído",
+    lessons: ["english-letters-you-know", "english-sounds-spanish-misses"],
+  },
+  "words-you-have": {
+    title: "3 · Words you have / Palabras que ya tenés",
+    lessons: ["english-cognates-you-know", "english-false-friends"],
+  },
+  "first-sentence": {
+    title: "4 · First sentence / La primera oración",
+    lessons: ["english-i-am"],
   },
 };
 
