@@ -11,7 +11,13 @@ import { MathText } from "@/features/stem/desk/StemMath";
  * ReviewDrill — one due problem at a time, on the same desk chrome as lessons.
  * Verdicts still go through recordReviewVerdict (SRS). Not useDeskSession.
  */
-export function ReviewDrill({ items }: { items: ReviewDrillItem[] }) {
+export function ReviewDrill({
+  items,
+  onVerdict,
+}: {
+  items: ReviewDrillItem[];
+  onVerdict?: (id: string, understood: boolean) => Promise<{ ok: boolean; mastered?: boolean }>;
+}) {
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [reviewedCount, setReviewedCount] = useState(0);
@@ -24,7 +30,7 @@ export function ReviewDrill({ items }: { items: ReviewDrillItem[] }) {
     if (!current || pending) return;
     const id = current.reviewItemId;
     startTransition(async () => {
-      await recordReviewVerdict(id, understood);
+      await (onVerdict ?? recordReviewVerdict)(id, understood);
       setReviewedCount((c) => c + 1);
       setRevealed(false);
       setIndex((i) => i + 1);

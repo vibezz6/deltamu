@@ -1,4 +1,5 @@
 import type { Json } from "@/lib/supabase/types";
+import type { LocalReviewItem } from "@/features/stem/desk/localReview";
 
 /**
  * Pure, server-free model for the active review drill.
@@ -32,6 +33,18 @@ export interface ReviewDrillItem {
  * total: never throws, returns null when nothing sensible can be shown (the UI
  * then leans on the explanation alone).
  */
+export function toDrillItems(items: LocalReviewItem[]): ReviewDrillItem[] {
+  return items.map((item) => ({
+    reviewItemId: item.id,
+    problemId: item.id,
+    lessonTitle: item.lessonTitle || null,
+    prompt: item.prompt,
+    answerText: item.choices[item.correct] ?? null,
+    explanation: item.explain || null,
+    streak: item.streak,
+  }));
+}
+
 export function problemAnswerText(choices: Json | null, answer: Json | null): string | null {
   if (answer === null || answer === undefined) return null;
 

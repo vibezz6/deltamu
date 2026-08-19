@@ -12,6 +12,7 @@ import {
   recordLessonStarted,
 } from "@/features/stem/actions";
 import { markLocalCompleted, markLocalStarted } from "@/features/stem/desk/localProgress";
+import { recordLocalMisses } from "@/features/stem/desk/localReview";
 
 interface Props {
   lesson: PureLesson;
@@ -81,6 +82,7 @@ export function LessonPlayer({
   ) => {
     if (completion) {
       markLocalCompleted(lesson.slug);
+      recordLocalMisses(lesson, completion);
       try {
         const result = await recordLessonCompletion(lesson.slug, completion);
         // Anonymous / unconfigured are expected quiet no-ops. Any other

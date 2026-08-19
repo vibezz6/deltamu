@@ -9,7 +9,7 @@
 |---|---|---|
 | **Vercel** | Hosts the Next.js app. Every push to `main` deploys https://simplework-one.vercel.app | Working. |
 | **Supabase** | Optional **account cloud**: login, 42-lesson catalog, cross-device progress, SRS rows | Working on Vercel. **Not** what makes the site exist. |
-| **This computer** | `:8080` has **no** `.env.local`, so Supabase is already off. Four bundled lessons + this-device cookie/localStorage. | Working. Intentionally local-first. |
+| **This computer** | `:8080` has **no** `.env.local`, so Supabase is already off. Seeded catalog + this-device progress and review. | Working. Intentionally local-first. |
 
 “We need Supabase” was shorthand for: **the other ~38 lessons live as Postgres rows**, and the canonical clone has no env, so unsigned `:8080` cannot fetch them. It was **not** “Vercel is broken.” Shipping to Vercel already happens on every `main` push.
 
@@ -55,17 +55,16 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**This-device SRS.** On finish, persist missed checks (prompt + choices + explain + due) in localStorage/cookie. Unsigned `/review` is a real desk drill using `nextSchedule`. No more fake preview quiz.
+**Thin the desk.** Compile 1 idea + 1 worked + tries + checks. Drop the static “repair” pair and extra teach/worked slides. First paper attempt comes sooner. Update `walkDesk` e2e with the lesson, not a hardcoded 13-step ribbon.
 
-Acceptance: miss a check on an unsigned desk, open `/review`, the same item is due; answering it reschedules with `nextSchedule`. `npm run doctor` + emptied-env e2e still green.
+Acceptance: a new unsigned lesson reaches the first paper attempt in fewer desk steps than today; `walkDesk` follows the compiled queue; `npm run doctor` + emptied-env e2e still green.
 
 ---
 
 ## Next (ordered)
 
-1. **Thin the desk.** Compile 1 idea + 1 worked + tries + checks. Drop the static “repair” pair and extra teach/worked slides. First paper attempt comes sooner. Update `walkDesk` e2e with the lesson, not a hardcoded 13-step ribbon.
-2. **Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
-3. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
+1. **Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
+2. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
 
 ## Later
 
@@ -96,3 +95,4 @@ Acceptance: miss a check on an unsigned desk, open `/review`, the same item is d
 - Fourth bundled lesson: number-line-negatives.
 - Guest study: `/dashboard` `/learn` `/review` public; landing **Start** → Continue; honest zero preview stats.
 - Offline catalog: replay migrations → `catalog.generated.ts`; four sample slugs still win; unsigned `/learn` + Continue play the full seeded list.
+- This-device SRS: missed checks persist locally; unsigned `/review` is a real `nextSchedule` drill.

@@ -126,8 +126,7 @@ export function ProblemDesk({
             <div className="text-lg font-semibold">Pause?</div>
             <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
               This item is saved on this device. Leave now and you can pick up
-              here later. Finishing the lesson is what writes review items to
-              your account.
+              here later. Finishing writes misses to review.
             </p>
             <div className="mt-5 flex gap-2">
               <Button className="flex-1" onClick={session.keepGoing}>

@@ -17,10 +17,22 @@ import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
 } from "@/features/stem/desk/localProgress";
+import {
+  dueLocalReviews,
+  LOCAL_REVIEW_COOKIE,
+  parseLocalReview,
+} from "@/features/stem/desk/localReview";
 
 export const metadata: Metadata = {
   title: "Continue",
 };
+
+async function localDueCount(preview: boolean): Promise<number> {
+  if (!preview) return 0;
+  const jar = await cookies();
+  const queue = parseLocalReview(jar.get(LOCAL_REVIEW_COOKIE)?.value ?? null);
+  return queue ? dueLocalReviews(queue).length : 0;
+}
 
 async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardStats> {
   if (!stats.preview) return stats;
@@ -49,7 +61,7 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
 export default async function DashboardPage() {
   const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
   const stats = await overlayLocalProgress(live ?? demoDashboardStats());
-  const dueCount = nextFocus?.dueCount ?? 0;
+  const dueCount = nextFocus?.dueCount ?? (await localDueCount(stats.preview));
 
   return (
     <div className="mx-auto max-w-xl pt-6">

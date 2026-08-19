@@ -17,6 +17,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: primary **Next · {title}** + ghost **Done** → `/dashboard`.
 - This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
+- This-device SRS: missed checks in `simplework_local_review` / cookie `simplework_review`. Unsigned `/review` drills due items and reschedules with `nextSchedule`. No fake preview quiz.
 - Bundled slugs: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.
 - Offline catalog: `npm run catalog:extract` replays migrations (skips 0029) onto throwaway Postgres and emits `src/features/stem/catalog.generated.ts`. Unsigned `/learn` + Continue use the full playable list with no `.env.local`.
 - **Do not** add `.env.local` to this clone. Workflow: one NOW slice from `docs/ROADMAP.md` → doctor + e2e → push `main`. Do not fast-forward `next` onto `main`.
