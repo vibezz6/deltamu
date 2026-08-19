@@ -61,7 +61,7 @@ test.describe("deep-work player — full session", () => {
     const next = page.getByTestId("next-lesson");
     await expect(next).toBeVisible();
     await next.click();
-    await expect(page).toHaveURL(/\/learn\/fraction-operations/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/learn\/number-line-negatives/, { timeout: 15_000 });
   });
 
   test("pause dialog is honest about device save vs account finish", async ({ page }) => {

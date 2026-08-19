@@ -15,6 +15,7 @@ Simplework: a calm, paper-first, math-only deep-work study app. Flow: account �
 - Server item-resume needs migration `0029_progress_cursor.sql` applied to live Supabase (ask first; localStorage resume already works).
 - Close screen: primary **Next · {title}** (catalog when Supabase is up, else bundled samples) + ghost **Done** → `/dashboard`. Enter on the close screen follows Next.
 - Unsigned Continue: `simplework_progress` cookie + `simplework_local_progress` localStorage. Dashboard overlays the demo CTA so this device does not reset to lesson 1.
+- Bundled (offline) slugs, in catalog order: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB content.
 - Workflow: land on `main` after `npm run doctor` + e2e. Do not fast-forward `next` onto `main`.
 - Open Dependabot PRs are noise; several failed CI. Do not merge major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 - Local `.env.local` is missing on the canonical clone; liqui clone is only a pass-injection stub. Unsigned local = bundled/offline lessons. Full catalog + progress = production login.

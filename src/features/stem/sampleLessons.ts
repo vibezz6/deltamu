@@ -264,6 +264,128 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     ],
   },
   {
+    id: "stem-math-m2",
+    slug: "number-line-negatives",
+    focus: "math",
+    nodeId: "m2",
+    title: "Negative Numbers & the Number Line",
+    hook: "Temperatures below zero, elevations below sea level, money owed — negatives are everywhere. The number line turns 'which is bigger?' into 'which is further right?'",
+    concept:
+      "Negative numbers sit to the left of zero; the further left, the smaller. The number further right is greater. Adding moves right, subtracting moves left — so adding a negative moves left and subtracting a negative moves right.",
+    teach: [
+      {
+        title: "Left is less",
+        body: "Negatives sit to the left of zero. Further left is smaller. Further right is always greater.",
+        example: { problem: "$-5$ vs $-2$", result: "$-2$ is greater" },
+        takeaway: "Closer to zero is larger when both are negative.",
+        visual: {
+          kind: "numberline",
+          min: -7,
+          max: 2,
+          marks: [
+            { at: -5, label: "-5" },
+            { at: -2, label: "-2", tone: "accent" },
+          ],
+        },
+      },
+      {
+        title: "Adding a negative moves left",
+        body: "Adding slides you right; adding a negative is the same as subtracting. Move left.",
+        example: { problem: "$5 + (-8)$", result: "$-3$" },
+        takeaway: "Plus a minus is just minus.",
+      },
+      {
+        title: "Subtracting a negative flips",
+        body: "Subtracting a negative is adding. The extra minus reverses the move, so you go right.",
+        example: { problem: "$3 - (-4)$", result: "$7$" },
+        takeaway: "Minus a minus becomes plus.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Which is greater: $-7$ or $-3$?",
+        solution: "$-3$",
+        explanation:
+          "$-3$ sits to the right of $-7$, so it is greater. With negatives, closer to zero is larger.",
+      },
+      {
+        problem: "Order least to greatest: $2$, $-5$, $0$, $-1$",
+        solution: "$-5,\\ -1,\\ 0,\\ 2$",
+        explanation:
+          "Read left to right on the line: $-5$ is furthest left, then $-1$, then $0$, then $2$.",
+      },
+      {
+        problem: "Compute $-2 - 5$",
+        solution: "$-7$",
+        explanation: "Start at $-2$ and move $5$ left (subtracting). You land on $-7$.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt: "Place $-4$, $1$, and $-1$ on a number line, then list them from least to greatest.",
+        solution: "$-4,\\ -1,\\ 1$",
+        explanation: "Furthest left first: $-4$, then $-1$, then $1$.",
+      },
+      {
+        prompt: "Which is colder: $-8^\\circ$ or $-2^\\circ$? Explain with the number line.",
+        solution: "$-8^\\circ$ is colder.",
+        explanation: "$-8$ is further left than $-2$, so it is the smaller (colder) value.",
+      },
+    ],
+    practice: [
+      {
+        prompt: "Fill in $<$ or $>$: $-6$ ___ $-9$",
+        solution: "$-6 > -9$",
+        explanation: "$-6$ is to the right of $-9$, so it is greater.",
+      },
+      {
+        prompt: "Compute: $-3 + 8$",
+        solution: "$5$",
+        explanation: "Start at $-3$, move $8$ right: you land on $5$.",
+      },
+      {
+        prompt: "Compute: $4 - 9$",
+        solution: "$-5$",
+        explanation: "Start at $4$, move $9$ left: you land on $-5$.",
+      },
+    ],
+    pitfalls: [
+      "Thinking $-9$ is greater than $-6$ because $9 > 6$ — with negatives it is the reverse.",
+      "Forgetting that subtracting moves you left, not right.",
+      "Confusing 'closer to zero' with 'smaller' for negatives (closer to zero means larger).",
+    ],
+    reflectPrompt:
+      "In your own words, why is $-3$ greater than $-7$? Describe a real situation (temperature, money) where this ordering matters.",
+    quiz: [
+      {
+        q: "Which number is the greatest?",
+        options: ["$-12$", "$-3$", "$-7$", "$-20$"],
+        correct: 1,
+        explain: "Greatest sits furthest right; $-3$ is closest to zero.",
+        topic: "compare-negatives",
+      },
+      {
+        q: "$-5 + 9 =$ ?",
+        options: ["$-14$", "$4$", "$14$", "$-4$"],
+        correct: 1,
+        explain: "Start at $-5$ and move $9$ right: you land on $4$.",
+        topic: "add-negatives",
+      },
+      {
+        q: "Which ordering goes from least to greatest?",
+        options: [
+          "$-4,\\ -1,\\ 0,\\ 2$",
+          "$0,\\ -1,\\ -4,\\ 2$",
+          "$-1,\\ -4,\\ 0,\\ 2$",
+          "$2,\\ 0,\\ -1,\\ -4$",
+        ],
+        correct: 0,
+        explain: "Least is furthest left: $-4$, then $-1$, then $0$, then $2$.",
+        topic: "order-negatives",
+      },
+    ],
+  },
+  {
     id: "stem-math-m3",
     slug: "fraction-operations",
     focus: "math",

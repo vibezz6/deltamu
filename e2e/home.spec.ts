@@ -23,6 +23,6 @@ test("unsigned continue follows this-device progress", async ({ page, context })
   await page.goto("/dashboard");
   await expect(page.getByTestId("continue-cta")).toHaveAttribute(
     "href",
-    /\/learn\/fraction-operations/,
+    /\/learn\/number-line-negatives/,
   );
 });

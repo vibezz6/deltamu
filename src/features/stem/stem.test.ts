@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { nextSchedule, intervalDaysForStreak, MASTERY_STREAK, inferMistakeType } from "@/features/stem/srs";
 import { summarizeCalibration, calibrationMessage } from "@/features/stem/calibration";
-import { getSampleLessonBySlug, getLessonsForFocus } from "@/features/stem/sampleLessons";
+import {
+  getSampleLessonBySlug,
+  getLessonsForFocus,
+} from "@/features/stem/sampleLessons";
 
 describe("srs (expanding ladder)", () => {
   it("expands the interval on each correct recall: 1 → 3 → 7 → 16", () => {
@@ -61,5 +64,14 @@ describe("sampleLessons", () => {
     expect(lesson?.focus).toBe("math");
     expect(lesson?.quiz.length).toBeGreaterThan(0);
     expect(getLessonsForFocus("math").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("keeps unsigned samples in catalog order after integers", () => {
+    expect(getLessonsForFocus("math").map((lesson) => lesson.slug)).toEqual([
+      "integers-absolute-value",
+      "number-line-negatives",
+      "fraction-operations",
+      "percents-ratios",
+    ]);
   });
 });
