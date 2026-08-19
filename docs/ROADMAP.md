@@ -55,7 +55,7 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**More English when asked.** Articles (a/an/the), this/that, present simple + do-support. Same desk, then `npm run catalog:extract`. Apply `0030` on live Supabase if signed-in English progress should hit the account (guest already plays from the snapshot).
+**More English when asked.** Articles (a/an/the), this/that, present simple + do-support. Same desk, bilingual English + Honduran Spanish (vos). Then `npm run catalog:extract`.
 
 ---
 
