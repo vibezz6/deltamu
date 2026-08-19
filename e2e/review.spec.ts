@@ -7,6 +7,7 @@ test("unsigned review is empty until a miss", async ({ page }) => {
   await expect(page.getByTestId("desk-stem")).toHaveCount(0);
   await expect(page.getByText(/preview —/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /a second look/i })).toHaveCount(0);
+  await expect(page.getByText(/what you.?ve been working on/i)).toHaveCount(0);
 });
 
 test("unsigned miss lands on review and reschedules", async ({ page }) => {

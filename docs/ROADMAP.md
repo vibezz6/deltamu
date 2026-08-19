@@ -1,7 +1,7 @@
 # Simplework — living roadmap
 
 > The only current plan. If this file and `AGENTS.md` or `docs/PLAN.md` disagree, this file wins.  
-> Last updated: 2026-08-18.
+> Last updated: 2026-08-19.
 
 ## What the two clouds actually are
 
@@ -55,15 +55,13 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
+**Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
 
-Acceptance: guest nav/dashboard/settings have no Plan or Calibration; `/learn` says Lessons; `/review` is the drill only; `npm run doctor` + emptied-env e2e still green.
+Acceptance: close screen heading is honest; no percent scoreboard; miss verdict is on the miss, not a second end quiz; `npm run doctor` + emptied-env e2e still green.
 
 ---
 
 ## Next (ordered)
-
-1. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
 
 ## Later
 
@@ -96,3 +94,4 @@ Acceptance: guest nav/dashboard/settings have no Plan or Calibration; `/learn` s
 - Offline catalog: replay migrations → `catalog.generated.ts`; four sample slugs still win; unsigned `/learn` + Continue play the full seeded list.
 - This-device SRS: missed checks persist locally; unsigned `/review` is a real `nextSchedule` drill.
 - Thin desk: one idea + one worked + tries + checks. First paper attempt is step 3.
+- Student path has no Plan or Calibration. `/learn` is Lessons. `/review` is the drill only.

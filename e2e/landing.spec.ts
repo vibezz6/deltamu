@@ -19,7 +19,7 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
 test("learn home is math-only", async ({ page }) => {
   await page.goto("/learn");
 
-  await expect(page.getByRole("heading", { name: "Pick a track" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lessons" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Math" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^CS$/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /computer science/i })).toHaveCount(0);

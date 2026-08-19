@@ -59,14 +59,6 @@ export interface NoteDetail {
   lessonTitle?: string | null;
 }
 
-export interface ReviewSnapshot {
-  configured: boolean;
-  signedIn: boolean;
-  recentNotes: { id: string; title: string | null; updatedAt: string | null }[];
-  dueReviews: { label: string; dueAt: string | null }[];
-  recentMistakes: { label: string; mistakeType: string | null; at: string | null }[];
-}
-
 /**
  * One due review item for the ACTIVE /review drill — a review_items row joined
  * to its seeded problem (world-readable) and the problem's lesson title. The raw
@@ -83,14 +75,6 @@ export interface DueReviewItem {
   explanation: string | null;
   streak: number;
 }
-
-const EMPTY_REVIEW: ReviewSnapshot = {
-  configured: false,
-  signedIn: false,
-  recentNotes: [],
-  dueReviews: [],
-  recentMistakes: [],
-};
 
 /** The signed-in owner's id, or null when unconfigured / anonymous. */
 async function ownerId(): Promise<string | null> {
@@ -364,31 +348,6 @@ async function resolveImageUrls(
 }
 
 /**
- * A calm "what you've been working on" snapshot: recent notes, due SRS review
- * items, and recent mistakes — read owner-only. Encouraging, not a quiz. Each
- * section degrades to empty independently so one missing table never breaks it.
- */
-export async function getReviewSnapshot(): Promise<ReviewSnapshot> {
-  const uid = await ownerId();
-  if (!uid) return EMPTY_REVIEW;
-
-  try {
-    const supabase = await createClient();
-    const nowIso = new Date().toISOString();
-
-    const [recentNotes, dueReviews, recentMistakes] = await Promise.all([
-      recentNotesFor(supabase, uid),
-      dueReviewsFor(supabase, uid, nowIso),
-      recentMistakesFor(supabase, uid),
-    ]);
-
-    return { configured: true, signedIn: true, recentNotes, dueReviews, recentMistakes };
-  } catch {
-    return { ...EMPTY_REVIEW, configured: true, signedIn: true };
-  }
-}
-
-/**
  * The owner's `review_items` that are due now (`due_at <= now`), joined to their
  * seeded problem and the problem's lesson title — the data behind the ACTIVE
  * /review drill. Owner-only (RLS + explicit `user_id`), newest-due first, capped
@@ -445,71 +404,6 @@ export async function getDueReviewDrill(limit = 10): Promise<DueReviewItem[]> {
   } catch {
     return [];
   }
-}
-
-async function recentNotesFor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  uid: string,
-): Promise<ReviewSnapshot["recentNotes"]> {
-  const { data } = await supabase
-    .from("notes")
-    .select("id, title, updated_at")
-    .eq("user_id", uid)
-    .is("parent_note_id", null)
-    .order("updated_at", { ascending: false })
-    .limit(5);
-  return (data ?? []).map((n) => ({ id: n.id, title: n.title, updatedAt: n.updated_at }));
-}
-
-async function dueReviewsFor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  uid: string,
-  nowIso: string,
-): Promise<ReviewSnapshot["dueReviews"]> {
-  const { data: items } = await supabase
-    .from("review_items")
-    .select("problem_id, due_at")
-    .eq("user_id", uid)
-    .lte("due_at", nowIso)
-    .order("due_at", { ascending: true })
-    .limit(6);
-  if (!items || items.length === 0) return [];
-
-  const labels = await lessonLabelsForProblems(
-    supabase,
-    items.map((i) => i.problem_id),
-  );
-  return items.map((i) => ({
-    label: labels.get(i.problem_id) ?? "A review",
-    dueAt: i.due_at,
-  }));
-}
-
-async function recentMistakesFor(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  uid: string,
-): Promise<ReviewSnapshot["recentMistakes"]> {
-  const { data: attempts } = await supabase
-    .from("lesson_attempts")
-    .select("lesson_id, mistake_type, created_at")
-    .eq("user_id", uid)
-    .eq("is_correct", false)
-    .order("created_at", { ascending: false })
-    .limit(5);
-  if (!attempts || attempts.length === 0) return [];
-
-  const lessonIds = [...new Set(attempts.map((a) => a.lesson_id))];
-  const { data: lessons } = await supabase
-    .from("lessons")
-    .select("id, title")
-    .in("id", lessonIds);
-  const titleById = new Map((lessons ?? []).map((l) => [l.id, l.title] as const));
-
-  return attempts.map((a) => ({
-    label: titleById.get(a.lesson_id) ?? "A lesson",
-    mistakeType: a.mistake_type,
-    at: a.created_at,
-  }));
 }
 
 /** problem_id → its lesson title, for labelling due review items. */

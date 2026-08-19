@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
 import { ThemeToggle } from "@/lib/theme/ThemeToggle";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -115,16 +114,6 @@ export default async function SettingsPage() {
           </dl>
           <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
             {APP_TAGLINE}
-          </p>
-          <p className="mt-3 text-sm text-[var(--muted)]">
-            Optional:{" "}
-            <Link
-              href="/calibration"
-              className="text-[var(--ink)] underline-offset-4 hover:underline"
-            >
-              check your feel
-            </Link>{" "}
-            — not part of the daily path.
           </p>
         </Section>
       </div>

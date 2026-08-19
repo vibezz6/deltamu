@@ -92,9 +92,6 @@ export default async function DashboardPage() {
         <Link href="/learn" className="hover:text-[var(--ink)]">
           Lessons
         </Link>
-        <Link href="/plan" className="hover:text-[var(--ink)]">
-          Plan
-        </Link>
         <Link href="/notes" className="hover:text-[var(--ink)]">
           Notes
         </Link>

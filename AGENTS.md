@@ -13,7 +13,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
-- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated.
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated. Student nav is Lessons / Notes / Review — no Plan, no Calibration.
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: primary **Next · {title}** + ghost **Done** → `/dashboard`.
 - Desk queue: one teach beat + one worked example + tryIt + quiz checks. Misses can still insert a repair before the first check. No static practice pair.

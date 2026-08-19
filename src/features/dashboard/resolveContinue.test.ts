@@ -66,6 +66,21 @@ describe("resolveContinue", () => {
     expect(target.href.startsWith("/learn/")).toBe(true);
     expect(target.href).not.toBe("/learn");
   });
+
+  it("points at lessons when every catalog lesson is done", () => {
+    const target = resolveContinue(
+      catalog.map((lesson) => ({
+        lesson_id: lesson.id,
+        status: "completed",
+        time_spent_seconds: 60,
+        updated_at: "2026-08-01T00:00:00Z",
+      })),
+      lessons,
+      catalog,
+    );
+    expect(target.href).toBe("/learn");
+    expect(target.href).not.toBe("/plan");
+  });
 });
 
 describe("resolveLocalContinue", () => {

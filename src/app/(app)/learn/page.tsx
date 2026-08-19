@@ -108,7 +108,7 @@ function Header() {
   return (
     <>
       <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">
-        Pick a track
+        Lessons
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
         One subject, studied deeply. More opens up as you go.

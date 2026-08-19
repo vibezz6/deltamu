@@ -12,7 +12,7 @@
  */
 
 import { createBlock, type NoteBlock } from "@/features/notes/blocks";
-import type { NoteDetail, NoteSummary, NotebookView, ReviewSnapshot } from "@/features/notes/queries";
+import type { NoteDetail, NoteSummary, NotebookView } from "@/features/notes/queries";
 
 /** Sentinel ids the demo routes resolve against. */
 export const DEMO_NOTEBOOK_ID = "demo-notebook";
@@ -106,22 +106,4 @@ export function demoNoteSummaries(): NoteSummary[] {
   ];
 }
 
-/** A gentle, encouraging review snapshot for the offline preview. */
-export function demoReviewSnapshot(): ReviewSnapshot {
-  return {
-    configured: false,
-    signedIn: false,
-    recentNotes: [
-      { id: DEMO_NOTE_ID, title: "Fractions — first pass", updatedAt: null },
-      { id: DEMO_SUBNOTE_ID, title: "Common mistakes to watch", updatedAt: null },
-    ],
-    dueReviews: [
-      { label: "Adding fractions", dueAt: null },
-      { label: "Percent of a number", dueAt: null },
-    ],
-    recentMistakes: [
-      { label: "Order of operations", mistakeType: "calculation", at: null },
-      { label: "Negative signs", mistakeType: "attention", at: null },
-    ],
-  };
-}
+

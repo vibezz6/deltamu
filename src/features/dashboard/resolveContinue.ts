@@ -64,9 +64,9 @@ export function resolveContinue(
       };
     }
     return {
-      href: "/plan",
+      href: "/learn",
       label: "Choose your next lesson",
-      context: "From your plan",
+      context: "From your lessons",
       kind: "next",
     };
   }
