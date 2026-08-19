@@ -1,12 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 interface FieldProps {
@@ -93,39 +88,5 @@ export function Input({ className, fieldSize = "md", invalid, ...props }: InputP
       )}
       {...props}
     />
-  );
-}
-
-type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean };
-export function Textarea({ className, invalid, ...props }: TextareaProps) {
-  return (
-    <textarea
-      aria-invalid={invalid || undefined}
-      className={cn(
-        controlBase,
-        "min-h-28 resize-y px-3 py-2",
-        invalid && "border-red-500",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & ControlExtras;
-export function Select({ className, fieldSize = "md", invalid, children, ...props }: SelectProps) {
-  return (
-    <select
-      aria-invalid={invalid || undefined}
-      className={cn(
-        controlBase,
-        sizeClass[fieldSize],
-        invalid && "border-red-500",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </select>
   );
 }

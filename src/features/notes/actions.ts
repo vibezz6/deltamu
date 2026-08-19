@@ -9,11 +9,10 @@ import type { NoteBlockType, Json } from "@/lib/supabase/types";
  * Owner-only mutations for the notes workspace.
  *
  * Every entry point is a quiet, throw-free no-op unless BOTH Supabase is
- * configured AND there is a signed-in user, so the offline / unconfigured demo
- * editor (pure local state) is never asked to call these. When live, all writes
- * go through the caller's session client under owner-only RLS (`auth.uid() =
- * user_id`); the service-role key is never touched. The explicit `user_id`
- * filter on every write is defence-in-depth on top of the RLS policies.
+ * configured AND there is a signed-in user. When live, all writes go through
+ * the caller's session client under owner-only RLS (`auth.uid() = user_id`);
+ * the service-role key is never touched. The explicit `user_id` filter on
+ * every write is defence-in-depth on top of the RLS policies.
  */
 
 /** Resolve the session client + owner id, or null when unconfigured/anonymous. */
@@ -43,7 +42,7 @@ export interface OkResult {
 /** Next sort_order (max + 1) for a filtered set of rows. */
 async function nextSortOrder(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  table: "notebooks" | "notes",
+  table: "notes",
   filter: Record<string, string | null>,
 ): Promise<number> {
   let query = supabase.from(table).select("sort_order");
@@ -53,27 +52,6 @@ async function nextSortOrder(
   const { data } = await query.order("sort_order", { ascending: false }).limit(1);
   const top = data?.[0]?.sort_order;
   return typeof top === "number" ? top + 1 : 0;
-}
-
-/** Create an empty notebook for the owner. */
-export async function createNotebook(title?: string): Promise<CreateResult> {
-  const ctx = await owner();
-  if (!ctx) return { ok: false, id: null };
-
-  try {
-    const { supabase, userId } = ctx;
-    const sort = await nextSortOrder(supabase, "notebooks", { user_id: userId });
-    const { data, error } = await supabase
-      .from("notebooks")
-      .insert({ user_id: userId, title: title?.trim() || "Untitled notebook", sort_order: sort })
-      .select("id")
-      .single();
-    if (error || !data) return { ok: false, id: null };
-    revalidatePath("/notes");
-    return { ok: true, id: data.id };
-  } catch {
-    return { ok: false, id: null };
-  }
 }
 
 /**
@@ -384,199 +362,6 @@ export async function createUploadSignedUrl(uploadId: string): Promise<{ url: st
     return { url: data?.signedUrl ?? null };
   } catch {
     return { url: null };
-  }
-}
-
-// ---------------------------------------------------------------------------
-// "What tripped you up?" missed-work note (WI-2)
-// ---------------------------------------------------------------------------
-
-export interface MissedNoteResult {
-  ok: boolean;
-  id: string | null;
-  text: string;
-}
-
-/** Resolve a published lesson's DB id from its slug (null for unseeded/bundled). */
-async function lessonIdForSlug(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  slug: string,
-): Promise<string | null> {
-  const { data } = await supabase
-    .from("lessons")
-    .select("id")
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .maybeSingle();
-  return data?.id ?? null;
-}
-
-/**
- * Find the owner's lesson-linked note id for a lesson (null when none, or when
- * the lesson isn't seeded so there's no id to key on). `createNote` never sets
- * `lesson_id`, so a note carrying one is unambiguously a missed-work note.
- */
-async function findLessonNoteId(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  lessonId: string | null,
-): Promise<string | null> {
-  if (!lessonId) return null;
-  const { data } = await supabase
-    .from("notes")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("lesson_id", lessonId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return data?.id ?? null;
-}
-
-/** Pull the `text` string out of a note block's JSON content, else "". */
-function textFromContent(content: Json | null | undefined): string {
-  if (content && typeof content === "object" && !Array.isArray(content)) {
-    const value = (content as Record<string, unknown>).text;
-    if (typeof value === "string") return value;
-  }
-  return "";
-}
-
-/**
- * Load the owner's "What tripped you up?" reflection for a lesson, so the calm
- * textarea can show what's already saved and edit it in place. Quiet, throw-free
- * no-op when unconfigured/anonymous (returns empty), and for bundled lessons
- * that aren't seeded yet (no lesson row to key on).
- */
-export async function loadMissedNote(lessonSlug: string): Promise<MissedNoteResult> {
-  const ctx = await owner();
-  if (!ctx) return { ok: false, id: null, text: "" };
-
-  try {
-    const { supabase, userId } = ctx;
-    const lessonId = await lessonIdForSlug(supabase, lessonSlug);
-    const noteId = await findLessonNoteId(supabase, userId, lessonId);
-    if (!noteId) return { ok: true, id: null, text: "" };
-
-    const { data: block } = await supabase
-      .from("note_blocks")
-      .select("content")
-      .eq("note_id", noteId)
-      .eq("user_id", userId)
-      .eq("type", "text")
-      .order("sort_order", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-
-    return { ok: true, id: noteId, text: textFromContent(block?.content) };
-  } catch {
-    return { ok: false, id: null, text: "" };
-  }
-}
-
-/**
- * Save (create or update) the owner's single "What tripped you up?" reflection
- * for a lesson — one `notes` row (lesson-linked when the lesson is seeded) with
- * one `text` block. Reuses the existing notes tables, so NO schema change.
- *
- * Idempotent per lesson: it reuses the note id the caller already holds (this
- * session), else the lesson-linked note, else creates one — so a learner gets
- * ONE tidy note, never a pile of duplicates. Quiet, throw-free no-op when
- * unconfigured/anonymous. Free-form by design — it drives reflection only and
- * never schedules a review row.
- */
-export async function saveMissedNote(args: {
-  lessonSlug: string;
-  lessonTitle?: string;
-  text: string;
-  noteId?: string | null;
-}): Promise<CreateResult> {
-  const ctx = await owner();
-  if (!ctx) return { ok: false, id: null };
-
-  try {
-    const { supabase, userId } = ctx;
-    const body = args.text.trim();
-    const content: Json = { text: body };
-    const lessonId = await lessonIdForSlug(supabase, args.lessonSlug);
-
-    // Resolve the target note: the caller's id (confirmed owned), else the
-    // lesson-linked note, else none (we'll create one below).
-    let noteId = args.noteId ?? null;
-    if (noteId) {
-      const { data: owned } = await supabase
-        .from("notes")
-        .select("id")
-        .eq("id", noteId)
-        .eq("user_id", userId)
-        .maybeSingle();
-      if (!owned) noteId = null;
-    }
-    if (!noteId) noteId = await findLessonNoteId(supabase, userId, lessonId);
-
-    if (noteId) {
-      // Update the note's first text block in place (insert one if missing).
-      const { data: block } = await supabase
-        .from("note_blocks")
-        .select("id")
-        .eq("note_id", noteId)
-        .eq("user_id", userId)
-        .eq("type", "text")
-        .order("sort_order", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      const { error } = block
-        ? await supabase
-            .from("note_blocks")
-            .update({ content })
-            .eq("id", block.id)
-            .eq("user_id", userId)
-        : await supabase
-            .from("note_blocks")
-            .insert({ user_id: userId, note_id: noteId, type: "text", content, sort_order: 0 });
-      if (error) return { ok: false, id: null };
-
-      revalidatePath("/notes");
-      revalidatePath(`/notes/${noteId}`);
-      return { ok: true, id: noteId };
-    }
-
-    // Nothing to update and nothing meaningful to create — don't spawn an empty note.
-    if (body.length === 0) return { ok: true, id: null };
-
-    // Create one lesson-linked note + structured blocks: heading + text for the reflection.
-    // Small improvement: makes the "full note" from lesson reflection immediately useful.
-    const sort = await nextSortOrder(supabase, "notes", {
-      user_id: userId,
-      parent_note_id: null,
-    });
-    const { data: created, error } = await supabase
-      .from("notes")
-      .insert({
-        user_id: userId,
-        lesson_id: lessonId,
-        title: args.lessonTitle?.trim() || "What tripped you up?",
-        sort_order: sort,
-      })
-      .select("id")
-      .single();
-    if (error || !created) return { ok: false, id: null };
-
-    const headingContent: Json = { text: `Reflection on ${args.lessonTitle || "lesson"}` };
-    const blocksToInsert = [
-      { user_id: userId, note_id: created.id, type: "heading", content: headingContent, sort_order: 0 },
-      { user_id: userId, note_id: created.id, type: "text", content, sort_order: 1 },
-    ];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error: blockError } = await supabase.from("note_blocks").insert(blocksToInsert as any);
-    if (blockError) return { ok: false, id: null };
-
-    revalidatePath("/notes");
-    revalidatePath(`/notes/${created.id}`);
-    return { ok: true, id: created.id };
-  } catch {
-    return { ok: false, id: null };
   }
 }
 

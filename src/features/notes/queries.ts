@@ -22,15 +22,8 @@ import type { Json } from "@/lib/supabase/types";
  *
  * Plug-in-ready: callers guard with `isSupabaseConfigured()` and a sign-in
  * check, but each function is also defensively a safe, empty result when
- * unconfigured or anonymous, so a page can always fall back to the bundled demo.
+ * unconfigured or anonymous.
  */
-
-export interface NotebookView {
-  id: string;
-  title: string | null;
-  color: string | null;
-  sortOrder: number;
-}
 
 export interface NoteSummary {
   id: string;
@@ -96,39 +89,13 @@ export interface NotesViewer {
 }
 
 /**
- * Whether the workspace should run live (configured + signed in) or fall back to
- * the bundled demo. The pages use `signedIn` to choose live persistence.
+ * Whether the workspace should run live (configured + signed in).
  */
 export async function getNotesViewer(): Promise<NotesViewer> {
   const configured = isSupabaseConfigured();
   if (!configured) return { configured: false, signedIn: false };
   const uid = await ownerId();
   return { configured: true, signedIn: uid !== null };
-}
-
-/** The owner's notebooks, in display order. Empty when unconfigured/anonymous. */
-export async function listNotebooks(): Promise<NotebookView[]> {
-  const uid = await ownerId();
-  if (!uid) return [];
-
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("notebooks")
-      .select("id, title, color, sort_order")
-      .eq("user_id", uid)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-    if (error || !data) return [];
-    return data.map((n) => ({
-      id: n.id,
-      title: n.title,
-      color: n.color,
-      sortOrder: n.sort_order,
-    }));
-  } catch {
-    return [];
-  }
 }
 
 /**
@@ -352,7 +319,7 @@ async function resolveImageUrls(
  * seeded problem and the problem's lesson title — the data behind the ACTIVE
  * /review drill. Owner-only (RLS + explicit `user_id`), newest-due first, capped
  * at `limit`. Empty (never throws) when unconfigured / anonymous, so /review can
- * always fall back to a calm preview.
+ * always fall back to this-device review.
  *
  * Read with separate queries (no PostgREST embed) to match the rest of this
  * module and keep the hand-written types honest. `problems` is world-readable,

@@ -4,8 +4,6 @@ import {
   nextScheduleAfterMiss,
   MASTERY_STREAK,
   INTERVAL_DAYS,
-  mistakeTypeLabel,
-  nextFocusLabel,
 } from "@/features/stem/srs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -107,53 +105,3 @@ describe("nextScheduleAfterMiss — a miss can never master an item", () => {
   });
 });
 
-describe("mistakeTypeLabel", () => {
-  it("maps known mistake types to calm, friendly phrases", () => {
-    expect(mistakeTypeLabel("attention")).toBe("watch the signs");
-    expect(mistakeTypeLabel("calculation")).toBe("work step by step");
-    expect(mistakeTypeLabel("conceptual")).toBe("revisit the core idea");
-    expect(mistakeTypeLabel("misunderstanding")).toBe("read each question twice");
-    expect(mistakeTypeLabel("time-management")).toBe("ease the pace");
-  });
-
-  it("returns null for unknown / absent types (render nothing, never a raw enum)", () => {
-    expect(mistakeTypeLabel(null)).toBeNull();
-    expect(mistakeTypeLabel(undefined)).toBeNull();
-    expect(mistakeTypeLabel("")).toBeNull();
-    expect(mistakeTypeLabel("something-else")).toBeNull();
-  });
-});
-
-describe("nextFocusLabel — the single 'what to work on next' line", () => {
-  it("is null when there is nothing worth surfacing", () => {
-    expect(nextFocusLabel(null)).toBeNull();
-    expect(nextFocusLabel({ dueCount: 0, dominantMistake: null })).toBeNull();
-  });
-
-  it("names a specific topic when one is known", () => {
-    expect(
-      nextFocusLabel({ dueCount: 3, dominantMistake: "attention", topic: "Integers & Absolute Value" }),
-    ).toBe("Next: revisit Integers & Absolute Value — watch the signs.");
-  });
-
-  it("falls back to a calm count when no topic is named (singular / plural)", () => {
-    expect(nextFocusLabel({ dueCount: 1, dominantMistake: null })).toBe(
-      "Next: 1 thing worth a second look.",
-    );
-    expect(nextFocusLabel({ dueCount: 2, dominantMistake: "calculation" })).toBe(
-      "Next: 2 things worth a second look — work step by step.",
-    );
-  });
-
-  it("ignores a blank topic and uses the count form", () => {
-    expect(nextFocusLabel({ dueCount: 2, dominantMistake: null, topic: "   " })).toBe(
-      "Next: 2 things worth a second look.",
-    );
-  });
-
-  it("nudges on a recent slip even when nothing is due yet", () => {
-    expect(nextFocusLabel({ dueCount: 0, dominantMistake: "attention" })).toBe(
-      "Next: watch the signs on your next pass.",
-    );
-  });
-});

@@ -1,3 +1,8 @@
+# ARCHIVE — 2026-06-28 retouch notes
+
+> **Do not implement from this file.** Nav, review, and notes have moved on.
+> Current product + plan: `docs/ROADMAP.md` and `AGENTS.md`.
+
 # Simplework — Retouch / Debug Notes (2026-06-28)
 
 A whole-app debug pass + a decisive simplification of note-taking and note-reviewing.

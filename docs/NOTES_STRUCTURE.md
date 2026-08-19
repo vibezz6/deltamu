@@ -1,3 +1,8 @@
+# ARCHIVE — notes structure backlog
+
+> **Do not implement from this file.** Flatten-notes is in ROADMAP Later
+> (only if someone actually uses notes). Current product: `docs/ROADMAP.md`.
+
 # Notes & Structure — backend initiative + UI plan
 
 > A living backlog for the note-taking *structure* (backend/data) pass and the

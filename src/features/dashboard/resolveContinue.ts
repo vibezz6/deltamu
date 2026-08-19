@@ -59,7 +59,7 @@ export function resolveContinue(
       return {
         href: `/learn/${next.slug}`,
         label: next.title,
-        context: "Next in your plan",
+        context: "Next up",
         kind: "next",
       };
     }
@@ -111,7 +111,7 @@ export function resolveLocalContinue(
     return {
       href: `/learn/${next.slug}`,
       label: next.title,
-      context: "Next in your plan",
+      context: "Next up",
       kind: "next",
     };
   }

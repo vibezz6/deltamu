@@ -29,7 +29,6 @@ export async function recordLessonCompletion(
       // Refresh every surface that reads progress / review so the learner
       // never sees stale counts right after finishing a session.
       revalidatePath("/dashboard");
-      revalidatePath("/plan");
       revalidatePath("/review");
       revalidatePath("/learn");
     }

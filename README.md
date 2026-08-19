@@ -1,8 +1,7 @@
 # Simplework
 
-A paper-first deep-work math study workspace. Simplework strips studying down to
-one thing: pick a track, commit to a single focused block, and work an idea to
-mastery — no live scoreboard, no dashboards, no noise.
+A paper-first math desk. Simplework strips studying down to one thing: one
+problem on screen, worked on paper, then a check — no live scoreboard, no feed.
 
 ## Philosophy
 
@@ -38,35 +37,28 @@ npm run test:e2e   # Playwright end-to-end (Chromium)
 
 ## Tech
 
-Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4 for
-state, Supabase (Postgres + auth + storage) for the backend, Vitest for unit
-tests, and Playwright for end-to-end tests. Deployed on Vercel with Analytics
-and Speed Insights.
+Next.js 15 (App Router) + React 19 + TypeScript, Tailwind CSS v4, Supabase
+(Postgres + auth + storage) for the optional account cloud, Vitest for unit
+tests, and Playwright for end-to-end tests. Deployed on Vercel. Guest study
+works with no account.
 
 ## How a lesson teaches
 
-Click a lesson and it teaches you, one idea at a time — then makes you prove it
-and remembers what you missed:
+Continue (or Lessons) opens one sitting — four desk steps:
 
-1. **Learn** — the idea is taught in short progressive *beats* (an idea + a worked
-   micro-example + a takeaway), revealed one at a time. Where a picture helps, an
-   inline visual comes with it: a number line, fraction bar, percent grid, labeled
-   rectangle, or angle. When the beats are done, you continue into a quick check.
-2. **Quick Check** — commit how sure you are, then answer.
-3. **Guided → You-try → Reps** — worked examples, then your turn, one task at a
-   time. You work on paper and self-report; Reps re-drills the items you just missed.
-4. **Prove-it** — a sealed check (answers lock; results are revealed together).
-5. **Lock-in** — a calm finish: a "key ideas" recap, a reflection, and — only when
-   you missed something — a note to your future self.
+1. **Idea** — one teach beat (and a visual when it helps).
+2. **Worked** — one worked example, then you try the same move on paper.
+3. **Try** — one paper attempt. A miss can insert one repair.
+4. **Check** — one multiple-choice check. Immediate feedback. A miss asks
+   Still shaky / I see it.
 
-Misses become **spaced-repetition Review** items (an expanding 1→3→7→16-day
-ladder) that resurface on your dashboard and plan until they're mastered. No
-gamification — no points, streaks, or live scoreboard.
+Close is **That’s the sitting.** Misses go on this-device Review (expanding
+1→3→7→16). Sign in only if you want the same progress on another browser. No
+gamification — no points, badges, or streak-as-currency.
 
 ## Status
 
-Production. The Next.js app on `main` is live, backed by Supabase (auth, the
-shared math curriculum, per-user progress, spaced-repetition review, and private
-notes). The curriculum spans seven topics — from number sense through introductory
-algebra, geometry, and statistics — each lesson taught in beats and sealed with a
-Prove-it check. The earlier Vite/React-Router release is preserved at tag `v1.0.0-vite`.
+Production at https://simplework-one.vercel.app. Guest study is first-class
+(Continue → Lessons → Review). The curriculum spans seven topics — number sense
+through introductory algebra, geometry, and statistics. The earlier
+Vite/React-Router release is preserved at tag `v1.0.0-vite`.

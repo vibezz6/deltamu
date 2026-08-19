@@ -18,8 +18,6 @@ interface Props {
   lesson: PureLesson;
   initialCursor?: DeskCursor | null;
   nextLesson?: NextLessonLink | null;
-  intention?: string;
-  plannedMinutes?: number | null;
 }
 
 /**

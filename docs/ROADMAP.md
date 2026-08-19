@@ -94,3 +94,4 @@ A session that does not move NOW is a wasted session.
 - One try, one check per sitting. Integers is 4 desk steps.
 - Continue prefers due review as the one accent door.
 - Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.
+- Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.

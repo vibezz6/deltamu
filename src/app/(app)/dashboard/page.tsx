@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
 import { preferDueReview, resolveLocalContinue } from "@/features/dashboard/resolveContinue";
-import { getDashboardStats, getNextFocus } from "@/features/dashboard/queries";
+import { getDashboardStats, getDueReviewCount } from "@/features/dashboard/queries";
 import {
   continueVerb,
   formatDuration,
@@ -54,14 +54,16 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
  * /dashboard — the Continue home.
  *
  * One job: get the learner onto a problem (or due review) in one click.
- * Stats stay as a quiet footer. Calibration is not on this path.
- * Unsigned traffic uses the demo numbers, then overlays this-device progress
- * from the `simplework_progress` cookie so Continue stays honest.
+ * Stats stay as a quiet footer. Unsigned traffic uses honest zeros, then
+ * overlays this-device progress from the `simplework_progress` cookie.
  */
 export default async function DashboardPage() {
-  const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
+  const [live, signedDue] = await Promise.all([
+    getDashboardStats(),
+    getDueReviewCount(),
+  ]);
   const stats = await overlayLocalProgress(live ?? demoDashboardStats());
-  const dueCount = nextFocus?.dueCount ?? (await localDueCount(stats.preview));
+  const dueCount = stats.preview ? await localDueCount(true) : signedDue;
   const target = preferDueReview(dueCount, stats.continue);
 
   return (

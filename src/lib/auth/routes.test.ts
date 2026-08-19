@@ -22,8 +22,8 @@ describe("route predicates", () => {
     expect(isPublicRoute("/learn")).toBe(true);
     expect(isPublicRoute("/learn/integers-absolute-value")).toBe(true);
     expect(isPublicRoute("/review")).toBe(true);
+    expect(isPublicRoute("/notes/review")).toBe(true);
     expect(isPublicRoute("/notes")).toBe(false);
-    expect(isPublicRoute("/plan")).toBe(false);
     expect(isPublicRoute("/onboarding")).toBe(false);
   });
 
@@ -96,7 +96,7 @@ describe("guardRedirect — signed in, onboarding complete", () => {
 
   it("sends a finished user away from /onboarding is left to the page", () => {
     // The middleware allows /onboarding through; the page itself redirects a
-    // finished user to /learn (covered by the page, not the guard).
+    // finished user to /dashboard (covered by the page, not the guard).
     expect(guardRedirect({ ...base, pathname: "/onboarding" })).toBeNull();
   });
 });

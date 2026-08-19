@@ -30,14 +30,14 @@ export function isAuthRoute(pathname: string): boolean {
 
 /**
  * Publicly reachable without a session: marketing, auth, and the study loop.
- * Guest study is first-class — account is only required for notes / plan /
- * settings / calibration (cross-device extras).
+ * Guest study is first-class — account is only required for notes /
+ * settings (cross-device extras).
  */
 export function isPublicRoute(pathname: string): boolean {
   if (pathname === "/" || isAuthRoute(pathname)) return true;
   if (pathname === "/dashboard") return true;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
-  if (pathname === "/review") return true;
+  if (pathname === "/review" || pathname === "/notes/review") return true;
   return false;
 }
 

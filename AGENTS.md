@@ -13,7 +13,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
 - Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
-- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated. Student nav is Lessons · Review. Notes is attic (URL only).
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only).
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
 - Desk queue: one teach + one worked + tryIt[0] + quiz[0]. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.
@@ -25,7 +25,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Open Dependabot PRs are noise. No major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 
 ## Stack
-Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~289 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright (desk progress, self-report lock, full-session, landing). Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify. No zustand (removed unused dep 2026-07-10).
+Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Vitest (216) - Playwright. Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify, catalog:extract.
 
 ## Build / verify rules (IMPORTANT)
 - Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200), /dashboard (200 guest), /notes (307 → /login proves the account guard still works).
@@ -33,11 +33,11 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
 - e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally:
   NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line
   CI runs workers=1. First desk click is hardened against a dev hydration race.
-- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="desk-progress" + data-testid="desk-stem"; data-step-action; data-self-report-locked + WI-1 locks; optional WI-3 Understood control (data-understanding-locked) on the close screen. No jot required to finish. No 8s dwell. Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
+- Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="desk-progress" + data-testid="desk-stem"; data-step-action; data-self-report-locked + WI-1 locks; miss verdict on the check (Still shaky / I see it). No jot required to finish. No 8s dwell. Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
 ## Supabase (LIVE)
 - Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 42 lessons. Migrations ... 0025-0028 (prime-factorization, intro-to-functions, similar-triangles, histograms); all applied to live. Private uploads bucket work-uploads (signed URLs).
-- lessons.content jsonb now holds authored content for the 10 non-bundled lessons (Batch A); the 3 bundled-slug lessons still render from bundled content (their DB content stays placeholder, unused by the player).
+- lessons.content jsonb now holds authored content for the non-bundled lessons; the 4 sample slugs still render from bundled content (their DB content stays placeholder, unused by the player).
 - .env.local (gitignored): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_*.
 - Env vars ARE set on Vercel Production + Preview (verified). Advisors: 0008 cleared the function-search-path warning + all 52 auth_rls_initplan perf warnings (re-verified). Remaining: enable "Leaked password protection" (Auth -> Password settings, owner) + benign unused_index INFO (forward-looking FK indexes — keep).
 - WARNING: owner pasted secrets in chat earlier -> rotate service_role + DB password before public launch.

@@ -7,8 +7,6 @@ import {
   isAcceptedMime,
   validateImageFile,
 } from "@/features/uploads/validation";
-import { buildStoragePath, lessonPrefix, sanitizeSegment } from "@/features/uploads/paths";
-
 describe("upload validation — MIME allowlist", () => {
   it("accepts jpeg, png, webp, and heic/heif images", () => {
     for (const mime of ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]) {
@@ -68,15 +66,3 @@ describe("extensionForMime", () => {
   });
 });
 
-describe("storage key convention", () => {
-  it("sanitises a slug into a safe folder segment", () => {
-    expect(sanitizeSegment("Integers & Absolute Value")).toBe("integers-absolute-value");
-    expect(sanitizeSegment("///")).toBe("lesson");
-  });
-
-  it("builds {user_id}/{lesson}/{uuid}.{ext} under the owner prefix", () => {
-    const path = buildStoragePath("user-123", "lesson-abc", "uuid-1", "jpg");
-    expect(path).toBe("user-123/lesson-abc/uuid-1.jpg");
-    expect(path.startsWith(`${lessonPrefix("user-123", "lesson-abc")}/`)).toBe(true);
-  });
-});

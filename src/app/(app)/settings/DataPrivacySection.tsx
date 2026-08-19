@@ -78,8 +78,8 @@ export function DataPrivacySection({
         <div>
           <p className="text-sm font-medium text-[var(--ink)]">Export my data</p>
           <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-            Download everything tied to your account — progress, notes, plans,
-            and activity — as a single JSON file. It&rsquo;s yours.
+            Download everything tied to your account — progress, notes, and
+            activity — as a single JSON file. It&rsquo;s yours.
           </p>
         </div>
         <Button
@@ -153,7 +153,7 @@ export function DataPrivacySection({
           Delete your account?
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-          This permanently erases your progress, notes, plans, and activity.
+          This permanently erases your progress, notes, and activity.
           There&rsquo;s no undo. Type{" "}
           <span className="font-mono text-[var(--ink)]">{CONFIRM_PHRASE}</span>{" "}
           to confirm.

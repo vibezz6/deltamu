@@ -2,17 +2,18 @@
  * Bundled default math topic catalog.
  *
  * The seven seeded math topics, in canonical order, with their published-lesson
- * counts mirrored from `supabase/migrations/0004_seed_math.sql`. This is the
- * screenshot-able fallback the {@link buildPlan} skill-map renders from when no
- * Supabase project is connected (or before the seed is applied), so `/plan`
- * always shows a real topic path offline.
- *
- * Once a project is connected and seeded, the live plan is driven by the
- * `plans` / `plan_items` tables instead and these counts are read from the
- * `lessons` table directly — this list is only the offline stand-in.
+ * counts mirrored from the math seed + catalog expansions.
  */
 
-import { CANONICAL_MATH_TOPIC_ORDER } from "./generate";
+export const CANONICAL_MATH_TOPIC_ORDER = [
+  "number-sense",
+  "fractions",
+  "percents",
+  "pre-algebra",
+  "algebra-basics",
+  "geometry-basics",
+  "data-statistics",
+] as const;
 
 interface TopicMeta {
   title: string;
@@ -65,7 +66,7 @@ export interface DefaultMathTopic {
   lessons: string[];
 }
 
-/** The seven math topics, in canonical order, for the offline default plan. */
+/** The seven math topics, in canonical order, for the offline catalog. */
 export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDER.map(
   (slug) => ({
     slug,
@@ -74,17 +75,3 @@ export const DEFAULT_MATH_TOPICS: DefaultMathTopic[] = CANONICAL_MATH_TOPIC_ORDE
     lessons: MATH_TOPIC_META[slug].lessons,
   }),
 );
-
-/** Published-lesson count for a slug, or 0 when it is not a known math topic. */
-export function lessonCountForSlug(slug: string): number {
-  return DEFAULT_MATH_TOPICS.find((topic) => topic.slug === slug)?.lessonCount ?? 0;
-}
-
-/**
- * The first lesson slug for a topic (its offline "entry" lesson), or null when
- * the slug is not a known math topic. Lets the offline default plan deep-link
- * straight to a concrete lesson instead of the generic catalog.
- */
-export function firstLessonSlugForTopic(slug: string): string | null {
-  return DEFAULT_MATH_TOPICS.find((topic) => topic.slug === slug)?.lessons[0] ?? null;
-}

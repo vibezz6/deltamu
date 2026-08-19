@@ -127,96 +127,24 @@ export async function getDashboardStats(): Promise<DashboardStats | null> {
 }
 
 /**
- * The data behind the single calm "what to work on next" line. Kept separate
- * from {@link DashboardStats} (and the bundled demo) so the line is purely the
- * live, signed-in signal: it returns null offline / anonymous / when there is
- * nothing worth surfacing, and the page then renders nothing rather than nag.
+ * How many of the signed-in owner's `review_items` are due now. Zero when
+ * unconfigured / anonymous so Continue can fall back to this-device review.
+ * One count query on the session client (owner-only RLS + explicit `user_id`).
  */
-export interface NextFocus {
-  /** How many review items are due now (problem-mapped). */
-  dueCount: number;
-  /** The dominant recent mistake type in lesson_attempts, or null. */
-  dominantMistake: string | null;
-  /** The lesson title of the most-due item, to name the nudge — null if unknown. */
-  topic: string | null;
-}
-
-/**
- * Owner-only "what to work on next" signal: the count of due `review_items`, the
- * lesson to name first, and the dominant recent mistake type. Two short reads on
- * the caller's session client (owner-only RLS + explicit `user_id`); the
- * service-role key is never touched. Returns null when unconfigured / anonymous
- * or when there is nothing due and no recent slip — a calm, no-nag default.
- */
-export async function getNextFocus(): Promise<NextFocus | null> {
+export async function getDueReviewCount(): Promise<number> {
   const ctx = await owner();
-  if (!ctx) return null;
+  if (!ctx) return 0;
   const { supabase, userId } = ctx;
 
   try {
     const nowIso = new Date().toISOString();
-
-    // Due review items — exact total count, plus the most-due one to name.
-    const { data: due, count } = await supabase
+    const { count } = await supabase
       .from("review_items")
-      .select("problem_id, due_at", { count: "exact" })
+      .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
-      .lte("due_at", nowIso)
-      .order("due_at", { ascending: true })
-      .limit(1);
-    const dueCount = count ?? due?.length ?? 0;
-
-    // Name the most-due item by its lesson title (two quiet hops).
-    let topic: string | null = null;
-    const topProblemId = due?.[0]?.problem_id;
-    if (topProblemId) {
-      const { data: problem } = await supabase
-        .from("problems")
-        .select("lesson_id")
-        .eq("id", topProblemId)
-        .maybeSingle();
-      if (problem?.lesson_id) {
-        const { data: lesson } = await supabase
-          .from("lessons")
-          .select("title")
-          .eq("id", problem.lesson_id)
-          .maybeSingle();
-        topic = lesson?.title ?? null;
-      }
-    }
-
-    // Dominant recent mistake type = the mode of the last 20 wrong attempts.
-    const { data: attempts } = await supabase
-      .from("lesson_attempts")
-      .select("mistake_type")
-      .eq("user_id", userId)
-      .eq("is_correct", false)
-      .not("mistake_type", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    const dominantMistake = modeOf((attempts ?? []).map((a) => a.mistake_type));
-
-    if (dueCount === 0 && !dominantMistake) return null;
-    return { dueCount, dominantMistake, topic };
+      .lte("due_at", nowIso);
+    return count ?? 0;
   } catch {
-    return null;
+    return 0;
   }
-}
-
-/** The most frequent non-null string in a list, or null when there are none. */
-function modeOf(values: (string | null)[]): string | null {
-  const counts = new Map<string, number>();
-  for (const v of values) {
-    if (!v) continue;
-    counts.set(v, (counts.get(v) ?? 0) + 1);
-  }
-  let best: string | null = null;
-  let bestCount = 0;
-  for (const [value, n] of counts) {
-    if (n > bestCount) {
-      best = value;
-      bestCount = n;
-    }
-  }
-  return best;
 }
