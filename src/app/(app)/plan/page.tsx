@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { ensureActivePlan } from "@/features/plan/actions";
 import { SkillMap, type SkillMapNode } from "@/features/plan/SkillMap";
@@ -101,18 +100,8 @@ function UnsavedNote() {
       </p>
       <p className="text-sm leading-relaxed text-[var(--muted)]">
         This is the default math path. Connect a Supabase project and sign in to
-        save a personalized plan from your calibration — the steps live in{" "}
+        save progress — the steps live in{" "}
         <code className="font-mono text-[0.85em] text-[var(--ink)]">SETUP.md</code>.
-      </p>
-      <p className="text-sm leading-relaxed text-[var(--muted)]">
-        Want a tailored starting line?{" "}
-        <Link
-          href="/calibration"
-          className="text-[var(--accent)] underline-offset-4 hover:underline"
-        >
-          Find your starting line
-        </Link>
-        .
       </p>
     </Card>
   );

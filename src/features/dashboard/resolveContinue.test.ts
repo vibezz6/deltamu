@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { resolveContinue } from "@/features/dashboard/resolveContinue";
+
+const catalog = [
+  { id: "l1", slug: "integers-absolute-value", title: "Integers & Absolute Value" },
+  { id: "l2", slug: "fractions-basics", title: "Fractions" },
+  { id: "l3", slug: "percents-ratios", title: "Percents" },
+];
+
+const lessons = new Map(
+  catalog.map((lesson) => [
+    lesson.id,
+    { slug: lesson.slug, title: lesson.title, topicId: "t1" },
+  ]),
+);
+
+describe("resolveContinue", () => {
+  it("resumes the most recently touched started lesson", () => {
+    const target = resolveContinue(
+      [
+        {
+          lesson_id: "l1",
+          status: "started",
+          time_spent_seconds: 10,
+          updated_at: "2026-08-01T00:00:00Z",
+        },
+        {
+          lesson_id: "l2",
+          status: "started",
+          time_spent_seconds: 10,
+          updated_at: "2026-08-10T00:00:00Z",
+        },
+      ],
+      lessons,
+      catalog,
+    );
+    expect(target.href).toBe("/learn/fractions-basics");
+    expect(target.kind).toBe("resume");
+  });
+
+  it("continues the next unfinished lesson after a completion", () => {
+    const target = resolveContinue(
+      [
+        {
+          lesson_id: "l1",
+          status: "completed",
+          time_spent_seconds: 60,
+          updated_at: "2026-08-01T00:00:00Z",
+        },
+      ],
+      lessons,
+      catalog,
+    );
+    expect(target.href).toBe("/learn/fractions-basics");
+    expect(target.kind).toBe("next");
+  });
+
+  it("starts the first catalog lesson on a clean slate", () => {
+    const target = resolveContinue([], lessons, catalog);
+    expect(target.href).toBe("/learn/integers-absolute-value");
+    expect(target.kind).toBe("start");
+  });
+
+  it("never points at the catalog when a concrete lesson exists", () => {
+    const target = resolveContinue([], lessons, catalog);
+    expect(target.href.startsWith("/learn/")).toBe(true);
+    expect(target.href).not.toBe("/learn");
+  });
+});

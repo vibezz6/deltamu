@@ -3,9 +3,13 @@ import "server-only";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { listTopicsWithLessons } from "@/lib/content/queries";
-import { nextUnfinishedLesson } from "@/lib/plan/nextLesson";
 import { studyStreak, toDayKey } from "./stats";
-import type { ContinueTarget, DashboardStats } from "./types";
+import type { DashboardStats } from "./types";
+import {
+  resolveContinue,
+  type LessonMeta,
+  type ProgressRow,
+} from "./resolveContinue";
 
 /**
  * Owner-only dashboard reads.
@@ -36,99 +40,6 @@ async function owner() {
   } catch {
     return null;
   }
-}
-
-interface LessonMeta {
-  slug: string;
-  title: string;
-  topicId: string | null;
-}
-
-interface ProgressRow {
-  lesson_id: string;
-  status: string;
-  time_spent_seconds: number | null;
-  updated_at: string | null;
-}
-
-/** One published lesson in canonical catalog order. */
-interface CatalogLesson {
-  id: string;
-  slug: string;
-  title: string;
-}
-
-/**
- * Choose the prominent "Continue" target from the owner's progress:
- *   - the most-recently-touched in-progress lesson → "Resume" that lesson
- *   - else, if anything is finished                → "Continue" the next lesson
- *   - else (a clean slate)                         → "Start" the first lesson
- *
- * The "next"/"start" cases deep-link straight to the specific next-unfinished
- * lesson (in catalog order) rather than dumping to the generic catalog or the
- * plan, so Continue always lands on one concrete task.
- */
-function resolveContinue(
-  rows: ProgressRow[],
-  lessons: Map<string, LessonMeta>,
-  catalog: CatalogLesson[],
-): ContinueTarget {
-  const inProgress = rows
-    .filter((row) => row.status === "started" && lessons.has(row.lesson_id))
-    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
-
-  const resume = inProgress[0];
-  if (resume) {
-    const meta = lessons.get(resume.lesson_id)!;
-    return {
-      href: `/learn/${meta.slug}`,
-      label: meta.title,
-      context: "Pick up where you left off",
-      kind: "resume",
-    };
-  }
-
-  const completedSlugs = new Set(
-    rows
-      .filter((row) => row.status === "completed")
-      .map((row) => lessons.get(row.lesson_id)?.slug)
-      .filter((slug): slug is string => Boolean(slug)),
-  );
-  const next = nextUnfinishedLesson(catalog, completedSlugs);
-
-  if (rows.some((row) => row.status === "completed")) {
-    if (next) {
-      return {
-        href: `/learn/${next.slug}`,
-        label: next.title,
-        context: "Next in your plan",
-        kind: "next",
-      };
-    }
-    // Everything published is complete — let them choose from the plan.
-    return {
-      href: "/plan",
-      label: "Choose your next lesson",
-      context: "From your plan",
-      kind: "next",
-    };
-  }
-
-  // Clean slate: start at the first lesson when the catalog is known.
-  if (next) {
-    return {
-      href: `/learn/${next.slug}`,
-      label: next.title,
-      context: "Begin with the basics",
-      kind: "start",
-    };
-  }
-  return {
-    href: "/learn",
-    label: "Start your first lesson",
-    context: "Begin with the basics",
-    kind: "start",
-  };
 }
 
 /**

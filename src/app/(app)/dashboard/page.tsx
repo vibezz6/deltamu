@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, NotebookPen } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
 import { getDashboardStats, getNextFocus } from "@/features/dashboard/queries";
@@ -9,65 +9,62 @@ import {
   formatDuration,
   studyStreakLabel,
 } from "@/features/dashboard/stats";
-import { nextFocusLabel } from "@/features/stem/srs";
 import type { DashboardStats } from "@/features/dashboard/types";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
+  title: "Continue",
 };
 
 /**
- * /dashboard — the calm, authed home.
+ * /dashboard — the Continue home.
  *
- * - Configured + signed in: the owner's real progress (focused time, lessons
- *   completed, topics touched, a quiet activity streak) read owner-only via
- *   {@link getDashboardStats}. A brand-new account simply shows real zeros.
- * - Unconfigured / signed out: the bundled {@link demoDashboardStats} preview,
- *   clearly marked, so the page renders (HTTP 200) and screenshots offline.
- *
- * No gamification — no points, no badges, no fire-streak. Just a quiet "you've
- * been showing up" signal and a prominent way back in.
+ * One job: get the learner onto a problem (or due review) in one click.
+ * Stats stay as a quiet footer. Calibration is not on this path.
  */
 export default async function DashboardPage() {
   const [live, nextFocus] = await Promise.all([getDashboardStats(), getNextFocus()]);
   const stats = live ?? demoDashboardStats();
-  const focusLine = nextFocusLabel(nextFocus);
+  const dueCount = nextFocus?.dueCount ?? 0;
 
   return (
-    <div className="max-w-2xl">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-            Your progress
-          </p>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--ink)]">
-            Welcome back
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            A quiet look at the work you&rsquo;ve put in. No scores, no streaks to
-            defend — just where you are.
-          </p>
-        </div>
+    <div className="mx-auto max-w-xl pt-6">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+        Today
+      </p>
+      <div className="mt-3 flex items-start justify-between gap-4">
+        <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          Continue
+        </h1>
         {stats.preview ? <PreviewBadge /> : null}
       </div>
+      <p className="mt-2 text-[15px] leading-relaxed text-[var(--muted)]">
+        One problem. Work it on paper.
+      </p>
 
       <ContinueCard stats={stats} />
 
-      {nextFocus && nextFocus.dueCount > 0 ? (
-        <DueReviewCard count={nextFocus.dueCount} />
-      ) : null}
+      {dueCount > 0 ? <DueReviewCard count={dueCount} /> : null}
 
-      <StatsGrid stats={stats} />
-
-      <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
-        {studyStreakLabel(stats.streak)}.
+      <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
+        {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
+        {stats.lessonsCompleted === 1 ? "lesson" : "lessons"} ·{" "}
+        {studyStreakLabel(stats.streak)}
       </p>
 
-      {focusLine ? (
-        <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{focusLine}</p>
-      ) : null}
-
-      <QuickLinks />
+      <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--muted)]">
+        <Link href="/learn" className="hover:text-[var(--ink)]">
+          Lessons
+        </Link>
+        <Link href="/plan" className="hover:text-[var(--ink)]">
+          Plan
+        </Link>
+        <Link href="/notes" className="hover:text-[var(--ink)]">
+          Notes
+        </Link>
+        <Link href="/review" className="hover:text-[var(--ink)]">
+          Review
+        </Link>
+      </nav>
 
       {stats.preview ? <PreviewNote /> : null}
     </div>
@@ -89,7 +86,8 @@ function ContinueCard({ stats }: { stats: DashboardStats }) {
   return (
     <Link
       href={target.href}
-      className="mt-8 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+      data-testid="continue-cta"
+      className="mt-10 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
     >
       <Card
         variant="accent"
@@ -101,7 +99,7 @@ function ContinueCard({ stats }: { stats: DashboardStats }) {
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
             {target.context}
           </p>
-          <p className="mt-2 truncate text-lg font-semibold text-[var(--ink)]">
+          <p className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)]">
             {target.label}
           </p>
         </div>
@@ -118,15 +116,16 @@ function DueReviewCard({ count }: { count: number }) {
   return (
     <Link
       href="/review"
+      data-testid="due-review-cta"
       className="mt-4 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
     >
       <Card interactive className="flex items-center justify-between gap-4">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-            Due for a second look
+            Due now
           </p>
           <p className="mt-1.5 text-[15px] font-medium text-[var(--ink)]">
-            {count === 1 ? "1 thing is" : `${count} things are`} ready to revisit
+            {count === 1 ? "1 thing" : `${count} things`} to revisit
           </p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium text-[var(--accent)]">
@@ -138,98 +137,11 @@ function DueReviewCard({ count }: { count: number }) {
   );
 }
 
-function StatsGrid({ stats }: { stats: DashboardStats }) {
-  const items: { label: string; value: string; hint: string }[] = [
-    {
-      label: "Focused time",
-      value: formatDuration(stats.focusedSeconds),
-      hint: "Across every lesson",
-    },
-    {
-      label: "Lessons completed",
-      value: String(stats.lessonsCompleted),
-      hint: stats.lessonsCompleted === 1 ? "lesson finished" : "lessons finished",
-    },
-    {
-      label: "Topics touched",
-      value: String(stats.topicsTouched),
-      hint: "with mastery underway",
-    },
-  ];
-
-  return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-3">
-      {items.map((item) => (
-        <Card key={item.label} density="normal">
-          <p className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-            {item.label}
-          </p>
-          <p className="tabular mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
-            {item.value}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-            {item.hint}
-          </p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function QuickLinks() {
-  const links = [
-    {
-      href: "/learn",
-      title: "Lessons",
-      body: "Browse the catalog and run the deep-work player.",
-      Icon: BookOpen,
-    },
-    {
-      href: "/notes",
-      title: "Notes",
-      body: "Your notes, all in one calm list.",
-      Icon: NotebookPen,
-    },
-  ];
-
-  return (
-    <div className="mt-10 grid gap-4 sm:grid-cols-2">
-      {links.map(({ href, title, body, Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          className="block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-        >
-          <Card interactive className="flex items-start gap-3">
-            <Icon
-              className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--accent)]"
-              aria-hidden
-            />
-            <div>
-              <p className="text-[15px] font-medium text-[var(--ink)]">{title}</p>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                {body}
-              </p>
-            </div>
-          </Card>
-        </Link>
-      ))}
-    </div>
-  );
-}
-
 function PreviewNote() {
   return (
-    <Card variant="quiet" density="roomy" className="mt-10 space-y-2">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        Sample numbers
-      </p>
-      <p className="text-sm leading-relaxed text-[var(--muted)]">
-        This is a preview with example figures. Connect a Supabase project and
-        sign in to see your own focused time, completed lessons, and activity —
-        the steps live in{" "}
-        <code className="font-mono text-[0.85em] text-[var(--ink)]">SETUP.md</code>.
-      </p>
-    </Card>
+    <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
+      Sample path — sign in to keep progress. Open the lesson and you&rsquo;ll
+      land on a problem, not a wizard.
+    </p>
   );
 }
