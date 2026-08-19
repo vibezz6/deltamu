@@ -1,18 +1,19 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18 (checkup: main is source of truth; next has diverged).
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18 (v3 Problem Desk).
 > If anything here conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
-Simplework: a calm, paper-first, math-only deep-work study web app. Flow: account -> onboarding (terms+name) -> calibration -> skill-map plan -> deep-work lesson player (**6 stages**: Learn [incl. Quick Check], Guided, You-try, Reps, Prove it, Lock in; work on paper, self-report) -> spaced-repetition review of Prove-It misses -> notes + work uploads -> dashboard. Design = "Ink & Paper", NO gamification, offline/anonymous-safe.
+Simplework: a calm, paper-first, math-only deep-work study app. Flow: account → onboarding → Continue home → Problem Desk (teach / worked / attempt / check) → SRS review of Prove-It misses (same desk chrome) → notes. Ink & Paper. No gamification, no 6-stage wizard, no dwell timers, no jot-to-finish. Offline/anonymous-safe.
 
 ## Repo / branches / deploy (CURRENT)
-- Canonical checkout: `/Users/clawbot/simplework` on `main`. Use this tree. After 2026-08-18 checkup it matched `origin/main` at `a523bab` plus a small docs/tooling commit.
-- Stale checkout: `/Users/clawbot/liqui/projects/simplework` on branch `next` @ `c99912d`. Matches `origin/next`, but **diverged from main** (missing 4 player-loop commits; extra tooling/mobile/review commits). Dirty: `docs/NEW_LESSONS_PLAN.md`. Not production.
-- Remote: github.com/vibezz6/simplework (private). `gh` as vibezz6 has access.
-- `main` = production Next.js app. Old Vite app is tag `v1.0.0-vite` only. Do not use `~/liqui/projects/learnv2` (Vite leftover, not shipped).
-- Production URL: https://simplework-one.vercel.app (200 on `/`, `/dashboard` → 302 `/login`). Data in Supabase survives deploys.
-- Workflow (when developing again): merge **main into next first**, then develop on `next` → `npm run doctor` + e2e → merge to `main`. Do not fast-forward next→main until those 4 main commits are in next.
+- Canonical checkout: `/Users/clawbot/simplework`. v3 lives on `feat/v3-desk` (merge to `main` to ship).
+- Stale checkout: `/Users/clawbot/liqui/projects/simplework` on `next` — diverged. Not this product line.
+- Remote: github.com/vibezz6/simplework (private).
+- `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
+- Production URL: https://simplework-one.vercel.app. Data in Supabase survives deploys.
+- Server item-resume needs migration `0029_progress_cursor.sql` applied to live Supabase.
+- Workflow: develop on a branch from `main` → `npm run doctor` + e2e → merge to `main`. Do not fast-forward `next` onto `main`.
 - Open Dependabot PRs are noise; several failed CI. Do not merge major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 - Local `.env.local` is missing on the canonical clone; liqui clone is only a pass-injection stub. Unsigned local = bundled/offline lessons. Full catalog + progress = production login.
 

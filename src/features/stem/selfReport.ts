@@ -7,8 +7,7 @@
 // same miss, corrupting accuracy and the spaced-repetition schedule.
 //
 // These helpers keep that integrity logic pure + dependency-free so it can be
-// unit-tested directly and reused across the guided / you-try / reps handlers,
-// mirroring the style of `repsFlow.ts` and `lessonGates.ts`.
+// unit-tested directly and reused by the desk session.
 
 import { practicePrompt, type PracticeItem } from "@/features/stem/sampleLessons";
 

@@ -24,8 +24,8 @@ cognitive load, it is probably wrong. Prefer removing over adding. Impressive-bu
 busier = regression.
 
 Existing principles to preserve:
-- **Paper-first** — the learner works problems on real paper, then self-reports;
-  "think-first" dwell timers gate reveals.
+- **Paper-first** — the learner works problems on real paper, then self-reports.
+  There is no forced think timer; the desk never locks Check behind a dwell.
 - **No gamification** — no points, badges, or streak-currency (it's deliberately
   hardcoded off).
 - **Calm UI** — muted palette, mono microlabels, generous spacing, one task on
