@@ -5,10 +5,8 @@
  * renders one component either way and a screenshot of the preview matches the
  * connected experience.
  *
- * Deliberately calm and deterministic (no clock, no randomness) so the
- * unconfigured screenshot is stable: a few hours of focus, a handful of
- * completed lessons, three topics touched, and a quiet "4 of the last 7 days"
- * streak. Always flagged `preview: true` so the page can mark it clearly.
+ * Honest zeros until this-device progress exists. Always flagged
+ * `preview: true` so the page can mark it clearly.
  */
 
 import { getSampleLessons } from "@/features/stem/sampleLessons";
@@ -33,11 +31,10 @@ export function demoDashboardStats(): DashboardStats {
       };
 
   return {
-    // 4h 25m — enough to look lived-in, never inflated.
-    focusedSeconds: 4 * 3600 + 25 * 60,
-    lessonsCompleted: 7,
-    topicsTouched: 3,
-    streak: { windowDays: 7, studiedCount: 4, currentStreak: 2 },
+    focusedSeconds: 0,
+    lessonsCompleted: 0,
+    topicsTouched: 0,
+    streak: { windowDays: 7, studiedCount: 0, currentStreak: 0 },
     continue: continueTarget,
     preview: true,
   };

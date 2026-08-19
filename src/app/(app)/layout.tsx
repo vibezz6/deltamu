@@ -93,6 +93,13 @@ export default async function AppLayout({
                   </Button>
                 </form>
               </>
+            ) : isSupabaseConfigured() ? (
+              <Link
+                href="/login"
+                className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              >
+                Sign in
+              </Link>
             ) : null}
 
             <Link

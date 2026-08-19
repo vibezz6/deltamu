@@ -29,11 +29,16 @@ export function isAuthRoute(pathname: string): boolean {
 }
 
 /**
- * Publicly reachable without a session: the marketing landing plus the auth
- * routes. Everything else is treated as the protected `(app)` group.
+ * Publicly reachable without a session: marketing, auth, and the study loop.
+ * Guest study is first-class — account is only required for notes / plan /
+ * settings / calibration (cross-device extras).
  */
 export function isPublicRoute(pathname: string): boolean {
-  return pathname === "/" || isAuthRoute(pathname);
+  if (pathname === "/" || isAuthRoute(pathname)) return true;
+  if (pathname === "/dashboard") return true;
+  if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
+  if (pathname === "/review") return true;
+  return false;
 }
 
 /** True for `/onboarding` (and any nested onboarding step). */

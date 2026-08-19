@@ -7,8 +7,13 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
     page.getByRole("heading", { name: /a quiet place to actually learn math\./i }),
   ).toBeVisible();
 
-  await expect(page.getByRole("link", { name: "Get started" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  const start = page.getByRole("link", { name: "Start" });
+  await expect(start).toBeVisible();
+  await expect(start).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/login",
+  );
 });
 
 test("learn home is math-only", async ({ page }) => {

@@ -14,11 +14,16 @@ describe("route predicates", () => {
     expect(isAuthRoute("/learn")).toBe(false);
   });
 
-  it("treats the landing + auth routes as public", () => {
+  it("treats the landing + auth + guest study routes as public", () => {
     expect(isPublicRoute("/")).toBe(true);
     expect(isPublicRoute("/login")).toBe(true);
     expect(isPublicRoute("/auth/callback")).toBe(true);
-    expect(isPublicRoute("/learn")).toBe(false);
+    expect(isPublicRoute("/dashboard")).toBe(true);
+    expect(isPublicRoute("/learn")).toBe(true);
+    expect(isPublicRoute("/learn/integers-absolute-value")).toBe(true);
+    expect(isPublicRoute("/review")).toBe(true);
+    expect(isPublicRoute("/notes")).toBe(false);
+    expect(isPublicRoute("/plan")).toBe(false);
     expect(isPublicRoute("/onboarding")).toBe(false);
   });
 
@@ -40,7 +45,8 @@ describe("guardRedirect — no session", () => {
   });
 
   it("sends protected routes to /login", () => {
-    expect(guardRedirect({ ...base, pathname: "/learn" })).toBe("/login");
+    expect(guardRedirect({ ...base, pathname: "/learn" })).toBeNull();
+    expect(guardRedirect({ ...base, pathname: "/notes" })).toBe("/login");
     expect(guardRedirect({ ...base, pathname: "/onboarding" })).toBe("/login");
   });
 });
@@ -49,7 +55,12 @@ describe("guardRedirect — signed in, onboarding pending", () => {
   const base = { hasSession: true, onboardingComplete: false };
 
   it("pushes protected routes to /onboarding", () => {
-    expect(guardRedirect({ ...base, pathname: "/learn" })).toBe("/onboarding");
+    expect(guardRedirect({ ...base, pathname: "/notes" })).toBe("/onboarding");
+  });
+
+  it("lets a pending account still study", () => {
+    expect(guardRedirect({ ...base, pathname: "/learn" })).toBeNull();
+    expect(guardRedirect({ ...base, pathname: "/dashboard" })).toBeNull();
   });
 
   it("allows the onboarding route itself", () => {

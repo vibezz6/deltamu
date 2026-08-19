@@ -13,16 +13,16 @@ export default function LandingPage() {
         </h1>
 
         <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--muted)]">
-          One idea at a time, worked to mastery on paper. No streaks, no feed,
-          no noise — just focused study and an honest debrief.
+          One problem at a time, worked on paper. No streaks, no feed, no
+          account required.
         </p>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <Link
-            href="/login"
+            href="/dashboard"
             className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-5 text-[15px] font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
           >
-            Get started
+            Start
           </Link>
           <Link
             href="/login"

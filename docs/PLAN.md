@@ -1,3 +1,9 @@
+# ARCHIVE — pre-v3 design brief
+
+> **Do not implement from this file.** It describes the deleted 7-step wizard
+> (dwell timers, jot-to-finish, six-stage ribbon). Current product + plan:
+> `docs/ROADMAP.md` and `AGENTS.md`. Kept only so old session links still resolve.
+
 # Simplework — Self-Contained Engineering Brief
 
 > **READ THIS FIRST — about you, the assistant receiving this brief.**

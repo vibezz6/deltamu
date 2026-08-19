@@ -13,10 +13,12 @@ import {
  *
  *   - no session on a protected route          → /login
  *   - signed in but onboarding not finished     → /onboarding
+ *     (study routes are public, so a pending account can still work problems)
  *   - signed in + done, sitting on /login|signup → /dashboard
  *
- * The marketing landing, the auth entry pages, and `/auth/*` stay open, and the
- * onboarding route itself is always reachable so the flow can complete.
+ * The marketing landing, auth entry, `/auth/*`, and guest study
+ * (`/dashboard`, `/learn`, `/review`) stay open. Onboarding itself is
+ * reachable so the account flow can complete.
  *
  * When Supabase is NOT configured this is a pure pass-through — the unconfigured
  * app (landing + ConnectSupabaseCard) must keep rendering with no redirects.

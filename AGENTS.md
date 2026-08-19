@@ -1,30 +1,31 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18 (v3 on main).
-> If anything here conflicts with the repo, trust the repo + `git log`.
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-18.
+> Living plan: `docs/ROADMAP.md` (wins over this file on product direction).
+> If this file conflicts with the repo, trust the repo + `git log`.
 
 ## What this is
-Simplework: a calm, paper-first, math-only deep-work study app. Flow: account → onboarding → Continue home → Problem Desk (teach / worked / attempt / check) → SRS review of Prove-It misses (same desk chrome) → notes. Ink & Paper. No gamification, no 6-stage wizard, no dwell timers, no jot-to-finish. Offline/anonymous-safe.
+Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Continue → one problem on paper → check → next. Sign-in is optional (cross-device). Ink & Paper. No gamification, no 6-stage wizard, no dwell, no jot-to-finish.
 
 ## Repo / branches / deploy (CURRENT)
 - Canonical checkout: `/Users/clawbot/simplework` on `main` (v3 desk is shipped here).
 - `feat/v3-desk` is historical (merged). Stale checkout: `/Users/clawbot/liqui/projects/simplework` on `next` — diverged. Not this product line.
 - Remote: github.com/vibezz6/simplework (private).
 - `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
-- Production URL: https://simplework-one.vercel.app. Data in Supabase survives deploys.
-- Server item-resume needs migration `0029_progress_cursor.sql` applied to live Supabase (ask first; localStorage resume already works).
-- Close screen: primary **Next · {title}** (catalog when Supabase is up, else bundled samples) + ghost **Done** → `/dashboard`. Enter on the close screen follows Next.
-- Unsigned Continue: `simplework_progress` cookie + `simplework_local_progress` localStorage. Dashboard overlays the demo CTA so this device does not reset to lesson 1.
-- Bundled (offline) slugs, in catalog order: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB content.
-- Workflow: land on `main` after `npm run doctor` + e2e. Do not fast-forward `next` onto `main`.
-- Open Dependabot PRs are noise; several failed CI. Do not merge major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
-- Local `.env.local` is missing on the canonical clone; liqui clone is only a pass-injection stub. Unsigned local = bundled/offline lessons. Full catalog + progress = production login.
+- Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
+- Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated.
+- Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
+- Close screen: primary **Next · {title}** + ghost **Done** → `/dashboard`.
+- This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
+- Bundled slugs: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB.
+- **Do not** add `.env.local` to this clone. Workflow: one NOW slice from `docs/ROADMAP.md` → doctor + e2e → push `main`. Do not fast-forward `next` onto `main`.
+- Open Dependabot PRs are noise. No major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.
 
 ## Stack
 Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supabase/ssr) - Zustand - Vitest (~289 tests; +jsdom +@testing-library/react for component tests, Batch D) - Playwright (desk progress, self-report lock, full-session, landing). Scripts on 127.0.0.1:8080: dev, build, start, lint, test=vitest, doctor=lint&&test&&build, db:verify. No zustand (removed unused dep 2026-07-10).
 
 ## Build / verify rules (IMPORTANT)
-- Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200) + /dashboard (-> 302 /login proves Supabase is wired into the build).
+- Green gate per change: npm run doctor. After a merge, verify prod: fetch simplework-one.vercel.app/ (200), /dashboard (200 guest), /notes (307 → /login proves the account guard still works).
 - NEVER run next build / npm run doctor while `next dev` runs on :8080 (both write .next/). If a route 500s "Cannot find module './NNN.js'": kill 8080 -> rm -rf .next -> restart dev.
 - e2e auth-gate gotcha: bundled-lesson specs need Supabase env emptied locally:
   NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx playwright test e2e/self-report-lock.spec.ts e2e/simple-step-ribbon.spec.ts --reporter=line
@@ -113,14 +114,8 @@ Authoring order: design content (hook/concept first), write migration (copy 0019
 
 All changes verified (npm run doctor green).
 
-## NEXT: roadmap status
-- Batch A/B/D - DONE + live.
-- Batch C simplicity cuts - DONE (ribbon 6 stages, dead-state trim, restate gate cut, slow-down removed, fixed 8s dwell, fastdwell key).
-- **PR1+PR2 (2026-07-10) DONE + main:** honest pause/leave-without-saving; persist failure note; QC miss labels lesson-specific; reps CTAs use `repsSource`; jot "debrief only"; integers practice on-topic; dead WorkArea on coming-soon removed.
-- **PR4 full-session e2e DONE:** `e2e/full-session.spec.ts` (Learn→Lock-in + pause honesty). Run with env emptied like other player specs.
-- **Mobile/a11y player: DEFERRED** — owner does not use mobile; do not spend compute on it unless requested.
-- **Still open (low priority):** NS-5 unused notebook exports (`createNotebook`/`listNotebooks` unused from UI); doc drift in `docs/PLAN.md` (archive); new lessons (word problems, error analysis); ops leaked-password + secret rotation; Next 16 branch smoke.
-- Ship on `main` after `npm run doctor` + player e2e (env emptied). Prefer remove over add.
+## NEXT
+Do the **NOW** box in `docs/ROADMAP.md`. Nothing else. After it ships, promote the next item.
 
 ## TOOLING INCIDENT - the "dummy" problem (2026-06-28)
 - CORRECTION (2026-06-29, verified live): the root-cause theory below is WRONG. This session launched correctly as `--agent simplework` (confirmed via `ps`); `kiro-cli mcp list` shows simplework -> supabase+vercel; list_tables / execute_sql / apply_migration / @vercel ALL executed. MCP is FINE on simplework. But `delegate` is STILL absent from the live toolset - because `delegate` is NOT a real registered tool in kiro-cli 2.10.0 (it's in simplework.json tools, the agent loads, it never surfaces). So the "TELL: no delegate => default agent" heuristic is FALSE (this session = simplework + MCP + NO delegate). Relaunching does NOT bring delegate back; model-invoked subagents are unavailable. `/spawn` is a real TUI slash-command (user-driven), not a model tool. The earlier "dummy" errors were calls to a non-existent subagent tool, NOT MCP dropping. NET: don't chase delegate - run batches SERIALLY (everything works without it). Only unverified lead for real subagents: `kiro-cli chat --agent-engine v3` (different engine; untested/risky). Also killed a stray `kiro_cli_desktop` daemon this session (owner asked) so only one agent touches the repo/DB.
@@ -140,7 +135,6 @@ All changes verified (npm run doctor green).
 - liquifoundation@gmail.com (real, confirmed, owner). swtest@example.com (e2e/test).
 
 ## Resume (new session) - do this first
-1. Work in `/Users/clawbot/simplework` on `main`. Kill `:8080` before `npm run doctor` / `next build`.
-2. v3 desk is on `origin/main`. Prod = https://simplework-one.vercel.app (`/` = 200, `/dashboard` = 307 → `/login` when signed out).
-3. Remaining product: apply `0029` (ask first); more authored lessons (word problems, error analysis); keep the desk thin. Ignore `next` / Learn v2.
-4. Pending ops (pre-launch): enable Supabase "Leaked password protection"; rotate the service_role key + DB password pasted in chat. Dependabot PRs are noise.
+1. Work in `/Users/clawbot/simplework` on `main`. Read `docs/ROADMAP.md` NOW box. Kill `:8080` before `npm run doctor`.
+2. Prod = https://simplework-one.vercel.app. Guest `/dashboard` should be 200. `/notes` 307 → `/login`.
+3. Ignore `next` / Learn v2. No `.env.local` on this clone. 0029 only if asked.
