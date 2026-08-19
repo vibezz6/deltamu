@@ -12,7 +12,7 @@ import {
   studyStreakLabel,
 } from "@/features/dashboard/stats";
 import type { DashboardStats } from "@/features/dashboard/types";
-import { getSampleLessons } from "@/features/stem/sampleLessons";
+import { getPlayableLessons } from "@/features/stem/catalog";
 import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
@@ -27,7 +27,7 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
   const jar = await cookies();
   const local = parseLocalProgress(jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null);
   if (!local || (!local.lastSlug && local.completed.length === 0)) return stats;
-  const playable = getSampleLessons().map((lesson) => ({
+  const playable = getPlayableLessons().map((lesson) => ({
     slug: lesson.slug,
     title: lesson.title,
   }));

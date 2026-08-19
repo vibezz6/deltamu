@@ -21,7 +21,26 @@ test("learn home is math-only", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "Pick a track" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Math" })).toBeVisible();
-  await expect(page.getByText(/cs|science/i)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^CS$/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /computer science/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Science$/i })).toHaveCount(0);
+});
+
+test("unsigned learn lists the seeded catalog", async ({ page }) => {
+  await page.goto("/learn");
+
+  await expect(page.getByRole("heading", { name: "Number Sense" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /factors, multiples & divisibility/i }),
+  ).toHaveAttribute("href", "/learn/factors-multiples");
+  await expect(page.getByRole("link", { name: /prime factorization/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /histograms/i })).toBeVisible();
+});
+
+test("unsigned factors-multiples opens the desk", async ({ page }) => {
+  await page.goto("/learn/factors-multiples");
+  await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: /factors/i })).toBeVisible();
 });
 
 test("unsigned catalog marks a completed sample", async ({ page, context }) => {

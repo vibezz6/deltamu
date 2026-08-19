@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { getLessonBySlug, listTopicsWithLessons } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getSampleLessonBySlug, getSampleLessons } from "@/features/stem/sampleLessons";
+import {
+  getGeneratedLessonBySlug,
+  getPlayableLessonBySlug,
+  getPlayableLessons,
+} from "@/features/stem/catalog";
+import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
 import { loadLessonCursor } from "@/features/stem/persistence";
@@ -24,6 +29,9 @@ export async function generateMetadata({
   const sample = getSampleLessonBySlug(lessonSlug);
   if (sample) return { title: sample.title };
 
+  const generated = getGeneratedLessonBySlug(lessonSlug);
+  if (generated) return { title: generated.title };
+
   if (!isSupabaseConfigured()) return { title: "Lesson" };
   const lesson = await getLessonBySlug(lessonSlug);
   return { title: lesson?.title ?? "Lesson" };
@@ -35,20 +43,22 @@ export async function generateMetadata({
  * - If a bundled sample lesson exists for this slug, it wins over DB content
  *   (intentional: offline / e2e demos stay stable). Completion still persists
  *   via the player's server action when Supabase + session are available.
+ * - Unsigned / no env: play the generated snapshot when authored.
  * - Otherwise load published DB lesson content via dbLessonToPureLesson, or
  *   show a calm "Coming soon" when content is not authored yet.
  */
 async function resolveNextLesson(slug: string): Promise<NextLessonLink | null> {
-  let catalog: { slug: string; title: string }[] | null = null;
+  const playable = getPlayableLessons();
+  let catalog: { slug: string; title: string }[] = playable;
   if (isSupabaseConfigured()) {
     try {
       const topics = await listTopicsWithLessons("math");
       catalog = topics.flatMap((topic) => topic.lessons);
     } catch {
-      catalog = null;
+      catalog = playable;
     }
   }
-  const next = nextPlayableLesson(slug, catalog, getSampleLessons());
+  const next = nextPlayableLesson(slug, catalog, playable);
   return next ? { slug: next.slug, title: next.title } : null;
 }
 
@@ -67,7 +77,28 @@ export default async function LessonPage({ params }: LessonPageProps) {
     );
   }
 
-  if (!isSupabaseConfigured()) notFound();
+  if (!isSupabaseConfigured()) {
+    const generatedPlayable = getPlayableLessonBySlug(lessonSlug);
+    if (generatedPlayable) {
+      return (
+        <LessonPlayer
+          lesson={generatedPlayable}
+          initialCursor={serverCursor}
+          nextLesson={nextLesson}
+        />
+      );
+    }
+    const generated = getGeneratedLessonBySlug(lessonSlug);
+    if (!generated) notFound();
+    return (
+      <ComingSoon
+        title={generated.title}
+        summary={generated.summary}
+        estMinutes={generated.est_minutes}
+        problemCount={generated.problems.length}
+      />
+    );
+  }
 
   const lesson = await getLessonBySlug(lessonSlug);
   if (!lesson) notFound();
@@ -87,8 +118,27 @@ export default async function LessonPage({ params }: LessonPageProps) {
     );
   }
 
-  const problemCount = lesson.problems.length;
+  return (
+    <ComingSoon
+      title={lesson.title}
+      summary={lesson.summary}
+      estMinutes={lesson.est_minutes}
+      problemCount={lesson.problems.length}
+    />
+  );
+}
 
+function ComingSoon({
+  title,
+  summary,
+  estMinutes,
+  problemCount,
+}: {
+  title: string;
+  summary: string | null;
+  estMinutes: number | null;
+  problemCount: number;
+}) {
   return (
     <article className="max-w-2xl">
       <Link
@@ -99,19 +149,15 @@ export default async function LessonPage({ params }: LessonPageProps) {
       </Link>
 
       <h1 className="mt-6 text-2xl font-semibold tracking-tight text-[var(--ink)]">
-        {lesson.title}
+        {title}
       </h1>
 
-      {lesson.summary ? (
-        <p className="mt-3 text-base leading-relaxed text-[var(--muted)]">
-          {lesson.summary}
-        </p>
+      {summary ? (
+        <p className="mt-3 text-base leading-relaxed text-[var(--muted)]">{summary}</p>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-        {lesson.est_minutes ? (
-          <span className="tabular">{lesson.est_minutes} min</span>
-        ) : null}
+        {estMinutes ? <span className="tabular">{estMinutes} min</span> : null}
         <span className="tabular">
           {problemCount} {problemCount === 1 ? "problem" : "problems"}
         </span>
@@ -126,8 +172,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
         </p>
         <p className="text-sm leading-relaxed text-[var(--muted)]">
           This lesson is seeded and reachable so the path through the app works
-          end to end. A few representative lessons already run the full
-          deep-work player from bundled content.
+          end to end.
         </p>
       </Card>
     </article>

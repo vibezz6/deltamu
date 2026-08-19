@@ -55,18 +55,17 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**Offline catalog.** Replay migrations on throwaway Postgres (same path as `scripts/verify-migrations.mjs`), emit `src/features/stem/catalog.generated.ts`. Four hand-authored samples still win on their slugs. Other published lessons become playable with no env. Continue/learn chips use this full playable list.
+**This-device SRS.** On finish, persist missed checks (prompt + choices + explain + due) in localStorage/cookie. Unsigned `/review` is a real desk drill using `nextSchedule`. No more fake preview quiz.
 
-Acceptance: unsigned `/learn` lists the seeded catalog; opening `factors-multiples` (or any authored slug) plays the desk; `npm run doctor` + emptied-env e2e still green.
+Acceptance: miss a check on an unsigned desk, open `/review`, the same item is due; answering it reschedules with `nextSchedule`. `npm run doctor` + emptied-env e2e still green.
 
 ---
 
 ## Next (ordered)
 
-1. **This-device SRS.** On finish, persist missed checks (prompt + choices + explain + due) in localStorage/cookie. Unsigned `/review` is a real desk drill using `nextSchedule`. No more fake preview quiz.
-2. **Thin the desk.** Compile 1 idea + 1 worked + tries + checks. Drop the static “repair” pair and extra teach/worked slides. First paper attempt comes sooner. Update `walkDesk` e2e with the lesson, not a hardcoded 13-step ribbon.
-3. **Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
-4. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
+1. **Thin the desk.** Compile 1 idea + 1 worked + tries + checks. Drop the static “repair” pair and extra teach/worked slides. First paper attempt comes sooner. Update `walkDesk` e2e with the lesson, not a hardcoded 13-step ribbon.
+2. **Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
+3. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
 
 ## Later
 
@@ -96,3 +95,4 @@ Acceptance: unsigned `/learn` lists the seeded catalog; opening `factors-multipl
 - Dead jot removed.
 - Fourth bundled lesson: number-line-negatives.
 - Guest study: `/dashboard` `/learn` `/review` public; landing **Start** → Continue; honest zero preview stats.
+- Offline catalog: replay migrations → `catalog.generated.ts`; four sample slugs still win; unsigned `/learn` + Continue play the full seeded list.

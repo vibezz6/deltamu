@@ -10,7 +10,7 @@ import {
 } from "@/lib/content/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { getSampleLessons } from "@/features/stem/sampleLessons";
+import { getOfflineCatalog } from "@/features/stem/catalog";
 import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
@@ -23,12 +23,9 @@ export const metadata: Metadata = {
 /**
  * The learn home.
  *
- * - Unconfigured (no Supabase): keep the calm placeholder Math card + a short
- *   note on connecting a project. The page must never crash before connect.
- * - Configured: server-fetch the active subjects (math-only for now) with their
- *   topics + published lessons, and render a grouped, linkable list. Live
- *   content only appears once the owner connects a project and the seed is
- *   applied — until then the configured branch simply shows an empty state.
+ * - Unconfigured (no Supabase): render the seeded catalog from the committed
+ *   snapshot so unsigned study has the full list. Never crash.
+ * - Configured: server-fetch the live subjects + published lessons.
  */
 interface LessonStatus {
   completed: Set<string>;
@@ -125,8 +122,12 @@ function SubjectSection({
   topics,
   status,
 }: {
-  subject: Subject;
-  topics: TopicWithLessons[];
+  subject: Pick<Subject, "id" | "slug" | "title" | "description">;
+  topics: Array<Pick<TopicWithLessons, "id" | "title"> & {
+    lessons: Array<
+      Pick<TopicWithLessons["lessons"][number], "id" | "slug" | "title" | "summary" | "est_minutes">
+    >;
+  }>;
   status: LessonStatus;
 }) {
   return (
@@ -157,7 +158,23 @@ function SubjectSection({
   );
 }
 
-function TopicGroup({ topic, status }: { topic: TopicWithLessons; status: LessonStatus }) {
+function TopicGroup({
+  topic,
+  status,
+}: {
+  topic: {
+    id: string;
+    title: string;
+    lessons: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      summary: string | null;
+      est_minutes: number | null;
+    }>;
+  };
+  status: LessonStatus;
+}) {
   return (
     <div>
       <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
@@ -252,70 +269,15 @@ async function deviceLessonStatus(): Promise<LessonStatus> {
 }
 
 async function UnconfiguredLearn() {
-  const sampleLessons = getSampleLessons();
+  const { subject, topics } = getOfflineCatalog();
   const status = await deviceLessonStatus();
   return (
     <div className="max-w-2xl">
       <Header />
-
-      <section aria-labelledby="subject-math" className="mt-8">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="subject-math" className="text-base font-medium text-[var(--ink)]">
-            Math
-          </h2>
-          <span className="tabular shrink-0 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-            {sampleLessons.length} {sampleLessons.length === 1 ? "lesson" : "lessons"}
-          </span>
-        </div>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-          Number sense, fractions, percents, and algebra — one idea at a time.
-          These few run the full deep-work player from bundled content, no setup
-          required.
-        </p>
-
-        <ul className="mt-5 space-y-3">
-          {sampleLessons.map((lesson) => (
-            <li key={lesson.slug}>
-              <Link
-                href={`/learn/${lesson.slug}`}
-                className="block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-              >
-                <Card
-                  variant="accent"
-                  interactive
-                  className="flex items-baseline justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-[15px] font-medium text-[var(--ink)]">
-                      {lesson.title}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                      {lesson.hook.split(/[.!?]/)[0]}.
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <LessonStatusChip slug={lesson.slug} status={status} />
-                    <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                      {Math.max(5, lesson.practice.length * 2 + lesson.quiz.length)} min
-                    </span>
-                  </div>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
-        Connect a Supabase project and apply the migrations to load the full
-        catalog and save your progress. The steps live in{" "}
-        <code className="font-mono text-[0.85em] text-[var(--ink)]">
-          SETUP.md
-        </code>
-        .
-      </p>
-
-      <p className="mt-6 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+      <div className="mt-8 space-y-12">
+        <SubjectSection subject={subject} topics={topics} status={status} />
+      </div>
+      <p className="mt-10 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
         Math only · this device remembers your place
       </p>
     </div>
