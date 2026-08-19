@@ -88,7 +88,8 @@ describe("offline catalog", () => {
     expect(nextPlayableLesson("integers-absolute-value", math, math)?.slug).toBe(
       "number-line-negatives",
     );
-    expect(nextPlayableLesson("english-i-am", english, english)).toBeNull();
+    expect(nextPlayableLesson("english-i-am", english, english)?.slug).toBe("english-you-are");
+    expect(nextPlayableLesson("english-this-that", english, english)).toBeNull();
     expect(nextPlayableLesson("english-sounds-spanish-misses", english, english)?.slug).toBe(
       "english-cognates-you-know",
     );

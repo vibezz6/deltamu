@@ -55,7 +55,7 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**More English when asked.** Articles (a/an/the), this/that, present simple + do-support. Same desk, bilingual English + Honduran Spanish (vos). Then `npm run catalog:extract`.
+**More English when asked.** Numbers 1–10, he/she is, present simple + do-support. Same desk, bilingual English + Honduran Spanish (vos). Then `npm run catalog:extract`.
 
 ---
 
@@ -95,4 +95,4 @@ A session that does not move NOW is a wasted session.
 - Continue prefers due review as the one accent door.
 - Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.
 - Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.
-- English from zero: subject `english`, First steps. Street/sound sittings name noun, verb, and adjective in English and Honduran Spanish, then sounds, cognates, false friends, I am. Same desk. Continue stays in-subject.
+- English from zero: five topics, 12 sittings. After I am: you are, a/the, adjective-before-noun, this/that — the contrastive holes for Spanish speakers. Same desk. Continue stays in-subject.

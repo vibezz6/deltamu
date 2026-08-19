@@ -49,6 +49,7 @@ describe("English first-steps mirror", () => {
       "sound",
       "words-you-have",
       "first-sentence",
+      "build-the-sentence",
     ]);
     expect(DEFAULT_ENGLISH_TOPICS.flatMap((t) => t.lessons)).toEqual([
       "english-nouns-names",
@@ -59,6 +60,10 @@ describe("English first-steps mirror", () => {
       "english-cognates-you-know",
       "english-false-friends",
       "english-i-am",
+      "english-you-are",
+      "english-a-an-the",
+      "english-adjective-before",
+      "english-this-that",
     ]);
   });
 });

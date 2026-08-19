@@ -9,6 +9,10 @@ export const ENGLISH_SAMPLE_SLUGS = [
   "english-cognates-you-know",
   "english-false-friends",
   "english-i-am",
+  "english-you-are",
+  "english-a-an-the",
+  "english-adjective-before",
+  "english-this-that",
 ] as const;
 
 /**
@@ -559,7 +563,7 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
           result: "I am a teacher (noun) / I am tired (adjective)",
         },
         takeaway:
-          "am = verb. job = noun + a. how = adjective, no a.\nam = verb. oficio = noun + a. cómo = adjective, sin a.",
+          "am = verb. I stays — you cannot drop it like yo. Next: you are.\nam = verb. I no se cae como yo. Próxima: you are.",
       },
     ],
     workedExamples: [
@@ -612,6 +616,281 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
         correct: 1,
         explain:
           "student is the name of the job — noun. am is the verb.\nstudent es el nombre del oficio — noun. am es el verb.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e5",
+    slug: "english-you-are",
+    focus: "english",
+    title: "9 · You are / Vos sos",
+    hook: "I am. You are. The person stays in the sentence.\nI am. You are. La persona no se cae.",
+    concept:
+      "I / you are pronouns — little nouns for who. English needs them. Spanish often drops yo / vos.\nI y you son pronouns. En inglés van siempre.",
+    teach: [
+      {
+        title: "Keep the who / Dejá el quién",
+        body: "I am tired. You are tired. I and you are pronouns — words for the person. In Honduras you can say “estoy cansado” and skip yo. In English you cannot skip I. You cannot skip you. Vos sos = you are. Not you is. Not are tired with nobody.\n\nDecí: I am ready. Decí: you are ready. Sentí I y you. They stay. I = yo. you = vos / usted. One you for both in this sitting.",
+        example: { problem: "Vos sos maestro", result: "You are a teacher" },
+        takeaway:
+          "I and you stay. You are, not you is.\nI y you se quedan. You are, no you is.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “Estás listo” to a friend.\nDecí “Estás listo” a un compa.",
+        solution: "You are ready.",
+        explanation:
+          "You = vos. are = the verb. ready = adjective.\nYou es vos. are es el verb. ready es adjective.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: Yo estoy cansado. Vos sos estudiante. → two English sentences.\nEn el papel: Yo estoy cansado. Vos sos estudiante. → dos oraciones.",
+        solution: "I am tired. You are a student.",
+        explanation:
+          "I stays. You stays. student is a noun, so a.\nI se queda. You se queda. student es noun, lleva a.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "Am tired — dropped I. / Se cayó el I.",
+      "You is / You sos. / Es you are.",
+    ],
+    reflectPrompt:
+      "Say one I am and one you are about you and a friend.\nDecí un I am y un you are — vos y un compa.",
+    quiz: [
+      {
+        q: "“Vos sos maestro” in English is / “Vos sos maestro” en inglés es",
+        options: ["You is a teacher", "You are a teacher", "Are teacher", "You teacher"],
+        correct: 1,
+        explain:
+          "You are a teacher. You stays. are, not is.\nYou se queda. are, no is.",
+      },
+      {
+        q: "Which sentence is missing the pronoun? / ¿Cuál le falta el pronoun?",
+        options: ["I am tired", "You are ready", "Am a student", "You are a teacher"],
+        correct: 2,
+        explain:
+          "Am a student dropped I. English needs I.\nFalta I. En inglés no se cae.",
+      },
+      {
+        q: "I and you are / I y you son",
+        options: [
+          "verbs / verbos",
+          "adjectives / adjetivos",
+          "pronouns — little words for who / pronouns — el quién",
+          "sounds only / solo sonidos",
+        ],
+        correct: 2,
+        explain:
+          "Pronouns stand in for the person. They stay in English.\nSon el quién. En inglés se quedan.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e6",
+    slug: "english-a-an-the",
+    focus: "english",
+    title: "10 · A / the — one vs the one / uno vs el que ya sabés",
+    hook: "A teacher is one of many. The teacher is the one we both know.\nA teacher es uno de tantos. The teacher es el que ya conocemos.",
+    concept:
+      "a / an = one, not special yet. the = that one. an before a vowel sound (an apple, an hour).\na / an = uno. the = ese. an delante de sonido vocal.",
+    teach: [
+      {
+        title: "One vs the one / Uno vs ese",
+        body: "a and the are articles — tiny words in front of a noun. a car = one car, any car. the car = the car we both mean. an is the same as a, but before a vowel sound: an apple, an hour (the h is quiet).\n\nEn Honduras decís el carro, la baleada casi siempre. En inglés no siempre va the. I like coffee — no the, because coffee in general. I like the coffee = ese café. Decí: a teacher. Decí: the teacher. Sentí la diferencia.",
+        example: { problem: "a baleada / the baleada", result: "one / the one we mean" },
+        takeaway:
+          "a = one. the = the one we know. an before a vowel sound.\na = uno. the = el que ya sabés. an ante vocal.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "I am ___ teacher. a or the?\nI am ___ teacher. ¿a o the?",
+        solution: "a teacher",
+        explanation:
+          "One job, first time. a + noun.\nUn oficio, primera vez. a + noun.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: a or the — (1) I want ___ baleada. (2) ___ sun is hot.\nEn el papel: a o the — (1) I want ___ baleada. (2) ___ sun is hot.",
+        solution: "a baleada; the sun",
+        explanation:
+          "One baleada. The sun — only one we both know.\nUna baleada. The sun — hay un sol, los dos lo sabemos.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "The coffee when you mean coffee in general. / The de más cuando es el café en general.",
+      "A apple. Use an. / A apple. Va an.",
+    ],
+    reflectPrompt:
+      "Point at one thing: a ___. Point at the one you both know: the ___.\nSeñalá una cosa: a ___. La que ya saben los dos: the ___.",
+    quiz: [
+      {
+        q: "I am ___ student. / Soy estudiante.",
+        options: ["the", "a", "an", "— (nothing)"],
+        correct: 1,
+        explain:
+          "a student — one job, first mention.\na student — un oficio.",
+      },
+      {
+        q: "___ sun is hot. / El sol está caliente.",
+        options: ["A", "An", "The", "— (nothing)"],
+        correct: 2,
+        explain:
+          "the sun — the one we both know.\nthe sun — ese, el único.",
+      },
+      {
+        q: "___ apple. / Una manzana.",
+        options: ["A", "An", "The always", "— (nothing)"],
+        correct: 1,
+        explain:
+          "an before a vowel sound. apple starts with a.\nan delante de sonido vocal.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e7",
+    slug: "english-adjective-before",
+    focus: "english",
+    title: "11 · Hot coffee / Café caliente",
+    hook: "In English the how comes first. Hot coffee. Not coffee hot.\nEn inglés el cómo va primero. Hot coffee. No coffee hot.",
+    concept:
+      "Adjective + noun. How + name. hot coffee. big car.\nAdjective + noun. Cómo + nombre. Al revés que café caliente.",
+    teach: [
+      {
+        title: "How, then name / Cómo, luego nombre",
+        body: "You already know adjective = how, noun = name. In Honduras you say café caliente — name then how. In English: hot coffee — how then name. big carro → big car. tired kid. Decí: hot coffee. Decí: café caliente. Feel the flip.\n\nThis is the same two pieces. Only the order changes. Not a new word. A new seat.",
+        example: { problem: "café caliente / carro grande", result: "hot coffee / big car" },
+        takeaway:
+          "English: how + name. Spanish: name + how.\nInglés: cómo + nombre. Español: nombre + cómo.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “baleada caliente” in English.\nDecí “baleada caliente” en inglés.",
+        solution: "hot baleada",
+        explanation:
+          "hot = adjective first. baleada = noun second.\nhot primero. baleada después.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: café caliente, cipote cansado, carro grande → English.\nEn el papel: café caliente, cipote cansado, carro grande → inglés.",
+        solution: "hot coffee, tired kid, big car",
+        explanation:
+          "How first. Name second.\nCómo primero. Nombre después.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "Coffee hot — Spanish order. / Orden del español.",
+      "A tired before a noun is fine: a tired kid. I am a tired is still wrong.\nA tired kid está bien. I am a tired no.",
+    ],
+    reflectPrompt:
+      "Look around. Name one thing with how + name. Say it.\nMirá alrededor. Una cosa: how + name. Decilo.",
+    quiz: [
+      {
+        q: "café caliente in English is / café caliente en inglés es",
+        options: ["coffee hot", "hot coffee", "hot the coffee", "coffee is hot only"],
+        correct: 1,
+        explain:
+          "how + name: hot coffee.\ncómo + nombre: hot coffee.",
+      },
+      {
+        q: "Which order is English? / ¿Cuál orden es inglés?",
+        options: [
+          "noun + adjective / nombre + cómo",
+          "adjective + noun / cómo + nombre",
+          "verb + verb",
+          "the + the",
+        ],
+        correct: 1,
+        explain:
+          "Adjective first. Noun second.\nAdjective primero. Noun después.",
+      },
+      {
+        q: "carro grande is / carro grande es",
+        options: ["car big", "big car", "the big", "car is big only"],
+        correct: 1,
+        explain:
+          "big car. how + name.\nbig car. cómo + nombre.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e8",
+    slug: "english-this-that",
+    focus: "english",
+    title: "12 · This / that — here vs there / aquí vs allá",
+    hook: "This is close. That is over there. Point.\nThis es aquí. That es allá. Señalá.",
+    concept:
+      "this / that are pointing words in front of a noun. this baleada. that car.\nthis / that señalan. this = cerca. that = lejos.",
+    teach: [
+      {
+        title: "Point and say / Señalá y decí",
+        body: "this = the one in your hand, here. that = the one over there. this coffee. that pulpería. They sit in front of the noun, like a and the.\n\nEn Honduras: esta baleada, ese carro. this ≈ este / esta. that ≈ ese / esa / aquel. English does not change for gender. One this. One that. Decí: this. Tocá la mesa. Decí: that. Señalá la puerta.",
+        example: { problem: "esta baleada / ese carro", result: "this baleada / that car" },
+        takeaway:
+          "this = here. that = there. Then the noun.\nthis = aquí. that = allá. Luego el noun.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "The baleada in your hand. this or that?\nLa baleada en la mano. ¿this o that?",
+        solution: "this baleada",
+        explanation:
+          "Close = this.\nCerca = this.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: (1) the car across the street (2) the coffee you are holding.\nEn el papel: (1) el carro de enfrente (2) el café que tenés.",
+        solution: "that car; this coffee",
+        explanation:
+          "Far = that. In your hand = this.\nLejos = that. En la mano = this.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "This/that change for gender. They don’t. / No cambian por género.",
+      "Putting this after the noun: baleada this. / this va delante.",
+    ],
+    reflectPrompt:
+      "Point here: this ___. Point there: that ___. Say both.\nAquí: this ___. Allá: that ___. Decí las dos.",
+    quiz: [
+      {
+        q: "The car far away is / El carro lejos es",
+        options: ["this car", "that car", "a car only", "the car this"],
+        correct: 1,
+        explain:
+          "Far = that car.\nLejos = that.",
+      },
+      {
+        q: "The coffee in your hand is / El café en la mano es",
+        options: ["that coffee", "this coffee", "coffee this", "the that coffee"],
+        correct: 1,
+        explain:
+          "Close = this coffee.\nCerca = this.",
+      },
+      {
+        q: "this and that go / this y that van",
+        options: [
+          "after the noun / después del noun",
+          "before the noun / delante del noun",
+          "instead of the verb / en vez del verb",
+          "only in Spanish / solo en español",
+        ],
+        correct: 1,
+        explain:
+          "Like a and the: in front of the noun.\nComo a y the: delante del noun.",
       },
     ],
   },

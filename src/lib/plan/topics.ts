@@ -81,6 +81,7 @@ export const CANONICAL_ENGLISH_TOPIC_ORDER = [
   "sound",
   "words-you-have",
   "first-sentence",
+  "build-the-sentence",
 ] as const;
 
 const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number], TopicMeta> = {
@@ -99,6 +100,15 @@ const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number],
   "first-sentence": {
     title: "4 · First sentence / La primera oración",
     lessons: ["english-i-am"],
+  },
+  "build-the-sentence": {
+    title: "5 · Build the sentence / Armá la oración",
+    lessons: [
+      "english-you-are",
+      "english-a-an-the",
+      "english-adjective-before",
+      "english-this-that",
+    ],
   },
 };
 
