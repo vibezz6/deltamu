@@ -16,6 +16,7 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/plan/settings stay gated.
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: primary **Next · {title}** + ghost **Done** → `/dashboard`.
+- Desk queue: one teach beat + one worked example + tryIt + quiz checks. Misses can still insert a repair before the first check. No static practice pair.
 - This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
 - This-device SRS: missed checks in `simplework_local_review` / cookie `simplework_review`. Unsigned `/review` drills due items and reschedules with `nextSchedule`. No fake preview quiz.
 - Bundled slugs: integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.

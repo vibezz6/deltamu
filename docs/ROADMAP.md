@@ -55,16 +55,15 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**Thin the desk.** Compile 1 idea + 1 worked + tries + checks. Drop the static “repair” pair and extra teach/worked slides. First paper attempt comes sooner. Update `walkDesk` e2e with the lesson, not a hardcoded 13-step ribbon.
+**Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
 
-Acceptance: a new unsigned lesson reaches the first paper attempt in fewer desk steps than today; `walkDesk` follows the compiled queue; `npm run doctor` + emptied-env e2e still green.
+Acceptance: guest nav/dashboard/settings have no Plan or Calibration; `/learn` says Lessons; `/review` is the drill only; `npm run doctor` + emptied-env e2e still green.
 
 ---
 
 ## Next (ordered)
 
-1. **Cut leftover IA.** Remove Plan and Calibration from the student path (nav, settings “check your feel”, dashboard footer dup). `/learn` title is “Lessons,” not “Pick a track.” Review is due problems only (no notes snapshot).
-2. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
+1. **Honest close screen.** Heading is not “Session saved” until persist ran. Drop the percent scoreboard. Understanding verdict on the miss itself, not a second quiz at the end.
 
 ## Later
 
@@ -96,3 +95,4 @@ Acceptance: a new unsigned lesson reaches the first paper attempt in fewer desk 
 - Guest study: `/dashboard` `/learn` `/review` public; landing **Start** → Continue; honest zero preview stats.
 - Offline catalog: replay migrations → `catalog.generated.ts`; four sample slugs still win; unsigned `/learn` + Continue play the full seeded list.
 - This-device SRS: missed checks persist locally; unsigned `/review` is a real `nextSchedule` drill.
+- Thin desk: one idea + one worked + tries + checks. First paper attempt is step 3.

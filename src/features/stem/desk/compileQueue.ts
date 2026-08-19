@@ -14,31 +14,22 @@ export type DeskItem =
   | { id: string; kind: "attempt"; item: PracticeItem; source: "try" | "rep" }
   | { id: string; kind: "check"; quiz: QuizItem; proveItIndex: number };
 
-const STATIC_REP_CAP = 2;
-
-function teachBeats(lesson: PureLesson): TeachBeat[] {
-  if (lesson.teach && lesson.teach.length > 0) return lesson.teach;
-  return [{ body: lesson.concept }];
+function firstTeach(lesson: PureLesson): TeachBeat {
+  if (lesson.teach && lesson.teach.length > 0) return lesson.teach[0];
+  return { body: lesson.concept };
 }
 
-/** Compile a lesson into a single desk queue. Does not invent a Quick Check. */
+/** Compile a lesson: one idea, one worked, the tries, then checks. */
 export function compileQueue(lesson: PureLesson): DeskItem[] {
-  const items: DeskItem[] = [];
+  const items: DeskItem[] = [{ id: "teach-0", kind: "teach", beat: firstTeach(lesson) }];
 
-  teachBeats(lesson).forEach((beat, i) => {
-    items.push({ id: `teach-${i}`, kind: "teach", beat });
-  });
-
-  lesson.workedExamples.forEach((example, i) => {
-    items.push({ id: `worked-${i}`, kind: "worked", example });
-  });
+  const worked = lesson.workedExamples[0];
+  if (worked) {
+    items.push({ id: "worked-0", kind: "worked", example: worked });
+  }
 
   lesson.tryIt.forEach((item, i) => {
     items.push({ id: `try-${i}`, kind: "attempt", item, source: "try" });
-  });
-
-  lesson.practice.slice(0, STATIC_REP_CAP).forEach((item, i) => {
-    items.push({ id: `rep-static-${i}`, kind: "attempt", item, source: "rep" });
   });
 
   lesson.quiz.forEach((quiz, i) => {

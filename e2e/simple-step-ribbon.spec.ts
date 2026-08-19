@@ -39,4 +39,14 @@ test.describe("deep-work player — problem desk", () => {
       await expect(page.getByTestId("desk-progress")).toHaveText(/2\s*\/\s*\d+/);
     }).toPass({ timeout: 15_000 });
   });
+
+  test("the first paper attempt is the third desk step", async ({ page }) => {
+    await page.goto(LESSON);
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Next →", exact: true }).click();
+    await page.getByRole("button", { name: /show solution/i }).click();
+    await page.getByRole("button", { name: "Next →", exact: true }).click();
+    await expect(page.getByTestId("desk-progress")).toHaveText(/3\s*\/\s*6/);
+    await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible();
+  });
 });

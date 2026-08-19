@@ -39,7 +39,7 @@ describe("useDeskSession", () => {
     );
     act(() => result.current.next());
     expect(result.current.index).toBe(1);
-    expect(result.current.item?.kind).toBe("teach");
+    expect(result.current.item?.kind).toBe("worked");
   });
 
   it("locks an attempt verdict and ignores a second click", () => {
@@ -139,7 +139,10 @@ describe("useDeskSession", () => {
     const store = memoryStore();
     const first = renderHook(() => useDeskSession({ lesson: integers, store }));
     act(() => first.result.current.next());
-    act(() => first.result.current.next());
+    act(() => {
+      first.result.current.revealWorked();
+      first.result.current.next();
+    });
     first.unmount();
 
     const second = renderHook(() => useDeskSession({ lesson: integers, store }));

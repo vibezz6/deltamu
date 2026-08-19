@@ -1,43 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-const LESSON = "/learn/integers-absolute-value";
-
-async function clickNext(page: Page) {
-  await page.getByRole("button", { name: "Next →", exact: true }).click();
-}
-
-async function walkToClose(page: Page, firstCheck: string) {
-  await page.goto(LESSON);
-  await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
-
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByRole("button", { name: "Next →", exact: true })).toBeVisible({
-      timeout: 10_000,
-    });
-    await clickNext(page);
-  }
-
-  for (let i = 0; i < 3; i++) {
-    await page.getByRole("button", { name: /show solution/i }).click();
-    await clickNext(page);
-  }
-
-  for (let i = 0; i < 4; i++) {
-    await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.getByRole("button", { name: "Got it", exact: true }).click();
-    await clickNext(page);
-  }
-
-  await page.getByRole("radio", { name: firstCheck, exact: true }).click();
-  await page.getByRole("button", { name: /^check$/i }).click();
-  await clickNext(page);
-  await page.getByRole("radio", { name: "4", exact: true }).click();
-  await page.getByRole("button", { name: /^check$/i }).click();
-  await clickNext(page);
-  await expect(page.getByText(/session saved/i)).toBeVisible({ timeout: 10_000 });
-}
+import { expect, test } from "@playwright/test";
+import { walkDesk } from "./deskWalk";
 
 test("unsigned review is empty until a miss", async ({ page }) => {
   await page.goto("/review");
@@ -59,7 +21,8 @@ test("unsigned miss lands on review and reschedules", async ({ page }) => {
     }
   });
 
-  await walkToClose(page, "-9");
+  await walkDesk(page, { answers: ["-9", "4"] });
+  await expect(page.getByText(/session saved/i)).toBeVisible({ timeout: 10_000 });
   await page.getByRole("button", { name: /^done$/i }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
 

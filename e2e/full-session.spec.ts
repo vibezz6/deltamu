@@ -1,43 +1,7 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { walkDesk } from "./deskWalk";
 
 const LESSON = "/learn/integers-absolute-value";
-
-async function clickNext(page: Page) {
-  await page.getByRole("button", { name: "Next →", exact: true }).click();
-}
-
-async function walkDesk(page: Page) {
-  await page.goto(LESSON);
-  await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
-
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByRole("button", { name: "Next →", exact: true })).toBeVisible({
-      timeout: 10_000,
-    });
-    await clickNext(page);
-  }
-
-  for (let i = 0; i < 3; i++) {
-    await page.getByRole("button", { name: /show solution/i }).click();
-    await clickNext(page);
-  }
-
-  // 2 try + 2 static reps
-  for (let i = 0; i < 4; i++) {
-    await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.getByRole("button", { name: "Got it", exact: true }).click();
-    await clickNext(page);
-  }
-
-  const answers = ["9", "4"] as const;
-  for (const answer of answers) {
-    await page.getByRole("radio", { name: answer, exact: true }).click();
-    await page.getByRole("button", { name: /^check$/i }).click();
-    await clickNext(page);
-  }
-}
 
 test.describe("deep-work player — full session", () => {
   test.beforeEach(async ({ page }) => {

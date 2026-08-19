@@ -9,23 +9,18 @@ import {
 const integers = getSampleLessonBySlug("integers-absolute-value")!;
 
 describe("compileQueue", () => {
-  it("orders teach → worked → try → up to 2 practice reps → checks", () => {
+  it("orders one idea, one worked, the tries, then checks", () => {
     const queue = compileQueue(integers);
-    const kinds = queue.map((item) => item.kind);
-    expect(kinds).toEqual([
-      "teach",
-      "teach",
+    expect(queue.map((item) => item.kind)).toEqual([
       "teach",
       "worked",
-      "worked",
-      "worked",
-      "attempt",
-      "attempt",
       "attempt",
       "attempt",
       "check",
       "check",
     ]);
+    expect(queue.filter((item) => item.kind === "attempt" && item.source === "rep")).toHaveLength(0);
+    expect(queue.findIndex((item) => item.kind === "attempt")).toBe(2);
   });
 
   it("does not duplicate quiz[0] as a separate quick check", () => {

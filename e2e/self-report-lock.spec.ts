@@ -1,28 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-
-const LESSON = "/learn/integers-absolute-value";
-
-async function walkToFirstAttempt(page: Page): Promise<void> {
-  await page.goto(LESSON);
-  await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
-
-  // 3 teach beats
-  for (let i = 0; i < 3; i++) {
-    const next = page.getByRole("button", { name: "Next →", exact: true });
-    await expect(next).toBeVisible({ timeout: 10_000 });
-    await next.click();
-  }
-
-  // 3 worked examples
-  for (let i = 0; i < 3; i++) {
-    const show = page.getByRole("button", { name: /show solution/i });
-    await expect(show).toBeVisible({ timeout: 10_000 });
-    await show.click();
-    await page.getByRole("button", { name: "Next →", exact: true }).click();
-  }
-
-  await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible();
-}
+import { test, expect } from "@playwright/test";
+import { walkToFirstAttempt } from "./deskWalk";
 
 test.describe("deep-work player — WI-1 self-report lock", () => {
   test.beforeEach(async ({ page }) => {
