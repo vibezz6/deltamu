@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { recordReviewVerdict } from "./actions";
 import type { ReviewDrillItem } from "./drillModel";
+import { MathText } from "@/features/stem/desk/StemMath";
 
 /**
  * ReviewDrill — one due problem at a time, on the same desk chrome as lessons.
@@ -93,15 +94,23 @@ export function ReviewDrill({ items }: { items: ReviewDrillItem[] }) {
       ) : null}
 
       <p className="desk-stem mt-3" data-testid="desk-stem">
-        {current.prompt}
+        <MathText text={current.prompt} />
       </p>
       <p className="desk-hint">Work this on paper, then check.</p>
 
       {revealed ? (
         <div className="desk-why">
           <div className="desk-why-label">Why</div>
-          {current.answerText ? <p className="desk-solution">{current.answerText}</p> : null}
-          {current.explanation ? <p className="desk-explain">{current.explanation}</p> : null}
+          {current.answerText ? (
+            <p className="desk-solution">
+              <MathText text={current.answerText} />
+            </p>
+          ) : null}
+          {current.explanation ? (
+            <p className="desk-explain">
+              <MathText text={current.explanation} />
+            </p>
+          ) : null}
         </div>
       ) : null}
 

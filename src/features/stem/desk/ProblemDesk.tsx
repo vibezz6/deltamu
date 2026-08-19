@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
+import { MathText } from "@/features/stem/desk/StemMath";
 import { useDeskSession } from "@/features/stem/desk/useDeskSession";
 import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
@@ -159,15 +160,19 @@ function ItemBody({
     return (
       <>
         <p className="desk-prose" data-testid="desk-stem">
-          {item.beat.body}
+          <MathText text={item.beat.body} />
         </p>
         {item.beat.example ? (
           <p className="desk-example">
-            {item.beat.example.problem} → {item.beat.example.result}
+            <MathText text={item.beat.example.problem} /> → <MathText text={item.beat.example.result} />
           </p>
         ) : null}
         {item.beat.visual ? <TeachVisual visual={item.beat.visual} /> : null}
-        {item.beat.takeaway ? <p className="desk-hint">{item.beat.takeaway}</p> : null}
+        {item.beat.takeaway ? (
+          <p className="desk-hint">
+            <MathText text={item.beat.takeaway} />
+          </p>
+        ) : null}
         <div className="desk-actions">
           <Button data-step-action onClick={session.next}>
             Next →
@@ -181,7 +186,7 @@ function ItemBody({
     return (
       <>
         <p className="desk-stem" data-testid="desk-stem">
-          {item.example.problem}
+          <MathText text={item.example.problem} />
         </p>
         <p className="desk-hint">Work this on paper, then check.</p>
         {session.revealed ? (
@@ -206,7 +211,7 @@ function ItemBody({
     return (
       <>
         <p className="desk-stem" data-testid="desk-stem">
-          {itemStem(item)}
+          <MathText text={itemStem(item)} />
         </p>
         <p className="desk-hint">Work this on paper, then check.</p>
         {session.revealed ? (
@@ -241,7 +246,7 @@ function ItemBody({
   return (
     <>
       <p className="desk-stem" data-testid="desk-stem">
-        {item.quiz.q}
+        <MathText text={item.quiz.q} />
       </p>
       <div className="desk-options" role="radiogroup" aria-label="Answer choices">
         {options.map((opt, oi) => {
@@ -261,7 +266,7 @@ function ItemBody({
               className="desk-option"
               onClick={() => session.selectOption(oi)}
             >
-              {opt}
+              <MathText text={opt} />
             </button>
           );
         })}
@@ -293,8 +298,16 @@ function Why({ solution, explanation }: { solution?: string; explanation?: strin
   return (
     <div className="desk-why">
       <div className="desk-why-label">Why</div>
-      {solution ? <p className="desk-solution">{solution}</p> : null}
-      {explanation ? <p className="desk-explain">{explanation}</p> : null}
+      {solution ? (
+        <p className="desk-solution">
+          <MathText text={solution} />
+        </p>
+      ) : null}
+      {explanation ? (
+        <p className="desk-explain">
+          <MathText text={explanation} />
+        </p>
+      ) : null}
     </div>
   );
 }

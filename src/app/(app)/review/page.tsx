@@ -12,6 +12,7 @@ import {
 import { demoReviewSnapshot } from "@/features/notes/demo";
 import { getSampleLessons } from "@/features/stem/sampleLessons";
 import { ReviewDrill } from "./ReviewDrill";
+import { MathText } from "@/features/stem/desk/StemMath";
 import { problemAnswerText, type ReviewDrillItem } from "./drillModel";
 
 export const metadata: Metadata = {
@@ -105,13 +106,17 @@ function ReviewPreview() {
       </div>
       {sample ? <p className="mt-6 text-sm text-[var(--muted)]">{sample.title}</p> : null}
       <p className="desk-stem mt-3" data-testid="desk-stem">
-        {prompt}
+        <MathText text={prompt} />
       </p>
       <p className="desk-hint">Work this on paper, then check.</p>
       <div className="desk-why">
         <div className="desk-why-label">Why</div>
-        <p className="desk-solution">{answer}</p>
-        <p className="desk-explain">{explanation}</p>
+        <p className="desk-solution">
+          <MathText text={answer} />
+        </p>
+        <p className="desk-explain">
+          <MathText text={explanation} />
+        </p>
       </div>
       <p className="mt-8 text-sm text-[var(--muted)]">
         Preview — sign in and shaky Prove-It misses land here when they&rsquo;re due.

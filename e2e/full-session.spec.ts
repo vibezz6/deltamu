@@ -61,7 +61,7 @@ test.describe("deep-work player — full session", () => {
     const finish = page.getByRole("button", { name: /^done$/i });
     await expect(finish).toBeEnabled();
     await finish.click();
-    await expect(page).toHaveURL(/\/learn/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
   });
 
   test("pause dialog is honest about device save vs account finish", async ({ page }) => {

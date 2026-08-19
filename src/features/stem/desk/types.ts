@@ -1,5 +1,5 @@
 import type { Confidence } from "@/features/stem/calibration";
-import type { MistakeType } from "@/features/stem/useMistakeTracker";
+import type { StemMistakeType } from "@/features/stem/srs";
 
 export interface SessionStats {
   quizScore: number;
@@ -14,7 +14,7 @@ export interface ProveItAttempt {
   isCorrect: boolean;
   selected: number | null;
   confidence: Confidence | null;
-  mistakeType: MistakeType | null;
+  mistakeType: StemMistakeType | null;
   understood: boolean | null;
 }
 

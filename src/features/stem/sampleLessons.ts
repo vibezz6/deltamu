@@ -162,7 +162,7 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       {
         title: "Absolute value = distance",
         body: "The absolute value |x| is how far a number sits from zero on the number line. Distance is never negative, so |x| is always zero or positive.",
-        example: { problem: "|-9|", result: "9" },
+        example: { problem: "$|-9|$", result: "$9$" },
         takeaway: "The bars ask how far from zero — not which side.",
         visual: {
           kind: "numberline",
@@ -175,14 +175,14 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       {
         title: "Signs & order",
         body: "Subtracting a negative is the same as adding — the two minus signs cancel. And work through parentheses and ×/÷ before +/− (PEMDAS).",
-        example: { problem: "5 - (-3)", result: "8" },
+        example: { problem: "$5 - (-3)$", result: "$8$" },
         takeaway: "A flipped sign on a subtraction is where most slips happen.",
       },
     ],
     workedExamples: [
       {
-        problem: "Simplify: -12 + 7 - (-3)",
-        solution: "-12 + 7 + 3 = -2",
+        problem: "Simplify: $-12 + 7 - (-3)$",
+        solution: "$-12 + 7 + 3 = -2$",
         explanation:
           "Subtracting a negative is adding. Start at -12, add 7 (go right to -5), then add 3 (to -2). Distance from zero is 2, but sign is negative.",
       },
@@ -248,7 +248,7 @@ export const SAMPLE_LESSONS: PureLesson[] = [
       "In your own words (jot like pencil on paper): What is absolute value and why does the sign disappear? Give one real-world example where you need it.",
     quiz: [
       {
-        q: "| -9 | equals?",
+        q: "$|-9|$ equals?",
         options: ["-9", "9", "0", "18"],
         correct: 1,
         explain: "Absolute value is distance from zero: 9.",

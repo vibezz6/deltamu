@@ -18,6 +18,7 @@ import {
   type DeskCursor,
 } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, ProveItAttempt, SessionStats } from "@/features/stem/desk/types";
+import { inferMistakeType } from "@/features/stem/srs";
 
 export type AttemptVerdict = "ok" | "miss";
 
@@ -234,7 +235,7 @@ export function useDeskSession({
           isCorrect,
           selected: selectedMap[row.id] ?? null,
           confidence: null,
-          mistakeType: isCorrect ? null : "conceptual",
+          mistakeType: isCorrect ? null : inferMistakeType(row.quiz.topic ?? row.quiz.q),
           understood: isCorrect ? null : understanding[row.id] === "understood",
         },
       ];

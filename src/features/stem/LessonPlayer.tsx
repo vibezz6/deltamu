@@ -58,7 +58,7 @@ export function LessonPlayer({ lesson, initialCursor = null }: Props) {
   }, []);
 
   const leaveToLearn = () => {
-    router.push("/learn");
+    router.push("/dashboard");
     router.refresh();
   };
 
