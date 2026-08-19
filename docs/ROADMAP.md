@@ -61,8 +61,6 @@ Acceptance: close screen heading is honest; no percent scoreboard; miss verdict 
 
 ---
 
-## Next (ordered)
-
 ## Later
 
 - Apply `0029_progress_cursor.sql` on live Supabase **only if** we care about signed-in item-resume across browsers. Ask first.
