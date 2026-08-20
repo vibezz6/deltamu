@@ -82,6 +82,9 @@ export const CANONICAL_ENGLISH_TOPIC_ORDER = [
   "words-you-have",
   "first-sentence",
   "build-the-sentence",
+  "numbers",
+  "he-and-she",
+  "ask-and-no",
 ] as const;
 
 const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number], TopicMeta> = {
@@ -109,6 +112,18 @@ const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number],
       "english-adjective-before",
       "english-this-that",
     ],
+  },
+  numbers: {
+    title: "6 · Numbers / Los números",
+    lessons: ["english-numbers-1-10"],
+  },
+  "he-and-she": {
+    title: "7 · He and she / Él y ella",
+    lessons: ["english-he-she-is"],
+  },
+  "ask-and-no": {
+    title: "8 · Ask and no / Preguntá y no",
+    lessons: ["english-do-support"],
   },
 };
 

@@ -55,7 +55,7 @@ A session that does not move NOW is a wasted session.
 
 ## NOW
 
-**More English when asked.** Numbers 1–10, he/she is, present simple + do-support. Same desk, bilingual English + Honduran Spanish (vos). Then `npm run catalog:extract`.
+**More English when asked.** We/they are, have/has, or past of be (was/were) — next contrastive holes. Same desk. Then `npm run catalog:extract`.
 
 ---
 
@@ -97,3 +97,4 @@ A session that does not move NOW is a wasted session.
 - Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.
 - English from zero: five topics, 12 sittings. After I am: you are, a/the, adjective-before-noun, this/that — the contrastive holes for Spanish speakers. Same desk. Continue stays in-subject.
 - English desk space: stacked EN (ink) then ES (muted) rooms, sentence type, air between blocks. Not the math formula chrome. `/learn` English list is one title per card, not a mashed bilingual line.
+- English sittings 13–15: numbers 1–10 (three ≠ tree), he/she is, do-support. Topics 6–8. Same bilingual desk.

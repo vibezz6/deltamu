@@ -10,7 +10,7 @@ export interface BilingualParts {
 }
 
 const SPANISH_WORD =
-  /\b(el|la|los|las|un|una|es|son|cómo|cuál|qué|vos|tenés|acá|allá|aquí|nombre|hacer|adjetivo|verbo|sustantivo|inglés|español|comer|correr|cansado|oficio|maestro|baleada|carro|pulpería|cipote|cerca|lejos|primero|después|delante|muda|jota|pena|vergüenza|librería|biblioteca|ahorita)\b/i;
+  /\b(el|la|los|las|un|una|es|son|cómo|cuál|qué|vos|tenés|acá|allá|aquí|nombre|hacer|adjetivo|verbo|sustantivo|inglés|español|comer|correr|cansado|oficio|maestro|baleada|carro|pulpería|cipote|cerca|lejos|primero|después|delante|muda|jota|pena|vergüenza|librería|biblioteca|ahorita|cinco|diez|cuatro|seis|nueve|lempira|él|ella)\b/i;
 
 export function looksSpanish(text: string): boolean {
   return /[áéíóúñ¿¡]/i.test(text) || SPANISH_WORD.test(text);

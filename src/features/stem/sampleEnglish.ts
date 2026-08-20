@@ -13,6 +13,9 @@ export const ENGLISH_SAMPLE_SLUGS = [
   "english-a-an-the",
   "english-adjective-before",
   "english-this-that",
+  "english-numbers-1-10",
+  "english-he-she-is",
+  "english-do-support",
 ] as const;
 
 /**
@@ -891,6 +894,214 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
         correct: 1,
         explain:
           "Like a and the: in front of the noun.\nComo a y the: delante del noun.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e9",
+    slug: "english-numbers-1-10",
+    focus: "english",
+    title: "13 · One to ten / Uno a diez",
+    hook: "Say the ten. Point and count.\nDecí los diez. Señalá y contá.",
+    concept:
+      "one two three four five six seven eight nine ten. three is not tree.\nuno dos tres cuatro cinco seis siete ocho nueve diez. three no es tree.",
+    teach: [
+      {
+        title: "Say them / Decilos",
+        body: "one two three four five six seven eight nine ten. Say them slow. three has th — tongue between the teeth. Not tree. That tree is a noun. this three is a number. Count what you can point at: one baleada. two carros. five lempiras. ten lempiras.\n\nDecí conmigo: one. two. three — lengua entre los dientes. No es tree. Contá: one baleada. two carros. ten lempiras. El número va delante del noun: three baleadas. Como the, como this.",
+        example: { problem: "cinco lempiras / tres baleadas", result: "five lempiras / three baleadas" },
+        takeaway:
+          "Say three with th. Number, then the noun.\nDecí three con th. Número, luego el noun.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "How do you say cinco?\n¿Cómo se dice cinco?",
+        solution: "five",
+        explanation:
+          "cinco = five. Say it. Not tree.\ncinco es five. Decilo.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper, write one to ten. Circle three. Say it with th.\nEn el papel, escribí one to ten. Circulá three. Decilo con th.",
+        solution: "one two three four five six seven eight nine ten",
+        explanation:
+          "three is the number. tree is the plant.\nthree es el número. tree es el árbol.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "three = tree. Different mouth. / three no es tree.",
+      "Putting the number after: baleadas three. / El número va delante.",
+    ],
+    reflectPrompt:
+      "Count five things you can see. Say the number, then the noun.\nContá cinco cosas. Número, luego el noun.",
+    quiz: [
+      {
+        q: "cinco in English is / cinco en inglés es",
+        options: ["four / cuatro", "five / cinco", "six / seis", "nine / nueve"],
+        correct: 1,
+        explain:
+          "cinco = five.\ncinco es five.",
+      },
+      {
+        q: "three is not / three no es",
+        options: ["a number / un número", "tree / el árbol", "3", "th + ree"],
+        correct: 1,
+        explain:
+          "three = 3. tree = the plant. Tongue out for th.\nthree es 3. tree es el árbol.",
+      },
+      {
+        q: "ten lempiras is / ten lempiras son",
+        options: [
+          "lempiras ten",
+          "diez lempiras",
+          "one lempira",
+          "three trees / tres árboles",
+        ],
+        correct: 1,
+        explain:
+          "Number first: ten lempiras = diez lempiras.\nNúmero primero: ten lempiras.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e10",
+    slug: "english-he-she-is",
+    focus: "english",
+    title: "14 · He is, she is / Él es, ella es",
+    hook: "I am. You are. He is. She is.\nI am. You are. He is. She is.",
+    concept:
+      "he = él. she = ella. They take is, not are. The pronoun stays.\nhe = él. she = ella. Llevan is, no are. El pronoun se queda.",
+    teach: [
+      {
+        title: "He and she / Él y ella",
+        body: "I am tired. You are tired. He is tired. She is tired. he = él. she = ella. For he and she the verb is is — not are, not am. Él es maestro → He is a teacher. Ella está cansada → She is tired. Same a / no-a rule as I am.\n\nEn Honduras podés decir “está cansada” y se cae ella. En inglés no. She stays. He stays. Decí: he is ready. Decí: she is a teacher. Sentí is.",
+        example: { problem: "Él es maestro / Ella está lista", result: "He is a teacher / She is ready" },
+        takeaway:
+          "he / she + is. The who stays.\nhe / she + is. El quién se queda.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “Ella es estudiante” in English.\nDecí “Ella es estudiante” en inglés.",
+        solution: "She is a student.",
+        explanation:
+          "She stays. is, not are. student is a noun, so a.\nShe se queda. is, no are. student es noun, lleva a.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: Él está listo. Ella es maestra. → two English sentences.\nEn el papel: Él está listo. Ella es maestra. → dos oraciones.",
+        solution: "He is ready. She is a teacher.",
+        explanation:
+          "ready = adjective, no a. teacher = noun, a.\nready es adjective, sin a. teacher es noun, con a.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "He are / She are. / Es he is, she is.",
+      "Is tired — dropped he or she. / Se cayó el pronoun.",
+    ],
+    reflectPrompt:
+      "One he is and one she is about people you know.\nUn he is y un she is de gente que conocés.",
+    quiz: [
+      {
+        q: "“Él es maestro” in English is / “Él es maestro” en inglés es",
+        options: ["He are a teacher", "He is a teacher", "Is teacher", "He teacher"],
+        correct: 1,
+        explain:
+          "He is a teacher. He stays. is, not are.\nHe se queda. is, no are.",
+      },
+      {
+        q: "“Ella está cansada” in English is / “Ella está cansada” en inglés es",
+        options: ["She is a tired", "She are tired", "She is tired", "Is tired"],
+        correct: 2,
+        explain:
+          "She is tired. tired is an adjective. No a.\ntired es adjective. Sin a.",
+      },
+      {
+        q: "he and she take / he y she llevan",
+        options: ["am", "are", "is", "do"],
+        correct: 2,
+        explain:
+          "I am. You are. He is. She is.\nI am. You are. He is. She is.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e11",
+    slug: "english-do-support",
+    focus: "english",
+    title: "15 · Do you / Does he",
+    hook: "Spanish asks with the voice. English brings do.\nEn español preguntás con la voz. En inglés entra do.",
+    concept:
+      "Do you eat? I don’t eat. Does he eat? He doesn’t. do / does is a helper, not the food.\n¿Comés? No como. ¿Come él? do / does ayuda. No es el comer.",
+    teach: [
+      {
+        title: "The helper / El ayudante",
+        body: "You eat baleadas. That is a statement. Do you eat baleadas? That is the question. do is not the eating. eat is the verb. do is the helper that makes the question. I don’t eat = I do not eat. don’t is do + not.\nHe and she take does. Does he eat? He doesn’t eat. Not Do he eat.\n\nEn Honduras: ¿Comés baleadas? No comés. No hay un do. En inglés el do entra para preguntar y para el no. Decí: Do you eat baleadas? Decí: I don’t. Decí: Does he eat? He doesn’t.",
+        example: {
+          problem: "¿Comés baleadas? / Él no come.",
+          result: "Do you eat baleadas? / He doesn’t eat.",
+        },
+        takeaway:
+          "do / does = helper. I you we they → do. he she → does.\ndo / does ayuda. I you we they → do. he she → does.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Make a question: You like coffee.\nHacé la pregunta: You like coffee.",
+        solution: "Do you like coffee?",
+        explanation:
+          "do in front. you stays. like stays. Not Like you coffee.\ndo adelante. you se queda. like se queda.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: (1) You eat. → question. (2) He likes coffee. → no.\nEn el papel: (1) You eat. → pregunta. (2) He likes coffee. → no.",
+        solution: "Do you eat? He doesn’t like coffee.",
+        explanation:
+          "you → do. he → does / doesn’t. like, not likes, after doesn’t.\nyou → do. he → does / doesn’t. Después de doesn’t va like, no likes.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "Do he eat? He takes does. / He lleva does.",
+      "I no eat. English wants don’t. / Va I don’t eat.",
+    ],
+    reflectPrompt:
+      "Ask a friend one Do you … ? Say one I don’t.\nPreguntale a un compa un Do you … ? Decí un I don’t.",
+    quiz: [
+      {
+        q: "“¿Comés baleadas?” in English is / “¿Comés baleadas?” en inglés es",
+        options: [
+          "You eat baleadas?",
+          "Do you eat baleadas?",
+          "Eat you baleadas?",
+          "You do baleadas?",
+        ],
+        correct: 1,
+        explain:
+          "Do you eat baleadas? do is the helper. eat is the verb.\ndo ayuda. eat es el verb.",
+      },
+      {
+        q: "He ___ like coffee? / ¿A él le gusta el café?",
+        options: ["do", "does", "is", "are"],
+        correct: 1,
+        explain:
+          "Does he like coffee? he takes does.\nhe lleva does.",
+      },
+      {
+        q: "I ___ eat that. (no) / Yo no como eso.",
+        options: ["no", "not", "don’t", "doesn’t"],
+        correct: 2,
+        explain:
+          "I don’t eat. I / you take don’t. He / she take doesn’t.\nI / you → don’t. He / she → doesn’t.",
       },
     ],
   },

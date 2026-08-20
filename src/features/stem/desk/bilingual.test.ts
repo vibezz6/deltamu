@@ -21,6 +21,10 @@ describe("splitBilingual", () => {
       en: "a name",
       es: "un nombre",
     });
+    expect(splitBilingual("five / cinco")).toEqual({
+      en: "five",
+      es: "cinco",
+    });
   });
 
   it("does not split two English phrases on a slash", () => {
