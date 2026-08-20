@@ -260,8 +260,8 @@ try {
   const allProblemCount = (
     await client.query("select count(*)::int as n from public.problems")
   ).rows[0]?.n ?? 0;
-  if (allLessonCount < lessonCount + 15)
-    bad(`expected math + 15 English lessons, saw ${allLessonCount}`);
+  if (allLessonCount < lessonCount + 18)
+    bad(`expected math + 18 English lessons, saw ${allLessonCount}`);
   else ok(`catalog has ${allLessonCount} lessons (math + English)`);
 
   console.log("\u2192 Asserting content RLS for the anon role\u2026");

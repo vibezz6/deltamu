@@ -43,7 +43,7 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
 });
 
 describe("English first-steps mirror", () => {
-  it("is eight topics from zero", () => {
+  it("is eleven topics from zero", () => {
     expect(DEFAULT_ENGLISH_TOPICS.map((t) => t.slug)).toEqual([
       "the-pieces",
       "sound",
@@ -53,6 +53,9 @@ describe("English first-steps mirror", () => {
       "numbers",
       "he-and-she",
       "ask-and-no",
+      "we-and-they",
+      "have-and-has",
+      "yesterday",
     ]);
     expect(DEFAULT_ENGLISH_TOPICS.flatMap((t) => t.lessons)).toEqual([
       "english-nouns-names",
@@ -70,6 +73,9 @@ describe("English first-steps mirror", () => {
       "english-numbers-1-10",
       "english-he-she-is",
       "english-do-support",
+      "english-we-they-are",
+      "english-have-has",
+      "english-was-were",
     ]);
   });
 });

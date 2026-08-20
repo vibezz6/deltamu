@@ -10,10 +10,16 @@ export interface BilingualParts {
 }
 
 const SPANISH_WORD =
-  /\b(el|la|los|las|un|una|es|son|cómo|cuál|qué|vos|tenés|acá|allá|aquí|nombre|hacer|adjetivo|verbo|sustantivo|inglés|español|comer|correr|cansado|oficio|maestro|baleada|carro|pulpería|cipote|cerca|lejos|primero|después|delante|muda|jota|pena|vergüenza|librería|biblioteca|ahorita|cinco|diez|cuatro|seis|nueve|lempira|él|ella)\b/i;
+  /\b(el|la|los|las|un|una|es|son|cómo|cuál|qué|vos|tenés|acá|allá|aquí|nombre|hacer|adjetivo|verbo|sustantivo|inglés|español|comer|correr|cansado|oficio|maestro|baleada|carro|pulpería|cipote|cerca|lejos|primero|después|delante|muda|jota|pena|vergüenza|librería|biblioteca|ahorita|cinco|diez|cuatro|seis|nueve|lempira|él|ella|nosotros|ellos|ellas|tiene|tenemos|ayer|eran)\b/i;
 
 export function looksSpanish(text: string): boolean {
-  return /[áéíóúñ¿¡]/i.test(text) || SPANISH_WORD.test(text);
+  if (/[áéíóúñ¿¡]/i.test(text) || SPANISH_WORD.test(text)) return true;
+  const tokens = text.toLowerCase().match(/[a-záéíóúñ]+/g) ?? [];
+  return tokens.some((token) => {
+    if (SPANISH_WORD.test(token)) return true;
+    const stem = token.length > 4 && token.endsWith("s") ? token.slice(0, -1) : token;
+    return stem !== token && SPANISH_WORD.test(stem);
+  });
 }
 
 export function splitBilingual(text: string): BilingualParts {
@@ -49,9 +55,10 @@ export function englishTitleParts(title: string): { en: string; es: string | nul
   const withoutNum = title.replace(/^\d+\s*·\s*/, "");
   const head = withoutNum.split(" — ")[0] ?? withoutNum;
   const slash = head.split(" / ");
-  const en = (slash[0] ?? head).trim();
-  const es = slash.length >= 2 ? slash.slice(1).join(" / ").trim() : null;
-  return { en: en || title.trim(), es };
+  if (slash.length >= 2 && looksSpanish(slash.slice(1).join(" / "))) {
+    return { en: slash[0].trim(), es: slash.slice(1).join(" / ").trim() };
+  }
+  return { en: head.trim() || title.trim(), es: null };
 }
 
 /** Desk header: "1 · Nouns / Sustantivos — rest" → "Nouns". */

@@ -61,6 +61,10 @@ describe("englishTitleParts", () => {
       en: "The pieces",
       es: "Las piezas",
     });
+    expect(englishTitleParts("18 · Was / Were — yesterday / ayer")).toEqual({
+      en: "Was / Were",
+      es: null,
+    });
   });
 });
 
@@ -68,6 +72,7 @@ describe("looksSpanish", () => {
   it("detects accents and common Spanish words", () => {
     expect(looksSpanish("¿Cuál es un noun?")).toBe(true);
     expect(looksSpanish("un nombre")).toBe(true);
+    expect(looksSpanish("Sustantivos")).toBe(true);
     expect(looksSpanish("big car")).toBe(false);
   });
 });

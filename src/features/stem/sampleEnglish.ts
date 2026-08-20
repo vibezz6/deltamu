@@ -16,6 +16,9 @@ export const ENGLISH_SAMPLE_SLUGS = [
   "english-numbers-1-10",
   "english-he-she-is",
   "english-do-support",
+  "english-we-they-are",
+  "english-have-has",
+  "english-was-were",
 ] as const;
 
 /**
@@ -1102,6 +1105,210 @@ export const ENGLISH_SAMPLE_LESSONS: PureLesson[] = [
         correct: 2,
         explain:
           "I don’t eat. I / you take don’t. He / she take doesn’t.\nI / you → don’t. He / she → doesn’t.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e12",
+    slug: "english-we-they-are",
+    focus: "english",
+    title: "16 · We are, they are / Nosotros somos",
+    hook: "I am. You are. He is. We are. They are.\nI am. You are. He is. We are. They are.",
+    concept:
+      "we = nosotros. they = ellos / ellas. Both take are, like you.\nwe = nosotros. they = ellos / ellas. Los dos llevan are.",
+    teach: [
+      {
+        title: "More than one / Más de uno",
+        body: "we = you and I. they = those people. We are tired. They are ready. Same are as you are. Not we is. Not they is. Nosotros somos estudiantes → We are students. Ellos están cansados → They are tired. One they for ellos and ellas. No gender change.\n\nEn Honduras: nosotros / nosotras, ellos / ellas. En inglés: we, they. Decí: we are ready. Decí: they are teachers. Sentí are. The who stays.",
+        example: {
+          problem: "Nosotros somos estudiantes / Ellos están listos",
+          result: "We are students / They are ready",
+        },
+        takeaway:
+          "we / they + are. One they for ellos and ellas.\nwe / they + are. Un they para ellos y ellas.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “Nosotros estamos cansados” in English.\nDecí “Nosotros estamos cansados” en inglés.",
+        solution: "We are tired.",
+        explanation:
+          "We stays. are, not is. tired is an adjective.\nWe se queda. are, no is. tired es adjective.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: Nosotros somos maestros. Ellas están listas. → two English sentences.\nEn el papel: Nosotros somos maestros. Ellas están listas. → dos oraciones.",
+        solution: "We are teachers. They are ready.",
+        explanation:
+          "teachers = noun, no a when it is more than one. they = ellas too.\nteachers es plural. they también es ellas.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "We is / They is. / Es we are, they are.",
+      "We are a teachers — a is for one. / a es para uno.",
+    ],
+    reflectPrompt:
+      "One we are about you and a friend. One they are about two people you know.\nUn we are — vos y un compa. Un they are — dos que conocés.",
+    quiz: [
+      {
+        q: "“Nosotros somos estudiantes” in English is / “Nosotros somos estudiantes” en inglés es",
+        options: ["We is students", "We are students", "We are a students", "Are students"],
+        correct: 1,
+        explain:
+          "We are students. We stays. are, not is.\nWe se queda. are, no is.",
+      },
+      {
+        q: "“Ellas están listas” in English is / “Ellas están listas” en inglés es",
+        options: ["They is ready", "She are ready", "They are ready", "Are ready"],
+        correct: 2,
+        explain:
+          "they = ellos or ellas. They are ready.\nthey es ellos o ellas.",
+      },
+      {
+        q: "we and they take / we y they llevan",
+        options: ["am", "is", "are", "does"],
+        correct: 2,
+        explain:
+          "you / we / they take are. I take am. he / she take is.\nyou we they → are.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e13",
+    slug: "english-have-has",
+    focus: "english",
+    title: "17 · Have / Has — what you hold",
+    hook: "Have is hold. I have a car. He has a baleada.\nHave es tener. I have a car. He has a baleada.",
+    concept:
+      "I you we they have. he she has. Age is not have — I am 20, not I have 20 years.\nI you we they have. he she has. La edad no es have — I am 20.",
+    teach: [
+      {
+        title: "Hold it / Tenelo",
+        body: "have / has = you hold it, it is yours. I have a carro. You have five lempiras. He has a baleada. She has a pulpería. I you we they → have. he she → has. Same split as do / does.\nAge is different. Tengo 20 años is not I have 20 years. English: I am 20. The years are not a thing you hold.\n\nDecí: I have a car. Decí: she has a baleada. Decí: I am 20. Sentí have vs am.",
+        example: {
+          problem: "Tengo un carro / Él tiene una baleada / Tengo 20 años",
+          result: "I have a car / He has a baleada / I am 20",
+        },
+        takeaway:
+          "have / has = hold. Age uses am / is / are.\nhave / has = tener. La edad va con am / is / are.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “Ella tiene un carro.” Then say your age, not with have.\nDecí “Ella tiene un carro.” Después tu edad, no con have.",
+        solution: "She has a car. I am ___ .",
+        explanation:
+          "she → has. Age → I am, not I have.\nshe lleva has. Edad: I am.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: (1) Yo tengo cinco lempiras. (2) Él tiene una baleada. (3) Tengo 18 años.\nEn el papel: (1) Yo tengo cinco lempiras. (2) Él tiene una baleada. (3) Tengo 18 años.",
+        solution: "I have five lempiras. He has a baleada. I am 18.",
+        explanation:
+          "I → have. he → has. Age is I am.\nI → have. he → has. Edad: I am.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "He have / I has. / He has. I have.",
+      "I have 20 years. Age is I am 20. / La edad no es have.",
+    ],
+    reflectPrompt:
+      "Say one thing you have and your age with I am.\nDecí una cosa que tenés y tu edad con I am.",
+    quiz: [
+      {
+        q: "“Él tiene una baleada” in English is / “Él tiene una baleada” en inglés es",
+        options: ["He have a baleada", "He has a baleada", "He is a baleada", "He have baleada"],
+        correct: 1,
+        explain:
+          "He has a baleada. he / she take has.\nhe / she llevan has.",
+      },
+      {
+        q: "“Tengo 20 años” in English is / “Tengo 20 años” en inglés es",
+        options: ["I have 20 years", "I have 20", "I am 20", "I has 20 years"],
+        correct: 2,
+        explain:
+          "Age is I am 20. Not I have 20 years.\nLa edad es I am. No I have.",
+      },
+      {
+        q: "I you we they take / I you we they llevan",
+        options: ["has", "have", "is", "does"],
+        correct: 1,
+        explain:
+          "have with I you we they. has with he she.\nhave con I you we they. has con he she.",
+      },
+    ],
+  },
+  {
+    id: "stem-english-e14",
+    slug: "english-was-were",
+    focus: "english",
+    title: "18 · Was / Were — yesterday / ayer",
+    hook: "am / is → was. are → were. Yesterday.\nam / is → was. are → were. Ayer.",
+    concept:
+      "I he she was. you we they were. era and estaba both become was / were.\nI he she was. you we they were. era y estaba las dos van a was / were.",
+    teach: [
+      {
+        title: "Yesterday / Ayer",
+        body: "Today: I am tired. Yesterday: I was tired. Today: You are ready. Yesterday: You were ready. I he she → was. you we they → were. Same who-stays rule. Ayer estaba cansado → I was tired. Ayer éramos estudiantes → We were students. Spanish era and estaba both land here. One past of be.\n\nDecí: I was tired. Decí: you were ready. Decí: they were at the pulpería. Sentí was y were. Not I were. Not they was.",
+        example: {
+          problem: "Ayer yo estaba cansado / Ayer ustedes estaban listos",
+          result: "I was tired / You were ready",
+        },
+        takeaway:
+          "I he she → was. you we they → were. Ayer.\nI he she → was. you we they → were. Ayer.",
+      },
+    ],
+    workedExamples: [
+      {
+        problem: "Say “Ayer ella era maestra.”\nDecí “Ayer ella era maestra.”",
+        solution: "She was a teacher.",
+        explanation:
+          "she → was. teacher is a noun, so a. era and estaba both use was here.\nshe → was. teacher es noun, lleva a.",
+      },
+    ],
+    tryIt: [
+      {
+        prompt:
+          "On paper: Ayer yo estaba listo. Ayer nosotros éramos estudiantes.\nEn el papel: Ayer yo estaba listo. Ayer nosotros éramos estudiantes.",
+        solution: "I was ready. We were students.",
+        explanation:
+          "I → was. we → were.\nI → was. we → were.",
+      },
+    ],
+    practice: [],
+    pitfalls: [
+      "I were / They was. / I was. They were.",
+      "I was yesterday tired — put yesterday first or last, not in the middle of was tired.\nAyer va al inicio o al final.",
+    ],
+    reflectPrompt:
+      "One I was from yesterday. One they were about two people.\nUn I was de ayer. Un they were de dos personas.",
+    quiz: [
+      {
+        q: "“Ayer yo estaba cansado” in English is / “Ayer yo estaba cansado” en inglés es",
+        options: ["I were tired", "I was tired", "I am tired yesterday", "I was a tired"],
+        correct: 1,
+        explain:
+          "I was tired. I takes was.\nI lleva was.",
+      },
+      {
+        q: "“Ayer ustedes estaban listos” in English is / “Ayer ustedes estaban listos” en inglés es",
+        options: ["You was ready", "You were ready", "You are ready", "They was ready"],
+        correct: 1,
+        explain:
+          "you → were. Yesterday or not, you never takes was in this sitting.\nyou lleva were.",
+      },
+      {
+        q: "he and she in the past take / he y she en el pasado llevan",
+        options: ["were", "are", "was", "have"],
+        correct: 2,
+        explain:
+          "I he she → was. you we they → were.\nI he she → was. you we they → were.",
       },
     ],
   },

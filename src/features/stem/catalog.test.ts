@@ -92,7 +92,10 @@ describe("offline catalog", () => {
     expect(nextPlayableLesson("english-this-that", english, english)?.slug).toBe(
       "english-numbers-1-10",
     );
-    expect(nextPlayableLesson("english-do-support", english, english)).toBeNull();
+    expect(nextPlayableLesson("english-do-support", english, english)?.slug).toBe(
+      "english-we-they-are",
+    );
+    expect(nextPlayableLesson("english-was-were", english, english)).toBeNull();
     expect(nextPlayableLesson("english-sounds-spanish-misses", english, english)?.slug).toBe(
       "english-cognates-you-know",
     );

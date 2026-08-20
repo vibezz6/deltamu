@@ -85,6 +85,9 @@ export const CANONICAL_ENGLISH_TOPIC_ORDER = [
   "numbers",
   "he-and-she",
   "ask-and-no",
+  "we-and-they",
+  "have-and-has",
+  "yesterday",
 ] as const;
 
 const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number], TopicMeta> = {
@@ -124,6 +127,18 @@ const ENGLISH_TOPIC_META: Record<(typeof CANONICAL_ENGLISH_TOPIC_ORDER)[number],
   "ask-and-no": {
     title: "8 · Ask and no / Preguntá y no",
     lessons: ["english-do-support"],
+  },
+  "we-and-they": {
+    title: "9 · We and they / Nosotros y ellos",
+    lessons: ["english-we-they-are"],
+  },
+  "have-and-has": {
+    title: "10 · Have / Tener",
+    lessons: ["english-have-has"],
+  },
+  yesterday: {
+    title: "11 · Yesterday / Ayer",
+    lessons: ["english-was-were"],
   },
 };
 
