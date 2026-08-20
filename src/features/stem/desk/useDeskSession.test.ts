@@ -42,6 +42,18 @@ describe("useDeskSession", () => {
     expect(result.current.item?.kind).toBe("worked");
   });
 
+  it("lets a worked example advance while the solution is already in view", () => {
+    const { result } = renderHook(() =>
+      useDeskSession({ lesson: integers, store: memoryStore() }),
+    );
+    act(() => result.current.next());
+    expect(result.current.item?.kind).toBe("worked");
+    expect(result.current.canAdvance).toBe(true);
+    act(() => result.current.next());
+    expect(result.current.index).toBe(2);
+    expect(result.current.item?.kind).toBe("attempt");
+  });
+
   it("locks an attempt verdict and ignores a second click", () => {
     const { result } = renderHook(() =>
       useDeskSession({ lesson: integers, store: memoryStore() }),

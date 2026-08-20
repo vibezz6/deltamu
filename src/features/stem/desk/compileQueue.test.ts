@@ -16,6 +16,66 @@ describe("compileQueue", () => {
     expect(queue.findIndex((item) => item.kind === "attempt")).toBe(2);
   });
 
+  it("lifts a later-beat visual onto the shown idea when beat 0 has none", () => {
+    const queue = compileQueue({
+      ...integers,
+      teach: [
+        {
+          title: "Definition only",
+          body: "Integers are whole numbers and their negatives.",
+          example: { problem: "-2, 0, 7", result: "all integers" },
+        },
+        {
+          title: "Distance",
+          body: "Absolute value is how far from zero.",
+          visual: {
+            kind: "numberline",
+            min: -10,
+            max: 2,
+            marks: [{ at: -9, label: "-9", tone: "accent" }],
+            segment: { from: -9, to: 0 },
+          },
+        },
+      ],
+    });
+    const teach = queue[0];
+    expect(teach.kind).toBe("teach");
+    if (teach.kind !== "teach") throw new Error("expected teach");
+    expect(teach.beat.title).toBe("Definition only");
+    expect(teach.beat.visual).toEqual({
+      kind: "numberline",
+      min: -10,
+      max: 2,
+      marks: [{ at: -9, label: "-9", tone: "accent" }],
+      segment: { from: -9, to: 0 },
+    });
+  });
+
+  it("keeps beat 0 when it already has the picture", () => {
+    const pictured = integers.teach!.find((beat) => beat.visual)!;
+    const queue = compileQueue({
+      ...integers,
+      teach: [pictured, { body: "Later unused beat." }],
+    });
+    const teach = queue[0];
+    expect(teach.kind).toBe("teach");
+    if (teach.kind !== "teach") throw new Error("expected teach");
+    expect(teach.beat).toEqual(pictured);
+  });
+
+  it("integers sitting teaches distance from zero, with the picture in view", () => {
+    const queue = compileQueue(integers);
+    const teach = queue[0];
+    expect(teach.kind).toBe("teach");
+    if (teach.kind !== "teach") throw new Error("expected teach");
+    expect(teach.beat.visual?.kind).toBe("numberline");
+    expect(`${teach.beat.title ?? ""} ${teach.beat.body}`).toMatch(/distance|absolute/i);
+    const worked = queue[1];
+    expect(worked.kind).toBe("worked");
+    if (worked.kind !== "worked") throw new Error("expected worked");
+    expect(worked.example.problem).toMatch(/\|/);
+  });
+
   it("keeps only quiz[0] as tonight's check", () => {
     const queue = compileQueue(integers);
     const checks = queue.filter((item): item is Extract<DeskItem, { kind: "check" }> => item.kind === "check");

@@ -129,7 +129,7 @@ function LearnCatalog({
   );
 
   return (
-    <div className={english ? "max-w-3xl" : "max-w-2xl"}>
+    <div className={english || math ? "max-w-3xl" : "max-w-2xl"}>
       {english ? (
         <EnglishCourse topics={english.topics} status={status} />
       ) : (
@@ -137,8 +137,8 @@ function LearnCatalog({
       )}
 
       {math ? (
-        <div className="mt-16 border-t border-[var(--hairline)] pt-10">
-          <SubjectSection subject={math.subject} topics={math.topics} status={status} quiet />
+        <div className={english ? "mt-16 border-t border-[var(--hairline)] pt-10" : undefined}>
+          <MathCourse topics={math.topics} status={status} asHeading={english ? "h2" : "h1"} />
         </div>
       ) : null}
 
@@ -189,6 +189,48 @@ function EnglishCourse({
       <div className="mt-14 space-y-16">
         {topics.map((topic) => (
           <TopicGroup key={topic.id} topic={topic} status={status} english />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MathCourse({
+  topics,
+  status,
+  asHeading = "h1",
+}: {
+  topics: Array<
+    Pick<TopicWithLessons, "id" | "title"> & {
+      lessons: Array<
+        Pick<
+          TopicWithLessons["lessons"][number],
+          "id" | "slug" | "title" | "summary" | "est_minutes"
+        >
+      >;
+    }
+  >;
+  status: LessonStatus;
+  asHeading?: "h1" | "h2";
+}) {
+  const Heading = asHeading;
+  return (
+    <section aria-labelledby="math-heading">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+        Math
+      </p>
+      <Heading
+        id="math-heading"
+        className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]"
+      >
+        Math from zero
+      </Heading>
+      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+        One sitting. Paper. A picture, then the move.
+      </p>
+      <div className="mt-14 space-y-16">
+        {topics.map((topic) => (
+          <TopicGroup key={topic.id} topic={topic} status={status} />
         ))}
       </div>
     </section>

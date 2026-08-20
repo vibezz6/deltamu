@@ -20,7 +20,7 @@ test("learn home lists English and Math only", async ({ page }) => {
   await page.goto("/learn");
 
   await expect(page.getByRole("heading", { name: /english from zero/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Math" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /math from zero/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lessons" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^CS$/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /computer science/i })).toHaveCount(0);

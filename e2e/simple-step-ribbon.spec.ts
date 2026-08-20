@@ -25,7 +25,7 @@ test.describe("deep-work player — problem desk", () => {
     await page.goto(LESSON);
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("desk-progress")).toHaveText(/1\s*\/\s*\d+/);
-    await expect(page.getByRole("heading", { name: /integers/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /absolute value/i })).toBeVisible();
   });
 
   test("the first item is the idea, then Next advances", async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe("deep-work player — problem desk", () => {
     await page.goto(LESSON);
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Next →", exact: true }).click();
-    await page.getByRole("button", { name: /show solution/i }).click();
+    await expect(page.getByText(/^why$/i)).toBeVisible();
     await page.getByRole("button", { name: "Next →", exact: true }).click();
     await expect(page.getByTestId("desk-progress")).toHaveText(/3\s*\/\s*4/);
     await expect(page.getByRole("button", { name: "Got it", exact: true })).toBeVisible();

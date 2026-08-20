@@ -86,7 +86,7 @@ describe("offline catalog", () => {
     const math = sliceCatalogForContinue(playable, "integers-absolute-value");
     const english = sliceCatalogForContinue(playable, "english-i-am");
     expect(nextPlayableLesson("integers-absolute-value", math, math)?.slug).toBe(
-      "number-line-negatives",
+      "multiply-divide-integers",
     );
     expect(nextPlayableLesson("english-i-am", english, english)?.slug).toBe("english-you-are");
     expect(nextPlayableLesson("english-this-that", english, english)?.slug).toBe(

@@ -1,6 +1,6 @@
 # AGENTS.md — Simplework (state + handoff)
 
-> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-19.
+> Auto-loaded by Kiro. Read first after any restart. Last updated: 2026-08-20.
 > Living plan: `docs/ROADMAP.md` (wins over this file on product direction).
 > If this file conflicts with the repo, trust the repo + `git log`.
 
@@ -16,10 +16,10 @@ Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Con
 - Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only). `/learn` opens with an **English from zero** heading (Honduran Spanish + English); Math sits below a rule, separate. Continue stays in the last subject (clean slate starts English). English is eleven topics, 18 sittings: through do-support, then we/they are, have/has, was/were. English sittings use `data-desk="english"`: EN then ES stacked rooms, not the math stem.
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works).
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
-- Desk queue: one teach + one worked + tryIt[0] + quiz[0]. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.
+- Desk queue: one teach + one worked + tryIt[0] + quiz[0]. Idea = beat 0, with the first picture in the lesson lifted on if beat 0 has none. Worked example is in view (study, then copy on paper) — not a hidden second problem. A paper miss can still insert one repair. Extra authored tries/checks stay in the JSON.
 - This-device progress: cookie `simplework_progress` + `simplework_local_progress`.
 - This-device SRS: missed checks in `simplework_local_review` / cookie `simplework_review`. Unsigned `/review` drills due items and reschedules with `nextSchedule`. No fake preview quiz.
-- Bundled slugs: English first-steps (sounds, cognates, false friends, I am) plus math integers-absolute-value → number-line-negatives → fraction-operations → percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`.
+- Bundled slugs: English first-steps plus math integers-absolute-value, number-line-negatives, fraction-operations, percents-ratios. Sample slugs win over DB and over `catalog.generated.ts`. Math catalog order is prerequisite (migration 0037): number line → add/sub integers → absolute value → multiply/divide → factors → primes; fractions meaning → compare → mixed → add → multiply/divide; algebra like-terms and distributive before solving. `/learn` Math is a first-class course (Math from zero), under English.
 - Offline catalog: `npm run catalog:extract` replays migrations (skips 0029) onto throwaway Postgres and emits `src/features/stem/catalog.generated.ts`. Unsigned `/learn` + Continue use the full playable list with no `.env.local`.
 - **Do not** add `.env.local` to this clone. Workflow: one NOW slice from `docs/ROADMAP.md` → doctor + e2e → push `main`. Do not fast-forward `next` onto `main`.
 - Open Dependabot PRs are noise. No major bumps (eslint 10, Next 16, node 26) without a signed-in smoke.

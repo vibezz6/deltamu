@@ -151,21 +151,16 @@ export const SAMPLE_LESSONS: PureLesson[] = [
     slug: "integers-absolute-value",
     focus: "math",
     nodeId: "m1",
-    title: "Integers & Absolute Value",
-    hook: "The absolute foundation. Every calculation, every algorithm, every financial model starts here. Weak number sense is why most people struggle later.",
+    title: "Absolute Value",
+    hook: "Distance does not care which way you walked. |-9| is nine steps from zero, not a negative nine.",
     concept:
-      "Integers are whole numbers and their negatives (...-2, -1, 0, 1, 2...). Absolute value |x| is the distance from zero on the number line – always positive or zero. Order of operations (PEMDAS) and signs matter.",
+      "Absolute value |x| is the distance from zero on the number line — always zero or positive. Integers are the stepping stones on that line: ...-2, -1, 0, 1, 2...",
     teach: [
       {
-        title: "Integers",
-        body: "Integers are the whole numbers and their negatives — ...-2, -1, 0, 1, 2... No fractions or decimals, just steps left and right of zero.",
-        example: { problem: "-2, 0, 7", result: "all integers" },
-      },
-      {
-        title: "Absolute value = distance",
-        body: "The absolute value |x| is how far a number sits from zero on the number line. Distance is never negative, so |x| is always zero or positive.",
+        title: "Distance from zero",
+        body: "The bars |x| ask how far a number sits from zero. Distance is never negative, so |x| is always zero or positive. |-9| is 9.",
         example: { problem: "$|-9|$", result: "$9$" },
-        takeaway: "The bars ask how far from zero — not which side.",
+        takeaway: "The bars ask how far — not which side.",
         visual: {
           kind: "numberline",
           min: -10,
@@ -175,24 +170,28 @@ export const SAMPLE_LESSONS: PureLesson[] = [
         },
       },
       {
-        title: "Signs & order",
-        body: "Subtracting a negative is the same as adding — the two minus signs cancel. And work through parentheses and ×/÷ before +/− (PEMDAS).",
-        example: { problem: "$5 - (-3)$", result: "$8$" },
-        takeaway: "A flipped sign on a subtraction is where most slips happen.",
+        title: "Integers are the steps",
+        body: "Integers are whole numbers and their negatives — the marks on that line. No fractions, just steps left and right of zero.",
+        example: { problem: "-2, 0, 7", result: "all integers" },
+      },
+      {
+        title: "Same distance, both sides",
+        body: "|-4| and |4| are both 4. The two numbers sit equally far from zero, on opposite sides.",
+        example: { problem: "$|-4| = |4|$", result: "$4 = 4$" },
       },
     ],
     workedExamples: [
-      {
-        problem: "Simplify: $-12 + 7 - (-3)$",
-        solution: "$-12 + 7 + 3 = -2$",
-        explanation:
-          "Subtracting a negative is adding. Start at -12, add 7 (go right to -5), then add 3 (to -2). Distance from zero is 2, but sign is negative.",
-      },
       {
         problem: "What is $|-15| + |4|$ ?",
         solution: "$15 + 4 = 19$",
         explanation:
           "Absolute value ignores sign. $|-15|$ means 15 units from 0. Then add the positive 4.",
+      },
+      {
+        problem: "Simplify: $-12 + 7 - (-3)$",
+        solution: "$-12 + 7 + 3 = -2$",
+        explanation:
+          "Subtracting a negative is adding. Start at -12, add 7 (go right to -5), then add 3 (to -2). Distance from zero is 2, but sign is negative.",
       },
       {
         problem: "Evaluate: $-3 \\times (4 - 7)$",

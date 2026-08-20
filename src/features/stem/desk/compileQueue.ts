@@ -14,14 +14,18 @@ export type DeskItem =
   | { id: string; kind: "attempt"; item: PracticeItem; source: "try" | "rep" }
   | { id: string; kind: "check"; quiz: QuizItem; proveItIndex: number };
 
-function firstTeach(lesson: PureLesson): TeachBeat {
-  if (lesson.teach && lesson.teach.length > 0) return lesson.teach[0];
-  return { body: lesson.concept };
+/** One idea: beat 0, plus the first picture in the lesson if beat 0 has none. */
+export function selectTeachBeat(lesson: PureLesson): TeachBeat {
+  const beats = lesson.teach && lesson.teach.length > 0 ? lesson.teach : [{ body: lesson.concept }];
+  const primary = beats[0];
+  if (primary.visual) return primary;
+  const pictured = beats.find((beat) => beat.visual);
+  return pictured?.visual ? { ...primary, visual: pictured.visual } : primary;
 }
 
 /** Compile a sitting: one idea, one worked, one try, one check. */
 export function compileQueue(lesson: PureLesson): DeskItem[] {
-  const items: DeskItem[] = [{ id: "teach-0", kind: "teach", beat: firstTeach(lesson) }];
+  const items: DeskItem[] = [{ id: "teach-0", kind: "teach", beat: selectTeachBeat(lesson) }];
 
   const worked = lesson.workedExamples[0];
   if (worked) {

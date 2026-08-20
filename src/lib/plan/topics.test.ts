@@ -26,6 +26,42 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     }
   });
 
+  it("sequences lessons by prerequisite, not authoring date", () => {
+    const bySlug = Object.fromEntries(DEFAULT_MATH_TOPICS.map((topic) => [topic.slug, topic.lessons]));
+    expect(bySlug["number-sense"]).toEqual([
+      "number-line-negatives",
+      "adding-subtracting-integers",
+      "integers-absolute-value",
+      "multiply-divide-integers",
+      "factors-multiples",
+      "prime-factorization",
+    ]);
+    expect(bySlug.fractions).toEqual([
+      "fractions-basics",
+      "comparing-fractions",
+      "mixed-numbers",
+      "adding-fractions",
+      "fraction-operations",
+    ]);
+    expect(bySlug.percents).toEqual([
+      "decimals-rounding",
+      "decimal-operations",
+      "percents-ratios",
+      "percent-change",
+      "rates-unit-rates",
+      "solving-proportions",
+    ]);
+    expect(bySlug["algebra-basics"]).toEqual([
+      "expressions-variables",
+      "combining-like-terms",
+      "distributive-property",
+      "solving-equations",
+      "two-step-equations",
+      "one-step-inequalities",
+      "intro-to-functions",
+    ]);
+  });
+
   it("mirrors the seeded counts (42 lessons total across 7 topics)", () => {
     const bySlug = Object.fromEntries(
       DEFAULT_MATH_TOPICS.map((topic) => [topic.slug, topic.lessonCount]),

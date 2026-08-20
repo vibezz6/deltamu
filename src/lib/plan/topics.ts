@@ -29,15 +29,35 @@ interface TopicMeta {
 const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], TopicMeta> = {
   "number-sense": {
     title: "Number Sense",
-    lessons: ["integers-absolute-value", "number-line-negatives", "factors-multiples", "multiply-divide-integers", "adding-subtracting-integers", "prime-factorization"],
+    lessons: [
+      "number-line-negatives",
+      "adding-subtracting-integers",
+      "integers-absolute-value",
+      "multiply-divide-integers",
+      "factors-multiples",
+      "prime-factorization",
+    ],
   },
   fractions: {
     title: "Fractions",
-    lessons: ["fractions-basics", "fraction-operations", "adding-fractions", "mixed-numbers", "comparing-fractions"],
+    lessons: [
+      "fractions-basics",
+      "comparing-fractions",
+      "mixed-numbers",
+      "adding-fractions",
+      "fraction-operations",
+    ],
   },
   percents: {
     title: "Percents",
-    lessons: ["decimals-rounding", "percents-ratios", "decimal-operations", "percent-change", "rates-unit-rates", "solving-proportions"],
+    lessons: [
+      "decimals-rounding",
+      "decimal-operations",
+      "percents-ratios",
+      "percent-change",
+      "rates-unit-rates",
+      "solving-proportions",
+    ],
   },
   "pre-algebra": {
     title: "Pre-Algebra",
@@ -45,7 +65,15 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
   },
   "algebra-basics": {
     title: "Algebra Basics",
-    lessons: ["expressions-variables", "solving-equations", "two-step-equations", "combining-like-terms", "distributive-property", "one-step-inequalities", "intro-to-functions"],
+    lessons: [
+      "expressions-variables",
+      "combining-like-terms",
+      "distributive-property",
+      "solving-equations",
+      "two-step-equations",
+      "one-step-inequalities",
+      "intro-to-functions",
+    ],
   },
   "geometry-basics": {
     title: "Geometry Basics",

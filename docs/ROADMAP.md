@@ -1,7 +1,7 @@
 # Simplework — living roadmap
 
 > The only current plan. If this file and `AGENTS.md` or `docs/PLAN.md` disagree, this file wins.  
-> Last updated: 2026-08-19.
+> Last updated: 2026-08-20.
 
 ## What the two clouds actually are
 
@@ -99,3 +99,6 @@ A session that does not move NOW is a wasted session.
 - English desk space: stacked EN (ink) then ES (muted) rooms, sentence type, air between blocks. Not the math formula chrome. `/learn` English list is one title per card, not a mashed bilingual line.
 - English sittings 13–15: numbers 1–10 (three ≠ tree), he/she is, do-support. Topics 6–8. Same bilingual desk.
 - English sittings 16–18: we/they are, have/has (age is I am, not I have), was/were. Topics 9–11.
+- Math desk teaches: pictured idea (lift the visual onto beat 0), worked example in view, then paper, then one check. Not a hidden second problem.
+- Math path is prerequisite order (0037), not authoring date. Number line before abs value; fractions meaning before operations; like-terms before solving.
+- `/learn` Math is a first-class course (Math from zero), not a muted footer under English.

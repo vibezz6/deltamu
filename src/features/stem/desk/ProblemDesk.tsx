@@ -97,10 +97,6 @@ export function ProblemDesk({
         return;
       }
       event.preventDefault();
-      if (item?.kind === "worked" && !session.revealed) {
-        session.revealWorked();
-        return;
-      }
       if (item?.kind === "check" && !session.revealed && session.selected !== undefined) {
         session.checkMc();
         return;
@@ -229,7 +225,11 @@ function ItemBody({
             </p>
           )
         ) : null}
-        {item.beat.visual ? <TeachVisual visual={item.beat.visual} /> : null}
+        {item.beat.visual ? (
+          <div className="desk-visual">
+            <TeachVisual visual={item.beat.visual} />
+          </div>
+        ) : null}
         {item.beat.takeaway ? (
           english ? (
             <BilingualText text={item.beat.takeaway} className="desk-takeaway" />
@@ -252,20 +252,12 @@ function ItemBody({
     return (
       <>
         <Stem text={item.example.problem} className="desk-stem" testId="desk-stem" />
-        <p className="desk-hint">Work this on paper, then check.</p>
-        {session.revealed ? (
-          <Why solution={session.solution} explanation={session.explanation} bilingual={english} />
-        ) : null}
+        <p className="desk-hint">Study the method. Copy the same move on paper.</p>
+        <Why solution={session.solution} explanation={session.explanation} bilingual={english} />
         <div className="desk-actions">
-          {session.revealed ? (
-            <Button data-step-action onClick={session.next}>
-              Next →
-            </Button>
-          ) : (
-            <Button data-step-action variant="secondary" onClick={session.revealWorked}>
-              Show solution
-            </Button>
-          )}
+          <Button data-step-action onClick={session.next}>
+            Next →
+          </Button>
         </div>
       </>
     );

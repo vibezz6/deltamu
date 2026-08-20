@@ -62,6 +62,7 @@ export async function walkDesk(
     }
 
     if (await ui.show.isVisible()) {
+      // Review still hides the solution; the math desk no longer does.
       await ui.show.click();
       await clickNext(page);
       continue;

@@ -46,8 +46,8 @@ works with no account.
 
 Continue (or Lessons) opens one sitting — four desk steps:
 
-1. **Idea** — one teach beat (and a visual when it helps).
-2. **Worked** — one worked example, then you try the same move on paper.
+1. **Idea** — one move, with a picture when we have one.
+2. **Worked** — the method in view. Study it, then copy it on paper.
 3. **Try** — one paper attempt. A miss can insert one repair.
 4. **Check** — one multiple-choice check. Immediate feedback. A miss asks
    Still shaky / I see it.

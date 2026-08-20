@@ -189,9 +189,11 @@ export function useDeskSession({
     markRevealed(current.id);
   };
 
+  const openOnDesk = (kind: DeskItem["kind"]) => kind === "teach" || kind === "worked";
+
   const canAdvance = (() => {
     if (!item) return false;
-    if (item.kind === "teach") return true;
+    if (openOnDesk(item.kind)) return true;
     return Boolean(revealedMap[item.id]);
   })();
 
@@ -199,7 +201,7 @@ export function useDeskSession({
     if (closedRef.current) return;
     const current = currentItem();
     if (!current) return;
-    if (current.kind !== "teach" && !revealedRef.current[current.id]) return;
+    if (!openOnDesk(current.kind) && !revealedRef.current[current.id]) return;
     if (indexRef.current >= queueRef.current.length - 1) {
       closedRef.current = true;
       setClosed(true);

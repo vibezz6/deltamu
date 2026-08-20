@@ -93,6 +93,18 @@
   font-size: 0.95rem;
 }
 
+.desk-visual {
+  margin-top: 1.5rem;
+  padding: 0.85rem 0.5rem 0.35rem;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.desk-visual svg {
+  margin-top: 0.35rem;
+  max-width: 100%;
+}
+
 .desk-actions {
   display: flex;
   flex-wrap: wrap;
