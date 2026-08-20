@@ -5,7 +5,25 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { recordReviewVerdict } from "./actions";
 import type { ReviewDrillItem } from "./drillModel";
+import { BilingualText } from "@/features/stem/desk/BilingualText";
+import { shortEnglishTitle, splitBilingual } from "@/features/stem/desk/bilingual";
 import { MathText } from "@/features/stem/desk/StemMath";
+
+function DrillMath({
+  text,
+  className,
+  testId,
+}: {
+  text: string;
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <p className={className} data-testid={testId}>
+      <MathText text={text} />
+    </p>
+  );
+}
 
 /**
  * ReviewDrill — one due problem at a time, on the same desk chrome as lessons.
@@ -76,8 +94,15 @@ export function ReviewDrill({
     );
   }
 
+  const bilingual = Boolean(
+    splitBilingual(current.prompt).es ||
+      (current.answerText && splitBilingual(current.answerText).es) ||
+      (current.explanation && splitBilingual(current.explanation).es),
+  );
+  const Copy = bilingual ? BilingualText : DrillMath;
+
   return (
-    <div className="desk-body">
+    <div className="desk-body" data-desk={bilingual ? "english" : "math"}>
       <div className="desk-top">
         <p className="desk-kicker">Review</p>
         <span className="desk-count" data-testid="desk-progress">
@@ -96,26 +121,22 @@ export function ReviewDrill({
       </div>
 
       {current.lessonTitle ? (
-        <p className="mt-6 text-sm text-[var(--muted)]">{current.lessonTitle}</p>
+        <p className="mt-6 text-sm text-[var(--muted)]">
+          {bilingual ? shortEnglishTitle(current.lessonTitle) : current.lessonTitle}
+        </p>
       ) : null}
 
-      <p className="desk-stem mt-3" data-testid="desk-stem">
-        <MathText text={current.prompt} />
-      </p>
+      <Copy text={current.prompt} className="desk-stem mt-3" testId="desk-stem" />
       <p className="desk-hint">Work this on paper, then check.</p>
 
       {revealed ? (
         <div className="desk-why">
           <div className="desk-why-label">Why</div>
           {current.answerText ? (
-            <p className="desk-solution">
-              <MathText text={current.answerText} />
-            </p>
+            <Copy text={current.answerText} className="desk-solution" />
           ) : null}
           {current.explanation ? (
-            <p className="desk-explain">
-              <MathText text={current.explanation} />
-            </p>
+            <Copy text={current.explanation} className="desk-explain" />
           ) : null}
         </div>
       ) : null}

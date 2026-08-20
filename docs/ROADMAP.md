@@ -96,3 +96,4 @@ A session that does not move NOW is a wasted session.
 - Notes attic: nav is Lessons · Review. `/notes` stays gated for people who know the URL.
 - Leftover rooms cut: `/plan` and `/calibration` deleted; SkillMap, work-upload gallery, and the unsigned notes demo editor are gone. Unsigned `/notes` is a door, not a fake editor.
 - English from zero: five topics, 12 sittings. After I am: you are, a/the, adjective-before-noun, this/that — the contrastive holes for Spanish speakers. Same desk. Continue stays in-subject.
+- English desk space: stacked EN (ink) then ES (muted) rooms, sentence type, air between blocks. Not the math formula chrome. `/learn` English list is one title per card, not a mashed bilingual line.

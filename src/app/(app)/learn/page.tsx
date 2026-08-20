@@ -15,6 +15,7 @@ import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
 } from "@/features/stem/desk/localProgress";
+import { englishTitleParts } from "@/features/stem/desk/bilingual";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -128,7 +129,7 @@ function LearnCatalog({
   );
 
   return (
-    <div className="max-w-2xl">
+    <div className={english ? "max-w-3xl" : "max-w-2xl"}>
       {english ? (
         <EnglishCourse topics={english.topics} status={status} />
       ) : (
@@ -181,13 +182,13 @@ function EnglishCourse({
       >
         English from zero
       </h1>
-      <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-[var(--muted)]">
+      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
         De cero. De oído. English and español de Honduras — not Spain. One
         sitting. Paper. Say it out loud.
       </p>
-      <div className="mt-10 space-y-10">
+      <div className="mt-14 space-y-16">
         {topics.map((topic) => (
-          <TopicGroup key={topic.id} topic={topic} status={status} />
+          <TopicGroup key={topic.id} topic={topic} status={status} english />
         ))}
       </div>
     </section>
@@ -244,6 +245,7 @@ function SubjectSection({
 function TopicGroup({
   topic,
   status,
+  english = false,
 }: {
   topic: {
     id: string;
@@ -257,52 +259,84 @@ function TopicGroup({
     }>;
   };
   status: LessonStatus;
+  english?: boolean;
 }) {
+  const heading = english ? englishTitleParts(topic.title) : null;
   return (
     <div>
-      <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        {topic.title}
-      </h3>
+      {heading ? (
+        <h3 className="text-lg font-semibold tracking-tight text-[var(--ink)]">
+          <span className="block">{heading.en}</span>
+          {heading.es ? (
+            <span className="mt-1 block text-[0.95rem] font-normal text-[var(--muted)]">
+              {heading.es}
+            </span>
+          ) : null}
+        </h3>
+      ) : (
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+          {topic.title}
+        </h3>
+      )}
 
       {topic.lessons.length === 0 ? (
         <p className="mt-2 text-sm text-[var(--muted)]">
           Lessons arrive soon.
         </p>
       ) : (
-        <ul className="mt-3 space-y-3">
-          {topic.lessons.map((lesson) => (
-            <li key={lesson.id}>
-              <Link
-                href={`/learn/${lesson.slug}`}
-                className="block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-              >
-                <Card
-                  variant="accent"
-                  interactive
-                  className="flex items-baseline justify-between gap-4"
+        <ul className={english ? "mt-6 space-y-5" : "mt-3 space-y-3"}>
+          {topic.lessons.map((lesson) => {
+            const names = english ? englishTitleParts(lesson.title) : null;
+            return (
+              <li key={lesson.id}>
+                <Link
+                  href={`/learn/${lesson.slug}`}
+                  className="block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
                 >
-                  <div>
-                    <p className="text-[15px] font-medium text-[var(--ink)]">
-                      {lesson.title}
-                    </p>
-                    {lesson.summary ? (
-                      <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                        {lesson.summary}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <LessonStatusChip slug={lesson.slug} status={status} />
-                    {lesson.est_minutes ? (
-                      <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                        {lesson.est_minutes} min
-                      </span>
-                    ) : null}
-                  </div>
-                </Card>
-              </Link>
-            </li>
-          ))}
+                  <Card
+                    variant={english ? "default" : "accent"}
+                    density={english ? "roomy" : "normal"}
+                    interactive
+                    className="flex items-baseline justify-between gap-6"
+                  >
+                    <div className="min-w-0">
+                      {names ? (
+                        <>
+                          <p className="text-[1.05rem] font-medium text-[var(--ink)]">
+                            {names.en}
+                          </p>
+                          {names.es ? (
+                            <p className="mt-1.5 text-[0.95rem] leading-relaxed text-[var(--muted)]">
+                              {names.es}
+                            </p>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-[15px] font-medium text-[var(--ink)]">
+                            {lesson.title}
+                          </p>
+                          {lesson.summary ? (
+                            <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                              {lesson.summary}
+                            </p>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <LessonStatusChip slug={lesson.slug} status={status} />
+                      {lesson.est_minutes ? (
+                        <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                          {lesson.est_minutes} min
+                        </span>
+                      ) : null}
+                    </div>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

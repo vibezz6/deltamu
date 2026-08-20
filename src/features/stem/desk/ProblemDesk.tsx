@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
+import { BilingualText } from "@/features/stem/desk/BilingualText";
+import { shortEnglishTitle } from "@/features/stem/desk/bilingual";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { useDeskSession } from "@/features/stem/desk/useDeskSession";
 import type { DeskCursor } from "@/features/stem/desk/cursor";
@@ -110,7 +112,11 @@ export function ProblemDesk({
   });
 
   return (
-    <div className="desk" data-simple-deep-work="true">
+    <div
+      className="desk"
+      data-simple-deep-work="true"
+      data-desk={lesson.focus === "english" ? "english" : "math"}
+    >
       {session.showPause ? (
         <div
           role="dialog"
@@ -142,7 +148,9 @@ export function ProblemDesk({
 
       <div className="desk-shell">
         <header className="desk-top">
-          <h1 className="desk-title">{lesson.title}</h1>
+          <h1 className="desk-title">
+            {lesson.focus === "english" ? shortEnglishTitle(lesson.title) : lesson.title}
+          </h1>
           <div className="flex items-center gap-3">
             <span className="desk-count" data-testid="desk-progress">
               {closed ? `${total} / ${total}` : `${index + 1} / ${total}`}
@@ -171,6 +179,7 @@ export function ProblemDesk({
           <CloseScreen
             session={session}
             nextLesson={nextLesson}
+            english={lesson.focus === "english"}
             onFinish={(choice) => {
               finishChoice.current = choice;
               session.finish();
@@ -179,7 +188,7 @@ export function ProblemDesk({
         ) : item ? (
           <section className="desk-body" key={item.id}>
             <div className="desk-kicker">{kicker(item)}</div>
-            <ItemBody item={item} session={session} />
+            <ItemBody item={item} session={session} english={lesson.focus === "english"} />
           </section>
         ) : null}
       </div>
@@ -190,26 +199,45 @@ export function ProblemDesk({
 function ItemBody({
   item,
   session,
+  english,
 }: {
   item: DeskItem;
   session: ReturnType<typeof useDeskSession>;
+  english: boolean;
 }) {
+  const Stem = english ? BilingualText : MathLine;
+
   if (item.kind === "teach") {
     return (
       <>
-        <p className="desk-prose" data-testid="desk-stem">
-          <MathText text={item.beat.body} />
-        </p>
-        {item.beat.example ? (
-          <p className="desk-example">
-            <MathText text={item.beat.example.problem} /> → <MathText text={item.beat.example.result} />
+        {english ? (
+          <BilingualText text={item.beat.body} className="desk-prose" testId="desk-stem" />
+        ) : (
+          <p className="desk-prose" data-testid="desk-stem">
+            <MathText text={item.beat.body} />
           </p>
+        )}
+        {item.beat.example ? (
+          english ? (
+            <div className="desk-example">
+              <BilingualText text={item.beat.example.problem} />
+              <BilingualText text={item.beat.example.result} className="desk-example-out" />
+            </div>
+          ) : (
+            <p className="desk-example">
+              <MathText text={item.beat.example.problem} /> → <MathText text={item.beat.example.result} />
+            </p>
+          )
         ) : null}
         {item.beat.visual ? <TeachVisual visual={item.beat.visual} /> : null}
         {item.beat.takeaway ? (
-          <p className="desk-hint">
-            <MathText text={item.beat.takeaway} />
-          </p>
+          english ? (
+            <BilingualText text={item.beat.takeaway} className="desk-takeaway" />
+          ) : (
+            <p className="desk-hint">
+              <MathText text={item.beat.takeaway} />
+            </p>
+          )
         ) : null}
         <div className="desk-actions">
           <Button data-step-action onClick={session.next}>
@@ -223,12 +251,10 @@ function ItemBody({
   if (item.kind === "worked") {
     return (
       <>
-        <p className="desk-stem" data-testid="desk-stem">
-          <MathText text={item.example.problem} />
-        </p>
+        <Stem text={item.example.problem} className="desk-stem" testId="desk-stem" />
         <p className="desk-hint">Work this on paper, then check.</p>
         {session.revealed ? (
-          <Why solution={session.solution} explanation={session.explanation} />
+          <Why solution={session.solution} explanation={session.explanation} bilingual={english} />
         ) : null}
         <div className="desk-actions">
           {session.revealed ? (
@@ -248,16 +274,14 @@ function ItemBody({
   if (item.kind === "attempt") {
     return (
       <>
-        <p className="desk-stem" data-testid="desk-stem">
-          <MathText text={itemStem(item)} />
-        </p>
+        <Stem text={itemStem(item)} className="desk-stem" testId="desk-stem" />
         <p className="desk-hint">Work this on paper, then check.</p>
         {session.revealed ? (
           <>
             <p className="mt-4 font-mono text-sm text-[var(--muted)]" data-self-report-locked>
               You marked: {session.verdict === "ok" ? "Got it" : "Missed it"}
             </p>
-            <Why solution={session.solution} explanation={session.explanation} />
+            <Why solution={session.solution} explanation={session.explanation} bilingual={english} />
           </>
         ) : null}
         <div className="desk-actions">
@@ -283,9 +307,7 @@ function ItemBody({
   const options = item.quiz.options;
   return (
     <>
-      <p className="desk-stem" data-testid="desk-stem">
-        <MathText text={item.quiz.q} />
-      </p>
+      <Stem text={item.quiz.q} className="desk-stem" testId="desk-stem" />
       <div className="desk-options" role="radiogroup" aria-label="Answer choices">
         {options.map((opt, oi) => {
           const selected = session.selected === oi;
@@ -304,13 +326,13 @@ function ItemBody({
               className="desk-option"
               onClick={() => session.selectOption(oi)}
             >
-              <MathText text={opt} />
+              {english ? <BilingualText text={opt} /> : <MathText text={opt} />}
             </button>
           );
         })}
       </div>
       {session.revealed ? (
-        <Why solution={session.solution} explanation={session.explanation} />
+        <Why solution={session.solution} explanation={session.explanation} bilingual={english} />
       ) : null}
       <div className="desk-actions">
         {session.revealed ? (
@@ -357,20 +379,52 @@ function ItemBody({
   );
 }
 
-function Why({ solution, explanation }: { solution?: string; explanation?: string }) {
+function MathLine({
+  text,
+  className,
+  testId,
+}: {
+  text: string;
+  className?: string;
+  testId?: string;
+}) {
+  return (
+    <p className={className} data-testid={testId}>
+      <MathText text={text} />
+    </p>
+  );
+}
+
+function Why({
+  solution,
+  explanation,
+  bilingual = false,
+}: {
+  solution?: string;
+  explanation?: string;
+  bilingual?: boolean;
+}) {
   if (!solution && !explanation) return null;
   return (
     <div className="desk-why">
       <div className="desk-why-label">Why</div>
       {solution ? (
-        <p className="desk-solution">
-          <MathText text={solution} />
-        </p>
+        bilingual ? (
+          <BilingualText text={solution} className="desk-solution" />
+        ) : (
+          <p className="desk-solution">
+            <MathText text={solution} />
+          </p>
+        )
       ) : null}
       {explanation ? (
-        <p className="desk-explain">
-          <MathText text={explanation} />
-        </p>
+        bilingual ? (
+          <BilingualText text={explanation} className="desk-explain" />
+        ) : (
+          <p className="desk-explain">
+            <MathText text={explanation} />
+          </p>
+        )
       ) : null}
     </div>
   );
@@ -379,12 +433,19 @@ function Why({ solution, explanation }: { solution?: string; explanation?: strin
 function CloseScreen({
   session,
   nextLesson,
+  english,
   onFinish,
 }: {
   session: ReturnType<typeof useDeskSession>;
   nextLesson: NextLessonLink | null;
+  english: boolean;
   onFinish: (choice: "home" | "next") => void;
 }) {
+  const nextTitle = nextLesson
+    ? english
+      ? shortEnglishTitle(nextLesson.title)
+      : nextLesson.title
+    : "";
   return (
     <section className="desk-body desk-close">
       <p className="desk-kicker">Done</p>
@@ -402,7 +463,7 @@ function CloseScreen({
             data-testid="next-lesson"
             onClick={() => onFinish("next")}
           >
-            Next · {nextLesson.title}
+            Next · {nextTitle}
           </Button>
         ) : null}
         <Button

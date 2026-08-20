@@ -188,3 +188,131 @@
     transition: none !important;
   }
 }
+
+/*
+  English desk is a language page, not a formula. Color marks language
+  (ink vs muted), not decoration. Space sits BETWEEN rooms so EN and ES
+  are not one crowded paragraph.
+*/
+[data-desk="english"] .desk-shell {
+  max-width: 46rem;
+  padding: 1.75rem 1.5rem 3.5rem;
+}
+
+[data-desk="english"] .desk-body {
+  padding-top: 3.25rem;
+}
+
+[data-desk="english"] .desk-kicker {
+  margin-bottom: 1.15rem;
+}
+
+[data-desk="english"] .desk-title {
+  font-size: 1.05rem;
+}
+
+[data-desk="english"] .desk-stem {
+  font-family: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+}
+
+[data-desk="english"] .desk-prose {
+  font-size: 1.08rem;
+  line-height: 1.65;
+}
+
+[data-desk="english"] .bi {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+[data-desk="english"] .bi-en,
+[data-desk="english"] .bi-es {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+[data-desk="english"] .bi-en {
+  color: var(--ink);
+}
+
+[data-desk="english"] .bi-es {
+  color: var(--muted);
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+[data-desk="english"] .desk-hint {
+  margin-top: 1.85rem;
+}
+
+[data-desk="english"] .desk-example {
+  margin-top: 1.85rem;
+  font-family: inherit;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+[data-desk="english"] .desk-example-out {
+  margin-top: 0.85rem;
+}
+
+[data-desk="english"] .desk-takeaway {
+  margin-top: 2.15rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--hairline);
+}
+
+[data-desk="english"] .desk-actions {
+  gap: 0.85rem;
+  margin-top: 2.5rem;
+}
+
+[data-desk="english"] .desk-why {
+  margin-top: 2.25rem;
+  padding-top: 1.75rem;
+}
+
+[data-desk="english"] .desk-solution {
+  font-family: inherit;
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+[data-desk="english"] .desk-explain {
+  margin-top: 1.1rem;
+  line-height: 1.65;
+}
+
+[data-desk="english"] .desk-options {
+  gap: 0.8rem;
+  margin-top: 1.85rem;
+}
+
+[data-desk="english"] .desk-option {
+  align-items: flex-start;
+  min-height: 3.1rem;
+  padding: 0.95rem 1.05rem;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+[data-desk="english"] .desk-option .bi {
+  gap: 0.35rem;
+}
+
+[data-desk="english"] .desk-option .bi-es {
+  font-size: 0.9em;
+}
+
+@media (min-width: 640px) {
+  [data-desk="english"] .desk-shell {
+    padding: 2.25rem 2.25rem 4rem;
+  }
+}
