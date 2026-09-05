@@ -44,6 +44,8 @@ const MATH_TOPIC_META: Record<(typeof CANONICAL_MATH_TOPIC_ORDER)[number], Topic
       "ml-to-liters",
       "hours-to-cover-loss",
       "half-the-book",
+      "two-step-story",
+      "find-the-wrong-step",
     ],
   },
   fractions: {
@@ -319,6 +321,8 @@ export const LIFE_MATH_SLUGS = [
   "ml-to-liters",
   "hours-to-cover-loss",
   "half-the-book",
+  "two-step-story",
+  "find-the-wrong-step",
 ] as const;
 
 const MATH_TRACKS = [

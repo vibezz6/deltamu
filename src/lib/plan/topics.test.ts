@@ -43,6 +43,8 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
       "ml-to-liters",
       "hours-to-cover-loss",
       "half-the-book",
+      "two-step-story",
+      "find-the-wrong-step",
     ]);
     expect(bySlug.fractions).toEqual([
       "fractions-basics",
@@ -99,13 +101,13 @@ describe("DEFAULT_MATH_TOPICS — offline catalog mirror", () => {
     ]);
   });
 
-  it("mirrors the seeded counts plus free-time tracks (88 lessons)", () => {
+  it("mirrors the seeded counts plus free-time tracks (90 lessons)", () => {
     const bySlug = Object.fromEntries(
       DEFAULT_MATH_TOPICS.map((topic) => [topic.slug, topic.lessonCount]),
     );
     const total = DEFAULT_MATH_TOPICS.reduce((n, t) => t.lessons.length + n, 0);
-    expect(total).toBe(88);
-    expect(bySlug["number-sense"]).toBe(14);
+    expect(total).toBe(90);
+    expect(bySlug["number-sense"]).toBe(16);
     expect(bySlug.fractions).toBe(5);
     expect(bySlug["algebra-basics"]).toBe(7);
     expect(bySlug["data-statistics"]).toBe(14);

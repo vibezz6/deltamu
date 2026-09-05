@@ -38,7 +38,7 @@ describe("offline catalog", () => {
     for (const slug of mathSlugs) {
       expect(topicSlugs).toContain(slug);
     }
-    expect(topicSlugs).toHaveLength(88);
+    expect(topicSlugs).toHaveLength(90);
     expect(GENERATED_MIGRATIONS).toContain("0038_size_the_book.sql");
     expect(GENERATED_MIGRATIONS).toContain("0039_size_the_book_system.sql");
     expect(GENERATED_MIGRATIONS).toContain("0040_free_time_tracks.sql");

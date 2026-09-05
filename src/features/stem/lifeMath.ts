@@ -10,6 +10,8 @@ export const LIFE_MATH_SLUGS = [
   "ml-to-liters",
   "hours-to-cover-loss",
   "half-the-book",
+  "two-step-story",
+  "find-the-wrong-step",
 ] as const;
 
 export const LIFE_MATH_LESSONS: PureLesson[] = [
@@ -259,5 +261,59 @@ export const LIFE_MATH_LESSONS: PureLesson[] = [
       explain: "0.5 × 4000 = 2000. 2R is a different whole.",
     },
     pitfalls: ["Saying half when you mean a little."],
+  }),
+  mathSitting({
+    id: "stem-math-life-9",
+    slug: "two-step-story",
+    title: "Two numbers, one leftover",
+    hook: "a story with two moves, not two sittings.",
+    formula: "left = (rate × hours) − (1/4 × earned)",
+    body: "Earn $12/h × 5 hours = $60, then spend 1/4. Leftover = $45. Two moves, one sitting.",
+    example: { problem: "12 × 5, then − 1/4", result: "$45" },
+    visual: { kind: "percentgrid", percent: 25 },
+    worked: {
+      problem: "$12/h × 5 hours, spend 1/4. Leftover?",
+      solution: "$45",
+      explanation: "12 × 5 = 60; 60/4 = 15; 60 − 15 = 45.",
+    },
+    tryIt: {
+      prompt: "$10/h × 4 hours, spend 1/4. Leftover?",
+      solution: "$30",
+      explanation: "10 × 4 = 40; 40/4 = 10; 40 − 10 = 30.",
+    },
+    quiz: {
+      q: "12 × 5 then spend 1/4. Left?",
+      options: ["$45", "$15", "$60", "$75"],
+      correct: 0,
+      explain: "$15 is only the quarter spent. 60 − 15 = 45.",
+    },
+    pitfalls: ["Stopping at the quarter ($15) and calling it the leftover."],
+  }),
+  mathSitting({
+    id: "stem-math-life-10",
+    slug: "find-the-wrong-step",
+    title: "Catch the bad step",
+    hook: "someone already “did the math.” Find the lie.",
+    formula: "part = percent × whole",
+    body: "“20% of $50 is $20 because 20 is right there.” No. 20% = 0.20. 0.20 × 50 = $10. Percent as a decimal, then multiply.",
+    example: { problem: "0.20 × 50", result: "$10" },
+    visual: { kind: "percentgrid", percent: 20 },
+    worked: {
+      problem: "Fix it: 20% of $50?",
+      solution: "$10",
+      explanation: "20% = 0.20. 0.20 × 50 = 10. The 20 in 20% is not dollars.",
+    },
+    tryIt: {
+      prompt: "They wrote 15% of $40 = $15. Real part?",
+      solution: "$6",
+      explanation: "0.15 × 40 = 6.",
+    },
+    quiz: {
+      q: "20% of $50 is:",
+      options: ["$10", "$20", "$30", "$70"],
+      correct: 0,
+      explain: "0.20 × 50 = 10. $20 copies the 20 from the percent.",
+    },
+    pitfalls: ["Copying the percent number straight into dollars."],
   }),
 ];
