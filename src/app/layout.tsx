@@ -20,11 +20,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Simplework",
-    template: "%s · Simplework",
+    default: "Prep",
+    template: "%s · Prep",
   },
-  description: "A paper-first deep-work math study workspace.",
-  applicationName: "Simplework",
+  description: "A paper-first study desk. One sitting at a time.",
+  applicationName: "Prep",
   manifest: "/manifest.json",
   icons: { icon: "/favicon.svg" },
 };

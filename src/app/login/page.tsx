@@ -18,7 +18,7 @@ export default function LoginPage() {
           href="/"
           className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
         >
-          ← Simplework
+          ← Prep
         </Link>
 
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">

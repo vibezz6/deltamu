@@ -9,24 +9,24 @@
  * `preview: true` so the page can mark it clearly.
  */
 
-import { SIZE_THE_BOOK_LESSONS } from "@/features/stem/sizeTheBook";
+import { getPrepSittingBySlug, PREP_SITTING_01_SLUG } from "@/features/stem/prep";
 import type { DashboardStats } from "./types";
 
 /** Sample stats for the unconfigured / signed-out dashboard preview. */
 export function demoDashboardStats(): DashboardStats {
-  const first = SIZE_THE_BOOK_LESSONS[0];
+  const first = getPrepSittingBySlug(PREP_SITTING_01_SLUG);
 
   const continueTarget = first
     ? {
         href: `/learn/${first.slug}`,
         label: first.title,
-        context: "Size the book",
+        context: "Prep · Sitting 01",
         kind: "start" as const,
       }
     : {
         href: "/learn",
-        label: "Start your first lesson",
-        context: "Begin with the basics",
+        label: "Start your first sitting",
+        context: "Prep Track A",
         kind: "start" as const,
       };
 

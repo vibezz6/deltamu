@@ -41,9 +41,8 @@ test.describe("Size the book", () => {
   test("unsigned Continue opens the first sitting", async ({ page }) => {
     await page.goto("/dashboard");
     const cta = page.getByTestId("continue-cta");
-    await expect(cta).toHaveAttribute("href", /\/learn\/points-times-value/);
-    await expect(cta).toContainText(/size the book/i);
-    await expect(cta).toContainText(/points/i);
+    await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
+    await expect(cta).toContainText(/sitting 01/i);
   });
 
   test("all track slugs open on the desk", async ({ page }) => {

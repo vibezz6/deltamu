@@ -17,6 +17,8 @@ import {
 } from "@/features/stem/desk/localProgress";
 import { englishTitleParts } from "@/features/stem/desk/bilingual";
 import { FormulaTrack } from "@/features/stem/FormulaTrack";
+import { LEGACY_COOKIE, legacyOpen } from "@/features/prep/gate";
+import { PREP_TRACK_A, getPrepSittingBySlug } from "@/features/stem/prep";
 import { SIZE_THE_BOOK_LESSONS } from "@/features/stem/sizeTheBook";
 import { ADULT_MONEY_LESSONS } from "@/features/stem/adultMoney";
 import { ODDS_LIFE_LESSONS } from "@/features/stem/oddsLife";
@@ -104,13 +106,16 @@ export default async function LearnPage() {
     (a, b) => rank(a.subject.slug) - rank(b.subject.slug),
   );
   const status = await ownerLessonStatus();
+  const jar = await cookies();
+  const showLegacy = legacyOpen(jar.get(LEGACY_COOKIE)?.value ?? null);
 
-  return <LearnCatalog sections={sections} status={status} />;
+  return <LearnCatalog sections={sections} status={status} showLegacy={showLegacy} />;
 }
 
 function LearnCatalog({
   sections,
   status,
+  showLegacy,
 }: {
   sections: Array<{
     subject: Pick<Subject, "id" | "slug" | "title" | "description">;
@@ -126,10 +131,12 @@ function LearnCatalog({
     >;
   }>;
   status: LessonStatus;
+  showLegacy: boolean;
 }) {
   if (sections.length === 0) {
     return (
       <div className="max-w-2xl">
+        <PrepTrackSection status={status} />
         <EmptyContentNote />
       </div>
     );
@@ -143,29 +150,150 @@ function LearnCatalog({
 
   return (
     <div className={english || math ? "max-w-3xl" : "max-w-2xl"}>
-      {math || english ? <LearnIndex hasMath={Boolean(math)} /> : null}
-      {math ? (
-        <MathCourse topics={math.topics} status={status} asHeading="h1" />
-      ) : (
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">Lessons</h1>
-      )}
+      <PrepTrackSection status={status} />
 
-      {english ? (
-        <div className={math ? "mt-16 border-t border-[var(--hairline)] pt-10" : undefined}>
-          <EnglishCourse topics={english.topics} status={status} />
-        </div>
-      ) : null}
+      <details
+        id="legacy-archive"
+        open={showLegacy || undefined}
+        className="group mt-16 scroll-mt-20 border-t border-[var(--hairline)] pt-10"
+      >
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="font-mono text-[12px] group-open:hidden">+</span>
+          <span aria-hidden className="font-mono text-[12px] hidden group-open:inline">−</span>
+          Legacy archive · old Simplework catalog
+        </summary>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          Archive, not the curriculum. Open by default in{" "}
+          <Link href="/settings#archive" className="underline underline-offset-4 hover:text-[var(--ink)]">
+            Settings · Archive
+          </Link>
+          .
+        </p>
+        <div className="mt-8">
+          {math || english ? <LearnIndex hasMath={Boolean(math)} /> : null}
+          {math ? (
+            <MathCourse topics={math.topics} status={status} asHeading="h2" />
+          ) : (
+            <h2 className="text-2xl font-semibold tracking-tight text-[var(--ink)]">Lessons</h2>
+          )}
 
-      {rest.map((section) => (
-        <div key={section.subject.id} className="mt-16">
-          <SubjectSection
-            subject={section.subject}
-            topics={section.topics}
-            status={status}
-          />
+          {english ? (
+            <div className={math ? "mt-16 border-t border-[var(--hairline)] pt-10" : undefined}>
+              <EnglishCourse topics={english.topics} status={status} />
+            </div>
+          ) : null}
+
+          {rest.map((section) => (
+            <div key={section.subject.id} className="mt-16">
+              <SubjectSection
+                subject={section.subject}
+                topics={section.topics}
+                status={status}
+              />
+            </div>
+          ))}
         </div>
-      ))}
+      </details>
     </div>
+  );
+}
+
+function PrepTrackSection({ status }: { status: LessonStatus }) {
+  const sitting = getPrepSittingBySlug(PREP_TRACK_A[0].slug ?? "");
+  const formula = sitting?.teach?.[0]?.takeaway ?? "";
+  const done = sitting ? status.completed.has(sitting.slug) : false;
+  const nextUp = sitting && !done ? sitting.slug : null;
+
+  return (
+    <section aria-labelledby="prep-track-heading">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+        Prep · Track A
+      </p>
+      <h1
+        id="prep-track-heading"
+        className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]"
+      >
+        Foundations
+      </h1>
+      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+        Ten sittings, paper-first. Start with 01 — the rest arrive as briefed.
+      </p>
+      <ol className="mt-6 list-none p-0">
+        {sitting ? (
+          <li key={sitting.id}>
+            <Link
+              href={`/learn/${sitting.slug}`}
+              className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3.5 outline-none last:border-b focus-visible:shadow-[var(--focus-ring)]"
+            >
+              <span
+                className={
+                  nextUp
+                    ? "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--ink)]"
+                    : "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+                }
+                aria-hidden
+              >
+                01
+              </span>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={
+                    nextUp
+                      ? "text-[15px] font-medium text-[var(--ink)]"
+                      : "text-[15px] font-medium text-[var(--muted)]"
+                  }
+                >
+                  {sitting.title}
+                </p>
+                {formula ? (
+                  <p
+                    className={
+                      nextUp
+                        ? "mt-1 font-mono text-[13px] leading-snug text-[var(--ink)]"
+                        : "mt-1 font-mono text-[13px] leading-snug text-[var(--muted)]"
+                    }
+                  >
+                    {formula}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <LessonStatusChip slug={sitting.slug} status={status} />
+                {done ? null : (
+                  <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
+                    Next
+                  </span>
+                )}
+                <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                  8 min
+                </span>
+              </div>
+            </Link>
+          </li>
+        ) : null}
+        {PREP_TRACK_A.slice(1).map((entry) => (
+          <li
+            key={entry.n}
+            className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3.5 last:border-b"
+          >
+            <span
+              className="w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+              aria-hidden
+            >
+              {entry.n}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-medium text-[var(--muted)]">
+                {entry.title}
+              </p>
+            </div>
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+              Soon
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -559,5 +687,7 @@ async function deviceLessonStatus(): Promise<LessonStatus> {
 async function UnconfiguredLearn() {
   const { subjects } = getOfflineCatalog();
   const status = await deviceLessonStatus();
-  return <LearnCatalog sections={subjects} status={status} />;
+  const jar = await cookies();
+  const showLegacy = legacyOpen(jar.get(LEGACY_COOKIE)?.value ?? null);
+  return <LearnCatalog sections={subjects} status={status} showLegacy={showLegacy} />;
 }

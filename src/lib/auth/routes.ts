@@ -38,6 +38,7 @@ export function isPublicRoute(pathname: string): boolean {
   if (pathname === "/dashboard") return true;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
   if (pathname === "/review" || pathname === "/notes/review") return true;
+  if (pathname === "/notebook" || pathname === "/pins") return true;
   return false;
 }
 

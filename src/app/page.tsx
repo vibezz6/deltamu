@@ -20,7 +20,7 @@ export default function LandingPage() {
         <div className="grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:items-center">
           <section>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              Simplework — study desk
+              Prep — study desk
             </p>
             <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-[var(--ink)] sm:text-5xl">
               A quiet place to actually learn.
@@ -104,7 +104,7 @@ export default function LandingPage() {
         </ul>
 
         <p className="mt-10 text-center text-[13px] text-[var(--muted)]">
-          Simplework — one sitting, on paper. Ink &amp; paper, nothing else.
+          Prep — one sitting, on paper. Ink &amp; paper, nothing else.
         </p>
       </div>
     </main>

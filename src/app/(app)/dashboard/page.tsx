@@ -84,11 +84,11 @@ export default async function DashboardPage() {
       </div>
       <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
         {firstRun
-          ? "Size the book, sitting 1 — about 8 minutes, all on paper."
+          ? "Sitting 01 — whole numbers, about 8 minutes, all on paper."
           : "One problem. Work it on paper."}
       </p>
 
-      <ContinueCard target={target} />
+      <ContinueCard target={target} firstRun={firstRun} />
 
       <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
         {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
@@ -98,10 +98,16 @@ export default async function DashboardPage() {
 
       <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[var(--muted)]">
         <Link href="/learn" className="hover:text-[var(--ink)]">
-          Lessons
+          Sittings
         </Link>
         <Link href="/review" className="hover:text-[var(--ink)]">
           Review
+        </Link>
+        <Link href="/notebook" className="hover:text-[var(--ink)]">
+          Notebook
+        </Link>
+        <Link href="/pins" className="hover:text-[var(--ink)]">
+          Pins
         </Link>
       </nav>
 
@@ -118,8 +124,16 @@ function PreviewBadge() {
   );
 }
 
-function ContinueCard({ target }: { target: DashboardStats["continue"] }) {
+function ContinueCard({
+  target,
+  firstRun,
+}: {
+  target: DashboardStats["continue"];
+  firstRun: boolean;
+}) {
   if (!target) return null;
+  const verb =
+    firstRun && target.kind === "start" ? "Start today's sitting" : continueVerb(target.kind);
 
   return (
     <Link
@@ -142,7 +156,7 @@ function ContinueCard({ target }: { target: DashboardStats["continue"] }) {
           </p>
         </div>
         <span className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-3 text-base font-semibold text-[var(--accent-fg)]">
-          {continueVerb(target.kind)}
+          {verb}
           <ArrowRight className="h-5 w-5" aria-hidden />
         </span>
       </Card>

@@ -1,7 +1,7 @@
 {
-  "name": "Simplework",
-  "short_name": "Simplework",
-  "description": "A paper-first deep-work math study workspace — one idea at a time.",
+  "name": "Prep",
+  "short_name": "Prep",
+  "description": "A paper-first study desk — one sitting at a time.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

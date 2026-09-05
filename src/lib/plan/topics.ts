@@ -334,14 +334,18 @@ const MATH_TRACKS = [
 
 export const ALL_TRACK_SLUGS = new Set<string>(MATH_TRACKS.flatMap((track) => [...track]));
 
+/** Prep Track A slugs — the Prep curriculum story (not Legacy). */
+const PREP_LESSON_SLUGS = new Set<string>(["prep-whole-numbers"]);
+
 /** Which subject a lesson slug belongs to, or null when unknown. */
 export function subjectForLessonSlug(slug: string): SubjectSlug | null {
   if (ENGLISH_LESSON_SLUGS.has(slug)) return "english";
-  if (MATH_LESSON_SLUGS.has(slug)) return "math";
+  if (MATH_LESSON_SLUGS.has(slug) || PREP_LESSON_SLUGS.has(slug)) return "math";
   return null;
 }
 
 export function trackSlugsFor(slug: string): readonly string[] | null {
+  if (PREP_LESSON_SLUGS.has(slug)) return ["prep-whole-numbers"];
   for (const track of MATH_TRACKS) {
     if ((track as readonly string[]).includes(slug)) return track;
   }

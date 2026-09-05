@@ -7,6 +7,7 @@ import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
 import { BilingualText } from "@/features/stem/desk/BilingualText";
 import { shortEnglishTitle } from "@/features/stem/desk/bilingual";
 import { MathText } from "@/features/stem/desk/StemMath";
+import { PinSittingButton } from "@/features/stem/desk/PinSittingButton";
 import { useDeskSession } from "@/features/stem/desk/useDeskSession";
 import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
@@ -176,6 +177,8 @@ export function ProblemDesk({
             session={session}
             nextLesson={nextLesson}
             english={lesson.focus === "english"}
+            lessonSlug={lesson.slug}
+            lessonTitle={lesson.focus === "english" ? shortEnglishTitle(lesson.title) : lesson.title}
             onFinish={(choice) => {
               finishChoice.current = choice;
               session.finish();
@@ -429,11 +432,15 @@ function CloseScreen({
   session,
   nextLesson,
   english,
+  lessonSlug,
+  lessonTitle,
   onFinish,
 }: {
   session: ReturnType<typeof useDeskSession>;
   nextLesson: NextLessonLink | null;
   english: boolean;
+  lessonSlug: string;
+  lessonTitle: string;
   onFinish: (choice: "home" | "next") => void;
 }) {
   const nextTitle = nextLesson
@@ -469,6 +476,10 @@ function CloseScreen({
         >
           Done
         </Button>
+      </div>
+
+      <div className="mt-6">
+        <PinSittingButton slug={lessonSlug} title={lessonTitle} />
       </div>
     </section>
   );

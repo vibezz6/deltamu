@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { enableLegacy } from "./legacy";
 
 test("landing page shows the calm headline and entry CTAs", async ({ page }) => {
   await page.goto("/");
@@ -16,7 +17,8 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   );
 });
 
-test("learn home lists English and Math only", async ({ page }) => {
+test("learn home lists English and Math only", async ({ page, context }) => {
+  await enableLegacy(context);
   await page.goto("/learn");
 
   await expect(page.getByRole("heading", { name: /english from zero/i })).toBeVisible();
@@ -27,7 +29,8 @@ test("learn home lists English and Math only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^Science$/i })).toHaveCount(0);
 });
 
-test("unsigned learn lists the seeded catalog", async ({ page }) => {
+test("unsigned learn lists the seeded catalog", async ({ page, context }) => {
+  await enableLegacy(context);
   await page.goto("/learn");
 
   await expect(page.getByRole("link", { name: /nouns/i })).toHaveAttribute(
@@ -58,6 +61,7 @@ test("unsigned factors-multiples opens the desk", async ({ page }) => {
 });
 
 test("unsigned catalog marks a completed sample", async ({ page, context }) => {
+  await enableLegacy(context);
   await context.addCookies([
     {
       name: "simplework_progress",

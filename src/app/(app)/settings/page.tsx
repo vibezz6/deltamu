@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
 import { ThemeToggle } from "@/lib/theme/ThemeToggle";
+import { LEGACY_COOKIE, legacyOpen } from "@/features/prep/gate";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { AccountSection } from "./AccountSection";
 import { DataPrivacySection } from "./DataPrivacySection";
+import { LegacyToggle } from "./LegacyToggle";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -56,6 +59,8 @@ async function getViewer(): Promise<Viewer> {
 
 export default async function SettingsPage() {
   const viewer = await getViewer();
+  const jar = await cookies();
+  const showLegacy = legacyOpen(jar.get(LEGACY_COOKIE)?.value ?? null);
 
   return (
     <div className="max-w-2xl">
@@ -66,7 +71,7 @@ export default async function SettingsPage() {
         Preferences &amp; account
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-        Quiet controls for how Simplework looks and how your data is handled.
+        Quiet controls for how Prep looks and how your data is handled.
       </p>
 
       <nav
@@ -81,6 +86,9 @@ export default async function SettingsPage() {
         </a>
         <a href="#data" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Data
+        </a>
+        <a href="#archive" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          Archive
         </a>
         <a href="#about" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           About
@@ -123,6 +131,15 @@ export default async function SettingsPage() {
         </Section>
         </div>
 
+        <div id="archive" className="scroll-mt-20">
+        <Section
+          title="Legacy archive"
+          description="The old Simplework catalog. Hidden by default; Prep Track A is the curriculum now."
+        >
+          <LegacyToggle initial={showLegacy} />
+        </Section>
+        </div>
+
         <div id="about" className="scroll-mt-20">
         <Section title="About">
           <dl className="space-y-2 text-sm">
@@ -141,7 +158,7 @@ export default async function SettingsPage() {
             {APP_TAGLINE}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            Notes live at /notes (URL only, attic) — Lessons · Review are the
+            Notes live at /notes (URL only, attic) — Today · Review are the
             study path.
           </p>
         </Section>

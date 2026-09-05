@@ -23,6 +23,8 @@ describe("route predicates", () => {
     expect(isPublicRoute("/learn/integers-absolute-value")).toBe(true);
     expect(isPublicRoute("/review")).toBe(true);
     expect(isPublicRoute("/notes/review")).toBe(true);
+    expect(isPublicRoute("/notebook")).toBe(true);
+    expect(isPublicRoute("/pins")).toBe(true);
     expect(isPublicRoute("/notes")).toBe(false);
     expect(isPublicRoute("/onboarding")).toBe(false);
   });

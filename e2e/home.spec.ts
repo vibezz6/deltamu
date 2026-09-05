@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { enableLegacy } from "./legacy";
 
 test("continue home is one click to a lesson", async ({ page }) => {
   await page.goto("/dashboard");
@@ -6,14 +7,14 @@ test("continue home is one click to a lesson", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Continue" })).toBeVisible();
   const cta = page.getByTestId("continue-cta");
   await expect(cta).toBeVisible();
-  await expect(cta).toHaveAttribute("href", /\/learn\/points-times-value/);
-  await expect(cta).toContainText(/size the book/i);
+  await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
+  await expect(cta).toContainText(/sitting 01/i);
 
   await expect(page.getByRole("heading", { name: "Welcome back" })).toHaveCount(0);
   await expect(page.getByText(/no scores, no streaks/i)).toHaveCount(0);
 });
 
-test("guest path has no plan, notes, or calibration", async ({ page }) => {
+test("guest path has no plan, notes, or calibration", async ({ page, context }) => {
   await page.goto("/dashboard");
   await expect(page.getByRole("link", { name: /^plan$/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /^notes$/i })).toHaveCount(0);
@@ -23,6 +24,7 @@ test("guest path has no plan, notes, or calibration", async ({ page }) => {
   await expect(page.getByRole("link", { name: /check your feel/i })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /calibration/i })).toHaveCount(0);
 
+  await enableLegacy(context);
   await page.goto("/learn");
   await expect(page.getByRole("heading", { name: /math from zero/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /size the book/i })).toBeVisible();

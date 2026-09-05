@@ -10,12 +10,14 @@
 // resolve the matching DB lesson + problems by slug.
 
 import { ENGLISH_SAMPLE_LESSONS } from "./sampleEnglish";
+import { PREP_SITTINGS } from "./prep";
 import { SIZE_THE_BOOK_LESSONS } from "./sizeTheBook";
 import { ADULT_MONEY_LESSONS } from "./adultMoney";
 import { ODDS_LIFE_LESSONS } from "./oddsLife";
 import { LIFE_MATH_LESSONS } from "./lifeMath";
 
 const EXTRA_MATH_LESSONS = [
+  ...PREP_SITTINGS,
   ...SIZE_THE_BOOK_LESSONS,
   ...ADULT_MONEY_LESSONS,
   ...ODDS_LIFE_LESSONS,

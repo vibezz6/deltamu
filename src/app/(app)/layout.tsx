@@ -13,7 +13,7 @@ function isDeskPath(pathname: string): boolean {
 
 /** Primary masthead navigation (the dashboard is the brand link itself). */
 const NAV_LINKS = [
-  { href: "/learn", label: "Lessons" },
+  { href: "/learn", label: "Sittings" },
   { href: "/review", label: "Review" },
 ] as const;
 
@@ -66,7 +66,7 @@ export default async function AppLayout({
               href="/dashboard"
               className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
             >
-              Simplework
+              Prep
             </Link>
             <nav className="hidden items-center gap-5 sm:flex" aria-label="Primary">
               {NAV_LINKS.map((link) => (
