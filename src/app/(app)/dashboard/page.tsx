@@ -69,11 +69,12 @@ export default async function DashboardPage() {
   const stats = await overlayLocalProgress(live ?? demoDashboardStats());
   const dueCount = stats.preview ? await localDueCount(true) : signedDue;
   const target = preferDueReview(dueCount, stats.continue);
+  const firstRun = stats.preview && stats.lessonsCompleted === 0;
 
   return (
     <div className="mx-auto max-w-xl pt-6">
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        Today
+        {firstRun ? "Start here" : "Today"}
       </p>
       <div className="mt-3 flex items-start justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)]">
@@ -81,8 +82,10 @@ export default async function DashboardPage() {
         </h1>
         {stats.preview ? <PreviewBadge /> : null}
       </div>
-      <p className="mt-2 text-[15px] leading-relaxed text-[var(--muted)]">
-        One problem. Work it on paper.
+      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+        {firstRun
+          ? "Size the book, sitting 1 — about 8 minutes, all on paper."
+          : "One problem. Work it on paper."}
       </p>
 
       <ContinueCard target={target} />
@@ -93,7 +96,7 @@ export default async function DashboardPage() {
         {studyStreakLabel(stats.streak)}
       </p>
 
-      <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--muted)]">
+      <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[var(--muted)]">
         <Link href="/learn" className="hover:text-[var(--ink)]">
           Lessons
         </Link>
@@ -138,9 +141,9 @@ function ContinueCard({ target }: { target: DashboardStats["continue"] }) {
             {target.label}
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)]">
+        <span className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-3 text-base font-semibold text-[var(--accent-fg)]">
           {continueVerb(target.kind)}
-          <ArrowRight className="h-4 w-4" aria-hidden />
+          <ArrowRight className="h-5 w-5" aria-hidden />
         </span>
       </Card>
     </Link>

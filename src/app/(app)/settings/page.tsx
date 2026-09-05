@@ -69,14 +69,35 @@ export default async function SettingsPage() {
         Quiet controls for how Simplework looks and how your data is handled.
       </p>
 
+      <nav
+        aria-label="Settings sections"
+        className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-b border-[var(--hairline)] pb-3 text-sm text-[var(--muted)]"
+      >
+        <a href="#appearance" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          Appearance
+        </a>
+        <a href="#account" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          Account
+        </a>
+        <a href="#data" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          Data
+        </a>
+        <a href="#about" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          About
+        </a>
+      </nav>
+
       <div className="mt-10 space-y-12">
+        <div id="appearance" className="scroll-mt-20">
         <Section
           title="Appearance"
           description="Choose paper, ink, or follow your system. Applied instantly, with no flash on reload."
         >
           <ThemeToggle />
         </Section>
+        </div>
 
+        <div id="account" className="scroll-mt-20">
         <Section
           title="Account"
           description="How your name appears, and the door out."
@@ -88,7 +109,9 @@ export default async function SettingsPage() {
             email={viewer.email}
           />
         </Section>
+        </div>
 
+        <div id="data" className="scroll-mt-20">
         <Section
           title="Data & privacy"
           description="Your work is yours. Take it with you, or remove it entirely."
@@ -98,7 +121,9 @@ export default async function SettingsPage() {
             signedIn={viewer.signedIn}
           />
         </Section>
+        </div>
 
+        <div id="about" className="scroll-mt-20">
         <Section title="About">
           <dl className="space-y-2 text-sm">
             <div className="flex items-baseline justify-between gap-4">
@@ -115,7 +140,12 @@ export default async function SettingsPage() {
           <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
             {APP_TAGLINE}
           </p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+            Notes live at /notes (URL only, attic) — Lessons · Review are the
+            study path.
+          </p>
         </Section>
+        </div>
       </div>
     </div>
   );

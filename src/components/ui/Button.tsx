@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Button roles — primary = the one action (Continue, Next, Start),
+ * secondary = calm alternative (Lessons, Done), ghost = quiet text
+ * action (Sign out, menu). Never two primaries side by side.
+ */
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 

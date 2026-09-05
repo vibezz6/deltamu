@@ -79,13 +79,13 @@ export function ReviewDrill({
         <div className="desk-actions">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             Continue
           </Link>
           <Link
             href="/learn"
-            className="inline-flex min-h-10 items-center px-4 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
             Lessons
           </Link>

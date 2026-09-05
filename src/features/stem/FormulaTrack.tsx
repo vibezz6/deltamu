@@ -20,6 +20,7 @@ export function FormulaTrack({
   blurb,
   sittings,
   status,
+  kicker,
 }: {
   headingId: string;
   title: string;
@@ -27,18 +28,33 @@ export function FormulaTrack({
   blurb: string;
   sittings: FormulaSitting[];
   status: LessonStatus;
+  kicker?: string;
 }) {
   const nextSlug = sittings.find((row) => !status.completed.has(row.slug))?.slug;
+  const doneCount = sittings.filter((row) => status.completed.has(row.slug)).length;
 
   return (
     <section aria-labelledby={headingId}>
-      <h3 id={headingId} className="text-lg font-semibold tracking-tight text-[var(--ink)]">
+      {kicker ? (
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+          {kicker}
+        </p>
+      ) : null}
+      <h3 id={headingId} className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink)]">
         {title}
       </h3>
-      <p className="mt-2 font-mono text-[13px] tabular-nums text-[var(--muted)]">{legend}</p>
-      <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">{blurb}</p>
+      <p className="mt-1 font-mono text-[12px] tabular-nums text-[var(--muted)]">
+        {doneCount}/{sittings.length} done · {legend}
+      </p>
+      <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">{blurb}</p>
 
-      <ol className="mt-6 list-none p-0">
+      <details open className="group mt-6">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="font-mono text-[12px] group-open:hidden">+</span>
+          <span aria-hidden className="font-mono text-[12px] hidden group-open:inline">−</span>
+          {sittings.length} {sittings.length === 1 ? "sitting" : "sittings"}
+        </summary>
+        <ol className="list-none p-0">
         {sittings.map((row, i) => {
           const done = status.completed.has(row.slug);
           const next = row.slug === nextSlug;
@@ -93,7 +109,8 @@ export function FormulaTrack({
             </li>
           );
         })}
-      </ol>
+        </ol>
+      </details>
     </section>
   );
 }

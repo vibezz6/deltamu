@@ -157,12 +157,12 @@ function ComingSoon({
         ← Back to lessons
       </Link>
 
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
         {title}
       </h1>
 
       {summary ? (
-        <p className="mt-3 text-base leading-relaxed text-[var(--muted)]">{summary}</p>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">{summary}</p>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
@@ -172,7 +172,7 @@ function ComingSoon({
         </span>
       </div>
 
-      <Card variant="accent" density="roomy" className="mt-8 space-y-2">
+      <Card variant="accent" density="roomy" className="mt-10 space-y-2">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
           Coming soon
         </p>
@@ -183,6 +183,14 @@ function ComingSoon({
           This lesson is seeded and reachable so the path through the app works
           end to end.
         </p>
+        <div className="pt-2">
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
+          >
+            Continue
+          </Link>
+        </div>
       </Card>
     </article>
   );

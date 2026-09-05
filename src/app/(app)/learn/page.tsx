@@ -143,6 +143,7 @@ function LearnCatalog({
 
   return (
     <div className={english || math ? "max-w-3xl" : "max-w-2xl"}>
+      {math || english ? <LearnIndex hasMath={Boolean(math)} /> : null}
       {math ? (
         <MathCourse topics={math.topics} status={status} asHeading="h1" />
       ) : (
@@ -165,6 +166,35 @@ function LearnCatalog({
         </div>
       ))}
     </div>
+  );
+}
+
+function LearnIndex({ hasMath }: { hasMath: boolean }) {
+  const links = hasMath
+    ? [
+        { href: "#size-the-book-heading", label: "Size the book" },
+        { href: "#adult-money-heading", label: "Adult money" },
+        { href: "#odds-heading", label: "Odds" },
+        { href: "#life-math-heading", label: "Hours" },
+        { href: "#math-heading", label: "Math" },
+        { href: "#english-heading", label: "English" },
+      ]
+    : [{ href: "#english-heading", label: "English" }];
+  return (
+    <nav
+      aria-label="On this page"
+      className="sticky top-0 z-10 mb-8 flex max-w-full flex-wrap gap-x-4 gap-y-2 overflow-x-clip border-b border-[var(--hairline)] bg-[var(--bg)]/95 py-3 backdrop-blur"
+    >
+      {links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          className="rounded outline-none text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+        >
+          {link.label}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -273,6 +303,7 @@ function MathCourse({
           <FormulaTrack
             headingId="size-the-book-heading"
             title="Size the book"
+            kicker="Start here · Track 1"
             legend="~$4k · $30 risk · 2R · 2–4 nanos · 0.50 tick"
             blurb="Math that sizes a trade. Copy the line, then do it on a nano."
             sittings={book}
@@ -285,6 +316,7 @@ function MathCourse({
           <FormulaTrack
             headingId="adult-money-heading"
             title="Adult money"
+            kicker="Track 2"
             legend="Wage · tax · rent · inflation · $30 days"
             blurb="The same percent move, on a paycheck and a book."
             sittings={money}
@@ -297,6 +329,7 @@ function MathCourse({
           <FormulaTrack
             headingId="odds-heading"
             title="Odds"
+            kicker="Track 3"
             legend="n=1 proves nothing · p > 1/3 · stop the day"
             blurb="Streaks are not an edge. Write the dollars."
             sittings={odds}
@@ -309,6 +342,7 @@ function MathCourse({
           <FormulaTrack
             headingId="life-math-heading"
             title="Hours and the rest"
+            kicker="Track 4"
             legend="Sleep · screen · km/h · lempiras · 72"
             blurb="Free-time math that is not a ticket and not SAT."
             sittings={life}
@@ -316,11 +350,18 @@ function MathCourse({
           />
         </div>
       ) : null}
-      <div className="mt-14 space-y-16">
-        {rest.map((topic) => (
-          <TopicGroup key={topic.id} topic={topic} status={status} />
-        ))}
-      </div>
+      <details open className="group mt-14">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+          <span aria-hidden className="font-mono text-[12px] group-open:hidden">+</span>
+          <span aria-hidden className="font-mono text-[12px] hidden group-open:inline">−</span>
+          Math from zero · full list
+        </summary>
+        <div className="mt-8 space-y-16">
+          {rest.map((topic) => (
+            <TopicGroup key={topic.id} topic={topic} status={status} />
+          ))}
+        </div>
+      </details>
     </section>
   );
 }

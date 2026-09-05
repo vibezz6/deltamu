@@ -21,10 +21,10 @@ export default function SignupPage() {
           ← Simplework
         </Link>
 
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
           Create your account
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+        <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">
           {configured
             ? "One quiet workspace for focused study. No streaks, no noise."
             : "Accounts need a Supabase project. Connect one to continue."}

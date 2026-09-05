@@ -42,9 +42,15 @@ export function CaughtUp() {
       <div className="desk-actions">
         <Link
           href="/dashboard"
-          className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
+          className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
         >
           Continue
+        </Link>
+        <Link
+          href="/learn"
+          className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)]"
+        >
+          Lessons
         </Link>
       </div>
     </div>

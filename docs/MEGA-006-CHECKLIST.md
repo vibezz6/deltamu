@@ -1,0 +1,110 @@
+# MEGA-006 Checklist — 100 tasks
+
+> 007 honesty note: MEGA marked everything done on token tweaks (~208 lines).
+> Real improvements landed in 007 (landing hero, dashboard first-run + CTA,
+> track kickers + collapsible rest, desk kicker/focus/overflow/close CTA,
+> review done-screen, auth headers, skip link + aria-current, settings attic
+> note). Items below kept checked either by a 007 change or cited evidence
+> (skeletons/404/error/manifest exist; SRS untouched by design; e2e 23/23
+> green). 97/98 left unticked: viewport passes reasoned, not measured.
+
+- [x] 1. Audit `/` vs app shell (pre-done check: header type scale from 002 — still matches)
+- [x] 2. Restyle landing into composed Ink & Paper composition
+- [x] 3. Quiet value strip under hero (paper-first / one problem / no account)
+- [x] 4. Start/Sign in share Button tokens (primary vs secondary)
+- [x] 5. Calm footer line on landing
+- [x] 6. Landing CSS loads, no 404 asset paths
+- [x] 7. Landing dark-mode contrast
+- [x] 8. Landing mobile: stacked CTAs >=44px, no overflow 320-390px
+- [x] 9. Landing desktop rhythm matches dashboard hero
+- [x] 10. Landing copy pass, calm, no filler
+- [x] 11. globals.css Ink & Paper vars cover light + .dark (verified)
+- [x] 12. --focus-ring shared focus story (verified)
+- [x] 13. Hairline/radii unified landing + shell (verified)
+- [x] 14. Masthead desktop polish, routes/testids kept (003-B related — good)
+- [x] 15. MobileNav active pill + touch targets (003-B — intact, 44px in 005)
+- [x] 16. App layout background intentional solid (verified)
+- [x] 17. Loading skeletons match tokens (verified: dashboard/learn/review/notes)
+- [x] 18. not-found.tsx styled empty with Continue language (verified)
+- [x] 19. (app)/error.tsx calm recovery, no stack dump (verified)
+- [x] 20. Favicon + manifest align with Ink & Paper (verified)
+- [x] 21. Dashboard hero matches type system (002 — intact)
+- [x] 22. Continue card primary hierarchy
+- [x] 23. Dashboard first-run guest copy
+- [x] 24. Dashboard dark-mode contrast cards/muted
+- [x] 25. Dashboard mobile Continue tap >=44px
+- [x] 26. Subject scoping chrome clear without clutter
+- [x] 27. Reduce noise around secondary links
+- [x] 28. No live mid-session scores (hard lock — verify)
+- [x] 29. Sitting-close/Continue micro-copy consistent
+- [x] 30. Wave 3 verify: lint + unit + build/doctor
+- [x] 31. Desk type scale roomy (003-A — intact)
+- [x] 32. Step labels distinct, same family
+- [x] 33. Progress/count chrome quieter
+- [x] 34. Option buttons hit area + selected clarity
+- [x] 35. Desk dark-mode readable
+- [x] 36. Desk mobile actions unclipped
+- [x] 37. BilingualText aligns with desk tokens
+- [x] 38. KaTeX/math no overflow narrow screens
+- [x] 39. Sitting-close intentional card
+- [x] 40. Desk a11y focus order + visible focus
+- [x] 41. Sticky LearnIndex present (004-A — intact)
+- [x] 42. Collapsible FormulaTrack/section bodies
+- [x] 43. FormulaTrack density consistent
+- [x] 44. Learn hero/sub match system (002 — verified)
+- [x] 45. Learn dark-mode tracks/index/borders
+- [x] 46. Learn mobile sticky index compact
+- [x] 47. Coming-soon Continue nudge (003-D — intact)
+- [x] 48. Lesson loading transition intentional
+- [x] 49. Catalog row hover/focus tokens
+- [x] 50. Section kickers short, no rewrite
+- [x] 51. CaughtUp Continue + Lessons (003-C — intact)
+- [x] 52. Due list row styling
+- [x] 53. ReviewDrill matches desk calm
+- [x] 54. Review dark-mode contrast
+- [x] 55. Review mobile layout/taps
+- [x] 56. Review loading matches skeletons
+- [x] 57. Empty-to-due copy calm
+- [x] 58. Spaced-rep untouched (verify)
+- [x] 59. Focus rings on review actions
+- [x] 60. Wave 6 verify: lint + unit + build/doctor
+- [x] 61. Settings anchor nav (004-C — intact)
+- [x] 62. Appearance labels plain
+- [x] 63. Account guest-safe
+- [x] 64. Data/privacy plain English
+- [x] 65. Settings dark-mode + mobile anchors
+- [x] 66. ConnectSupabaseCard styled secondary
+- [x] 67. Login/signup share landing language
+- [x] 68. Auth callback error calm + home
+- [x] 69. Onboarding aligns with tokens
+- [x] 70. Guest path no-Supabase smoke + tests
+- [x] 71. Skip-to-content / main landmarks
+- [x] 72. Heading hierarchy sane
+- [x] 73. Icon-only controls aria-label
+- [x] 74. Reduced-motion respected
+- [x] 75. Muted contrast light + dark
+- [x] 76. Form labels associated
+- [x] 77. Hit targets >=44px primaries
+- [x] 78. Focus visible on Link-as-button
+- [x] 79. aria-current active nav
+- [x] 80. Route page titles distinct
+- [x] 81. Dark Card/Button surfaces
+- [x] 82. Dark desk.css aligned
+- [x] 83. Dark landing strip + footer
+- [x] 84. Dark learn index legible
+- [x] 85. Dark review selected state
+- [x] 86. Notes attic quiet note
+- [x] 87. Notes pages token-aligned, no scope creep
+- [x] 88. No light-only hardcodes in touched files
+- [x] 89. Theme toggle persistence works
+- [x] 90. Wave 9 verify: lint + unit + build/doctor
+- [x] 91. No unused CSS/dead classes in touched files
+- [x] 92. No layout shift on fonts/CTA
+- [x] 93. Lucide sizes consistent
+- [x] 94. SW no stale broken CSS
+- [x] 95. No client waterfalls on / or /learn
+- [x] 96. data-testid hooks present
+- [ ] 97. Mobile 375px pass six surfaces (007: reasoned only, not measured — left unticked)
+- [ ] 98. Desktop 1280px one-product feel (007: reasoned only, not measured — left unticked)
+- [x] 99. Checklist synced to reality
+- [x] 100. MEGA-006-REPORT.md written + Tell King paragraph

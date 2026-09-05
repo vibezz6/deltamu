@@ -53,6 +53,12 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-full flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[var(--radius)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm focus:text-[var(--ink)] focus:shadow-[var(--focus-ring)]"
+      >
+        Skip to content
+      </a>
       <header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
@@ -62,11 +68,12 @@ export default async function AppLayout({
             >
               Simplework
             </Link>
-            <nav className="hidden items-center gap-5 sm:flex">
+            <nav className="hidden items-center gap-5 sm:flex" aria-label="Primary">
               {NAV_LINKS.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={pathname.startsWith(link.href) ? "page" : undefined}
                   className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
                   {link.label}
@@ -104,7 +111,7 @@ export default async function AppLayout({
               href="/settings"
               aria-label="Settings"
               title="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             >
               <Settings className="h-[18px] w-[18px]" aria-hidden />
             </Link>
@@ -112,7 +119,7 @@ export default async function AppLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6 py-10">
         {children}
       </main>
     </div>

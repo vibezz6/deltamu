@@ -42,7 +42,7 @@ export function MobileNav({ links }: MobileNavProps) {
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       >
         {open ? (
           <X className="h-[18px] w-[18px]" aria-hidden />
@@ -55,7 +55,7 @@ export function MobileNav({ links }: MobileNavProps) {
         <nav
           id="mobile-nav-menu"
           aria-label="Primary"
-          className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1"
+          className="absolute left-0 top-full z-50 mt-2 w-52 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1 shadow-lg"
         >
           {links.map((link) => {
             const active =
@@ -66,9 +66,9 @@ export function MobileNav({ links }: MobileNavProps) {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-[var(--radius)] px-3 py-2 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
+                  "block rounded-[var(--radius)] px-3 py-2.5 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
                   active
-                    ? "font-medium text-[var(--ink)]"
+                    ? "bg-[var(--bg)] font-medium text-[var(--ink)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >

@@ -1,6 +1,12 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
+/**
+ * Card roles — keep three, each with one job:
+ * default = bordered surface (lesson rows), accent = default + left
+ * accent bar (the one Continue / next action), quiet = borderless
+ * calm note (empty states only).
+ */
 type Variant = "default" | "accent" | "quiet";
 type Density = "compact" | "normal" | "roomy";
 
@@ -14,7 +20,7 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const variantClass: Record<Variant, string> = {
   default: "border-[var(--hairline)] bg-[var(--surface)]",
   accent: "border-[var(--hairline)] border-l-2 border-l-[var(--accent)] bg-[var(--surface)]",
-  quiet: "border-[var(--hairline)] bg-transparent",
+  quiet: "border-transparent bg-transparent",
 };
 
 const densityClass: Record<Density, string> = {

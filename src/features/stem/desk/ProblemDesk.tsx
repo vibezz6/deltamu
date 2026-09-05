@@ -154,7 +154,7 @@ export function ProblemDesk({
             <button
               type="button"
               onClick={() => session.setShowPause(true)}
-              className="text-[11px] text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs text-[var(--muted)] underline-offset-4 hover:text-[var(--ink)] hover:underline"
             >
               Pause
             </button>
@@ -183,7 +183,10 @@ export function ProblemDesk({
           />
         ) : item ? (
           <section className="desk-body" key={item.id}>
-            <div className="desk-kicker">{kicker(item)}</div>
+            <div className="desk-kicker">
+              <span>{kicker(item)}</span>
+              <span aria-hidden className="opacity-60"> · Step {index + 1}</span>
+            </div>
             <ItemBody item={item} session={session} english={lesson.focus === "english"} />
           </section>
         ) : null}
@@ -453,6 +456,7 @@ function CloseScreen({
           <Button
             data-step-action
             data-testid="next-lesson"
+            size="lg"
             onClick={() => onFinish("next")}
           >
             Next · {nextTitle}
