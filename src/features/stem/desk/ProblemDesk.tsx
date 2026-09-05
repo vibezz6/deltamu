@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
@@ -179,6 +180,7 @@ export function ProblemDesk({
             english={lesson.focus === "english"}
             lessonSlug={lesson.slug}
             lessonTitle={lesson.focus === "english" ? shortEnglishTitle(lesson.title) : lesson.title}
+            reflect={lesson.reflectPrompt}
             onFinish={(choice) => {
               finishChoice.current = choice;
               session.finish();
@@ -434,6 +436,7 @@ function CloseScreen({
   english,
   lessonSlug,
   lessonTitle,
+  reflect,
   onFinish,
 }: {
   session: ReturnType<typeof useDeskSession>;
@@ -441,6 +444,7 @@ function CloseScreen({
   english: boolean;
   lessonSlug: string;
   lessonTitle: string;
+  reflect: string;
   onFinish: (choice: "home" | "next") => void;
 }) {
   const nextTitle = nextLesson
@@ -457,6 +461,15 @@ function CloseScreen({
           ? "You worked it on paper. That miss is waiting in Review."
           : "You worked it on paper."}
       </p>
+      {reflect ? (
+        <p className="mt-4 border-l-2 border-[var(--accent)] pl-3 text-[0.95rem] leading-relaxed text-[var(--ink)]">
+          {reflect}{" "}
+          <Link href="/notebook" className="underline underline-offset-4 text-[var(--muted)] hover:text-[var(--ink)]">
+            Jot it in the notebook
+          </Link>
+          .
+        </p>
+      ) : null}
 
       <div className="desk-actions">
         {nextLesson ? (

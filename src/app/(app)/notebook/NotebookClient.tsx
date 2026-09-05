@@ -8,6 +8,7 @@ import {
   pinNote,
   readNotes,
   saveNote,
+  updateNote,
   type StudyNote,
 } from "@/features/prep/study";
 
@@ -19,6 +20,8 @@ export function NotebookClient() {
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [draft, setDraft] = useState("");
   const [ready, setReady] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState("");
 
   useEffect(() => {
     setNotes(readNotes());
@@ -105,25 +108,72 @@ export function NotebookClient() {
               key={note.id}
               className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4"
             >
-              <p className="text-[15px] leading-relaxed text-[var(--ink)]">
-                {note.text}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => pinNote(note)}
-                >
-                  Pin
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setNotes(deleteNote(note.id))}
-                >
-                  Delete
-                </Button>
-              </div>
+              {editingId === note.id ? (
+                <>
+                  <textarea
+                    value={editDraft}
+                    onChange={(event) => setEditDraft(event.target.value)}
+                    rows={3}
+                    aria-label="Edit note"
+                    className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                  />
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setNotes(updateNote(note.id, editDraft));
+                        setEditingId(null);
+                      }}
+                    >
+                      Save
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditingId(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-[15px] leading-relaxed text-[var(--ink)]">
+                    {note.text}
+                  </p>
+                  {note.slug ? (
+                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
+                      {note.slug}
+                    </p>
+                  ) : null}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setEditDraft(note.text);
+                        setEditingId(note.id);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => pinNote(note)}
+                    >
+                      Pin
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setNotes(deleteNote(note.id))}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>

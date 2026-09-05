@@ -146,7 +146,7 @@ export function resolveLocalContinue(
   }
   return {
     href: "/learn",
-    label: "Browse lessons",
+    label: "Browse sittings",
     context: "Samples done",
     kind: "next",
   };

@@ -12,6 +12,9 @@ import {
 } from "@/features/dashboard/stats";
 import type { DashboardStats } from "@/features/dashboard/types";
 import { getPlayableLessons } from "@/features/stem/catalog";
+import { PREP_TRACK_A } from "@/features/stem/prep";
+import { HomeNotes, HomePins } from "./HomePersonal";
+import { ProfileChip } from "./ProfileChip";
 import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
@@ -69,6 +72,10 @@ export default async function DashboardPage() {
   const dueCount = stats.preview ? await localDueCount(true) : signedDue;
   const target = preferDueReview(dueCount, stats.continue);
   const firstRun = stats.preview && stats.lessonsCompleted === 0;
+  const jar = await cookies();
+  const device = parseLocalProgress(jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null);
+  const completed = new Set(device?.completed ?? []);
+  const lastSlug = device?.lastSlug ?? null;
 
   return (
     <div className="mx-auto max-w-xl pt-6">
@@ -79,7 +86,10 @@ export default async function DashboardPage() {
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)]">
           Continue
         </h1>
-        {stats.preview ? <PreviewBadge /> : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <ProfileChip />
+          {stats.preview ? <PreviewBadge /> : null}
+        </div>
       </div>
       <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
         {firstRun
@@ -88,6 +98,11 @@ export default async function DashboardPage() {
       </p>
 
       <ContinueCard target={target} firstRun={firstRun} />
+
+      <TrackMap completed={completed} lastSlug={lastSlug} />
+
+      <HomePins />
+      <HomeNotes />
 
       <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
         {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
@@ -114,8 +129,65 @@ export default async function DashboardPage() {
   );
 }
 
-function PreviewBadge() {
+function TrackMap({
+  completed,
+  lastSlug,
+}: {
+  completed: Set<string>;
+  lastSlug: string | null;
+}) {
   return (
+    <section aria-labelledby="track-map-heading" className="mt-10">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="track-map-heading" className="text-base font-medium text-[var(--ink)]">
+          Track A · Foundations
+        </h2>
+        <Link href="/learn" className="text-[13px] text-[var(--muted)] hover:text-[var(--ink)]">
+          All sittings
+        </Link>
+      </div>
+      <ol className="mt-3 list-none p-0">
+        {PREP_TRACK_A.map((entry) => {
+          const done = entry.slug ? completed.has(entry.slug) : false;
+          const started = entry.slug !== null && entry.slug === lastSlug && !done;
+          const chip = done ? "Done" : started ? "In progress" : entry.slug ? "Next" : "Soon";
+          const row = (
+            <>
+              <span
+                className="w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+                aria-hidden
+              >
+                {entry.n}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">
+                {entry.title}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                {chip}
+              </span>
+            </>
+          );
+          return (
+            <li key={entry.n} className="border-t border-[var(--hairline)] last:border-b">
+              {entry.slug ? (
+                <Link
+                  href={`/learn/${entry.slug}`}
+                  className="flex items-baseline gap-4 rounded-[var(--radius)] py-3 outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
+                >
+                  {row}
+                </Link>
+              ) : (
+                <div className="flex items-baseline gap-4 py-3 opacity-70">{row}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function PreviewBadge() {  return (
     <span className="tabular shrink-0 rounded-full border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
       Preview
     </span>

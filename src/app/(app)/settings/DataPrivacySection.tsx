@@ -1,10 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, Trash2 } from "lucide-react";
+import { Download, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import {
+  applyBackup,
+  collectBackup,
+  parseBackup,
+} from "@/features/prep/backup";
 import {
   deleteAccountAction,
   exportMyDataAction,
@@ -37,6 +42,58 @@ export function DataPrivacySection({
   const [confirmText, setConfirmText] = useState("");
   const [deleting, startDelete] = useTransition();
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const [importError, setImportError] = useState<string | null>(null);
+  const [imported, setImported] = useState(false);
+
+  function readCookies(): Record<string, string> {
+    const out: Record<string, string> = {};
+    try {
+      for (const part of document.cookie.split(";")) {
+        const idx = part.indexOf("=");
+        if (idx === -1) continue;
+        const name = part.slice(0, idx).trim();
+        if (name) out[name] = decodeURIComponent(part.slice(idx + 1).trim());
+      }
+    } catch {
+      /* private mode */
+    }
+    return out;
+  }
+
+  function handleDeviceExport() {
+    const doc = collectBackup(window.localStorage, readCookies);
+    const blob = new Blob([JSON.stringify(doc, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `prep-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleDeviceImport(file: File | undefined) {
+    setImportError(null);
+    setImported(false);
+    if (!file) return;
+    try {
+      const doc = parseBackup(JSON.parse(await file.text()));
+      if (!doc) {
+        setImportError("That file is not a Prep backup.");
+        return;
+      }
+      applyBackup(doc, window.localStorage, (name, value) => {
+        document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+      });
+      setImported(true);
+    } catch {
+      setImportError("Could not read that file.");
+    }
+  }
 
   function handleExport() {
     setExportError(null);
@@ -73,8 +130,57 @@ export function DataPrivacySection({
 
   return (
     <div className="space-y-8">
-      {/* Export */}
+      {/* This-device backup */}
       <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-[var(--ink)]">Back up this device</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+            Download your Prep progress, notes, and pins as one JSON file —
+            then import it on another browser to pick up where you left off.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={handleDeviceExport}>
+            <Download className="h-4 w-4" aria-hidden />
+            Export backup
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => document.getElementById("prep-import-file")?.click()}
+          >
+            <Upload className="h-4 w-4" aria-hidden />
+            Import backup
+          </Button>
+          <input
+            id="prep-import-file"
+            type="file"
+            accept="application/json"
+            className="sr-only"
+            onChange={(event) => {
+              void handleDeviceImport(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+        </div>
+        {imported ? (
+          <p className="text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
+            Backup restored on this device. Refresh Today to see it.
+          </p>
+        ) : null}
+        {importError ? (
+          <p
+            role="alert"
+            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+          >
+            {importError}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Export */}
+      <div className="space-y-3 border-t border-[var(--hairline)] pt-6">
         <div>
           <p className="text-sm font-medium text-[var(--ink)]">Export my data</p>
           <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">

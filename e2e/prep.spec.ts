@@ -19,6 +19,15 @@ test.describe("Prep", () => {
     await expect(
       page.getByRole("heading", { name: /that.?s the sitting/i }),
     ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("link", { name: /jot it in the notebook/i })).toBeVisible();
+  });
+
+  test("Today is a personal home: profile, track map, notes", async ({ page }) => {
+    await page.goto("/dashboard");
+    await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /track a/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /recent notes/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /pinned/i })).toHaveCount(0);
   });
 
   test("Learn leads with Track A and hides Legacy by default", async ({ page }) => {
@@ -38,11 +47,16 @@ test.describe("Prep", () => {
     await expect(page.getByRole("heading", { name: /size the book/i })).toBeVisible();
   });
 
-  test("Notebook saves a note and Pins keeps a sitting", async ({ page }) => {
+  test("Notebook saves, edits, and keeps a note", async ({ page }) => {
     await page.goto("/notebook");
     await page.getByLabel(/new note/i).fill("Place value is digit times place.");
     await page.getByRole("button", { name: /save note/i }).click();
     await expect(page.getByText(/place value is digit times place/i)).toBeVisible();
+
+    await page.getByRole("button", { name: /^edit$/i }).click();
+    await page.getByLabel(/edit note/i).fill("Place value is digit times place, edited.");
+    await page.getByRole("button", { name: /^save$/i }).click();
+    await expect(page.getByText(/edited\./i)).toBeVisible();
 
     await page.goto("/learn/prep-whole-numbers");
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });

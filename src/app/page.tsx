@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { PROFILE_COOKIE, parseProfile } from "@/features/prep/profile";
 
 const BEATS = [
   { n: "01", title: "Paper first", body: "Screen sets up. Paper thinks." },
@@ -13,14 +15,17 @@ const SITTING_STEPS = [
   { k: "Check", t: "Sealed. One check." },
 ] as const;
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const jar = await cookies();
+  const profile = parseProfile(jar.get(PROFILE_COOKIE)?.value ?? null);
+  const returning = profile !== null;
   return (
     <main className="flex flex-1 justify-center px-6 py-12 sm:py-20">
       <div className="w-full max-w-4xl">
         <div className="grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:items-center">
           <section>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              Prep · Track A
+              {returning ? `Welcome back, ${profile.name}` : "Prep · Track A"}
             </p>
             <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-[var(--ink)] sm:text-5xl">
               A quiet place to actually learn.

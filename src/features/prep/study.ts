@@ -105,6 +105,16 @@ export function deleteNote(id: string): StudyNote[] {
   return next;
 }
 
+export function updateNote(id: string, text: string): StudyNote[] {
+  const trimmed = text.trim();
+  if (!trimmed) return readNotes();
+  const next = readNotes().map((note) =>
+    note.id === id ? { ...note, text: trimmed.slice(0, 2000) } : note,
+  );
+  writeList(NOTES_KEY, next);
+  return next;
+}
+
 export function readPins(): StudyPin[] {
   return readList<unknown>(PINS_KEY)
     .map(validPin)
