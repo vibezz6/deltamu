@@ -39,7 +39,7 @@
 
 .desk-bar {
   margin-top: 0.6rem;
-  height: 3px;
+  height: 2px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--hairline);
@@ -90,10 +90,15 @@
 }
 
 .desk-formula {
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
   font-size: 1rem;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--ink);
 }
 

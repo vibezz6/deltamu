@@ -87,7 +87,7 @@ export function ReviewDrill({
             href="/learn"
             className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
-            Lessons
+            Sittings
           </Link>
         </div>
       </div>

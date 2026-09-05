@@ -33,7 +33,21 @@ export function NotebookClient() {
     setDraft("");
   }
 
-  if (!ready) return null;
+  if (!ready) {
+    return (
+      <div className="max-w-2xl" aria-busy="true">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+          Notebook
+        </p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          Sitting notes
+        </h1>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+          Reflect answers live here, on this device. No account needed.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-2xl">

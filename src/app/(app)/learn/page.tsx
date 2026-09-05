@@ -147,6 +147,11 @@ function LearnCatalog({
   const rest = sections.filter(
     (section) => section.subject.slug !== "english" && section.subject.slug !== "math",
   );
+  const legacyCount = sections.reduce(
+    (n, section) =>
+      n + section.topics.reduce((m, topic) => m + topic.lessons.length, 0),
+    0,
+  );
 
   return (
     <div className={english || math ? "max-w-3xl" : "max-w-2xl"}>
@@ -163,12 +168,26 @@ function LearnCatalog({
           Legacy archive · old Simplework catalog
         </summary>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-          Archive, not the curriculum. Open by default in{" "}
-          <Link href="/settings#archive" className="underline underline-offset-4 hover:text-[var(--ink)]">
-            Settings · Archive
-          </Link>
-          .
+          {showLegacy ? (
+            <>
+              Archive, not the curriculum. Hide it again in{" "}
+              <Link href="/settings#archive" className="underline underline-offset-4 hover:text-[var(--ink)]">
+                Settings · Archive
+              </Link>
+              .
+            </>
+          ) : (
+            <>
+              {legacyCount} archived sittings stay here, out of the way. Open
+              them in{" "}
+              <Link href="/settings#archive" className="underline underline-offset-4 hover:text-[var(--ink)]">
+                Settings · Archive
+              </Link>
+              .
+            </>
+          )}
         </p>
+        {showLegacy ? (
         <div className="mt-8">
           {math || english ? <LearnIndex hasMath={Boolean(math)} /> : null}
           {math ? (
@@ -193,6 +212,7 @@ function LearnCatalog({
             </div>
           ))}
         </div>
+        ) : null}
       </details>
     </div>
   );
@@ -223,7 +243,7 @@ function PrepTrackSection({ status }: { status: LessonStatus }) {
           <li key={sitting.id}>
             <Link
               href={`/learn/${sitting.slug}`}
-              className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3.5 outline-none last:border-b focus-visible:shadow-[var(--focus-ring)]"
+              className="flex items-baseline gap-4 rounded-[var(--radius)] border-t border-[var(--hairline)] py-4 outline-none transition-colors last:border-b hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
             >
               <span
                 className={

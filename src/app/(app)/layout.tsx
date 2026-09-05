@@ -15,6 +15,7 @@ function isDeskPath(pathname: string): boolean {
 const NAV_LINKS = [
   { href: "/learn", label: "Sittings" },
   { href: "/review", label: "Review" },
+  { href: "/notebook", label: "Notebook" },
 ] as const;
 
 

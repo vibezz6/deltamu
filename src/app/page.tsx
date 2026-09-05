@@ -2,15 +2,15 @@ import Link from "next/link";
 
 const BEATS = [
   { n: "01", title: "Paper first", body: "Screen sets up. Paper thinks." },
-  { n: "02", title: "One problem", body: "Idea, worked, try, check." },
+  { n: "02", title: "One sitting", body: "Idea, worked, try, check." },
   { n: "03", title: "No account", body: "Guest study, this device." },
 ] as const;
 
-const PREVIEW_STEPS = [
-  { k: "Idea", t: "dollars = stop_pts × $/pt" },
-  { k: "Worked", t: "32.50 × $0.20 = $6.50" },
-  { k: "Try", t: "On paper. One attempt." },
-  { k: "Check", t: "One check. Still shaky?" },
+const SITTING_STEPS = [
+  { k: "Idea", t: "value = digit × place" },
+  { k: "Worked", t: "4,706 = 4000 + 700 + 6" },
+  { k: "Try", t: "On paper. Four tries." },
+  { k: "Check", t: "Sealed. One check." },
 ] as const;
 
 export default function LandingPage() {
@@ -20,14 +20,15 @@ export default function LandingPage() {
         <div className="grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:items-center">
           <section>
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              Prep — study desk
+              Prep · Track A
             </p>
             <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-[var(--ink)] sm:text-5xl">
               A quiet place to actually learn.
             </h1>
             <p className="mt-4 max-w-md text-[16px] leading-relaxed text-[var(--muted)]">
-              One problem at a time, worked on paper. No streaks, no feed, no
-              account required.
+              Start with whole numbers — Sitting 01 rebuilds place value in
+              about 8 minutes, all on paper. No streaks, no feed, no account
+              required.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
@@ -37,10 +38,10 @@ export default function LandingPage() {
                 Start
               </Link>
               <Link
-                href="/learn"
+                href="/learn/prep-whole-numbers"
                 className="inline-flex min-h-12 items-center justify-center px-2 text-[15px] font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
               >
-                Browse lessons
+                See Sitting 01
               </Link>
             </div>
             <p className="mt-4 text-sm text-[var(--muted)]">
@@ -55,14 +56,14 @@ export default function LandingPage() {
           </section>
 
           <aside
-            aria-label="A sitting preview"
+            aria-label="Sitting 01 preview"
             className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
           >
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              A sitting · 8 min
+              Sitting 01 · Whole numbers · 8 min
             </p>
             <ol className="mt-4 space-y-0">
-              {PREVIEW_STEPS.map((step, i) => (
+              {SITTING_STEPS.map((step, i) => (
                 <li
                   key={step.k}
                   className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3 last:border-b"
@@ -104,7 +105,7 @@ export default function LandingPage() {
         </ul>
 
         <p className="mt-10 text-center text-[13px] text-[var(--muted)]">
-          Prep — one sitting, on paper. Ink &amp; paper, nothing else.
+          Prep — one sitting, on paper. A new chapter, not the old grind.
         </p>
       </div>
     </main>

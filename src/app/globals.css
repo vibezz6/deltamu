@@ -2,17 +2,18 @@
 @import "katex/dist/katex.min.css";
 
 /* ============================================================
-   Ink & Paper — design tokens
-   Light = paper; deep-indigo accent. Calm, serious instrument.
+   Prep — design tokens
+   Warm paper; deep-emerald accent. A quiet adult instrument:
+   one accent, generous type, empty space.
    ============================================================ */
 :root {
-  --bg: #faf8f4;
-  --surface: #ffffff;
-  --ink: #1a1916;
-  --muted: #6b6760;
-  --hairline: #e5e0d8;
-  --accent: #4338ca;
-  --accent-hover: #3730a3;
+  --bg: #faf7f1;
+  --surface: #fffdf9;
+  --ink: #1d1a14;
+  --muted: #6f6a5e;
+  --hairline: #e7e0d2;
+  --accent: #0b6e4f;
+  --accent-hover: #095a41;
 
   /* supporting tokens derived from the palette above */
   --accent-fg: #ffffff;
@@ -26,27 +27,27 @@
    a dark-set OS; `.dark` (below) always forces dark. */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --bg: #16151a;
-    --surface: #1e1d24;
-    --ink: #eceae3;
-    --muted: #9a968d;
-    --hairline: #2c2a33;
-    --accent: #6366f1;
-    --accent-hover: #818cf8;
-    --accent-fg: #ffffff;
+    --bg: #141310;
+    --surface: #1d1c17;
+    --ink: #ede9dd;
+    --muted: #a8a396;
+    --hairline: #2e2c25;
+    --accent: #4cc38a;
+    --accent-hover: #6fd3a0;
+    --accent-fg: #052018;
   }
 }
 
 /* Manual override: `.dark` on <html> forces dark regardless of OS setting. */
 .dark {
-  --bg: #16151a;
-  --surface: #1e1d24;
-  --ink: #eceae3;
-  --muted: #9a968d;
-  --hairline: #2c2a33;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --accent-fg: #ffffff;
+  --bg: #141310;
+  --surface: #1d1c17;
+  --ink: #ede9dd;
+  --muted: #a8a396;
+  --hairline: #2e2c25;
+  --accent: #4cc38a;
+  --accent-hover: #6fd3a0;
+  --accent-fg: #052018;
 }
 
 /* Expose tokens to Tailwind's utility layer so `bg-bg`, `text-ink`,

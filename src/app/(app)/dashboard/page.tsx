@@ -9,7 +9,6 @@ import { getDashboardStats, getDueReviewCount } from "@/features/dashboard/queri
 import {
   continueVerb,
   formatDuration,
-  studyStreakLabel,
 } from "@/features/dashboard/stats";
 import type { DashboardStats } from "@/features/dashboard/types";
 import { getPlayableLessons } from "@/features/stem/catalog";
@@ -92,8 +91,7 @@ export default async function DashboardPage() {
 
       <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
         {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
-        {stats.lessonsCompleted === 1 ? "lesson" : "lessons"} ·{" "}
-        {studyStreakLabel(stats.streak)}
+        {stats.lessonsCompleted === 1 ? "sitting" : "sittings"} done
       </p>
 
       <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[var(--muted)]">

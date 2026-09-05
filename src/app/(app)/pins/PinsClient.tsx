@@ -17,7 +17,21 @@ export function PinsClient() {
     setReady(true);
   }, []);
 
-  if (!ready) return null;
+  if (!ready) {
+    return (
+      <div className="max-w-2xl" aria-busy="true">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+          Pins
+        </p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
+          Pinned
+        </h1>
+        <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
+          Sittings and notes worth coming back to. Stored on this device.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-2xl">
