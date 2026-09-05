@@ -1,0 +1,17 @@
+-- 0026_add_intro_to_functions.sql
+-- New lesson: Intro to Functions (Algebra Basics). Claude style: 3 teach with coordinate visual, 3 worked, etc.
+-- Ties to expressions and coordinate plane.
+
+insert into public.lessons
+  (id, topic_id, slug, title, summary, difficulty, content, est_minutes, sort_order, is_published)
+values
+  (md5('sw:lesson:intro-to-functions')::uuid, md5('sw:topic:math/algebra-basics')::uuid, $s$intro-to-functions$s$, $s$Intro to Functions$s$, $s$Functions are rules that turn input into output, like machines.$s$, 3, $json${"hook": "Functions are everywhere — a vending machine takes money (input) and gives snack (output). f(x) = 2x + 1 is a rule.", "concept": "A function f takes an input x and produces a unique output f(x). It can be shown as a rule, table, graph, or words. Each input has exactly one output.", "teach": [{"title": "Input and output", "body": "The input is the starting number or value. The output is what the rule produces.", "example": {"problem": "f(3) where f(x)=2x", "result": "6"}}, {"title": "The rule f(x)", "body": "f(x) = 2x means double the input. f(4)=8.", "example": {"problem": "f(5)=2*5+1", "result": "11"}, "takeaway": "f(x) is the output for input x."}, {"title": "Tables and graphs", "body": "Make a table of inputs and outputs, then plot on coordinate plane.", "example": {"problem": "x=1,2,3 for f(x)=x+1", "result": "(1,2),(2,3),(3,4)"}, "visual": {"kind": "coordinate", "points": [{"x":1,"y":2},{"x":2,"y":3}], "label": "graph the pairs"}}], "workedExamples": [{"problem": "f(x)=3x. What is f(4)?", "solution": "12", "explanation": "Input 4, rule multiply by 3: 3*4=12."}, {"problem": "f(x)=x+2. f(7)?", "solution": "9", "explanation": "Add the input to 2."}, {"problem": "From table: input 1 output 4, input 2 output 6. Rule?", "solution": "f(x)=2x+2", "explanation": "Double plus 2."}], "tryIt": [{"prompt": "f(x)=4x. f(3)?", "solution": "12", "explanation": "4*3=12."}, {"prompt": "f(x)=x-3. f(10)?", "solution": "7", "explanation": "10-3=7."}], "practice": ["f(x)=5x. f(2)?", "f(x)=x+4. f(6)?", "Rule for inputs 0->1, 1->3, 2->5?"], "pitfalls": ["One input giving two outputs (not a function).", "Forgetting order of operations in the rule.", "Mixing input and output in table."], "reflectPrompt": "Think of a real machine or rule (like doubling a recipe). What is input and output?"} $json$::jsonb, 12, 7, true)
+on conflict (topic_id, slug) do nothing;
+
+insert into public.problems
+  (id, lesson_id, kind, prompt, choices, answer, explanation, sort_order)
+values
+  (md5('sw:problem:intro-to-functions#1')::uuid, md5('sw:lesson:intro-to-functions')::uuid, 'multiple_choice', $s$f(x)=2x. f(5)?$s$, $json$["7", "10", "3", "25"]$json$::jsonb, jsonb_build_object('correct_index', 1), $s$2*5=10.$s$, 1),
+  (md5('sw:problem:intro-to-functions#2')::uuid, md5('sw:lesson:intro-to-functions')::uuid, 'multiple_choice', $s$Input 3, output 7. Rule f(x)=?$s$, $json$["x+4", "2x+1", "x*2", "x-4"]$json$::jsonb, jsonb_build_object('correct_index', 0), $s$3+4=7.$s$, 2),
+  (md5('sw:problem:intro-to-functions#3')::uuid, md5('sw:lesson:intro-to-functions')::uuid, 'multiple_choice', $s$Which is a function? Table with one output per input.$s$, $json$["Yes, unique output", "No, two outputs for input", "Only if linear", "Always"]$json$::jsonb, jsonb_build_object('correct_index', 0), $s$Definition: each input exactly one output.$s$, 3)
+on conflict (id) do nothing;

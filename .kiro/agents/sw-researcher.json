@@ -1,0 +1,7 @@
+{
+  "name": "sw-researcher",
+  "description": "Read-only same-model (claude-opus-4.8) researcher for parallel investigation stages.",
+  "model": "claude-opus-4.8",
+  "tools": ["read", "grep", "glob", "web_fetch"],
+  "allowedTools": ["read", "grep", "glob", "web_fetch"]
+}

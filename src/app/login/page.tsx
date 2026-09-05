@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthForm } from "@/components/auth/AuthForm";
+import { ConnectSupabaseCard } from "@/components/ConnectSupabaseCard";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+};
+
+export default function LoginPage() {
+  const configured = isSupabaseConfigured();
+
+  return (
+    <main className="flex flex-1 items-center justify-center px-6 py-24">
+      <div className="w-full max-w-sm">
+        <Link
+          href="/"
+          className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+        >
+          ← Simplework
+        </Link>
+
+        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+          Sign in
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          {configured
+            ? "Welcome back. Pick up where you left off."
+            : "Sign-in needs a Supabase project. Connect one to continue."}
+        </p>
+
+        {configured ? (
+          <AuthForm mode="signin" />
+        ) : (
+          <div className="mt-8">
+            <ConnectSupabaseCard />
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

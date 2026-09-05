@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+
+test("landing page shows the calm headline and entry CTAs", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", { name: /a quiet place to actually learn\./i }),
+  ).toBeVisible();
+
+  const start = page.getByRole("link", { name: "Start" });
+  await expect(start).toBeVisible();
+  await expect(start).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/login",
+  );
+});
+
+test("learn home lists English and Math only", async ({ page }) => {
+  await page.goto("/learn");
+
+  await expect(page.getByRole("heading", { name: /english from zero/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /math from zero/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lessons" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^CS$/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /computer science/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /^Science$/i })).toHaveCount(0);
+});
+
+test("unsigned learn lists the seeded catalog", async ({ page }) => {
+  await page.goto("/learn");
+
+  await expect(page.getByRole("link", { name: /nouns/i })).toHaveAttribute(
+    "href",
+    "/learn/english-nouns-names",
+  );
+  await expect(page.getByRole("heading", { name: /size the book/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /adult money/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^odds$/i })).toBeVisible();
+  await expect(page.getByText(/\$30 risk/i)).toBeVisible();
+  await expect(page.getByText(/dollars = stop_pts/i).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /points/i }).first()).toHaveAttribute(
+    "href",
+    "/learn/points-times-value",
+  );
+  await expect(page.getByRole("heading", { name: "Number Sense" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /factors, multiples & divisibility/i }),
+  ).toHaveAttribute("href", "/learn/factors-multiples");
+  await expect(page.getByRole("link", { name: /prime factorization/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /histograms/i })).toBeVisible();
+});
+
+test("unsigned factors-multiples opens the desk", async ({ page }) => {
+  await page.goto("/learn/factors-multiples");
+  await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: /factors/i })).toBeVisible();
+});
+
+test("unsigned catalog marks a completed sample", async ({ page, context }) => {
+  await context.addCookies([
+    {
+      name: "simplework_progress",
+      value: "1|integers-absolute-value|integers-absolute-value",
+      url: "http://127.0.0.1:8080",
+    },
+  ]);
+  await page.goto("/learn");
+  await expect(page.getByText(/^done$/i)).toBeVisible();
+});

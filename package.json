@@ -1,0 +1,69 @@
+{
+  "name": "simplework",
+  "private": true,
+  "version": "1.1.0-next.0",
+  "description": "a paper-first deep-work math study workspace",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vibezz6/simplework.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vibezz6/simplework/issues"
+  },
+  "homepage": "https://github.com/vibezz6/simplework#readme",
+  "keywords": [
+    "deep-work",
+    "math",
+    "study",
+    "focus",
+    "nextjs",
+    "react",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev -p 8080 -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -p 8080 -H 127.0.0.1",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test",
+    "db:verify": "node scripts/verify-migrations.mjs",
+    "catalog:extract": "node scripts/extract-catalog.mjs",
+    "doctor": "npm run lint && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.0",
+    "@supabase/supabase-js": "^2.108.2",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/speed-insights": "^2.0.0",
+    "clsx": "^2.1.1",
+    "katex": "^0.17.0",
+    "lucide-react": "^1.22.0",
+    "next": "15.5.19",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "server-only": "^0.0.1",
+    "tailwind-merge": "^3.3.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@playwright/test": "^1.52.0",
+    "@tailwindcss/postcss": "^4.3.2",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/react": "16.3.2",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "embedded-postgres": "^18.4.0-beta.17",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.19",
+    "jsdom": "29.1.1",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}

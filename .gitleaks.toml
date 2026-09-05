@@ -1,0 +1,14 @@
+title = "learnv2 gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known safe placeholders and docs"
+paths = [
+  '''\.env\.example$''',
+  '''^docs/''',
+  '''^BATCHES\.md$''',
+  '''^CHANGELOG\.md$''',
+  '''sk-or-v1-your-key-here''',
+]
