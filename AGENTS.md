@@ -7,12 +7,16 @@
 ## What this is
 Simplework: a calm, paper-first, math-only desk. Guest study is first-class: Continue → one problem on paper → check → next. Sign-in is optional (cross-device). Ink & Paper. No gamification, no 6-stage wizard, no dwell, no jot-to-finish.
 
-## Repo / branches / deploy (CURRENT)
-- Canonical checkout: `/Users/clawbot/simplework` on `main` (v4 Size the book is shipped here).
-- `feat/v3-desk` is historical (merged). Stale checkout: `/Users/clawbot/liqui/projects/simplework` on `next` — diverged. Not this product line.
-- Remote: github.com/vibezz6/simplework (private).
-- `main` = production Next.js. Old Vite app is tag `v1.0.0-vite` only.
-- Production URL: https://simplework-one.vercel.app. Vercel = host. Supabase = optional account cloud (not required to study).
+## THIS COPY IS A GUEST SANDBOX (CURRENT)
+- Path: `projects/simplework` inside `~/ai-guest`. Local git only. **No remotes.**
+- Do **not** `git remote add`, `git push`, `gh`, `vercel`, or apply Supabase migrations to live.
+- Do **not** create `.env.local`. Guest study is unsigned + this-device only.
+- Do **not** read or write files outside `ai-guest`.
+- Host production Simplework is a different folder. Grok (safe) will copy your work back after you stop.
+
+## Repo / branches / deploy (host — do not touch)
+- Host checkout and remotes are outside this sandbox. Ignore them.
+- Guest study routes: `/dashboard`, `/learn`, `/review`. No Plan/Calibration.
 - Guest study routes (public even with Supabase env): `/dashboard`, `/learn`, `/review`. Notes/settings stay gated. Plan and Calibration routes are gone. Student nav is Lessons · Review. Notes is attic (URL only). `/learn` opens with **Math from zero**; a short **Size the book** group (five sittings) sits above the long math list. English from zero (Honduran Spanish + English) sits below a rule. Continue stays in the last subject. **Clean slate starts Size the book** (`/learn/points-times-value`), not English. Due review on Continue is in-subject (English misses do not steal a math door). English is eleven topics, 18 sittings: through do-support, then we/they are, have/has, was/were. English sittings use `data-desk="english"`: EN then ES stacked rooms, not the math stem.
 - Server item-resume needs migration `0029_progress_cursor.sql` on live Supabase (ask first; localStorage resume already works). Size the book (`0038_size_the_book.sql`) is in the repo; apply on live only if signed-in catalog should match unsigned. Unsigned study does not need it — samples + extract win.
 - Close screen: heading **That’s the sitting.** (never “Session saved”). No scoreboard. Primary **Next · {title}** + ghost **Done** → `/dashboard`. Miss verdict is on the check (Still shaky / I see it).
@@ -35,15 +39,15 @@ Next.js 15.5 App Router (src/) - React 19 - Tailwind v4 - TS - Supabase (@supaba
   CI runs workers=1. First desk click is hardened against a dev hydration race.
 - Invariants (do not break): keep vercel.json {"framework":"nextjs"} (without it Vercel 404s every route); data-testid="desk-progress" + data-testid="desk-stem"; data-step-action; data-self-report-locked + WI-1 locks; miss verdict on the check (Still shaky / I see it). No jot required to finish. No 8s dwell. Math-only, paper-first, no gamification, offline/anonymous-safe (never throw when Supabase unset/signed-out), RLS via session client, service-role server-only.
 
-## Supabase (LIVE)
-- Project kivxepmypfvfxwzbogwp. 17 tables, RLS on all; seed 1 subject / 7 topics / 42 lessons. Migrations ... 0025-0028 (prime-factorization, intro-to-functions, similar-triangles, histograms); all applied to live. Private uploads bucket work-uploads (signed URLs).
+## Supabase (LIVE) — redacted in this sandbox
+- Do not connect to live Supabase. Do not paste or hunt for keys. Guest study uses bundled catalog + this-device cookies.
 - lessons.content jsonb now holds authored content for the non-bundled lessons; the 4 sample slugs still render from bundled content (their DB content stays placeholder, unused by the player).
 - .env.local (gitignored): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_*.
 - Env vars ARE set on Vercel Production + Preview (verified). Advisors: 0008 cleared the function-search-path warning + all 52 auth_rls_initplan perf warnings (re-verified). Remaining: enable "Leaked password protection" (Auth -> Password settings, owner) + benign unused_index INFO (forward-looking FK indexes — keep).
 - WARNING: owner pasted secrets in chat earlier -> rotate service_role + DB password before public launch.
 
 ## Vercel
-- Team team_gUIein7dkZwEhbipbNESyfnp (renamed vibezz6, slug vibezz6-projects, email liquifoundation@gmail.com). Project simplework = prj_l9ZndYBWiOAhQGHUrI3KhTcmHcx4. Git-integration deploys.
+- Redacted in this sandbox. Do not deploy.
 - Framework preset comes from committed vercel.json (dashboard preset reads null, fine). Production is public; preview deploys are behind Vercel SSO (fetch tools cannot read previews -> verify on production).
 - Dependabot PRs open (noise) - batch or disable.
 
