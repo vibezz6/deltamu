@@ -47,4 +47,4 @@ themeColor synced to Prep paper.
 - `/dashboard` route name kept (links/e2e stability).
 
 ## Verify
-- eslint clean, unit 280+/280+, e2e 30/30, doctor green (lint+test+build).
+- eslint clean, unit 291/291, e2e 30/30, doctor green (lint+test+build).
