@@ -9,8 +9,43 @@ import type { PureLesson } from "@/features/stem/sampleLessons";
  */
 
 export const PREP_SITTING_01_SLUG = "prep-whole-numbers";
+export const PREP_SITTING_02_SLUG = "prep-fractions-parts-line";
+export const PREP_SITTING_03_SLUG = "prep-equivalent-fractions";
+export const PREP_SITTING_04_SLUG = "prep-decimals-fractions";
+export const PREP_SITTING_05_SLUG = "prep-percents-hundred";
+export const PREP_SITTING_06_SLUG = "prep-ratio-rate";
+export const PREP_SITTING_07_SLUG = "prep-proportions";
+export const PREP_SITTING_08_SLUG = "prep-letters-numbers";
+export const PREP_SITTING_09_SLUG = "prep-write-five-sentences";
+export const PREP_SITTING_10_SLUG = "prep-sit-sixty-minutes";
 
-export const PREP_TRACK_SLUGS = [PREP_SITTING_01_SLUG] as const;
+/** Full Track A slug order (built or not — registry below marks readiness). */
+export const PREP_TRACK_ALL_SLUGS = [
+  "prep-whole-numbers",
+  "prep-fractions-parts-line",
+  "prep-equivalent-fractions",
+  "prep-decimals-fractions",
+  "prep-percents-hundred",
+  "prep-ratio-rate",
+  "prep-proportions",
+  "prep-letters-numbers",
+  "prep-write-five-sentences",
+  "prep-sit-sixty-minutes",
+] as const;
+
+/** Desk-playable Track A slugs, in order (grows as sittings land). */
+export const PREP_TRACK_SLUGS = [
+  PREP_SITTING_01_SLUG,
+  PREP_SITTING_02_SLUG,
+  PREP_SITTING_03_SLUG,
+  PREP_SITTING_04_SLUG,
+  PREP_SITTING_05_SLUG,
+  PREP_SITTING_06_SLUG,
+  PREP_SITTING_07_SLUG,
+  PREP_SITTING_08_SLUG,
+  PREP_SITTING_09_SLUG,
+  PREP_SITTING_10_SLUG,
+] as const;
 
 export interface PrepTrackEntry {
   n: string;
@@ -20,15 +55,15 @@ export interface PrepTrackEntry {
 
 export const PREP_TRACK_A: PrepTrackEntry[] = [
   { n: "01", slug: PREP_SITTING_01_SLUG, title: "Whole numbers & place value" },
-  { n: "02", slug: null, title: "Fractions as parts + number line" },
-  { n: "03", slug: null, title: "Equivalent fractions" },
-  { n: "04", slug: null, title: "Decimals and fractions" },
-  { n: "05", slug: null, title: "Percents as per-hundred" },
-  { n: "06", slug: null, title: "Ratio & rate" },
-  { n: "07", slug: null, title: "Proportional thinking" },
-  { n: "08", slug: null, title: "Letters as numbers" },
-  { n: "09", slug: null, title: "Write 5 clear sentences" },
-  { n: "10", slug: null, title: "How to sit 60 minutes" },
+  { n: "02", slug: PREP_SITTING_02_SLUG, title: "Fractions as parts + number line" },
+  { n: "03", slug: PREP_SITTING_03_SLUG, title: "Equivalent fractions" },
+  { n: "04", slug: PREP_SITTING_04_SLUG, title: "Decimals ↔ fractions" },
+  { n: "05", slug: PREP_SITTING_05_SLUG, title: "Percents as /100" },
+  { n: "06", slug: PREP_SITTING_06_SLUG, title: "Ratio & rate (kitchen / money)" },
+  { n: "07", slug: PREP_SITTING_07_SLUG, title: "Proportional thinking" },
+  { n: "08", slug: PREP_SITTING_08_SLUG, title: "Letters as numbers (algebra door)" },
+  { n: "09", slug: PREP_SITTING_09_SLUG, title: "Write 5 clear sentences about a math idea" },
+  { n: "10", slug: PREP_SITTING_10_SLUG, title: "How to sit 60 minutes (study skill)" },
 ];
 
 const SITTING_01: PureLesson = {
@@ -117,7 +152,739 @@ const SITTING_01: PureLesson = {
   ],
 };
 
-export const PREP_SITTINGS: PureLesson[] = [SITTING_01];
+const SITTING_02: PureLesson = {
+  id: "prep-track-a-02",
+  slug: PREP_SITTING_02_SLUG,
+  focus: "math",
+  title: "Fractions as parts + number line",
+  hook: "Fractions are not a different number system — they are locations and shares. Kitchen measures, tips, and time blocks all speak fraction language.",
+  concept: "A fraction a/b means: the whole split into b equal parts, take a of them.",
+  teach: [
+    {
+      title: "Split, then take",
+      body: "Write: a/b = a parts out of b equal parts. A recipe calling for 2/3 cup means the cup split into 3 equal parts, take 2. Equal matters — sloppy thirds lie.",
+      example: { problem: "2/3 of a cup", result: "2 out of 3 equal parts" },
+      takeaway: "a/b = a out of b equal parts",
+      visual: { kind: "fractionbar", parts: 3, filled: 2 },
+    },
+    {
+      title: "Same fraction, two costumes",
+      body: "The same fraction can be a share of a pizza and a point on a number line. 3/4 of a 4-hour shift is three hours done — and on a 0 to 1 line, 3/4 sits three ticks past 0 toward 1.",
+      example: { problem: "3/4 on 0–1", result: "three fourths toward 1" },
+      takeaway: "share = location",
+      visual: {
+        kind: "numberline",
+        min: 0,
+        max: 1,
+        marks: [
+          { at: 0.5, label: "1/2" },
+          { at: 0.75, label: "3/4", tone: "accent" },
+        ],
+        segment: { from: 0, to: 0.75 },
+      },
+    },
+    {
+      title: "Unit fractions are the brick",
+      body: "The unit fraction 1/b is the size of one equal piece; other fractions are stacks of that unit. 3/4 is three copies of 1/4. When two fractions confuse you, drop back to the unit brick.",
+      example: { problem: "3/4", result: "3 × 1/4" },
+      takeaway: "stack the unit brick",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "3/4 of a 4-hour shift. How much is done, and where is 3/4 on 0–1?",
+      solution: "3 hours done. 3/4 sits three ticks past 0 toward 1.",
+      explanation:
+        "The shift is 4 equal hours; three done is 3/4 complete. On a 0 to 1 line marked in fourths, 3/4 is the third tick — past 1/2, before 1.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Draw a 0–1 number line. Mark 1/5, 2/5, 4/5.",
+      solution: "Five equal ticks; marks at 1, 2, 4",
+      explanation: "Split 0–1 into 5 equal pieces first, then count ticks from 0.",
+    },
+    {
+      prompt: "A recipe needs 2/3 cup sugar. Shade a rectangle split into 3 equal parts to show it.",
+      solution: "2 of 3 equal parts shaded",
+      explanation: "Equal parts, then take 2. Unequal parts break the meaning.",
+    },
+    {
+      prompt: "Which is closer to 1: 5/6 or 3/4? Use a number line or equal-piece thinking.",
+      solution: "5/6 (one sixth away beats one fourth away)",
+      explanation: "Distance to 1: 1/6 vs 1/4. Smaller missing piece wins.",
+    },
+    {
+      prompt: "Write a fraction for 45 minutes of a 60-minute sitting.",
+      solution: "45/60 = 3/4",
+      explanation: "45 out of 60 equal minutes; simplify by 15.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Thinking a larger denominator always means a larger fraction.",
+    "Drawing unequal equal parts.",
+    "Treating a fraction as two unrelated whole numbers stuck together.",
+  ],
+  reflectPrompt:
+    "Name one kitchen or money situation this week where part of a whole showed up. Did you picture a share, a line, both, or neither?",
+  quiz: [
+    {
+      q: "On a 0–1 number line, which point is farthest right?",
+      options: ["1/3", "1/2", "2/5", "3/4", "2/3", "3/5"],
+      correct: 3,
+      explain: "3/4 = 0.75 beats 2/3 ≈ 0.67. Farthest right is the largest value.",
+      topic: "fractions",
+    },
+  ],
+};
+
+const SITTING_03: PureLesson = {
+  id: "prep-track-a-03",
+  slug: PREP_SITTING_03_SLUG,
+  focus: "math",
+  title: "Equivalent fractions",
+  hook: "Recipes scale, tips compare, and later algebra cancels factors — all need same amount, different costume.",
+  concept: "Multiply or divide top and bottom by the same nonzero number: same value, new costume.",
+  teach: [
+    {
+      title: "Multiply top and bottom, zoom in",
+      body: "Write: (a×n)/(b×n) = a/b. Multiplying top and bottom by the same number keeps the value — you zoom in on the pieces. 2/3 becomes 8/12: more slices, same broth.",
+      example: { problem: "2/3 × 4/4", result: "8/12" },
+      takeaway: "same multiplier top and bottom",
+      visual: { kind: "fractionbar", parts: 12, filled: 8 },
+    },
+    {
+      title: "Divide by a common factor, zoom out",
+      body: "Dividing top and bottom by a common factor simplifies — zoom out. 18/24 shares 6: 18/6 = 3, 24/6 = 4, so 3/4. Fully simplified means no common factor left but 1.",
+      example: { problem: "18/24 ÷ 6/6", result: "3/4" },
+      takeaway: "divide by the common factor",
+    },
+    {
+      title: "Check with a line or area when unsure",
+      body: "Cross-check with a number line or area model when unsure. 6/9 and 8/12 both land on 2/3 of the line — proven, not guessed.",
+      example: { problem: "6/9 vs 8/12", result: "both = 2/3" },
+      takeaway: "prove it on the line",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "2 cups broth for 3 servings. Broth for 12 servings?",
+      solution: "8 cups — 2/3 = 8/12.",
+      explanation:
+        "Scale servings by 4 (3 × 4 = 12), so scale broth by 4: 2 × 4 = 8. Same ratio of broth per serving: (2×4)/(3×4) = 8/12.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Find two fractions equivalent to 3/5.",
+      solution: "6/10 and 9/15 (among others)",
+      explanation: "Multiply top and bottom by 2, then by 3.",
+    },
+    {
+      prompt: "Simplify 18/24 fully.",
+      solution: "3/4",
+      explanation: "Greatest common factor is 6: 18/6 = 3, 24/6 = 4.",
+    },
+    {
+      prompt: "A tip jar: 4/10 of bills are singles. Write that with denominator 5.",
+      solution: "2/5",
+      explanation: "Divide top and bottom by 2.",
+    },
+    {
+      prompt: "True or false (prove it): 6/9 = 8/12.",
+      solution: "True — both simplify to 2/3",
+      explanation: "6/9 ÷ 3/3 = 2/3; 8/12 ÷ 4/4 = 2/3.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Adding the same number to top and bottom — that breaks equivalence.",
+    "Simplifying only the numerator or only the denominator.",
+    "Stopping early instead of dividing by the greatest common factor.",
+  ],
+  reflectPrompt:
+    "When have you scaled a recipe or doubled a batch without calling it equivalent fractions? Write that story in one sentence.",
+  quiz: [
+    {
+      q: "Which fraction is equivalent to 5/6?",
+      options: ["10/18", "15/18", "10/12", "5/12", "6/5", "25/36"],
+      correct: 2,
+      explain: "5/6 × 2/2 = 10/12. The others change the value (10/18 simplifies to 5/9).",
+      topic: "fractions",
+    },
+  ],
+};
+
+const SITTING_04: PureLesson = {
+  id: "prep-track-a-04",
+  slug: PREP_SITTING_04_SLUG,
+  focus: "math",
+  title: "Decimals ↔ fractions",
+  hook: "Money is decimal; recipes and grades mix both. College expects both costumes of the same idea.",
+  concept: "Tenths, hundredths, thousandths are place-value fractions: 0.3 = 3/10.",
+  teach: [
+    {
+      title: "Places are fractions",
+      body: "Write: 0.3 = 3/10, 0.25 = 25/100. Tenths, hundredths, thousandths are place-value fractions wearing decimal clothes. Read money as dollars plus hundredths (cents) to keep place value honest.",
+      example: { problem: "0.25", result: "25/100 = 1/4" },
+      takeaway: "decimal places = fractions",
+    },
+    {
+      title: "Simplify after converting",
+      body: "Simplify fraction forms after converting from decimals. 75/100 is correct but unfinished — divide by 25 and it becomes 3/4. Finished form is easier to picture.",
+      example: { problem: "0.75", result: "75/100 = 3/4" },
+      takeaway: "convert, then simplify",
+    },
+    {
+      title: "Cents keep you honest",
+      body: "A $0.75 tip on every dollar is three-quarters of a dollar — same idea, money costume. When decimals blur, ask what the coins say.",
+      example: { problem: "$0.75 of $1", result: "3 quarters = 3/4" },
+      takeaway: "ask the coins",
+      visual: {
+        kind: "numberline",
+        min: 0,
+        max: 1,
+        marks: [
+          { at: 0.25, label: "1/4" },
+          { at: 0.75, label: "3/4", tone: "accent" },
+        ],
+        segment: { from: 0, to: 0.75 },
+      },
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "0.75 as a fraction. Then: a $0.75 tip on every dollar means what share?",
+      solution: "3/4. Three-quarters of a dollar.",
+      explanation:
+        "0.75 = 75/100; divide top and bottom by 25 → 3/4. Convert, simplify, picture it.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Write 0.4, 0.04, and 0.40 as fractions in simplest form. Are any equal?",
+      solution: "2/5, 1/25, 2/5 — 0.4 equals 0.40",
+      explanation: "0.4 = 4/10 = 2/5; 0.04 = 4/100 = 1/25; 0.40 = 40/100 = 2/5.",
+    },
+    {
+      prompt: "Convert 7/10 and 7/100 to decimals.",
+      solution: "0.7 and 0.07",
+      explanation: "Tenths place vs hundredths place — one zero of difference.",
+    },
+    {
+      prompt: "A coffee costs $3.50. Write 3.50 as a mixed number of dollars.",
+      solution: "3 and 1/2 dollars",
+      explanation: "0.50 = 50/100 = 1/2.",
+    },
+    {
+      prompt: "Place 0.2, 1/4, and 0.3 on a 0–1 line in order.",
+      solution: "0.2, then 1/4 (= 0.25), then 0.3",
+      explanation: "Convert 1/4 to 0.25 first, then order left to right.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Reading 0.08 as eight tenths.",
+    "Dropping trailing zeros incorrectly when place names confuse.",
+    "Converting 1/4 to 0.4 instead of 0.25.",
+  ],
+  reflectPrompt:
+    "Where do you trust decimals more than fractions (or the reverse)? What would make the weaker costume feel safer?",
+  quiz: [
+    {
+      q: "Which equals 0.08?",
+      options: ["8/10", "8/100", "8/1000", "80/100", "1/8", "8/1"],
+      correct: 1,
+      explain: "0.08 is eight hundredths: 8/100. 8/10 would be 0.8.",
+      topic: "decimals",
+    },
+  ],
+};
+
+const SITTING_05: PureLesson = {
+  id: "prep-track-a-05",
+  slug: PREP_SITTING_05_SLUG,
+  focus: "math",
+  title: "Percents as /100",
+  hook: "Tips, tax, discounts, exam scores — adult life runs on percent. College will too.",
+  concept: "p% means p per hundred: p% = p/100 = p × 0.01.",
+  teach: [
+    {
+      title: "Per hundred, literally",
+      body: "Write: p% = p/100. Percent is per hundred — 15% is 15 out of every 100. As a decimal that is 0.15. The percent sign is a division you keep forgetting to do.",
+      example: { problem: "15%", result: "15/100 = 0.15" },
+      takeaway: "p% = p/100",
+    },
+    {
+      title: "Convert, then multiply",
+      body: "To find p% of a number: convert % to a decimal, then multiply. 15% tip on $40 is 0.15 × 40 = $6, total $46. Same as 15/100 × 40.",
+      example: { problem: "0.15 × 40", result: "$6 tip" },
+      takeaway: "decimal first, then multiply",
+      visual: { kind: "percentgrid", percent: 15 },
+    },
+    {
+      title: "Benchmarks unlock mental math",
+      body: "Benchmark percents — 50%, 25%, 10%, 1% — unlock mental math for tips and sales. 10% is move-the-point-once; 1% is move-it-twice. Build any tip from those bricks.",
+      example: { problem: "10% of $46", result: "$4.60" },
+      takeaway: "50 / 25 / 10 / 1 first",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "15% tip on a $40 check. Tip and total?",
+      solution: "Tip $6. Total $46.",
+      explanation:
+        "15% = 0.15. 0.15 × 40 = 6. Same as 15/100 × 40. Add back: 40 + 6 = 46.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Write 8%, 40%, and 125% as fractions and decimals.",
+      solution: "8/100 = 0.08; 40/100 = 0.40; 125/100 = 1.25",
+      explanation: "Divide by 100. Over 100% just means more than the whole.",
+    },
+    {
+      prompt: "20% tip on an $18 check — tip and total.",
+      solution: "Tip $3.60. Total $21.60.",
+      explanation: "0.20 × 18 = 3.60. Or 10% ($1.80) doubled.",
+    },
+    {
+      prompt: "A $50 shirt is 30% off. Discount in dollars? Sale price?",
+      solution: "$15 off. Sale $35.",
+      explanation: "0.30 × 50 = 15. Pay 70%: 50 − 15 = 35.",
+    },
+    {
+      prompt: "You finished 45 minutes of a 60-minute plan. What percent is that?",
+      solution: "75%",
+      explanation: "45/60 = 3/4 = 0.75 = 75%.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Multiplying by the percent number without converting (15 × 40 instead of 0.15 × 40).",
+    "Confusing 30% off with pay 30%.",
+    "Mixing 0.5 and 50% as if they need different stories.",
+  ],
+  reflectPrompt:
+    "Pick a real tip or discount from your life. Recalculate it with the percent → decimal → multiply path. Did anything surprise you?",
+  quiz: [
+    {
+      q: "What is 10% of 250?",
+      options: ["2.5", "10", "15", "25", "40", "2500"],
+      correct: 3,
+      explain: "10% = 0.10. 0.10 × 250 = 25. Move the point once.",
+      topic: "percents",
+    },
+  ],
+};
+
+const SITTING_06: PureLesson = {
+  id: "prep-track-a-06",
+  slug: PREP_SITTING_06_SLUG,
+  focus: "math",
+  title: "Ratio & rate (kitchen / money)",
+  hook: "Recipes, wages, and is-this-deal-better are ratio problems wearing work clothes.",
+  concept: "A ratio a:b compares two quantities in order; a rate compares different units.",
+  teach: [
+    {
+      title: "Order matters",
+      body: "Write: ratio a:b compares two quantities in the same story, and order matters. 2 cups tomato to 1 cup cream is 2:1 — flip it and the sauce is ruined.",
+      example: { problem: "2 cups : 1 cup", result: "ratio 2:1" },
+      takeaway: "order is the meaning",
+    },
+    {
+      title: "Rates wear units",
+      body: "A rate is a ratio with different units: miles per hour, dollars per hour, cups per serving. $90 for 6 hours is a rate — and it is asking to be divided.",
+      example: { problem: "$90 / 6 hours", result: "$15/hour" },
+      takeaway: "different units = rate",
+    },
+    {
+      title: "Per one makes it fair",
+      body: "The unit rate — per 1 — makes comparisons fair. Job A pays $120 for 8 hours ($15/hr); Job B pays $100 for 6 hours (≈$16.67/hr). B wins per hour, even though the check is smaller.",
+      example: { problem: "$100 / 6 hours", result: "≈ $16.67/hour" },
+      takeaway: "compare per one",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "Sauce ratio 2:1 (tomato:cream). Cream for 6 cups tomato? And: $90 for 6 hours — hourly rate?",
+      solution: "3 cups cream. $15/hour.",
+      explanation:
+        "Tomato scaled by 3 (2 × 3 = 6), so cream scales by 3: 1 × 3 = 3. Wage: 90/6 = 15 dollars per one hour.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Simplify the ratio 12:18.",
+      solution: "2:3",
+      explanation: "Divide both by 6.",
+    },
+    {
+      prompt: "A recipe for 4 servings uses 3 cups flour. Flour for 10 servings?",
+      solution: "7.5 cups",
+      explanation: "Scale by 10/4 = 2.5. 3 × 2.5 = 7.5.",
+    },
+    {
+      prompt: "Job A: $120 for 8 hours. Job B: $100 for 6 hours. Higher hourly rate?",
+      solution: "Job B (≈$16.67/hr vs $15/hr)",
+      explanation: "120/8 = 15. 100/6 ≈ 16.67. Compare per one.",
+    },
+    {
+      prompt: "A mix is 5 parts water : 2 parts concentrate. With 10 parts water, how much concentrate?",
+      solution: "4 parts",
+      explanation: "Water doubled (5 × 2 = 10), so concentrate doubles: 2 × 2 = 4.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Reversing ratio order.",
+    "Comparing totals instead of unit rates.",
+    "Scaling only one part of a recipe.",
+  ],
+  reflectPrompt:
+    "Write one kitchen ratio and one money rate from your real week. Which one was easier to see?",
+  quiz: [
+    {
+      q: "A cook uses 4 cups broth for 6 bowls. Broth per bowl (unit rate)?",
+      options: ["2/3 cup/bowl", "3/2 cups/bowl", "4 cups/bowl", "6 cups/bowl", "24 cups/bowl", "1/4 cup/bowl"],
+      correct: 0,
+      explain: "4/6 simplifies to 2/3 cup per one bowl. Flip it and you get bowls per cup.",
+      topic: "ratio",
+    },
+  ],
+};
+
+const SITTING_07: PureLesson = {
+  id: "prep-track-a-07",
+  slug: PREP_SITTING_07_SLUG,
+  focus: "math",
+  title: "Proportional thinking",
+  hook: "Scaling, maps, pay estimates, and if-this-then-that school problems all lean on proportion.",
+  concept: "Two ratios are proportional when they represent the same relationship.",
+  teach: [
+    {
+      title: "Same relationship, new numbers",
+      body: "Write: a/b = c/d means the same relationship in new numbers. 4/10 and 6/15 both reduce to 2/5 — same story, different batch.",
+      example: { problem: "4/10 vs 6/15", result: "both = 2/5" },
+      takeaway: "same relationship = proportion",
+    },
+    {
+      title: "The cross check",
+      body: "Write: a/b = c/d exactly when a×d = b×c (nonzero denominators). Cross-multiply to check without simplifying first: 4×15 = 60 and 10×6 = 60. Match means proportional.",
+      example: { problem: "4×15 vs 10×6", result: "60 = 60 ✓" },
+      takeaway: "cross products match",
+    },
+    {
+      title: "Set up from the story, then solve",
+      body: "For a missing value, set known/known = known/x straight from the story, then solve. $54 in 6 hours; hours for $90? 54/6 = 90/x gives x = 10. Then ask if the answer is reasonable.",
+      example: { problem: "54/6 = 90/x", result: "x = 10 hours" },
+      takeaway: "story first, then solve",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "3 lb potatoes cost $6. Cost for 5 lb at the same rate?",
+      solution: "$10.",
+      explanation:
+        "3 lb / $6 = 5 lb / $x. Cross: 3x = 30, so x = 10. Reasonable: a bit more potatoes, a bit more money.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Is 4/10 = 6/15? Show a check.",
+      solution: "Yes — both reduce to 2/5 (or 4×15 = 10×6)",
+      explanation: "Simplify or cross-multiply; either check is honest.",
+    },
+    {
+      prompt: "2 hours of study cover 8 pages. At that rate, pages in 5 hours?",
+      solution: "20 pages",
+      explanation: "Unit rate 4 pages/hour. 4 × 5 = 20.",
+    },
+    {
+      prompt: "Map: 1 inch = 20 miles. Distance for 3.5 inches?",
+      solution: "70 miles",
+      explanation: "20 × 3.5 = 70.",
+    },
+    {
+      prompt: "You earn $54 in 6 hours. How long to earn $90 at the same rate?",
+      solution: "10 hours",
+      explanation: "54/6 = 90/x → 54x = 540 → x = 10.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Setting up fractions with mismatched units or order.",
+    "Cross-multiplying when the story is additive, not proportional.",
+    "Forgetting the reasonableness check (hours vs dollars swapped).",
+  ],
+  reflectPrompt:
+    "Describe a time you scaled up without writing a proportion. Would setting it up on paper have caught a mistake?",
+  quiz: [
+    {
+      q: "5/8 = x/24. What is x?",
+      options: ["3", "8", "12", "15", "16", "40"],
+      correct: 3,
+      explain: "24/8 = 3, so x = 5 × 3 = 15. Or cross: 8x = 120.",
+      topic: "proportions",
+    },
+  ],
+};
+
+const SITTING_08: PureLesson = {
+  id: "prep-track-a-08",
+  slug: PREP_SITTING_08_SLUG,
+  focus: "math",
+  title: "Letters as numbers (algebra door)",
+  hook: "Algebra is not a new planet — it is number sense with blanks. This sitting opens the doorway without intimidation.",
+  concept: "A letter holds the place of a number you do not know yet — or one that can change.",
+  teach: [
+    {
+      title: "A letter is a blank with a name",
+      body: "A letter like n or x holds a place for a number you do not know yet — or a number that can change. Hours worked this week? Call it h. The letter is a box, not a mystery.",
+      example: { problem: "hours = h", result: "h holds the number" },
+      takeaway: "letter = named blank",
+    },
+    {
+      title: "Expressions, then evaluate",
+      body: "Expressions combine numbers, letters, and operations; evaluating means replacing the letter with a value. Pay at $15/hour for h hours is 15h. When h = 8, pay = 15 × 8 = 120.",
+      example: { problem: "15h, h = 8", result: "120" },
+      takeaway: "replace, then compute",
+    },
+    {
+      title: "Translate the story first",
+      body: "Translate short English stories into expressions, then plug in. Five less than twice a number n is 2n − 5 — order matters, five is subtracted last. For n = 9: 18 − 5 = 13.",
+      example: { problem: "2n − 5, n = 9", result: "13" },
+      takeaway: "English → expression → value",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "Wage $15/hour, hours = h. Pay expression? Pay when h = 8? And: c cups rice, water = 2c. Water for c = 1.5?",
+      solution: "Pay = 15h = $120. Water = 3 cups.",
+      explanation:
+        "Replace h with 8: 15 × 8 = 120. Replace c with 1.5: 2 × 1.5 = 3. Same move both times.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Let p be the price of one sandwich. Write the cost of 3 sandwiches + a $2 drink.",
+      solution: "3p + 2",
+      explanation: "Three of the unknown price, plus a known 2.",
+    },
+    {
+      prompt: "Evaluate 4x + 7 when x = 5.",
+      solution: "27",
+      explanation: "4 × 5 + 7 = 20 + 7 = 27. Multiply before adding.",
+    },
+    {
+      prompt: "Time left in a 60-minute sitting after m minutes done: expression, then evaluate for m = 25.",
+      solution: "60 − m; 35 minutes left",
+      explanation: "60 − 25 = 35.",
+    },
+    {
+      prompt: "Five less than twice a number n → expression; evaluate for n = 9.",
+      solution: "2n − 5; 13",
+      explanation: "Twice first (2 × 9 = 18), then five less (18 − 5 = 13).",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Reading 2a as 2 and a instead of multiplication.",
+    "Mixing an expression (no equals) with an equation (has equals).",
+    "Plugging in, then changing the structure of the expression.",
+  ],
+  reflectPrompt:
+    "Rewrite one money or kitchen sentence from your life using a letter for the part that changes. Does it feel clearer or weirder? Why?",
+  quiz: [
+    {
+      q: "Evaluate 2a + 3 when a = 4.",
+      options: ["5", "9", "11", "14", "24", "43"],
+      correct: 2,
+      explain: "2 × 4 + 3 = 8 + 3 = 11. Multiply first.",
+      topic: "algebra",
+    },
+  ],
+};
+
+const SITTING_09: PureLesson = {
+  id: "prep-track-a-09",
+  slug: PREP_SITTING_09_SLUG,
+  focus: "math",
+  title: "Write 5 clear sentences about a math idea",
+  hook: "College grades and workplace trust reward clear explanation. Writing the idea forces real understanding past I can do the steps.",
+  concept: "Five sentences, five jobs: define, example, real life, mistake, can-do.",
+  teach: [
+    {
+      title: "Pick one idea",
+      body: "Pick one idea from Sittings 01–08 — a fraction, a percent, a ratio, or a letter-as-number. One idea, five sentences. Narrow wins; everything-at-once loses.",
+      example: { problem: "idea = percent", result: "five sentences follow" },
+      takeaway: "one idea, five jobs",
+    },
+    {
+      title: "Give each sentence a job",
+      body: "Sentence jobs: define the idea, give an example, say why it matters in real life, name a common mistake, state what you can do now. A sentence without a job is filler — cut it.",
+      example: { problem: "job 3", result: "why it matters at work" },
+      takeaway: "define · example · why · mistake · can-do",
+    },
+    {
+      title: "Concrete and short",
+      body: "Prefer concrete nouns and short sentences; cut filler and hedge words. I can convert a percent to a decimal, then multiply beats I did ratios yesterday. Write for a classmate who missed class.",
+      example: { problem: "vague → precise", result: "did stuff → converted" },
+      takeaway: "short, concrete, no hedge",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "Model: explain percent in five sentences.",
+      solution: "Define, example, real life, mistake, can-do — see below.",
+      explanation:
+        "1. A percent is a rate per hundred. 2. For example, 15% of 40 dollars is 6 dollars. 3. Tips and discounts use percents every week at work. 4. A common mistake is multiplying by 15 instead of 0.15. 5. I can convert a percent to a decimal, then multiply to find the amount.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Choose your idea; list the five sentence jobs in the margin.",
+      solution: "define · example · why · mistake · can-do",
+      explanation: "Jobs first, sentences second.",
+    },
+    {
+      prompt: "Draft five sentences on paper (no phone).",
+      solution: "Five sentences, one per job",
+      explanation: "Paper first — the phone edits before you think.",
+    },
+    {
+      prompt: "Read aloud; rewrite any sentence that needs a breath mid-way or hides the point.",
+      solution: "Shorter second draft",
+      explanation: "The ear catches what the eye forgives.",
+    },
+    {
+      prompt: "Circle one verb you upgraded from vague to precise.",
+      solution: "One circled precise verb",
+      explanation: "Converted, scaled, compared — not did stuff.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Five sentences that all say the same thing with different words.",
+    "Examples with no definition (or definition with no example).",
+    "Writing for the teacher's ear instead of a classmate who missed class.",
+  ],
+  reflectPrompt:
+    "Which of your five sentences was hardest to write? What did that difficulty teach you about the math idea itself?",
+  quiz: [
+    {
+      q: "Which sentence best defines ratio for a reader new to the idea?",
+      options: [
+        "Ratios are cool in kitchens.",
+        "A ratio compares two quantities in a fixed order, like 2 cups water to 1 cup rice.",
+        "I did ratios yesterday.",
+        "Cross-multiply always.",
+        "Algebra is letters.",
+        "Percent means money.",
+      ],
+      correct: 1,
+      explain: "Definition plus concrete example. The rest are vibes, history, or other topics.",
+      topic: "writing",
+    },
+  ],
+};
+
+const SITTING_10: PureLesson = {
+  id: "prep-track-a-10",
+  slug: PREP_SITTING_10_SLUG,
+  focus: "math",
+  title: "How to sit 60 minutes (study skill)",
+  hook: "Free time is useless if attention leaks. College and skilled work reward the ability to sit and finish.",
+  concept: "One honest hour: open with a plan, work one task, close with a miss and a win.",
+  teach: [
+    {
+      title: "Open in five",
+      body: "Write today's target sitting plus materials plus the phone-away rule. Phone in the other room, goal in one line. Five minutes, then the door closes.",
+      example: { problem: "0:00", result: "goal + materials + phone away" },
+      takeaway: "five-minute open",
+    },
+    {
+      title: "Work one thing",
+      body: "Work 45–50 minutes on one primary task — a Prep desk sitting or review. Timer visible, paper first. One task, not three tabs.",
+      example: { problem: "0:05–0:50", result: "Idea → Worked → Try → Check" },
+      takeaway: "one task, paper first",
+    },
+    {
+      title: "Close in ten",
+      body: "Close in 5–10 minutes: check sealed answers only after the paper try, note one miss and one win, schedule the next block. Time in chair is not time on task — the close is what makes it count.",
+      example: { problem: "0:50–1:00", result: "miss + win + next block" },
+      takeaway: "close makes it count",
+    },
+  ],
+  workedExamples: [
+    {
+      problem: "Script one 60-minute block for a Prep sitting.",
+      solution: "0:00 open, 0:05–0:50 desk flow, 0:50–1:00 close.",
+      explanation:
+        "0:00 — phone away, goal in one line. 0:05–0:50 — Idea → Worked → Try → Check on paper. 0:50–1:00 — reflect prompt, pitfalls review, mark done on Today.",
+    },
+  ],
+  tryIt: [
+    {
+      prompt: "Write your personal 60-minute script (open / work / close) with clock times.",
+      solution: "A script with three timed parts",
+      explanation: "Times on paper beat intentions in your head.",
+    },
+    {
+      prompt: "List three interruption risks and a paper-first counter for each.",
+      solution: "Three risks with counters",
+      explanation: "Phone, hunger, unclear goal — each gets a counter before it happens.",
+    },
+    {
+      prompt: "After a real block, score honesty 1–5: primary sitting, or easier busywork?",
+      solution: "An honest number",
+      explanation: "The score is for you, not a leaderboard.",
+    },
+    {
+      prompt: "Adjust next script: what will you cut or protect?",
+      solution: "One cut, one protection",
+      explanation: "Protect what worked; cut what leaked.",
+    },
+  ],
+  practice: [],
+  pitfalls: [
+    "Confusing time in chair with time on the primary task.",
+    "Checking answers early — breaks paper-first learning.",
+    "Planning a heroic 3-hour block instead of protecting one honest hour.",
+  ],
+  reflectPrompt:
+    "What usually breaks your hour — phone, hunger, shame, boredom, unclear goal? Write one sentence naming the breaker and one naming a countermeasure you will actually use.",
+  quiz: [
+    {
+      q: "Which choice best matches a strong 60-minute study close?",
+      options: [
+        "Scroll for just five minutes as a mid-block reward.",
+        "Stop mid-problem and leave materials out for later.",
+        "Check answers only after paper try; jot one miss and one win; set the next block.",
+        "Start three new topics at minute 55.",
+        "Skip reflection because the timer rang.",
+        "Rewrite notes for an hour without a goal.",
+      ],
+      correct: 2,
+      explain: "Sealed check after paper, one miss + one win, next block set. The rest leak.",
+      topic: "study-skill",
+    },
+  ],
+};
+
+export const PREP_SITTINGS: PureLesson[] = [
+  SITTING_01,
+  SITTING_02,
+  SITTING_03,
+  SITTING_04,
+  SITTING_05,
+  SITTING_06,
+  SITTING_07,
+  SITTING_08,
+  SITTING_09,
+  SITTING_10,
+];
 
 export function getPrepSittingBySlug(slug: string): PureLesson | null {
   return PREP_SITTINGS.find((lesson) => lesson.slug === slug) ?? null;

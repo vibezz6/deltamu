@@ -61,6 +61,7 @@ describe("backup", () => {
     expect(target.getItem("prep_notebook")).toBe("[1]");
     expect(written).toEqual({ prep_show_legacy: "1" });
     expect(parseBackup(doc)).toEqual(doc);
-    expect(parseBackup({ v: 2 })).toBeNull();
+    expect(parseBackup({ v: 1, localStorage: {}, cookies: {} })).not.toBeNull();
+    expect(parseBackup({ v: 3 })).toBeNull();
   });
 });

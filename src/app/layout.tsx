@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/theme";
+import { PrepBoot } from "@/components/PrepBoot";
 import { ServiceWorkerCleanup } from "@/components/ServiceWorkerCleanup";
 import "./globals.css";
 
@@ -47,6 +48,7 @@ export default function RootLayout({
         {/* Apply the persisted theme before paint to avoid a light→dark flash. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <ServiceWorkerCleanup />
+        <PrepBoot />
         {children}
       </body>
     </html>

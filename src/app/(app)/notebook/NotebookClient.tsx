@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { formatRelativeTime } from "@/lib/relativeTime";
 import {
   deleteNote,
   pinNote,
@@ -98,7 +99,7 @@ export function NotebookClient() {
             href="/dashboard"
             className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
           >
-            Today
+            Start today&rsquo;s sitting
           </Link>
         </div>
       ) : (
@@ -141,11 +142,10 @@ export function NotebookClient() {
                   <p className="text-[15px] leading-relaxed text-[var(--ink)]">
                     {note.text}
                   </p>
-                  {note.slug ? (
-                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                      {note.slug}
-                    </p>
-                  ) : null}
+                  <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
+                    {note.slug ? `${note.slug} · ` : ""}
+                    {formatRelativeTime(new Date(note.createdAt).toISOString())}
+                  </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button
                       variant="secondary"

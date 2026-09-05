@@ -38,7 +38,7 @@ function enumerableKeys(store: CursorStore): string[] | null {
 }
 
 export interface BackupDoc {
-  v: 1;
+  v: 1 | 2;
   exportedAt: number;
   localStorage: Record<string, string>;
   cookies: Record<string, string>;
@@ -66,13 +66,13 @@ export function collectBackup(
   for (const [key, value] of Object.entries(all)) {
     if (KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) cookies[key] = value;
   }
-  return { v: 1, exportedAt: Date.now(), localStorage, cookies };
+  return { v: 2, exportedAt: Date.now(), localStorage, cookies };
 }
 
 export function parseBackup(raw: unknown): BackupDoc | null {
   if (!raw || typeof raw !== "object") return null;
   const rec = raw as Record<string, unknown>;
-  if (rec.v !== 1) return null;
+  if (rec.v !== 1 && rec.v !== 2) return null;
   if (!rec.localStorage || typeof rec.localStorage !== "object") return null;
   if (!rec.cookies || typeof rec.cookies !== "object") return null;
   return rec as unknown as BackupDoc;

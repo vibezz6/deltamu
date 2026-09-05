@@ -2,6 +2,19 @@ import { expect, test } from "@playwright/test";
 import { walkDesk } from "./deskWalk";
 import { enableLegacy } from "./legacy";
 
+const TRACK_A_SLUGS = [
+  "prep-whole-numbers",
+  "prep-fractions-parts-line",
+  "prep-equivalent-fractions",
+  "prep-decimals-fractions",
+  "prep-percents-hundred",
+  "prep-ratio-rate",
+  "prep-proportions",
+  "prep-letters-numbers",
+  "prep-write-five-sentences",
+  "prep-sit-sixty-minutes",
+] as const;
+
 test.describe("Prep", () => {
   test("Today CTA starts Sitting 01", async ({ page }) => {
     await page.goto("/dashboard");
@@ -47,7 +60,16 @@ test.describe("Prep", () => {
     await expect(page.getByRole("heading", { name: /size the book/i })).toBeVisible();
   });
 
+  test("Track A sittings 01–10 open the desk to Idea", async ({ page }) => {
+    for (const slug of TRACK_A_SLUGS) {
+      await page.goto(`/learn/${slug}`);
+      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(/^the idea$/i)).toBeVisible();
+    }
+  });
+
   test("Notebook saves, edits, and keeps a note", async ({ page }) => {
+    await page.goto("/notebook");
     await page.goto("/notebook");
     await page.getByLabel(/new note/i).fill("Place value is digit times place.");
     await page.getByRole("button", { name: /save note/i }).click();
@@ -65,3 +87,4 @@ test.describe("Prep", () => {
     await expect(page.getByRole("heading", { name: /pinned/i })).toBeVisible();
   });
 });
+

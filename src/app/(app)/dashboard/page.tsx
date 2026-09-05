@@ -13,6 +13,7 @@ import {
 import type { DashboardStats } from "@/features/dashboard/types";
 import { getPlayableLessons } from "@/features/stem/catalog";
 import { PREP_TRACK_A } from "@/features/stem/prep";
+import { trackProgress } from "@/features/prep/store";
 import { HomeNotes, HomePins } from "./HomePersonal";
 import { ProfileChip } from "./ProfileChip";
 import {
@@ -136,6 +137,16 @@ function TrackMap({
   completed: Set<string>;
   lastSlug: string | null;
 }) {
+  const statuses = new Map(
+    trackProgress(
+      PREP_TRACK_A.map((entry) => entry.slug ?? `soon-${entry.n}`),
+      { v: 1, completed: [...completed], lastSlug },
+    ).map((t) => [t.slug, t.status]),
+  );
+  const built = PREP_TRACK_A.filter((entry) => entry.slug !== null);
+  const doneCount = built.filter((entry) => completed.has(entry.slug!)).length;
+  const nextEntry = built.find((entry) => !completed.has(entry.slug!)) ?? null;
+  const complete = built.length > 0 && doneCount === built.length;
   return (
     <section aria-labelledby="track-map-heading" className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
@@ -148,8 +159,9 @@ function TrackMap({
       </div>
       <ol className="mt-3 list-none p-0">
         {PREP_TRACK_A.map((entry) => {
-          const done = entry.slug ? completed.has(entry.slug) : false;
-          const started = entry.slug !== null && entry.slug === lastSlug && !done;
+          const status = statuses.get(entry.slug ?? `soon-${entry.n}`);
+          const done = status === "done";
+          const started = status === "in_progress";
           const chip = done ? "Done" : started ? "In progress" : entry.slug ? "Next" : "Soon";
           const row = (
             <>
@@ -183,6 +195,25 @@ function TrackMap({
           );
         })}
       </ol>
+      <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+        {complete ? (
+          <>
+            Track A complete — steady work. Revisit{" "}
+            <Link href="/review" className="underline underline-offset-4 hover:text-[var(--ink)]">
+              Review
+            </Link>{" "}
+            or jot what stuck in the{" "}
+            <Link href="/notebook" className="underline underline-offset-4 hover:text-[var(--ink)]">
+              Notebook
+            </Link>
+            .
+          </>
+        ) : nextEntry ? (
+          <>
+            Sitting {nextEntry.n} is next · {doneCount} of {built.length} done.
+          </>
+        ) : null}
+      </p>
     </section>
   );
 }

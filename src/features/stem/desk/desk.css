@@ -127,6 +127,10 @@
   margin-top: 2rem;
 }
 
+.desk-actions button {
+  min-height: 2.75rem;
+}
+
 .desk-why {
   margin-top: 1.5rem;
   padding-top: 1.25rem;

@@ -57,7 +57,7 @@ export function PinsClient() {
             href="/dashboard"
             className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
           >
-            Today
+            Start today&rsquo;s sitting
           </Link>
         </div>
       ) : (

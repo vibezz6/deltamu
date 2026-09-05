@@ -219,11 +219,6 @@ function LearnCatalog({
 }
 
 function PrepTrackSection({ status }: { status: LessonStatus }) {
-  const sitting = getPrepSittingBySlug(PREP_TRACK_A[0].slug ?? "");
-  const formula = sitting?.teach?.[0]?.takeaway ?? "";
-  const done = sitting ? status.completed.has(sitting.slug) : false;
-  const nextUp = sitting && !done ? sitting.slug : null;
-
   return (
     <section aria-labelledby="prep-track-heading">
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
@@ -236,82 +231,91 @@ function PrepTrackSection({ status }: { status: LessonStatus }) {
         Foundations
       </h1>
       <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
-        Ten sittings, paper-first. Start with 01 — the rest arrive as briefed.
+        Ten sittings, paper-first. Start with 01 and walk the track.
       </p>
       <ol className="mt-6 list-none p-0">
-        {sitting ? (
-          <li key={sitting.id}>
-            <Link
-              href={`/learn/${sitting.slug}`}
-              className="flex items-baseline gap-4 rounded-[var(--radius)] border-t border-[var(--hairline)] py-4 outline-none transition-colors last:border-b hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
-            >
-              <span
-                className={
-                  nextUp
-                    ? "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--ink)]"
-                    : "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
-                }
-                aria-hidden
+        {PREP_TRACK_A.map((entry) => {
+          const sitting = entry.slug ? getPrepSittingBySlug(entry.slug) : null;
+          if (!sitting) {
+            return (
+              <li
+                key={entry.n}
+                className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3.5 last:border-b"
               >
-                01
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className={
-                    nextUp
-                      ? "text-[15px] font-medium text-[var(--ink)]"
-                      : "text-[15px] font-medium text-[var(--muted)]"
-                  }
+                <span
+                  className="w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+                  aria-hidden
                 >
-                  {sitting.title}
-                </p>
-                {formula ? (
+                  {entry.n}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-medium text-[var(--muted)]">
+                    {entry.title}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                  Soon
+                </span>
+              </li>
+            );
+          }
+          const formula = sitting.teach?.[0]?.takeaway ?? "";
+          const done = status.completed.has(sitting.slug);
+          const started = status.started.has(sitting.slug);
+          const highlight = !done;
+          return (
+            <li key={sitting.id}>
+              <Link
+                href={`/learn/${sitting.slug}`}
+                className="flex items-baseline gap-4 rounded-[var(--radius)] border-t border-[var(--hairline)] py-4 outline-none transition-colors last:border-b hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
+              >
+                <span
+                  className={
+                    highlight
+                      ? "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--ink)]"
+                      : "w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
+                  }
+                  aria-hidden
+                >
+                  {entry.n}
+                </span>
+                <div className="min-w-0 flex-1">
                   <p
                     className={
-                      nextUp
-                        ? "mt-1 font-mono text-[13px] leading-snug text-[var(--ink)]"
-                        : "mt-1 font-mono text-[13px] leading-snug text-[var(--muted)]"
+                      highlight
+                        ? "text-[15px] font-medium text-[var(--ink)]"
+                        : "text-[15px] font-medium text-[var(--muted)]"
                     }
                   >
-                    {formula}
+                    {sitting.title}
                   </p>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <LessonStatusChip slug={sitting.slug} status={status} />
-                {done ? null : (
-                  <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-                    Next
+                  {formula ? (
+                    <p
+                      className={
+                        highlight
+                          ? "mt-1 font-mono text-[13px] leading-snug text-[var(--ink)]"
+                          : "mt-1 font-mono text-[13px] leading-snug text-[var(--muted)]"
+                      }
+                    >
+                      {formula}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <LessonStatusChip slug={sitting.slug} status={status} />
+                  {done || started ? null : (
+                    <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
+                      Next
+                    </span>
+                  )}
+                  <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
+                    8 min
                   </span>
-                )}
-                <span className="tabular font-mono text-[11px] uppercase tracking-wide text-[var(--muted)]">
-                  8 min
-                </span>
-              </div>
-            </Link>
-          </li>
-        ) : null}
-        {PREP_TRACK_A.slice(1).map((entry) => (
-          <li
-            key={entry.n}
-            className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3.5 last:border-b"
-          >
-            <span
-              className="w-6 shrink-0 font-mono text-[13px] tabular-nums text-[var(--muted)]"
-              aria-hidden
-            >
-              {entry.n}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-medium text-[var(--muted)]">
-                {entry.title}
-              </p>
-            </div>
-            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Soon
-            </span>
-          </li>
-        ))}
+                </div>
+              </Link>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

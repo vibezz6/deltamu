@@ -1,4 +1,4 @@
-# PREP-RUN — how to run + recover
+# PREP-RUN — how to run + recover (personal-local, no Vercel)
 
 ## Run
 
@@ -8,7 +8,8 @@ npm install
 npm run dev        # http://127.0.0.1:8080
 ```
 
-No `.env.local`. Guest study works with no backend.
+No `.env.local`. Guest study works with no backend. This is vibezz
+device app — never deploy it, never push from the sandbox.
 
 ## Verify
 
@@ -30,4 +31,11 @@ npm run dev                  # wait for "Ready", hard-refresh the page
 ```
 
 Then re-run e2e. One flaky `toHaveURL` timeout has been seen on a full
-parallel run; a clean re-run goes 28/28.
+parallel run; a clean re-run goes 30/30.
+
+## Personal data
+
+Profile, progress, notes, pins live in localStorage (`prep_*`,
+`simplework_*`) + small cookies. Settings → Data → Back up this device
+exports one JSON; Import restores it. Storage schema v2 heals corrupt keys
+without touching valid ones (see `src/features/prep/store.ts`).

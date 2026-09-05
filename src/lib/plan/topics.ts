@@ -334,8 +334,23 @@ const MATH_TRACKS = [
 
 export const ALL_TRACK_SLUGS = new Set<string>(MATH_TRACKS.flatMap((track) => [...track]));
 
-/** Prep Track A slugs — the Prep curriculum story (not Legacy). */
-const PREP_LESSON_SLUGS = new Set<string>(["prep-whole-numbers"]);
+/** Prep Track A slugs — the Prep curriculum story (not Legacy).
+ * Order lives in prep.ts (single source); unbuilt slugs simply miss. */
+const PREP_LESSON_SLUGS: ReadonlySet<string> = new Set<string>([
+  "prep-whole-numbers",
+  "prep-fractions-parts-line",
+  "prep-equivalent-fractions",
+  "prep-decimals-fractions",
+  "prep-percents-hundred",
+  "prep-ratio-rate",
+  "prep-proportions",
+  "prep-letters-numbers",
+  "prep-write-five-sentences",
+  "prep-sit-sixty-minutes",
+]);
+
+/** Full Track A order for Continue/Next walks (unbuilt slugs simply miss). */
+const PREP_TRACK_ORDER: readonly string[] = [...PREP_LESSON_SLUGS];
 
 /** Which subject a lesson slug belongs to, or null when unknown. */
 export function subjectForLessonSlug(slug: string): SubjectSlug | null {
@@ -345,7 +360,7 @@ export function subjectForLessonSlug(slug: string): SubjectSlug | null {
 }
 
 export function trackSlugsFor(slug: string): readonly string[] | null {
-  if (PREP_LESSON_SLUGS.has(slug)) return ["prep-whole-numbers"];
+  if (PREP_LESSON_SLUGS.has(slug)) return PREP_TRACK_ORDER;
   for (const track of MATH_TRACKS) {
     if ((track as readonly string[]).includes(slug)) return track;
   }

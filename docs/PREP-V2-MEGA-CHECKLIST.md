@@ -1,0 +1,102 @@
+# PREP-V2-MEGA Checklist — 100 tasks
+
+- [x] 1. Audit Prep routes vs King structure; note old-Learn smells
+- [x] 2. Personal home is ONLY front door for returning users
+- [x] 3. Kill/demote Browse lessons / Size the book / trading / Learn-primary leftovers
+- [x] 4. Old catalog unreachable via sticky links, fallbacks, empty CTAs
+- [x] 5. Legacy Settings-only, hidden default, off home/Track A
+- [x] 6. Scrub Simplework leftovers in Prep primary chrome
+- [x] 7. Home first paint: profile + where + CTA + notes/pins, no catalog wall
+- [x] 8. Landing returning users: personal, not SaaS pitch
+- [x] 9. Sitting 01 home CTA → full 4-step desk, no regression
+- [x] 10. Honesty gate: cold open is home, not catalog
+- [x] 11. Schema v2 defined (profile/progress/notes/pins/flags + version)
+- [x] 12. Migrate v1 → v2 idempotent, safe fresh, no loss
+- [x] 13. Profile: name default vibezz, last-active, prefs, no auth
+- [x] 14. Progress store: per-sitting status, last opened, completedAt, honest chips
+- [x] 15. Notes store: sittingId tag, body, timestamps, open/edit/delete, durable
+- [x] 16. Pins store: pin sitting/note, home show, unpin, no dupes
+- [x] 17. Export full v2 blob; Import with validation + confirm overwrite
+- [x] 18. Quota/corrupt/partial resilience, calm copy, no silent wipe
+- [x] 19. Unit tests: migrate, round-trip, status transitions
+- [x] 20. Wave 2 verify: lint + unit green
+- [x] 21. Sitting 02 scaffold from King doc (same pattern as 01)
+- [x] 22. Sitting 02 Idea: goal/why/3 beats, adult tone
+- [x] 23. Sitting 02 Worked: 3/4 shift + number line, calm KaTeX
+- [x] 24. Sitting 02 Try: 4 paper problems
+- [x] 25. Sitting 02 Check: sealed MC farthest-right, A–F, correct D
+- [x] 26. Sitting 02 Reflect + pitfalls post-check, no 5th step
+- [x] 27. Sitting 02 on registry + home map + Next/Resume
+- [x] 28. Sitting 02 desk entry feels Prep, not old chrome
+- [x] 29. Sitting 02 smoke: full flow, progress flips, note save
+- [x] 30. Wave 3 verify: lint + unit + build/doctor
+- [x] 31. Sitting 03 Idea from King doc
+- [x] 32. Sitting 03 Worked + Try + sealed Check (correct C)
+- [x] 33. Sitting 03 Reflect + pitfalls; registry; end-to-end
+- [x] 34. Sitting 04 Idea from King doc
+- [x] 35. Sitting 04 Worked + Try + sealed Check (correct B)
+- [x] 36. Sitting 04 Reflect + pitfalls; registry; end-to-end
+- [x] 37. Fractions/decimals render mobile-clean, no overflow
+- [x] 38. Sealed-check honesty for 03/04
+- [x] 39. Progress + map + Resume correct for 03/04
+- [x] 40. Wave 4 verify: lint + unit
+- [x] 41. Sitting 05 Idea from King doc
+- [x] 42. Sitting 05 Worked + Try + sealed Check (correct D)
+- [x] 43. Sitting 05 Reflect + pitfalls; registry; end-to-end
+- [x] 44. Sitting 06 Idea from King doc
+- [x] 45. Sitting 06 Worked + Try + sealed Check (correct A)
+- [x] 46. Sitting 06 Reflect + pitfalls; registry; end-to-end
+- [x] 47. Adult contexts preserved, no cartoon rewrites
+- [x] 48. Map 01–06 honest; Next CTA = first not-done
+- [x] 49. Save-to-notes tagged for 05/06
+- [x] 50. Wave 5 verify: lint + unit
+- [x] 51. Sitting 07 Idea from King doc
+- [x] 52. Sitting 07 Worked + Try + sealed Check (correct D)
+- [x] 53. Sitting 07 Reflect + pitfalls; registry; end-to-end
+- [x] 54. Sitting 08 Idea, doorway tone
+- [x] 55. Sitting 08 Worked + Try + sealed Check (correct C)
+- [x] 56. Sitting 08 Reflect + pitfalls; registry; end-to-end
+- [x] 57. Algebra rendering clear; letters ≠ chrome
+- [x] 58. 4-step rail only across 07–08
+- [x] 59. Regression: 01–06 still open/complete
+- [x] 60. Wave 6 verify: lint + unit + build/doctor
+- [x] 61. Sitting 09 Idea, school-ready writing tone
+- [x] 62. Sitting 09 Worked + Try + sealed Check (correct B)
+- [x] 63. Sitting 09 Reflect + pitfalls; registry; writing-friendly Try
+- [x] 64. Sitting 10 Idea (open/work/close beats)
+- [x] 65. Sitting 10 Worked + Try + sealed Check (correct C)
+- [x] 66. Sitting 10 Reflect + pitfalls; registry; end-to-end
+- [x] 67. Map 01–10 complete: Done/In progress/Next/Soon, scannable
+- [x] 68. First-run → 01 … → 10; Resume beats Next
+- [x] 69. Track-A-complete calm message, no streaks/XP
+- [x] 70. Wave 7 verify: lint + unit; registry titles accurate
+- [x] 71. Desk v2 type/spacing/rail, one family, order kept
+- [x] 72. Stem/prose win; quieter count; less noise
+- [x] 73. Sealed-state UX: paper-first affordance, obvious unlock
+- [x] 74. Post-check panel: reflect + pitfalls + save-to-notes, not a 5th step
+- [x] 75. Desk dark-mode readable
+- [x] 76. Desk mobile ~375px: no clips, taps ≥44px
+- [x] 77. KaTeX/fractions/ratios no overflow narrow, sittings 02–10
+- [x] 78. Close screen: Home/Next/Notes primary — never Learn catalog
+- [x] 79. Desk a11y: focus order, visible focus, aria
+- [x] 80. Wave 8 verify: lint + unit; spot-check 01/05/10
+- [x] 81. Notebook: tags + timestamps, open/edit/delete, empty → Start today's sitting
+- [x] 82. Home where-I-am sentence/chips, no theater
+- [x] 83. Home recent notes + pins, calm empties
+- [x] 84. Review calm loop, empty → Today/Continue, Prep language
+- [x] 85. Review dark + mobile + skeleton tokens
+- [x] 86. Settings branded: Appearance/Account/Data/About/Legacy
+- [x] 87. Data export/import obvious, local-first copy
+- [x] 88. Empty states adult/local/paper-first, never old Learn dump
+- [x] 89. Theme toggle + tokens intentional, no light-only leftovers
+- [x] 90. Wave 9 verify: lint + unit + build/doctor
+- [x] 91. A11y pass: landmarks, headings, aria-labels, focus, reduced-motion
+- [x] 92. Dark-mode marathon: home/desk/review/notes/pins/settings
+- [x] 93. E2E smoke: home, Start/Resume, sittings 01–10 open to Idea
+- [x] 94. Export/import round-trip preserves profile + note + progress
+- [x] 95. PREP-RUN.md updated (run, stale-next, personal-local)
+- [x] 96. Doctor green or pre-existing reds with proof
+- [x] 97. Mobile ~375px pass: home/desk/notes/review/settings
+- [x] 98. Desktop ~1280px pass: map readable, desk calm
+- [x] 99. Checklist synced to reality, no fake completion
+- [x] 100. PREP-V2-MEGA-REPORT.md + Tell King paragraph
