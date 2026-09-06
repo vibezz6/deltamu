@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Download, Trash2, Upload } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Download, History, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
@@ -45,6 +45,24 @@ export function DataPrivacySection({
 
   const [importError, setImportError] = useState<string | null>(null);
   const [imported, setImported] = useState(false);
+  // Client-only state — SSR renders null to avoid a hydration mismatch.
+  const [backupAge, setBackupAge] = useState<number | null>(null);
+
+  function readBackupAge(): number | null {
+    try {
+      const raw = window.localStorage.getItem("prep_last_backup");
+      if (!raw) return null;
+      const then = Number(raw);
+      if (!Number.isFinite(then)) return null;
+      return Math.floor((Date.now() - then) / 86_400_000);
+    } catch {
+      return null;
+    }
+  }
+
+  useEffect(() => {
+    setBackupAge(readBackupAge());
+  }, []);
 
   function readCookies(): Record<string, string> {
     const out: Record<string, string> = {};
@@ -63,6 +81,12 @@ export function DataPrivacySection({
 
   function handleDeviceExport() {
     const doc = collectBackup(window.localStorage, readCookies);
+    try {
+      window.localStorage.setItem("prep_last_backup", String(Date.now()));
+    } catch {
+      /* quota */
+    }
+    setBackupAge(0);
     const blob = new Blob([JSON.stringify(doc, null, 2)], {
       type: "application/json",
     });
@@ -164,6 +188,22 @@ export function DataPrivacySection({
             }}
           />
         </div>
+        {backupAge === null ? (
+          <p className="text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
+            <History className="mr-1 inline h-3.5 w-3.5" aria-hidden />
+            No backup yet — export one before paper week starts.
+          </p>
+        ) : backupAge >= 7 ? (
+          <p className="text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
+            <History className="mr-1 inline h-3.5 w-3.5" aria-hidden />
+            Last backup {backupAge} days ago. Export a fresh one.
+          </p>
+        ) : (
+          <p className="text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
+            <History className="mr-1 inline h-3.5 w-3.5" aria-hidden />
+            Backed up {backupAge === 0 ? "today" : `${backupAge}d ago`}. This device only — no cloud.
+          </p>
+        )}
         {imported ? (
           <p className="text-xs leading-relaxed text-[var(--muted)]" aria-live="polite">
             Backup restored on this device. Refresh Today to see it.

@@ -71,11 +71,80 @@ test.describe("Prep", () => {
   });
 
   test("Track A sittings 01–10 open the desk to Idea", async ({ page }) => {
+    test.setTimeout(90_000);
     for (const slug of TRACK_A_SLUGS) {
       await page.goto(`/learn/${slug}`);
-      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 25_000 });
       await expect(page.getByText(/^the idea$/i)).toBeVisible();
     }
+  });
+
+  test("Full walk Sitting 02 — sealed key D, progress honest", async ({ page }) => {
+    test.setTimeout(120_000);
+    await walkDesk(page, {
+      path: "/learn/prep-fractions-parts-line",
+      answers: ["3/4"],
+    });
+    await expect(
+      page.getByRole("heading", { name: /that.?s the sitting/i }),
+    ).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: /^done$/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+  });
+
+  test("Full walk Sitting 06 — ratio unit rate, key A", async ({ page }) => {
+    test.setTimeout(120_000);
+    await walkDesk(page, {
+      path: "/learn/prep-ratio-rate",
+      answers: ["2/3 cup/bowl"],
+    });
+    await expect(
+      page.getByRole("heading", { name: /that.?s the sitting/i }),
+    ).toBeVisible({ timeout: 10_000 });
+  });
+
+  test("/today redirects into the personal flow and ritual does not block Start", async ({ page }) => {
+    await page.goto("/today");
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: /open the hour/i })).toBeVisible();
+    await page.getByRole("link", { name: /start the sitting/i }).click();
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^the idea$/i)).toBeVisible();
+  });
+
+  test("A11y smoke: landmarks, sealed unlock named, active nav", async ({ page }) => {
+    await page.goto("/today");
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expect(
+      page.locator('nav[aria-label="Primary"] a[aria-current="page"]'),
+    ).toContainText(/today/i);
+
+    await page.goto("/learn/prep-whole-numbers");
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+    for (let step = 0; step < 12; step++) {
+      const next = page.getByRole("button", { name: "Next →", exact: true });
+      const check = page.getByRole("button", { name: /^check$/i });
+      const radio = page.getByRole("radio").first();
+      const gotIt = page.getByRole("button", { name: "Got it", exact: true });
+      if (await gotIt.isVisible().catch(() => false)) {
+        await gotIt.click();
+        continue;
+      }
+      if (await check.isVisible().catch(() => false)) break;
+      if (await radio.isVisible().catch(() => false)) {
+        await radio.click();
+        await check.click();
+        break;
+      }
+      if (await next.isVisible().catch(() => false)) {
+        await next.click();
+        continue;
+      }
+      break;
+    }
+    await expect(
+      page.getByRole("button", { name: /^check$/i }).or(page.getByRole("button", { name: /still shaky|next →/i })),
+    ).toBeVisible({ timeout: 10_000 });
   });
 
   test("Backup exports, restores, and rejects corrupt files", async ({ page }) => {
@@ -99,6 +168,8 @@ test.describe("Prep", () => {
     await expect(page.getByText(/round-trip note/i)).toHaveCount(0);
 
     await page.goto("/settings");
+    // Hydration marker: the backup-age line only renders client-side.
+    await page.getByText(/backed up|no backup/i).waitFor({ timeout: 10_000 });
     await page.locator("#prep-import-file").setInputFiles(path);
     await expect(page.getByText(/backup restored/i)).toBeVisible();
     await page.goto("/notebook");

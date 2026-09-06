@@ -78,16 +78,16 @@ export function ReviewDrill({
         </p>
         <div className="desk-actions">
           <Link
-            href="/dashboard"
+            href="/today"
             className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
-            Continue
+            Open Today
           </Link>
           <Link
             href="/learn"
             className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
           >
-            Sittings
+            Track A
           </Link>
         </div>
       </div>

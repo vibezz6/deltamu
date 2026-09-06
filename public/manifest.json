@@ -2,7 +2,7 @@
   "name": "Prep",
   "short_name": "Prep",
   "description": "A paper-first study desk — one sitting at a time.",
-  "start_url": "/",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "background_color": "#faf7f1",

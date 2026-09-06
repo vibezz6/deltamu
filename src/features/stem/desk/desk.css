@@ -89,6 +89,30 @@
   color: var(--muted);
 }
 
+/* Paper-first cue on Try: it must read as an instruction, not decoration. */
+.desk-paper-cue {
+  padding: 0.7rem 1rem;
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@media print {
+  .desk-actions,
+  .desk-bar,
+  .desk-count,
+  .desk-top button {
+    display: none !important;
+  }
+  .desk-stem,
+  .desk-prose,
+  .desk-formula,
+  .desk-hint {
+    color: #000;
+  }
+}
+
 .desk-formula {
   margin-top: 1.5rem;
   padding: 0.9rem 1.1rem;

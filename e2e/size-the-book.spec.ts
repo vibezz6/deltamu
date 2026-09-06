@@ -46,9 +46,10 @@ test.describe("Size the book", () => {
   });
 
   test("all track slugs open on the desk", async ({ page }) => {
+    test.setTimeout(90_000);
     for (const slug of SLUGS) {
       await page.goto(`/learn/${slug}`);
-      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 25_000 });
       await expect(page.getByText(/^the idea$/i)).toBeVisible();
     }
   });

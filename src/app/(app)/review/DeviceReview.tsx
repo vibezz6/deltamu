@@ -41,16 +41,16 @@ export function CaughtUp() {
       </p>
       <div className="desk-actions">
         <Link
-          href="/dashboard"
+          href="/today"
           className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
         >
-          Continue
+          Open Today
         </Link>
         <Link
           href="/learn"
           className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)]"
         >
-          Sittings
+          Track A
         </Link>
       </div>
     </div>

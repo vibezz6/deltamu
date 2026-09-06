@@ -93,6 +93,20 @@ export function readNotes(): StudyNote[] {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** Client-side search over note body + sitting tag. Empty query = all. */
+export function searchNotes(query: string): StudyNote[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return readNotes();
+  return readNotes().filter(
+    (note) => note.text.toLowerCase().includes(q) || (note.slug ?? "").toLowerCase().includes(q),
+  );
+}
+
+/** Notes-only export (plain JSON, separate from the full backup blob). */
+export function exportNotesJson(): string {
+  return JSON.stringify({ v: 2, kind: "prep-notes", notes: readNotes() }, null, 2);
+}
+
 export function saveNote(text: string, slug: string | null = null): StudyNote {
   const note: StudyNote = { id: uid(), text, slug, createdAt: Date.now() };
   writeList(NOTES_KEY, [...readNotes(), note]);

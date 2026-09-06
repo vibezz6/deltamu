@@ -8,7 +8,6 @@ import { preferDueReview, resolveLocalContinue } from "@/features/dashboard/reso
 import { getDashboardStats, getDueReviewCount } from "@/features/dashboard/queries";
 import {
   continueVerb,
-  formatDuration,
 } from "@/features/dashboard/stats";
 import type { DashboardStats } from "@/features/dashboard/types";
 import { getPlayableLessons } from "@/features/stem/catalog";
@@ -16,6 +15,7 @@ import { PREP_TRACK_A } from "@/features/stem/prep";
 import { trackProgress } from "@/features/prep/store";
 import { HomeNotes, HomePins } from "./HomePersonal";
 import { ProfileChip } from "./ProfileChip";
+import { RitualPanel } from "./RitualPanel";
 import {
   LOCAL_PROGRESS_COOKIE,
   parseLocalProgress,
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
   return (
     <div className="mx-auto max-w-xl pt-6">
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-        {firstRun ? "Start here" : "Today"}
+        Today · {firstRun ? "start here" : "pick it up"}
       </p>
       <div className="mt-3 flex items-start justify-between gap-4">
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--ink)]">
@@ -100,32 +100,12 @@ export default async function DashboardPage() {
 
       <ContinueCard target={target} firstRun={firstRun} />
 
+      {target ? <RitualPanel href={target.href} /> : null}
+
       <TrackMap completed={completed} lastSlug={lastSlug} />
 
       <HomePins />
       <HomeNotes />
-
-      <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
-        {formatDuration(stats.focusedSeconds)} focused · {stats.lessonsCompleted}{" "}
-        {stats.lessonsCompleted === 1 ? "sitting" : "sittings"} done
-      </p>
-
-      <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[var(--muted)]">
-        <Link href="/learn" className="hover:text-[var(--ink)]">
-          Sittings
-        </Link>
-        <Link href="/review" className="hover:text-[var(--ink)]">
-          Review
-        </Link>
-        <Link href="/notebook" className="hover:text-[var(--ink)]">
-          Notebook
-        </Link>
-        <Link href="/pins" className="hover:text-[var(--ink)]">
-          Pins
-        </Link>
-      </nav>
-
-      {stats.preview ? <PreviewNote /> : null}
     </div>
   );
 }
@@ -262,14 +242,5 @@ function ContinueCard({
         </span>
       </Card>
     </Link>
-  );
-}
-
-function PreviewNote() {
-  return (
-    <p className="mt-10 text-sm leading-relaxed text-[var(--muted)]">
-      This device remembers your place. Sign in to keep progress across
-      browsers.
-    </p>
   );
 }

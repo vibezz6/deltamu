@@ -12,7 +12,9 @@ function isDeskPath(pathname: string): boolean {
 }
 
 /** Primary masthead navigation (the dashboard is the brand link itself). */
+/** Primary masthead navigation — Prep only. Sittings = Track A map. */
 const NAV_LINKS = [
+  { href: "/today", label: "Today" },
   { href: "/learn", label: "Sittings" },
   { href: "/review", label: "Review" },
   { href: "/notebook", label: "Notebook" },
@@ -64,22 +66,31 @@ export default async function AppLayout({
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
             <Link
-              href="/dashboard"
+              href="/today"
               className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
             >
               Prep
             </Link>
             <nav className="hidden items-center gap-5 sm:flex" aria-label="Primary">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={pathname.startsWith(link.href) ? "page" : undefined}
-                  className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((link) => {
+                const onToday =
+                  link.href === "/today" &&
+                  (pathname === "/today" || pathname.startsWith("/dashboard"));
+                const active =
+                  onToday ||
+                  (link.href !== "/today" &&
+                    (pathname === link.href || pathname.startsWith(`${link.href}/`)));
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={active ? "page" : undefined}
+                    className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
             </nav>
             <MobileNav links={NAV_LINKS} />
           </div>

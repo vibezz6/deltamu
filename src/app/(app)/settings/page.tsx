@@ -161,6 +161,11 @@ export default async function SettingsPage() {
             Notes live at /notes (URL only, attic) — Today · Review are the
             study path.
           </p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+            Install on this Mac: open this site in Chrome, then menu →
+            Cast, Save and Share → Install page as app (or Safari → File →
+            Add to Dock). Prep opens in its own window, no store needed.
+          </p>
         </Section>
         </div>
       </div>

@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { PROFILE_COOKIE, parseProfile } from "@/features/prep/profile";
+import {
+  LOCAL_PROGRESS_COOKIE,
+  parseLocalProgress,
+} from "@/features/stem/desk/localProgress";
 
 const BEATS = [
   { n: "01", title: "Paper first", body: "Screen sets up. Paper thinks." },
@@ -18,7 +23,13 @@ const SITTING_STEPS = [
 export default async function LandingPage() {
   const jar = await cookies();
   const profile = parseProfile(jar.get(PROFILE_COOKIE)?.value ?? null);
-  const returning = profile !== null;
+  const progress = parseLocalProgress(
+    jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null,
+  );
+  const returning = profile !== null && (progress?.lastSlug !== null || (progress?.completed.length ?? 0) > 0);
+
+  if (returning) redirect("/today");
+
   return (
     <main className="flex flex-1 justify-center px-6 py-12 sm:py-20">
       <div className="w-full max-w-4xl">
@@ -37,7 +48,7 @@ export default async function LandingPage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                href="/dashboard"
+                href="/today"
                 className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-7 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
               >
                 Start

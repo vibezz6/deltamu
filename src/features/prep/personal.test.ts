@@ -23,10 +23,18 @@ function memStore(seed: Record<string, string> = {}) {
 
 describe("local profile", () => {
   it("defaults to vibezz and tolerates junk", () => {
-    expect(emptyProfile()).toEqual({ v: 1, name: DEFAULT_NAME });
+    expect(emptyProfile()).toEqual({
+      v: 1,
+      name: DEFAULT_NAME,
+      sittingMinutes: 60,
+    });
     expect(parseProfile(null)).toBeNull();
     expect(parseProfile("  ")).toBeNull();
-    expect(parseProfile({ v: 1, name: "  Ana  " })).toEqual({ v: 1, name: "Ana" });
+    expect(parseProfile({ v: 1, name: "  Ana  " })).toEqual({
+      v: 1,
+      name: "Ana",
+      sittingMinutes: 60,
+    });
     expect(readProfile(memStore())).toEqual(emptyProfile());
   });
 
@@ -35,6 +43,18 @@ describe("local profile", () => {
     expect(writeProfile("  vibezz  ", store).name).toBe("vibezz");
     expect(readProfile(store).name).toBe("vibezz");
     expect(writeProfile("   ", store).name).toBe(DEFAULT_NAME);
+  });
+
+  it("keeps sittingMinutes through v1 profiles without the field", () => {
+    expect(parseProfile({ v: 1, name: "Ana" })).toEqual({
+      v: 1,
+      name: "Ana",
+      sittingMinutes: 60,
+    });
+    expect(parseProfile({ v: 1, name: "Ana", sittingMinutes: 45 })?.sittingMinutes).toBe(45);
+    const store = memStore();
+    writeProfile("vibezz", store, 45);
+    expect(readProfile(store).sittingMinutes).toBe(45);
   });
 });
 

@@ -10,7 +10,7 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
 
   const start = page.getByRole("link", { name: "Start" });
   await expect(start).toBeVisible();
-  await expect(start).toHaveAttribute("href", "/dashboard");
+  await expect(start).toHaveAttribute("href", "/today");
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
     "/login",

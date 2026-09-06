@@ -95,6 +95,41 @@ describe("Prep Sitting 01", () => {
     expect(lesson.reflectPrompt.length).toBeGreaterThan(0);
   });
 
+  it("depth floors hold across Track A (3 beats, worked, 4 tries, sealed key, reflect, pitfalls)", () => {
+    const kingKeys: Record<string, string> = {
+      [PREP_SITTING_01_SLUG]: "6,000",
+      [PREP_SITTING_02_SLUG]: "3/4",
+      [PREP_SITTING_03_SLUG]: "10/12",
+      [PREP_SITTING_04_SLUG]: "8/100",
+      [PREP_SITTING_05_SLUG]: "25",
+      [PREP_SITTING_06_SLUG]: "2/3 cup/bowl",
+      [PREP_SITTING_07_SLUG]: "15",
+      [PREP_SITTING_08_SLUG]: "11",
+      [PREP_SITTING_09_SLUG]:
+        "A ratio compares two quantities in a fixed order, like 2 cups water to 1 cup rice.",
+      [PREP_SITTING_10_SLUG]:
+        "Check answers only after paper try; jot one miss and one win; set the next block.",
+    };
+    for (const slug of PREP_TRACK_SLUGS) {
+      const lesson = getPrepSittingBySlug(slug);
+      expect(lesson, slug).not.toBeNull();
+      expect(lesson!.teach, slug).toHaveLength(3);
+      expect(lesson!.workedExamples.length, slug).toBeGreaterThanOrEqual(1);
+      expect(lesson!.tryIt.length, slug).toBe(4);
+      expect(lesson!.quiz, slug).toHaveLength(1);
+      expect(lesson!.quiz[0].options.length, slug).toBeLessThanOrEqual(6);
+      expect(lesson!.quiz[0].options[lesson!.quiz[0].correct], slug).toBe(kingKeys[slug]);
+      expect(lesson!.reflectPrompt.length, slug).toBeGreaterThan(0);
+      expect(lesson!.pitfalls.length, slug).toBeGreaterThanOrEqual(3);
+      expect(compileQueue(lesson!).map((item) => item.kind), slug).toEqual([
+        "teach",
+        "worked",
+        "attempt",
+        "check",
+      ]);
+    }
+  });
+
   it.each([
     { slug: PREP_SITTING_03_SLUG, answer: "10/12", n: "03" },
     { slug: PREP_SITTING_04_SLUG, answer: "8/100", n: "04" },

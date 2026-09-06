@@ -110,6 +110,12 @@ const SITTING_01: PureLesson = {
       explanation:
         "Say it: four thousand seven hundred six. Expanded: 4000 + 700 + 6. Place check: 4 is thousands, 7 is hundreds, 0 is tens (placeholder), 6 is ones. Compare to 4,670: same thousands, then 7 hundreds vs 6 hundreds, so 4,706 is greater.",
     },
+    {
+      problem: "Money check: a $4,706 debt vs a $4,670 debt. Which costs more, and what is the difference?",
+      solution: "$4,706 costs more, by $36.",
+      explanation:
+        "Place-by-place: thousands tie at 4, hundreds 7 vs 6 decides. Difference: 4,706 − 4,670 = 36 — the same places that decided the comparison do the subtraction.",
+    },
   ],
   tryIt: [
     {

@@ -88,6 +88,37 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Prep shell type scale — display / title / body / meta.
+   Desk keeps desk.css variants in the same family. */
+.prep-display {
+  font-size: 1.875rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prep-title {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.prep-body {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.prep-meta {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }

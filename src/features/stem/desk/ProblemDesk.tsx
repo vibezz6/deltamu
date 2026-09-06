@@ -275,7 +275,9 @@ function ItemBody({
     return (
       <>
         <Stem text={itemStem(item)} className="desk-stem" testId="desk-stem" />
-        <p className="desk-hint">Work this on paper, then check.</p>
+        <p className="desk-hint desk-paper-cue" data-testid="paper-cue">
+          Work this on paper. The check comes after.
+        </p>
         {session.revealed ? (
           <>
             <p className="mt-4 font-mono text-sm text-[var(--muted)]" data-self-report-locked>
@@ -471,23 +473,20 @@ function CloseScreen({
       ) : null}
 
       <div className="desk-actions">
+        <Button data-step-action onClick={() => onFinish("home")}>
+          Done
+        </Button>
         {nextLesson ? (
           <Button
             data-step-action
             data-testid="next-lesson"
+            variant="secondary"
             size="lg"
             onClick={() => onFinish("next")}
           >
             Next · {nextTitle}
           </Button>
         ) : null}
-        <Button
-          data-step-action
-          variant={nextLesson ? "ghost" : "primary"}
-          onClick={() => onFinish("home")}
-        >
-          Done
-        </Button>
       </div>
 
       <div className="mt-6">

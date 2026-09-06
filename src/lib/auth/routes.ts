@@ -35,7 +35,7 @@ export function isAuthRoute(pathname: string): boolean {
  */
 export function isPublicRoute(pathname: string): boolean {
   if (pathname === "/" || isAuthRoute(pathname)) return true;
-  if (pathname === "/dashboard") return true;
+  if (pathname === "/dashboard" || pathname === "/today") return true;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
   if (pathname === "/review" || pathname === "/notes/review") return true;
   if (pathname === "/notebook" || pathname === "/pins") return true;
