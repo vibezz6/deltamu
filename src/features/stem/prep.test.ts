@@ -59,6 +59,12 @@ describe("Prep Sitting 01", () => {
     expect(trackSlugsFor(PREP_SITTING_01_SLUG)).toEqual([...PREP_TRACK_ALL_SLUGS]);
   });
 
+  it("Sitting 03 has exactly one right answer (15/18 trap removed)", () => {
+    const quiz = getPrepSittingBySlug(PREP_SITTING_03_SLUG)!.quiz[0];
+    expect(quiz.options).not.toContain("15/18");
+    expect(quiz.options[quiz.correct]).toBe("10/12");
+  });
+
   it("lists Track A 01–10 with built slugs playable", () => {
     expect(PREP_TRACK_A).toHaveLength(10);
     expect(PREP_TRACK_A[0]).toMatchObject({ n: "01", slug: PREP_SITTING_01_SLUG });

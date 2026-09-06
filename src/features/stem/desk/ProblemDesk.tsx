@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { itemStem, type DeskItem } from "@/features/stem/desk/compileQueue";
@@ -9,6 +8,7 @@ import { BilingualText } from "@/features/stem/desk/BilingualText";
 import { shortEnglishTitle } from "@/features/stem/desk/bilingual";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { PinSittingButton } from "@/features/stem/desk/PinSittingButton";
+import { ReflectJot } from "@/features/stem/desk/ReflectJot";
 import { useDeskSession } from "@/features/stem/desk/useDeskSession";
 import type { DeskCursor } from "@/features/stem/desk/cursor";
 import type { LessonCompletion, SessionStats } from "@/features/stem/desk/types";
@@ -462,13 +462,12 @@ function CloseScreen({
           : "You worked it on paper."}
       </p>
       {reflect ? (
-        <p className="mt-4 border-l-2 border-[var(--accent)] pl-3 text-[0.95rem] leading-relaxed text-[var(--ink)]">
-          {reflect}{" "}
-          <Link href="/notebook" className="underline underline-offset-4 text-[var(--muted)] hover:text-[var(--ink)]">
-            Jot it in the notebook
-          </Link>
-          .
-        </p>
+        <div className="mt-4 border-l-2 border-[var(--accent)] pl-3">
+          <p className="text-[0.95rem] leading-relaxed text-[var(--ink)]">
+            {reflect}
+          </p>
+          <ReflectJot slug={lessonSlug} />
+        </div>
       ) : null}
 
       <div className="desk-actions">

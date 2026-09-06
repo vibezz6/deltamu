@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { walkDesk } from "./deskWalk";
 import { enableLegacy } from "./legacy";
 
@@ -32,7 +35,14 @@ test.describe("Prep", () => {
     await expect(
       page.getByRole("heading", { name: /that.?s the sitting/i }),
     ).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole("link", { name: /jot it in the notebook/i })).toBeVisible();
+    await expect(page.getByLabel(/jot the reflect/i)).toBeVisible();
+    await page.getByLabel(/jot the reflect/i).fill("Thousands carry the weight.");
+    await page.getByRole("button", { name: /save to notebook/i }).click();
+    await expect(page.getByText(/saved to the notebook/i)).toBeVisible();
+    await page.getByRole("button", { name: /^done$/i }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page.getByText(/^done$/i).first()).toBeVisible();
+    await expect(page.getByText(/sitting 02 is next/i)).toBeVisible();
   });
 
   test("Today is a personal home: profile, track map, notes", async ({ page }) => {
@@ -68,8 +78,40 @@ test.describe("Prep", () => {
     }
   });
 
-  test("Notebook saves, edits, and keeps a note", async ({ page }) => {
+  test("Backup exports, restores, and rejects corrupt files", async ({ page }) => {
     await page.goto("/notebook");
+    await page.getByLabel(/new note/i).fill("Round-trip note.");
+    await page.getByRole("button", { name: /save note/i }).click();
+    await expect(page.getByText(/round-trip note/i)).toBeVisible();
+
+    await page.goto("/settings");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: /export backup/i }).click();
+    const download = await downloadPromise;
+    const path = join(mkdtempSync(join(tmpdir(), "prep-")), "backup.json");
+    await download.saveAs(path);
+    const blob = JSON.parse(readFileSync(path, "utf8"));
+    expect(blob.v).toBe(2);
+    expect(JSON.stringify(blob)).toContain("Round-trip note.");
+
+    await page.goto("/notebook");
+    await page.getByRole("button", { name: /^delete$/i }).click();
+    await expect(page.getByText(/round-trip note/i)).toHaveCount(0);
+
+    await page.goto("/settings");
+    await page.locator("#prep-import-file").setInputFiles(path);
+    await expect(page.getByText(/backup restored/i)).toBeVisible();
+    await page.goto("/notebook");
+    await expect(page.getByText(/round-trip note/i)).toBeVisible();
+
+    const bad = join(mkdtempSync(join(tmpdir(), "prep-")), "bad.json");
+    writeFileSync(bad, "{nope");
+    await page.goto("/settings");
+    await page.locator("#prep-import-file").setInputFiles(bad);
+    await expect(page.getByText(/not a prep backup|could not read/i)).toBeVisible();
+  });
+
+  test("Notebook saves, edits, and keeps a note", async ({ page }) => {
     await page.goto("/notebook");
     await page.getByLabel(/new note/i).fill("Place value is digit times place.");
     await page.getByRole("button", { name: /save note/i }).click();

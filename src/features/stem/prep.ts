@@ -4,8 +4,8 @@ import type { PureLesson } from "@/features/stem/sampleLessons";
  * Prep Track A — King-defined sittings (2026-09-05).
  * Source: notes/trusted/PREP-TRACK-A-SITTINGS.md.
  *
- * Only Sitting 01 is desk-playable content today. Sittings 02–10 are
- * title stubs for the Track A index (content lands per King briefs).
+ * Sittings 01–10 are desk-playable below. The registry lists all ten titles;
+ * a sitting is live on the Track A map once its slug is set.
  */
 
 export const PREP_SITTING_01_SLUG = "prep-whole-numbers";
@@ -308,9 +308,9 @@ const SITTING_03: PureLesson = {
   quiz: [
     {
       q: "Which fraction is equivalent to 5/6?",
-      options: ["10/18", "15/18", "10/12", "5/12", "6/5", "25/36"],
+      options: ["10/18", "15/16", "10/12", "5/12", "6/5", "25/36"],
       correct: 2,
-      explain: "5/6 × 2/2 = 10/12. The others change the value (10/18 simplifies to 5/9).",
+      explain: "5/6 × 2/2 = 10/12. 15/16 is close but not equal; 10/18 simplifies to 5/9.",
       topic: "fractions",
     },
   ],
@@ -565,19 +565,19 @@ const SITTING_07: PureLesson = {
   teach: [
     {
       title: "Same relationship, new numbers",
-      body: "Write: a/b = c/d means the same relationship in new numbers. 4/10 and 6/15 both reduce to 2/5 — same story, different batch.",
+      body: "Write: a/b = c/d means the same relationship in new numbers. A 2:1 sauce scaled to 4:2 is still the same sauce — double both sides, taste unchanged. 4/10 and 6/15 both reduce to 2/5: same story, different batch.",
       example: { problem: "4/10 vs 6/15", result: "both = 2/5" },
       takeaway: "same relationship = proportion",
     },
     {
       title: "The cross check",
-      body: "Write: a/b = c/d exactly when a×d = b×c (nonzero denominators). Cross-multiply to check without simplifying first: 4×15 = 60 and 10×6 = 60. Match means proportional.",
+      body: "Write: a/b = c/d exactly when a×d = b×c (nonzero denominators). Cross-multiply to check without simplifying first: 4×15 = 60 and 10×6 = 60. Match means proportional — no match, no proportion.",
       example: { problem: "4×15 vs 10×6", result: "60 = 60 ✓" },
       takeaway: "cross products match",
     },
     {
       title: "Set up from the story, then solve",
-      body: "For a missing value, set known/known = known/x straight from the story, then solve. $54 in 6 hours; hours for $90? 54/6 = 90/x gives x = 10. Then ask if the answer is reasonable.",
+      body: "For a missing value, set known/known = known/x straight from the story — units labeled, same order both sides — then solve. $54 in 6 hours; hours for $90? 54/6 = 90/x gives 54x = 540, x = 10. Then ask if the answer is reasonable: ten hours for ninety bucks at nine an hour, yes.",
       example: { problem: "54/6 = 90/x", result: "x = 10 hours" },
       takeaway: "story first, then solve",
     },
@@ -717,20 +717,20 @@ const SITTING_09: PureLesson = {
   teach: [
     {
       title: "Pick one idea",
-      body: "Pick one idea from Sittings 01–08 — a fraction, a percent, a ratio, or a letter-as-number. One idea, five sentences. Narrow wins; everything-at-once loses.",
+      body: "Pick one idea from Sittings 01–08 — a fraction, a percent, a ratio, or a letter-as-number. Best pick: the one that still feels shaky, not the one you already own. One idea, five sentences. Narrow wins; everything-at-once loses.",
       example: { problem: "idea = percent", result: "five sentences follow" },
       takeaway: "one idea, five jobs",
     },
     {
       title: "Give each sentence a job",
-      body: "Sentence jobs: define the idea, give an example, say why it matters in real life, name a common mistake, state what you can do now. A sentence without a job is filler — cut it.",
+      body: "Sentence jobs: define the idea, give an example, say why it matters in real life, name a common mistake, state what you can do now. A sentence without a job is filler — cut it. Test each sentence: cover the others — does this one still earn its place?",
       example: { problem: "job 3", result: "why it matters at work" },
       takeaway: "define · example · why · mistake · can-do",
     },
     {
       title: "Concrete and short",
-      body: "Prefer concrete nouns and short sentences; cut filler and hedge words. I can convert a percent to a decimal, then multiply beats I did ratios yesterday. Write for a classmate who missed class.",
-      example: { problem: "vague → precise", result: "did stuff → converted" },
+      body: "Prefer concrete nouns and short sentences; cut filler and hedge words. I did ratios yesterday says nothing; I scaled a 2:1 sauce to 4:2 without changing the taste proves it. Write for a classmate who missed class, not for the teacher's ear.",
+      example: { problem: "vague → precise", result: "did stuff → scaled 2:1 to 4:2" },
       takeaway: "short, concrete, no hedge",
     },
   ],
@@ -800,19 +800,19 @@ const SITTING_10: PureLesson = {
   teach: [
     {
       title: "Open in five",
-      body: "Write today's target sitting plus materials plus the phone-away rule. Phone in the other room, goal in one line. Five minutes, then the door closes.",
+      body: "Write today's target sitting plus materials plus the phone-away rule. Phone in the other room — not face-down next to you — goal in one line, water and paper already out. Five minutes, then the door closes.",
       example: { problem: "0:00", result: "goal + materials + phone away" },
       takeaway: "five-minute open",
     },
     {
       title: "Work one thing",
-      body: "Work 45–50 minutes on one primary task — a Prep desk sitting or review. Timer visible, paper first. One task, not three tabs.",
+      body: "Work 45–50 minutes on one primary task — a Prep desk sitting or review. Timer visible, paper first. One task, not three tabs. When the itch to switch hits, write the itch in the margin and keep going.",
       example: { problem: "0:05–0:50", result: "Idea → Worked → Try → Check" },
       takeaway: "one task, paper first",
     },
     {
       title: "Close in ten",
-      body: "Close in 5–10 minutes: check sealed answers only after the paper try, note one miss and one win, schedule the next block. Time in chair is not time on task — the close is what makes it count.",
+      body: "Close in 5–10 minutes: check sealed answers only after the paper try, note one miss and one win, schedule the next block, pack the materials so tomorrow starts clean. Time in chair is not time on task — the close is what makes it count.",
       example: { problem: "0:50–1:00", result: "miss + win + next block" },
       takeaway: "close makes it count",
     },
