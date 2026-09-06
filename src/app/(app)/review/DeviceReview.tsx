@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ReviewDrill } from "./ReviewDrill";
-import { toDrillItems, type ReviewDrillItem } from "./drillModel";
+import { prepDueItems, toDrillItems, type ReviewDrillItem } from "./drillModel";
 import {
   dueLocalReviews,
   readLocalReview,
@@ -15,7 +15,7 @@ export function DeviceReview({ initial }: { initial: ReviewDrillItem[] }) {
 
   useEffect(() => {
     if (initial.length > 0) return;
-    setItems(toDrillItems(dueLocalReviews(readLocalReview())));
+    setItems(toDrillItems(prepDueItems(dueLocalReviews(readLocalReview()))));
   }, [initial.length]);
 
   if (items.length === 0) return <CaughtUp />;

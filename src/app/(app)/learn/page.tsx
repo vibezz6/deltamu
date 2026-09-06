@@ -33,7 +33,7 @@ import {
 import type { PureLesson } from "@/features/stem/sampleLessons";
 
 export const metadata: Metadata = {
-  title: "Learn",
+  title: "Sittings",
 };
 
 /**

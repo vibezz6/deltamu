@@ -50,7 +50,7 @@ describe("Prep Sitting 01", () => {
   it("carries reflect + pitfalls without extra desk steps", () => {
     const lesson = getPrepSittingBySlug(PREP_SITTING_01_SLUG)!;
     expect(lesson.reflectPrompt.length).toBeGreaterThan(0);
-    expect(lesson.pitfalls).toHaveLength(3);
+    expect(lesson.pitfalls.length).toBeGreaterThanOrEqual(3);
   });
 
   it("lives in the math subject on the full Track A order", () => {
@@ -91,7 +91,7 @@ describe("Prep Sitting 01", () => {
     const quiz = lesson.quiz[0];
     expect(quiz.options).toHaveLength(6);
     expect(quiz.options[quiz.correct]).toBe("3/4");
-    expect(lesson.pitfalls).toHaveLength(3);
+    expect(lesson.pitfalls.length).toBeGreaterThanOrEqual(3);
     expect(lesson.reflectPrompt.length).toBeGreaterThan(0);
   });
 
@@ -162,7 +162,7 @@ describe("Prep Sitting 01", () => {
     const quiz = lesson.quiz[0];
     expect(quiz.options).toHaveLength(6);
     expect(quiz.options[quiz.correct]).toBe(answer);
-    expect(lesson.pitfalls).toHaveLength(3);
+    expect(lesson.pitfalls.length).toBeGreaterThanOrEqual(3);
     expect(lesson.reflectPrompt.length).toBeGreaterThan(0);
   });
 });

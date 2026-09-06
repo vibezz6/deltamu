@@ -70,7 +70,7 @@ export function LessonPlayer({
 
   const handleAbandon = () => {
     // No completion payload — do not pretend the session finished.
-    leaveTo("/dashboard");
+    leaveTo("/today");
   };
 
   const handleComplete = async (
@@ -105,7 +105,7 @@ export function LessonPlayer({
       }
     }
     const href =
-      choice === "next" && nextLesson ? `/learn/${nextLesson.slug}` : "/dashboard";
+      choice === "next" && nextLesson ? `/learn/${nextLesson.slug}` : "/today";
     leaveTo(href);
   };
 

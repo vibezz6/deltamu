@@ -30,8 +30,8 @@
     --bg: #141310;
     --surface: #1d1c17;
     --ink: #ede9dd;
-    --muted: #a8a396;
-    --hairline: #2e2c25;
+    --muted: #b3aea0;
+    --hairline: #35322a;
     --accent: #4cc38a;
     --accent-hover: #6fd3a0;
     --accent-fg: #052018;
@@ -43,8 +43,8 @@
   --bg: #141310;
   --surface: #1d1c17;
   --ink: #ede9dd;
-  --muted: #a8a396;
-  --hairline: #2e2c25;
+  --muted: #b3aea0;
+  --hairline: #35322a;
   --accent: #4cc38a;
   --accent-hover: #6fd3a0;
   --accent-fg: #052018;
@@ -89,26 +89,31 @@ body {
 }
 
 /* Prep shell type scale — display / title / body / meta.
-   Desk keeps desk.css variants in the same family. */
+   Desk keeps desk.css variants in the same family.
+   Spacing rhythm: 8 / 12 / 16 / 24 — sections mt-10 (40) = 16+24,
+   cards p-5/6/8, gaps 3/4/6. Hairlines 1px var(--hairline), no shadows. */
 .prep-display {
-  font-size: 1.875rem;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 650;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 .prep-title {
-  font-size: 1rem;
-  line-height: 1.4;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  font-weight: 560;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
 .prep-body {
   font-size: 0.9375rem;
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--muted);
+  max-width: 38rem;
 }
 
 .prep-meta {
@@ -121,4 +126,34 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* Calm motion — instant by default; gentle fade/slide only when motion is OK.
+   Never delay Start or desk Next behind decoration. */
+@media (prefers-reduced-motion: no-preference) {
+  a, button {
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Visible focus everywhere Prep primary — never remove outlines bare. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Paper surfaces — hairlines only, no shadow stacks on Prep path. */
+:where(.prep-flat) {
+  box-shadow: none !important;
 }

@@ -102,14 +102,29 @@
   .desk-actions,
   .desk-bar,
   .desk-count,
-  .desk-top button {
+  .desk-top button,
+  .desk-print-hide {
     display: none !important;
+  }
+  .desk-shell {
+    max-width: 100%;
+    padding: 0;
   }
   .desk-stem,
   .desk-prose,
   .desk-formula,
-  .desk-hint {
+  .desk-hint,
+  .desk-example,
+  .desk-solution,
+  .desk-explain {
     color: #000;
+  }
+  .desk-paper-cue {
+    border: 2px solid #000;
+    background: #fff;
+  }
+  .desk-options {
+    display: none !important;
   }
 }
 
@@ -236,10 +251,30 @@
   padding: 0.25rem 0;
 }
 
+.katex {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 .desk-stem,
 .desk-prose,
-.desk-explain {
+.desk-explain,
+.desk-option,
+.desk-solution {
   overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.desk-option {
+  max-width: 100%;
+}
+
+.dark .desk-option[data-correct="true"] {
+  border-color: #4cc38a;
+}
+
+.dark .desk-option[data-wrong="true"] {
+  border-color: #f07a7a;
 }
 
 .desk-close h1 {

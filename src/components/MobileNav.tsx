@@ -58,8 +58,13 @@ export function MobileNav({ links }: MobileNavProps) {
           className="absolute left-0 top-full z-50 mt-2 w-52 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1 shadow-lg"
         >
           {links.map((link) => {
+            const onToday =
+              link.href === "/today" &&
+              (pathname === "/today" || pathname.startsWith("/dashboard"));
             const active =
-              pathname === link.href || pathname.startsWith(`${link.href}/`);
+              onToday ||
+              (link.href !== "/today" &&
+                (pathname === link.href || pathname.startsWith(`${link.href}/`)));
             return (
               <Link
                 key={link.href}

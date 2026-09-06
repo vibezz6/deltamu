@@ -366,6 +366,12 @@ const SITTING_04: PureLesson = {
       explanation:
         "0.75 = 75/100; divide top and bottom by 25 → 3/4. Convert, simplify, picture it.",
     },
+    {
+      problem: "Paycheck check: $3.50 coffee + $0.08 tax per dollar. Write both as fractions.",
+      solution: "$3 and 1/2. Tax is 8/100 = 2/25 per dollar.",
+      explanation:
+        "3.50 = 350/100 = 7/2, so 3 and 1/2 dollars. 0.08 = 8/100 = 2/25 — eight cents, not eight dimes. Coins keep the places honest.",
+    },
   ],
   tryIt: [
     {
@@ -391,9 +397,10 @@ const SITTING_04: PureLesson = {
   ],
   practice: [],
   pitfalls: [
-    "Reading 0.08 as eight tenths.",
-    "Dropping trailing zeros incorrectly when place names confuse.",
-    "Converting 1/4 to 0.4 instead of 0.25.",
+    "Reading 0.08 as eight tenths — it is eight hundredths, eight cents, not eighty.",
+    "Dropping trailing zeros incorrectly when place names confuse (0.40 equals 0.4 in value, but the names differ).",
+    "Converting 1/4 to 0.4 instead of 0.25 — quarters are 25 cents, not 40.",
+    "Writing money without the hundredths place ($3.5 vs $3.05 confuses dimes and nickels).",
   ],
   reflectPrompt:
     "Where do you trust decimals more than fractions (or the reverse)? What would make the weaker costume feel safer?",
@@ -746,6 +753,12 @@ const SITTING_09: PureLesson = {
       solution: "Define, example, real life, mistake, can-do — see below.",
       explanation:
         "1. A percent is a rate per hundred. 2. For example, 15% of 40 dollars is 6 dollars. 3. Tips and discounts use percents every week at work. 4. A common mistake is multiplying by 15 instead of 0.15. 5. I can convert a percent to a decimal, then multiply to find the amount.",
+    },
+    {
+      problem: "Vague vs precise: fix this five-sentence draft about ratio.",
+      solution: "Keep sentence 2, rewrite the rest with jobs.",
+      explanation:
+        "Draft: Ratios are cool. I did them. Kitchens use them. Cross-multiply always. I get it. Fix: 1. A ratio compares two quantities in fixed order. 2. For example, 2 cups water to 1 cup rice doubles to 4 to 2. 3. Shift meals scale on this without breaking taste. 4. A common mistake is flipping the order. 5. I can scale either side and keep the taste.",
     },
   ],
   tryIt: [

@@ -34,7 +34,10 @@
     "test:e2e": "playwright test",
     "db:verify": "node scripts/verify-migrations.mjs",
     "catalog:extract": "node scripts/extract-catalog.mjs",
-    "doctor": "npm run lint && npm run test && npm run build"
+    "doctor": "npm run lint && npm run test && npm run build",
+    "look:build": "PREP_LOOK=1 next build",
+    "look": "PREP_LOOK=1 next start -p 8081 -H 127.0.0.1",
+    "look:fresh": "rimraf .next-look && PREP_LOOK=1 next build && PREP_LOOK=1 next start -p 8081 -H 127.0.0.1"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

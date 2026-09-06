@@ -11,10 +11,8 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   const start = page.getByRole("link", { name: "Start" });
   await expect(start).toBeVisible();
   await expect(start).toHaveAttribute("href", "/today");
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-    "href",
-    "/login",
-  );
+  await expect(page.getByText(/local first|no account needed/i)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
 });
 
 test("learn home lists English and Math only", async ({ page, context }) => {

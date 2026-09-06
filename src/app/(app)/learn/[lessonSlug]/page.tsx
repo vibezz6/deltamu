@@ -150,12 +150,12 @@ function ComingSoon({
 }) {
   return (
     <article className="max-w-2xl">
-      <Link
-        href="/learn"
-        className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
-      >
-        ← Back to lessons
-      </Link>
+        <Link
+          href="/learn"
+          className="font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+        >
+          ← Back to sittings
+        </Link>
 
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
         {title}
@@ -185,10 +185,10 @@ function ComingSoon({
         </p>
         <div className="pt-2">
           <Link
-            href="/dashboard"
+            href="/today"
             className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
           >
-            Continue
+            Open Today
           </Link>
         </div>
       </Card>

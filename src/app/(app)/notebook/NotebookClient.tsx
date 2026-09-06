@@ -162,7 +162,7 @@ export function NotebookClient() {
             Do a sitting, then jot the one line you want to keep.
           </p>
           <Link
-            href="/dashboard"
+            href="/today"
             className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
           >
             Start today&rsquo;s sitting

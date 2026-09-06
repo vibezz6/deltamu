@@ -91,14 +91,14 @@ describe("guardRedirect — signed in, onboarding complete", () => {
     expect(guardRedirect({ ...base, pathname: "/dashboard" })).toBeNull();
   });
 
-  it("bounces auth entry pages to /dashboard", () => {
-    expect(guardRedirect({ ...base, pathname: "/login" })).toBe("/dashboard");
-    expect(guardRedirect({ ...base, pathname: "/signup" })).toBe("/dashboard");
+  it("bounces auth entry pages to /today", () => {
+    expect(guardRedirect({ ...base, pathname: "/login" })).toBe("/today");
+    expect(guardRedirect({ ...base, pathname: "/signup" })).toBe("/today");
   });
 
   it("sends a finished user away from /onboarding is left to the page", () => {
     // The middleware allows /onboarding through; the page itself redirects a
-    // finished user to /dashboard (covered by the page, not the guard).
+    // finished user to /today (covered by the page, not the guard).
     expect(guardRedirect({ ...base, pathname: "/onboarding" })).toBeNull();
   });
 });

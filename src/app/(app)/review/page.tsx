@@ -9,7 +9,7 @@ import {
 } from "@/features/stem/desk/localReview";
 import { ReviewDrill } from "./ReviewDrill";
 import { CaughtUp, DeviceReview } from "./DeviceReview";
-import { problemAnswerText, toDrillItems, type ReviewDrillItem } from "./drillModel";
+import { prepDueItems, problemAnswerText, toDrillItems, type ReviewDrillItem } from "./drillModel";
 
 export const metadata: Metadata = {
   title: "Review",
@@ -29,7 +29,7 @@ export default async function ReviewPage() {
       v: 1 as const,
       items: [],
     };
-    body = <DeviceReview initial={toDrillItems(dueLocalReviews(queue))} />;
+    body = <DeviceReview initial={toDrillItems(prepDueItems(dueLocalReviews(queue)))} />;
   } else {
     const rows = await getDueReviewDrill();
     const items: ReviewDrillItem[] = rows.map((r) => ({

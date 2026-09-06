@@ -6,8 +6,8 @@
  * facts; this module decides where (if anywhere) a request should be sent.
  */
 
-/** Where signed-in, onboarded users land — the calm progress home. */
-export const DASHBOARD_PATH = "/dashboard";
+/** Where signed-in, onboarded users land — Today, the Prep front door. */
+export const DASHBOARD_PATH = "/today";
 /** The lessons catalog (reachable from the masthead as "Lessons"). */
 export const LEARN_PATH = "/learn";
 /** Where signed-out users are sent from a protected route. */

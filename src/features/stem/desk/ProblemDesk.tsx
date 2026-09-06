@@ -187,7 +187,7 @@ export function ProblemDesk({
             }}
           />
         ) : item ? (
-          <section className="desk-body" key={item.id}>
+          <section className="desk-body" key={item.id} aria-current="step" aria-label={`${kicker(item)}, step ${index + 1} of ${total}`}>
             <div className="desk-kicker">
               <span>{kicker(item)}</span>
               <span aria-hidden className="opacity-60"> · Step {index + 1}</span>
@@ -276,8 +276,17 @@ function ItemBody({
       <>
         <Stem text={itemStem(item)} className="desk-stem" testId="desk-stem" />
         <p className="desk-hint desk-paper-cue" data-testid="paper-cue">
-          Work this on paper. The check comes after.
+          Paper first — work this on paper. No answers here; the sealed check comes after.
         </p>
+        <div className="desk-print-hide mt-3">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)]"
+          >
+            Print try sheet
+          </button>
+        </div>
         {session.revealed ? (
           <>
             <p className="mt-4 font-mono text-sm text-[var(--muted)]" data-self-report-locked>
@@ -310,7 +319,12 @@ function ItemBody({
   return (
     <>
       <Stem text={item.quiz.q} className="desk-stem" testId="desk-stem" />
-      <div className="desk-options" role="radiogroup" aria-label="Answer choices">
+      {!session.revealed ? (
+        <p className="desk-hint">
+          Sealed until you work it on paper. Pick one — you can change it before you check.
+        </p>
+      ) : null}
+      <div className="desk-options" role="radiogroup" aria-label="Sealed answer choices">
         {options.map((opt, oi) => {
           const selected = session.selected === oi;
           const correct = session.revealed && oi === item.quiz.correct;
@@ -372,6 +386,7 @@ function ItemBody({
             data-step-action
             disabled={session.selected === undefined}
             onClick={session.checkMc}
+            title={session.selected === undefined ? "Pick an answer first" : "Check sealed answer"}
           >
             Check
           </Button>
@@ -489,8 +504,20 @@ function CloseScreen({
         ) : null}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-4">
         <PinSittingButton slug={lessonSlug} title={lessonTitle} />
+        <a
+          href="/notebook"
+          className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]"
+        >
+          Open Notebook
+        </a>
+        <a
+          href="/today"
+          className="inline-flex min-h-11 items-center rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)]"
+        >
+          Back to Today
+        </a>
       </div>
     </section>
   );

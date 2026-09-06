@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { problemAnswerText } from "./drillModel";
+import { isPrepMiss, prepDueItems, problemAnswerText } from "./drillModel";
 
 /**
  * problemAnswerText — turns a seeded problem's choices + answer JSON into the
@@ -51,5 +51,27 @@ describe("problemAnswerText", () => {
   it("never throws on unexpected shapes", () => {
     expect(() => problemAnswerText({ not: "an array" }, ["weird"])).not.toThrow();
     expect(problemAnswerText({ not: "an array" }, ["weird"])).toBeNull();
+  });
+});
+
+describe("prepDueItems", () => {
+  it("keeps Track A misses, drops legacy catalog items", () => {
+    const base = {
+      lessonTitle: "t",
+      prompt: "p",
+      choices: ["a", "b"],
+      correct: 0,
+      explain: "e",
+      dueAt: 0,
+      streak: 0,
+      intervalDays: 1,
+    };
+    const items = [
+      { ...base, id: "1", slug: "prep-whole-numbers" },
+      { ...base, id: "2", slug: "integers-absolute-value" },
+      { ...base, id: "3", slug: "prep-ratio-rate" },
+    ];
+    expect(items.filter(isPrepMiss).map((i) => i.id)).toEqual(["1", "3"]);
+    expect(prepDueItems(items).map((i) => i.id)).toEqual(["1", "3"]);
   });
 });

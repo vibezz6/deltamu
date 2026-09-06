@@ -45,6 +45,18 @@ export function toDrillItems(items: LocalReviewItem[]): ReviewDrillItem[] {
   }));
 }
 
+/**
+ * Prep Review shows Track A misses only — old Simplework catalog due items
+ * stay behind Legacy, never as the Prep revisit queue.
+ */
+export function isPrepMiss(item: Pick<LocalReviewItem, "slug">): boolean {
+  return item.slug.startsWith("prep-");
+}
+
+export function prepDueItems(items: LocalReviewItem[]): LocalReviewItem[] {
+  return items.filter(isPrepMiss);
+}
+
 export function problemAnswerText(choices: Json | null, answer: Json | null): string | null {
   if (answer === null || answer === undefined) return null;
 

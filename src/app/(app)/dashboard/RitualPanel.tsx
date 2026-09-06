@@ -50,7 +50,7 @@ export function RitualPanel({ href }: { href: string }) {
         Open the hour
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-        Sitting 10&rsquo;s open, in three taps. Then start.
+        Sitting 10&rsquo;s open, in three taps. Paper, pen, water on the table — then start.
       </p>
       <ul className="mt-4 space-y-2">
         {OPEN_STEPS.map((step, i) => (

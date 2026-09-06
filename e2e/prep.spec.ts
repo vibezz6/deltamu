@@ -20,7 +20,7 @@ const TRACK_A_SLUGS = [
 
 test.describe("Prep", () => {
   test("Today CTA starts Sitting 01", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/today");
     const cta = page.getByTestId("continue-cta");
     await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
     await expect(cta).toContainText(/start today'?s sitting/i);
@@ -40,13 +40,13 @@ test.describe("Prep", () => {
     await page.getByRole("button", { name: /save to notebook/i }).click();
     await expect(page.getByText(/saved to the notebook/i)).toBeVisible();
     await page.getByRole("button", { name: /^done$/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
     await expect(page.getByText(/^done$/i).first()).toBeVisible();
     await expect(page.getByText(/sitting 02 is next/i)).toBeVisible();
   });
 
   test("Today is a personal home: profile, track map, notes", async ({ page }) => {
-    await page.goto("/dashboard");
+    await page.goto("/today");
     await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /track a/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /recent notes/i })).toBeVisible();
@@ -89,7 +89,7 @@ test.describe("Prep", () => {
       page.getByRole("heading", { name: /that.?s the sitting/i }),
     ).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: /^done$/i }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
   });
 
   test("Full walk Sitting 06 — ratio unit rate, key A", async ({ page }) => {
@@ -103,9 +103,9 @@ test.describe("Prep", () => {
     ).toBeVisible({ timeout: 10_000 });
   });
 
-  test("/today redirects into the personal flow and ritual does not block Start", async ({ page }) => {
+  test("/today is the personal flow and ritual does not block Start", async ({ page }) => {
     await page.goto("/today");
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: /open the hour/i })).toBeVisible();
     await page.getByRole("link", { name: /start the sitting/i }).click();
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });

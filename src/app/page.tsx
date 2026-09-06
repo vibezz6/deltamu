@@ -61,13 +61,7 @@ export default async function LandingPage() {
               </Link>
             </div>
             <p className="mt-4 text-sm text-[var(--muted)]">
-              Have an account?{" "}
-              <Link
-                href="/login"
-                className="underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)]"
-              >
-                Sign in
-              </Link>
+              Local first — no account needed. Paper + this device.
             </p>
           </section>
 
