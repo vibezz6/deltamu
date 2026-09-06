@@ -70,6 +70,13 @@ Desk sittings render as a paper sheet; ritual and outline read as numbered
 study cards. Dark mode is lamp-off brown-black, never gamer black. Printing
 forces ink-on-paper even from dark mode. Flow unchanged — only the look.
 
+## Track A lessons (019 content depth)
+
+Sittings 01–10 meet the Pedagogy contract (see PREP-LESSONS-PEDAGOGY.md):
+3 explain-why beats, ≥2 worked with why (#2 fades), 4 paper Tries with
+why-explanations, honest pitfalls with fixes, writing reflects, sealed
+Checks, deriving outlines. Paper week runs on this content; UI untouched.
+
 ## Personal data
 
 Profile, progress, notes, pins live in localStorage (`prep_*`,

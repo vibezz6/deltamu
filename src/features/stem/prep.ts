@@ -72,11 +72,11 @@ const SITTING_01: PureLesson = {
   focus: "math",
   title: "Whole numbers & place value",
   hook: "Everything later — decimals, money, algebra — sits on place value. This sitting is a confidence rebuild: adult clarity, not baby math.",
-  concept: "Every digit has a job: ones, tens, hundreds, thousands, and the pattern continues left.",
+  concept: "Every digit has a job: ones, tens, hundreds, thousands, and the pattern continues left — decimals, money, and algebra all reuse these same jobs.",
   teach: [
     {
       title: "Every digit has a job",
-      body: "Write: a digit's value = digit × its place. In 4,706 the 4 is not four — it is 4 thousands. The 0 in the tens place is a placeholder holding the line so the 7 and the 6 keep their jobs.",
+      body: "Write: a digit's value = digit × its place. In 4,706 the 4 is not four — it is 4 thousands. The 0 in the tens place is a placeholder holding the line so the 7 and the 6 keep their jobs; drop it and $5,068 becomes $568, a different bill entirely.",
       example: { problem: "4,706", result: "4 thousands + 7 hundreds + 0 tens + 6 ones" },
       takeaway: "value = digit × place",
     },
@@ -108,42 +108,42 @@ const SITTING_01: PureLesson = {
       problem: "Number 4,706. Say it, expand it, compare it to 4,670.",
       solution: "Four thousand seven hundred six = 4000 + 700 + 6. 4,706 > 4,670.",
       explanation:
-        "Say it: four thousand seven hundred six. Expanded: 4000 + 700 + 6. Place check: 4 is thousands, 7 is hundreds, 0 is tens (placeholder), 6 is ones. Compare to 4,670: same thousands, then 7 hundreds vs 6 hundreds, so 4,706 is greater.",
+        "Say it: four thousand seven hundred six. Expanded: 4000 + 700 + 6. Place check: 4 is thousands, 7 is hundreds, 0 is tens (placeholder), 6 is ones — each digit multiplied by its place, which is why the expansion proves the reading. Compare to 4,670: same thousands, then 7 hundreds vs 6 hundreds, so 4,706 is greater; always decide at the leftmost place that differs.",
     },
     {
       problem: "Money check: a $4,706 debt vs a $4,670 debt. Which costs more, and what is the difference?",
       solution: "$4,706 costs more, by $36.",
       explanation:
-        "Place-by-place: thousands tie at 4, hundreds 7 vs 6 decides. Difference: 4,706 − 4,670 = 36 — the same places that decided the comparison do the subtraction.",
+        "Before reading on: which place decides — thousands or hundreds? (Hundreds: both debts share 4 thousands.) Place-by-place: thousands tie at 4, hundreds 7 vs 6 decides, so $4,706 costs more. Difference: 4,706 − 4,670 = 36 — the same places that decided the comparison do the subtraction, which is why comparing first tells you where the money actually moved.",
     },
   ],
   tryIt: [
     {
       prompt: "Write 9,085 in expanded form and say it out loud (write the words).",
       solution: "9000 + 80 + 5 · nine thousand eighty-five",
-      explanation: "9 is thousands, 0 holds the hundreds, 8 is tens, 5 is ones.",
+      explanation: "9 is thousands, 0 holds the hundreds, 8 is tens, 5 is ones — saying it in order (thousands, hundreds, tens, ones) checks the expansion because each spoken word names a place.",
     },
     {
       prompt: "Which is larger: 12,409 or 12,490? Show place-by-place reasoning.",
       solution: "12,490 is larger (9 tens beats 0 tens)",
-      explanation: "Same ten-thousands and thousands; hundreds tie at 4; tens decide: 9 vs 0.",
+      explanation: "Same ten-thousands and thousands; hundreds tie at 4; tens decide: 9 vs 0 — the leftmost differing place always wins, so you can stop reading rightward once it speaks.",
     },
     {
       prompt: "A kitchen inventory lists 2,450 napkins and 2,045 plates. Which is greater, and by how much?",
       solution: "2,450 napkins, by 405",
-      explanation: "Same thousands; 4 hundreds beats 0 hundreds. 2450 − 2045 = 405.",
+      explanation: "Same thousands; 4 hundreds beats 0 hundreds, so napkins win before ones ever matter. 2450 − 2045 = 405 — reasonable: the gap lives in the hundreds, so a few-hundred answer checks out.",
     },
     {
       prompt: "Expand 70,302 and circle the digit in the hundreds place.",
       solution: "70000 + 300 + 2 · hundreds digit is 3",
-      explanation: "7 is ten-thousands, 0 thousands, 3 hundreds, 0 tens, 2 ones.",
+      explanation: "7 is ten-thousands, 0 thousands, 3 hundreds, 0 tens, 2 ones — the zeros hold their posts so the 3 keeps its hundreds job; without them the digits collapse left.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Ignoring zero as a placeholder — five thousand sixty-eight is 5,068, not 568.",
-    "Comparing by digit count alone — 999 does not beat 1,002.",
-    "Mixing up the value of the digit with the digit itself.",
+    "Ignoring zero as a placeholder — five thousand sixty-eight is 5,068, not 568. Fix: read the thousands word first, then write each named place, zeros included.",
+    "Comparing by digit count alone — 999 does not beat 1,002. Fix: line up the leftmost places; count digits only to find where the leftmost place sits.",
+    "Mixing up the value of the digit with the digit itself. Fix: always multiply — the digit 6 in the thousands is 6 × 1000, not 6.",
   ],
   reflectPrompt:
     "Where in your week do you already use big whole numbers (tips, hours, inventory, prices)? Write one sentence naming a place you want this skill to feel automatic.",
@@ -164,11 +164,11 @@ const SITTING_02: PureLesson = {
   focus: "math",
   title: "Fractions as parts + number line",
   hook: "Fractions are not a different number system — they are locations and shares. Kitchen measures, tips, and time blocks all speak fraction language.",
-  concept: "A fraction a/b means: the whole split into b equal parts, take a of them.",
+  concept: "A fraction a/b means: the whole split into b equal parts, take a of them — one idea worn as a share and as a location.",
   teach: [
     {
       title: "Split, then take",
-      body: "Write: a/b = a parts out of b equal parts. A recipe calling for 2/3 cup means the cup split into 3 equal parts, take 2. Equal matters — sloppy thirds lie.",
+      body: "Write: a/b = a parts out of b equal parts. A recipe calling for 2/3 cup means the cup split into 3 equal parts, take 2. Equal matters — sloppy thirds lie, because the denominator promises sameness and the picture must keep it.",
       example: { problem: "2/3 of a cup", result: "2 out of 3 equal parts" },
       takeaway: "a/b = a out of b equal parts",
       visual: { kind: "fractionbar", parts: 3, filled: 2 },
@@ -201,36 +201,42 @@ const SITTING_02: PureLesson = {
       problem: "3/4 of a 4-hour shift. How much is done, and where is 3/4 on 0–1?",
       solution: "3 hours done. 3/4 sits three ticks past 0 toward 1.",
       explanation:
-        "The shift is 4 equal hours; three done is 3/4 complete. On a 0 to 1 line marked in fourths, 3/4 is the third tick — past 1/2, before 1.",
+        "The shift is 4 equal hours; three done is 3/4 complete — the denominator counts the equal slices, the numerator counts the ones taken. On a 0 to 1 line marked in fourths, 3/4 is the third tick — past 1/2, before 1 — because each tick stacks one more 1/4 unit brick onto the line.",
+    },
+    {
+      problem: "Time-block check: 45 minutes vs 30 minutes of a 60-minute sitting. Who did more, in fractions?",
+      solution: "45/60 = 3/4 beats 30/60 = 1/2.",
+      explanation:
+        "Pause before the answer: what is the unit brick here? (One minute out of 60 equal minutes — 1/60.) Stack it: 45/60 vs 30/60. Same denominator means the numerators decide directly, 45 > 30 — and simplifying by 15 and 30 shows the familiar faces 3/4 vs 1/2, same order, less clutter.",
     },
   ],
   tryIt: [
     {
       prompt: "Draw a 0–1 number line. Mark 1/5, 2/5, 4/5.",
       solution: "Five equal ticks; marks at 1, 2, 4",
-      explanation: "Split 0–1 into 5 equal pieces first, then count ticks from 0.",
+      explanation: "Split 0–1 into 5 equal pieces first — the 1/5 unit brick — then count bricks from 0; marking before splitting is how unequal ticks sneak in.",
     },
     {
       prompt: "A recipe needs 2/3 cup sugar. Shade a rectangle split into 3 equal parts to show it.",
       solution: "2 of 3 equal parts shaded",
-      explanation: "Equal parts, then take 2. Unequal parts break the meaning.",
+      explanation: "Equal parts, then take 2 — the shading means nothing unless the three parts match, because the denominator is a promise of sameness.",
     },
     {
       prompt: "Which is closer to 1: 5/6 or 3/4? Use a number line or equal-piece thinking.",
       solution: "5/6 (one sixth away beats one fourth away)",
-      explanation: "Distance to 1: 1/6 vs 1/4. Smaller missing piece wins.",
+      explanation: "Distance to 1: 1/6 vs 1/4 — compare the missing pieces instead of the fractions, and the smaller missing piece wins because less is left to travel.",
     },
     {
       prompt: "Write a fraction for 45 minutes of a 60-minute sitting.",
       solution: "45/60 = 3/4",
-      explanation: "45 out of 60 equal minutes; simplify by 15.",
+      explanation: "45 out of 60 equal minutes is the raw fraction; dividing top and bottom by 15 keeps the value while revealing 3/4, the costume your eye already knows.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Thinking a larger denominator always means a larger fraction.",
-    "Drawing unequal equal parts.",
-    "Treating a fraction as two unrelated whole numbers stuck together.",
+    "Thinking a larger denominator always means a larger fraction. Fix: read the denominator as piece size — more pieces means smaller pieces; compare 1/6 vs 1/4 by missing distance to 1.",
+    "Drawing unequal equal parts. Fix: split first with light ticks across the whole, then count — never mark-as-you-go.",
+    "Treating a fraction as two unrelated whole numbers stuck together. Fix: force the sentence — '3 out of 4 equal parts' — and point at the whole every time.",
   ],
   reflectPrompt:
     "Name one kitchen or money situation this week where part of a whole showed up. Did you picture a share, a line, both, or neither?",
@@ -278,36 +284,42 @@ const SITTING_03: PureLesson = {
       problem: "2 cups broth for 3 servings. Broth for 12 servings?",
       solution: "8 cups — 2/3 = 8/12.",
       explanation:
-        "Scale servings by 4 (3 × 4 = 12), so scale broth by 4: 2 × 4 = 8. Same ratio of broth per serving: (2×4)/(3×4) = 8/12.",
+        "Scale servings by 4 (3 × 4 = 12), so scale broth by the same 4: 2 × 4 = 8. Same ratio of broth per serving: (2×4)/(3×4) = 8/12 — the scale factor must touch top and bottom equally, which is exactly why adding 4 to both would lie.",
+    },
+    {
+      problem: "Prove it: is 6/10 really the same as 3/5?",
+      solution: "Yes — 6/10 ÷ 2/2 = 3/5.",
+      explanation:
+        "Ask first: what single number undoes the ×2? (Divide by 2.) Both 6 and 10 share factor 2, so 6/10 = (6÷2)/(10÷2) = 3/5 — zooming out reverses zooming in, and landing both on 3/5 is the proof, not a feeling.",
     },
   ],
   tryIt: [
     {
       prompt: "Find two fractions equivalent to 3/5.",
       solution: "6/10 and 9/15 (among others)",
-      explanation: "Multiply top and bottom by 2, then by 3.",
+      explanation: "Multiply top and bottom by 2 (6/10), then by 3 (9/15) — the same multiplier on both keeps the value because you are scaling pieces and whole together.",
     },
     {
       prompt: "Simplify 18/24 fully.",
       solution: "3/4",
-      explanation: "Greatest common factor is 6: 18/6 = 3, 24/6 = 4.",
+      explanation: "Greatest common factor is 6: 18/6 = 3, 24/6 = 4 — and 3/4 is finished because 3 and 4 share nothing left but 1.",
     },
     {
       prompt: "A tip jar: 4/10 of bills are singles. Write that with denominator 5.",
       solution: "2/5",
-      explanation: "Divide top and bottom by 2.",
+      explanation: "Halve the pieces and the count together: divide top and bottom by 2 — 2/5 of the jar is singles no matter how you slice it.",
     },
     {
       prompt: "True or false (prove it): 6/9 = 8/12.",
       solution: "True — both simplify to 2/3",
-      explanation: "6/9 ÷ 3/3 = 2/3; 8/12 ÷ 4/4 = 2/3.",
+      explanation: "6/9 ÷ 3/3 = 2/3 and 8/12 ÷ 4/4 = 2/3 — two different costumes landing on the same value is what equivalence means, so the proof is the shared landing, not the look.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Adding the same number to top and bottom — that breaks equivalence.",
-    "Simplifying only the numerator or only the denominator.",
-    "Stopping early instead of dividing by the greatest common factor.",
+    "Adding the same number to top and bottom — that breaks equivalence. Fix: only multiply or divide both; test your answer by simplifying back.",
+    "Simplifying only the numerator or only the denominator. Fix: whatever you do to the top, do to the bottom in the same step, out loud.",
+    "Stopping early instead of dividing by the greatest common factor. Fix: ask 'do top and bottom share anything left?' — if yes, keep going.",
   ],
   reflectPrompt:
     "When have you scaled a recipe or doubled a batch without calling it equivalent fractions? Write that story in one sentence.",
@@ -364,35 +376,35 @@ const SITTING_04: PureLesson = {
       problem: "0.75 as a fraction. Then: a $0.75 tip on every dollar means what share?",
       solution: "3/4. Three-quarters of a dollar.",
       explanation:
-        "0.75 = 75/100; divide top and bottom by 25 → 3/4. Convert, simplify, picture it.",
+        "0.75 = 75/100 — read the places: 7 tenths plus 5 hundredths. Divide top and bottom by 25 → 3/4. Convert, simplify, picture it: three quarters in your palm is exactly what 75 cents feels like, which is why the money costume checks the math.",
     },
     {
       problem: "Paycheck check: $3.50 coffee + $0.08 tax per dollar. Write both as fractions.",
       solution: "$3 and 1/2. Tax is 8/100 = 2/25 per dollar.",
       explanation:
-        "3.50 = 350/100 = 7/2, so 3 and 1/2 dollars. 0.08 = 8/100 = 2/25 — eight cents, not eight dimes. Coins keep the places honest.",
+        "3.50 = 350/100 = 7/2, so 3 and 1/2 dollars — the 5 sits in tenths, half a dollar, not five of anything. 0.08 = 8/100 = 2/25 — eight cents, not eight dimes: the 8 lives two places right, in hundredths, which is why coins keep the places honest when digits blur.",
     },
   ],
   tryIt: [
     {
       prompt: "Write 0.4, 0.04, and 0.40 as fractions in simplest form. Are any equal?",
       solution: "2/5, 1/25, 2/5 — 0.4 equals 0.40",
-      explanation: "0.4 = 4/10 = 2/5; 0.04 = 4/100 = 1/25; 0.40 = 40/100 = 2/5.",
+      explanation: "0.4 = 4/10 = 2/5; 0.04 = 4/100 = 1/25; 0.40 = 40/100 = 2/5 — trailing zeros change the place names but not the value, while one extra zero to the left (0.04) shrinks the value tenfold.",
     },
     {
       prompt: "Convert 7/10 and 7/100 to decimals.",
       solution: "0.7 and 0.07",
-      explanation: "Tenths place vs hundredths place — one zero of difference.",
+      explanation: "Tenths place vs hundredths place — one zero of difference in position, ten times the value; say 'seven tenths' vs 'seven hundredths' out loud and the decimal writes itself.",
     },
     {
       prompt: "A coffee costs $3.50. Write 3.50 as a mixed number of dollars.",
       solution: "3 and 1/2 dollars",
-      explanation: "0.50 = 50/100 = 1/2.",
+      explanation: "0.50 = 50/100 = 1/2 — fifty cents is half a dollar bill, so 3 whole dollars plus a half; the mixed number says exactly what your wallet holds.",
     },
     {
       prompt: "Place 0.2, 1/4, and 0.3 on a 0–1 line in order.",
       solution: "0.2, then 1/4 (= 0.25), then 0.3",
-      explanation: "Convert 1/4 to 0.25 first, then order left to right.",
+      explanation: "Convert 1/4 to 0.25 first — now all three wear decimals — then order left to right; same-costume comparison is the whole trick.",
     },
   ],
   practice: [],
@@ -448,36 +460,42 @@ const SITTING_05: PureLesson = {
       problem: "15% tip on a $40 check. Tip and total?",
       solution: "Tip $6. Total $46.",
       explanation:
-        "15% = 0.15. 0.15 × 40 = 6. Same as 15/100 × 40. Add back: 40 + 6 = 46.",
+        "15% means 15 per hundred: 15/100 = 0.15 — the percent sign is a division you must actually do, which is why 15 × 40 lies and 0.15 × 40 tells the truth. 0.15 × 40 = 6; add back: 40 + 6 = 46. Benchmark check: 10% is $4, 5% is $2, and 4 + 2 = 6 — two paths, same tip.",
+    },
+    {
+      problem: "A $46 dinner, and you want to leave 20% without a calculator. Build it from benchmarks.",
+      solution: "Tip $9.20. Total $55.20.",
+      explanation:
+        "Find 10% first — move the point once: $4.60 — then ask: how many tens make twenty? (Two.) Double it: 2 × 4.60 = 9.20, so the tip is $9.20 and the total $55.20. Benchmarks work because 10% is always one decimal slide away, no multiplication needed.",
     },
   ],
   tryIt: [
     {
       prompt: "Write 8%, 40%, and 125% as fractions and decimals.",
       solution: "8/100 = 0.08; 40/100 = 0.40; 125/100 = 1.25",
-      explanation: "Divide by 100. Over 100% just means more than the whole.",
+      explanation: "Divide by 100 in both costumes — and over 100% just means more than the whole (125% is a whole plus a quarter), which is why the decimal passes 1.",
     },
     {
       prompt: "20% tip on an $18 check — tip and total.",
       solution: "Tip $3.60. Total $21.60.",
-      explanation: "0.20 × 18 = 3.60. Or 10% ($1.80) doubled.",
+      explanation: "0.20 × 18 = 3.60 — or benchmark it: 10% is $1.80, doubled — because 20% is literally two tens, the double path is the same math with friendlier numbers.",
     },
     {
       prompt: "A $50 shirt is 30% off. Discount in dollars? Sale price?",
       solution: "$15 off. Sale $35.",
-      explanation: "0.30 × 50 = 15. Pay 70%: 50 − 15 = 35.",
+      explanation: "0.30 × 50 = 15 — then pay the complement: 100% − 30% = 70%, so 50 − 15 = 35. 'Percent off' names the discount; you pay what is left.",
     },
     {
       prompt: "You finished 45 minutes of a 60-minute plan. What percent is that?",
       solution: "75%",
-      explanation: "45/60 = 3/4 = 0.75 = 75%.",
+      explanation: "45/60 = 3/4 = 0.75 = 75% — fraction first, then decimal, then percent: each costume change is one honest conversion, never a guess.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Multiplying by the percent number without converting (15 × 40 instead of 0.15 × 40).",
-    "Confusing 30% off with pay 30%.",
-    "Mixing 0.5 and 50% as if they need different stories.",
+    "Multiplying by the percent number without converting (15 × 40 instead of 0.15 × 40). Fix: kill the % sign by dividing by 100 first — no conversion, no answer.",
+    "Confusing 30% off with pay 30%. Fix: off names the discount; subtract from 100% to find what you pay (70% here).",
+    "Mixing 0.5 and 50% as if they need different stories. Fix: slide the point — 50% = 50/100 = 0.5, same number, two costumes.",
   ],
   reflectPrompt:
     "Pick a real tip or discount from your life. Recalculate it with the percent → decimal → multiply path. Did anything surprise you?",
@@ -521,39 +539,45 @@ const SITTING_06: PureLesson = {
   ],
   workedExamples: [
     {
-      problem: "Sauce ratio 2:1 (tomato:cream). Cream for 6 cups tomato? And: $90 for 6 hours — hourly rate?",
-      solution: "3 cups cream. $15/hour.",
+      problem: "Sauce ratio 2:1 (tomato:cream). Cream for 6 cups tomato?",
+      solution: "3 cups cream.",
       explanation:
-        "Tomato scaled by 3 (2 × 3 = 6), so cream scales by 3: 1 × 3 = 3. Wage: 90/6 = 15 dollars per one hour.",
+        "Tomato scaled by 3 (2 × 3 = 6) — so ask: what happens to cream if tomato triples and cream does not? (Broken sauce.) Scale both sides by 3: 1 × 3 = 3 cups cream — order kept (tomato first), both sides scaled, ratio intact.",
+    },
+    {
+      problem: "$90 for 6 hours. Honest hourly rate?",
+      solution: "$15/hour.",
+      explanation:
+        "A rate asks to be divided down to per-one: 90/6 = 15 dollars per one hour. Per-one is the only fair comparison — $90 sounds bigger than $60 until the hours differ, which is why totals lie and unit rates do not.",
     },
   ],
   tryIt: [
     {
       prompt: "Simplify the ratio 12:18.",
       solution: "2:3",
-      explanation: "Divide both by 6.",
+      explanation: "Divide both by their greatest shared factor, 6 — 12/6 = 2, 18/6 = 3 — because simplifying means shrinking both sides together, never one alone.",
     },
     {
       prompt: "A recipe for 4 servings uses 3 cups flour. Flour for 10 servings?",
       solution: "7.5 cups",
-      explanation: "Scale by 10/4 = 2.5. 3 × 2.5 = 7.5.",
+      explanation: "Scale factor 10/4 = 2.5; flour rides along: 3 × 2.5 = 7.5 cups — servings and flour share one multiplier, which is what keeps every serving identical.",
     },
     {
       prompt: "Job A: $120 for 8 hours. Job B: $100 for 6 hours. Higher hourly rate?",
       solution: "Job B (≈$16.67/hr vs $15/hr)",
-      explanation: "120/8 = 15. 100/6 ≈ 16.67. Compare per one.",
+      explanation: "120/8 = 15; 100/6 ≈ 16.67 — compare per one hour, not per check: the smaller paycheck wins per hour, which is exactly why totals mislead.",
     },
     {
       prompt: "A mix is 5 parts water : 2 parts concentrate. With 10 parts water, how much concentrate?",
       solution: "4 parts",
-      explanation: "Water doubled (5 × 2 = 10), so concentrate doubles: 2 × 2 = 4.",
+      explanation: "Water doubled (5 × 2 = 10), so concentrate doubles: 2 × 2 = 4 — order matters (water first, concentrate second) and the doubling touches both.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Reversing ratio order.",
-    "Comparing totals instead of unit rates.",
-    "Scaling only one part of a recipe.",
+    "Reversing ratio order. Fix: read it as a sentence — '5 parts water to 2 parts concentrate' — and write the numbers in sentence order.",
+    "Comparing totals instead of unit rates. Fix: always divide down to per-one before judging; bigger checks can hide smaller rates.",
+    "Scaling only one part of a recipe. Fix: every multiplier touches every part — scale one side alone and the dish changes identity.",
   ],
   reflectPrompt:
     "Write one kitchen ratio and one money rate from your real week. Which one was easier to see?",
@@ -600,36 +624,42 @@ const SITTING_07: PureLesson = {
       problem: "3 lb potatoes cost $6. Cost for 5 lb at the same rate?",
       solution: "$10.",
       explanation:
-        "3 lb / $6 = 5 lb / $x. Cross: 3x = 30, so x = 10. Reasonable: a bit more potatoes, a bit more money.",
+        "Story first, labeled: 3 lb / $6 = 5 lb / $x — pounds over dollars on both sides, same order, or the cross lies. Cross: 3x = 30, so x = 10. Reasonableness: 5 lb is a bit more than 3 lb, and $10 is a bit more than $6 — same direction, sane size.",
+    },
+    {
+      problem: "Map: 1 inch = 20 miles. Two towns are 3.5 inches apart on the map. Real distance?",
+      solution: "70 miles.",
+      explanation:
+        "Set it from the story: 1 inch / 20 miles = 3.5 inches / x miles — inches over miles both sides. Cross: 1·x = 20·3.5, so x = 70. Reasonableness: three-and-a-half map units at twenty each — 3 × 20 = 60 plus a half (10) — 70 lands exactly where estimation said it would.",
     },
   ],
   tryIt: [
     {
       prompt: "Is 4/10 = 6/15? Show a check.",
       solution: "Yes — both reduce to 2/5 (or 4×15 = 10×6)",
-      explanation: "Simplify or cross-multiply; either check is honest.",
+      explanation: "Simplify (both land on 2/5) or cross-multiply (60 = 60) — either check is honest because both test the same question: same relationship or not?",
     },
     {
       prompt: "2 hours of study cover 8 pages. At that rate, pages in 5 hours?",
       solution: "20 pages",
-      explanation: "Unit rate 4 pages/hour. 4 × 5 = 20.",
+      explanation: "Unit rate first: 8/2 = 4 pages per one hour — per-one turns the story into a multiplier — then 4 × 5 = 20. Reasonable: more than double the hours, more than double the pages.",
     },
     {
       prompt: "Map: 1 inch = 20 miles. Distance for 3.5 inches?",
       solution: "70 miles",
-      explanation: "20 × 3.5 = 70.",
+      explanation: "20 × 3.5 = 70 — but write the proportion (1/20 = 3.5/x) before multiplying, so the units certify the setup instead of your memory.",
     },
     {
       prompt: "You earn $54 in 6 hours. How long to earn $90 at the same rate?",
       solution: "10 hours",
-      explanation: "54/6 = 90/x → 54x = 540 → x = 10.",
+      explanation: "54/6 = 90/x → 54x = 540 → x = 10 — dollars over hours both sides; and $9/hour × 10 hours = $90 closes the loop, which is the reasonableness check doing its job.",
     },
   ],
   practice: [],
   pitfalls: [
-    "Setting up fractions with mismatched units or order.",
-    "Cross-multiplying when the story is additive, not proportional.",
-    "Forgetting the reasonableness check (hours vs dollars swapped).",
+    "Setting up fractions with mismatched units or order. Fix: label every number (lb, $, hours) and keep the same kind on top both sides before crossing.",
+    "Cross-multiplying when the story is additive, not proportional. Fix: ask 'does doubling one double the other?' — if no, it is not a proportion.",
+    "Forgetting the reasonableness check (hours vs dollars swapped). Fix: estimate first (about $9/hr here) and let the estimate interrogate the algebra.",
   ],
   reflectPrompt:
     "Describe a time you scaled up without writing a proportion. Would setting it up on paper have caught a mistake?",
@@ -673,39 +703,45 @@ const SITTING_08: PureLesson = {
   ],
   workedExamples: [
     {
-      problem: "Wage $15/hour, hours = h. Pay expression? Pay when h = 8? And: c cups rice, water = 2c. Water for c = 1.5?",
-      solution: "Pay = 15h = $120. Water = 3 cups.",
+      problem: "Wage $15/hour, hours = h. Pay expression? Pay when h = 8?",
+      solution: "Pay = 15h = $120.",
       explanation:
-        "Replace h with 8: 15 × 8 = 120. Replace c with 1.5: 2 × 1.5 = 3. Same move both times.",
+        "Name the changing part h, then write the relationship: 15h means 15 multiplied by whatever h turns out to be. Replace — h becomes 8, structure untouched — then compute: 15 × 8 = 120. Replace-then-compute, in that order, every time.",
+    },
+    {
+      problem: "c cups rice, water = 2c. Water for c = 1.5?",
+      solution: "Water = 3 cups.",
+      explanation:
+        "Same move, new kitchen: the rule 2c says two waters per rice. Before computing — what replaces c? (1.5, with the 2c structure kept.) Then 2 × 1.5 = 3 cups. If you changed 2c into 2 + c after plugging in, the structure broke — replace values, never rewrite relationships.",
     },
   ],
   tryIt: [
     {
       prompt: "Let p be the price of one sandwich. Write the cost of 3 sandwiches + a $2 drink.",
       solution: "3p + 2",
-      explanation: "Three of the unknown price, plus a known 2.",
+      explanation: "Three of the unknown price (3p — multiplication needs no sign), plus a known 2 — knowns and unknowns add, but only after the unknown is multiplied.",
     },
     {
       prompt: "Evaluate 4x + 7 when x = 5.",
       solution: "27",
-      explanation: "4 × 5 + 7 = 20 + 7 = 27. Multiply before adding.",
+      explanation: "4 × 5 + 7 = 20 + 7 = 27 — multiply before adding because the expression's structure (4x first, +7 after) survives the replacement.",
     },
     {
       prompt: "Time left in a 60-minute sitting after m minutes done: expression, then evaluate for m = 25.",
       solution: "60 − m; 35 minutes left",
-      explanation: "60 − 25 = 35.",
+      explanation: "60 − m names the leftover structurally — whole minus done — so m = 25 gives 60 − 25 = 35; the expression stays 60 − m no matter which m arrives.",
     },
     {
       prompt: "Five less than twice a number n → expression; evaluate for n = 9.",
       solution: "2n − 5; 13",
-      explanation: "Twice first (2 × 9 = 18), then five less (18 − 5 = 13).",
+      explanation: "English order deceives: 'five less than twice n' subtracts last — 2n − 5, not 5 − 2n. Twice first (2 × 9 = 18), then five less (18 − 5 = 13).",
     },
   ],
   practice: [],
   pitfalls: [
-    "Reading 2a as 2 and a instead of multiplication.",
-    "Mixing an expression (no equals) with an equation (has equals).",
-    "Plugging in, then changing the structure of the expression.",
+    "Reading 2a as 2 and a instead of multiplication. Fix: a number glued to a letter always multiplies — say 'two a's' as 'two times a'.",
+    "Mixing an expression (no equals) with an equation (has equals). Fix: no '=' means nothing to solve — only replace and compute.",
+    "Plugging in, then changing the structure of the expression. Fix: cover the expression, write the replacement underneath, then compute without touching the shape.",
   ],
   reflectPrompt:
     "Rewrite one money or kitchen sentence from your life using a letter for the part that changes. Does it feel clearer or weirder? Why?",
@@ -725,7 +761,7 @@ const SITTING_09: PureLesson = {
   slug: PREP_SITTING_09_SLUG,
   focus: "math",
   title: "Write 5 clear sentences about a math idea",
-  hook: "College grades and workplace trust reward clear explanation. Writing the idea forces real understanding past I can do the steps.",
+  hook: "College grades and workplace trust reward clear explanation. Writing the idea forces real understanding past 'I can do the steps.'",
   concept: "Five sentences, five jobs: define, example, real life, mistake, can-do.",
   teach: [
     {
@@ -785,9 +821,9 @@ const SITTING_09: PureLesson = {
   ],
   practice: [],
   pitfalls: [
-    "Five sentences that all say the same thing with different words.",
-    "Examples with no definition (or definition with no example).",
-    "Writing for the teacher's ear instead of a classmate who missed class.",
+    "Five sentences that all say the same thing with different words. Fix: label each sentence with its job — two labels alike means one sentence dies.",
+    "Examples with no definition (or definition with no example). Fix: every example must point back to the define sentence; every definition must earn an example.",
+    "Writing for the teacher's ear instead of a classmate who missed class. Fix: read it to an empty chair — would a smart friend who missed Tuesday follow it?",
   ],
   reflectPrompt:
     "Which of your five sentences was hardest to write? What did that difficulty teach you about the math idea itself?",
@@ -841,7 +877,13 @@ const SITTING_10: PureLesson = {
       problem: "Script one 60-minute block for a Prep sitting.",
       solution: "0:00 open, 0:05–0:50 desk flow, 0:50–1:00 close.",
       explanation:
-        "0:00 — phone away, goal in one line. 0:05–0:50 — Idea → Worked → Try → Check on paper. 0:50–1:00 — reflect prompt, pitfalls review, mark done on Today.",
+        "0:00 — phone away, goal in one line. 0:05–0:50 — Idea → Worked → Try → Check on paper. 0:50–1:00 — reflect prompt, pitfalls review, mark done on Today. Every part has a clock time, which is what turns intention into a block.",
+    },
+    {
+      problem: "Autopsy a bad hour: phone on the desk, three tabs, answers peeked at minute 20, no close. What broke, in order?",
+      solution: "Open skipped, work split, seal broken, close missing.",
+      explanation:
+        "The open never happened (no written goal, phone in reach), so the work had no guardrails — three tabs means zero primary tasks. Peeking at minute 20 converted retrieval into rereading, the weakest encoding. And with no close, the miss was never named, so tomorrow repeats today. Fix in reverse: write tomorrow's open tonight, one tab, seal until paper is done, close with miss+win.",
     },
   ],
   tryIt: [
@@ -868,9 +910,9 @@ const SITTING_10: PureLesson = {
   ],
   practice: [],
   pitfalls: [
-    "Confusing time in chair with time on the primary task.",
-    "Checking answers early — breaks paper-first learning.",
-    "Planning a heroic 3-hour block instead of protecting one honest hour.",
+    "Confusing time in chair with time on the primary task. Fix: the close asks 'what was the primary task?' — if you cannot name it, the hour was chair time.",
+    "Checking answers early — breaks paper-first learning. Fix: seal means seal; the Check waits until the fourth Try has ink under it.",
+    "Planning a heroic 3-hour block instead of protecting one honest hour. Fix: one protected hour beats three fantasy hours — schedule the one you will actually sit.",
   ],
   reflectPrompt:
     "What usually breaks your hour — phone, hunger, shame, boredom, unclear goal? Write one sentence naming the breaker and one naming a countermeasure you will actually use.",
