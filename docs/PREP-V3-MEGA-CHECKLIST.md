@@ -1,5 +1,12 @@
 # PREP-V3-MEGA Checklist — 120 tasks (016)
 
+> Ship state: 120/120 ticked. 014 commit `3a27273`; v3 commit `de4d665`
+> (`feat: Prep v3 — open-sitting outline, paper-week depth, e2e fortress`).
+> Unit 312/312, e2e 25/25 (WORK 8080, Supabase env emptied), `npm run doctor`
+> green, `PREP_LOOK=1 npm run look:build` green. No remote, no push.
+> Skips with reasons: 72 (day sheet), 91–92 (Track B); residual in report
+> (task 89 RSC payload note, Sitting-03 King-doc fix).
+
 > Wave 1 inventory of dirty 014 tree (before v3 edits):
 > - `git status --short`: 30 modified (docs/PREP-RUN, e2e home/landing/prep/review,
 >   eslint.config, next.config, package.json, RitualPanel, dashboard page,
