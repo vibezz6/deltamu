@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { formatRelativeTime } from "@/lib/relativeTime";
 import { reflectLibrary } from "@/features/prep/reflectLibrary";
+import { PREP_TRACK_A } from "@/features/stem/prep";
 import {
   deleteNote,
   exportNotesJson,
@@ -213,7 +214,9 @@ export function NotebookClient() {
                     {note.text}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                    {note.slug ? `${note.slug} · ` : ""}
+                    {note.slug
+                      ? `${PREP_TRACK_A.find((entry) => entry.slug === note.slug)?.title ?? note.slug} · `
+                      : ""}
                     {formatRelativeTime(new Date(note.createdAt).toISOString())}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">

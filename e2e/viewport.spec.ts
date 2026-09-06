@@ -24,11 +24,18 @@ test.describe("viewports", () => {
   ] as const) {
     test(`${name}: home, desk, notes, review, settings hold`, async ({ page }) => {
       await page.setViewportSize(size);
-      await page.goto("/dashboard");
+      await page.goto("/today");
+      await expect(page).toHaveURL(/\/today/);
       await expect(page.getByTestId("continue-cta")).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/learn/prep-proportions");
+      await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+      await assertNoOverflow(page);
+
+      await page.goto("/learn/prep-fractions-parts-line");
+      await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("outline-proceed")).toBeVisible();
       await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
       await assertNoOverflow(page);
 

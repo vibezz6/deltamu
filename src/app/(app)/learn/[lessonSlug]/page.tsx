@@ -12,6 +12,8 @@ import {
 import { getSampleLessonBySlug } from "@/features/stem/sampleLessons";
 import { dbLessonToPureLesson } from "@/features/stem/dbLesson";
 import { LessonPlayer } from "@/features/stem/LessonPlayer";
+import { SittingOutline } from "@/features/prep/SittingOutline";
+import { getOutline } from "@/features/prep/outline";
 import { loadLessonCursor } from "@/features/stem/persistence";
 import { nextPlayableLesson } from "@/lib/plan/nextLesson";
 import { sliceCatalogForContinue, subjectForLessonSlug, trackSlugsFor } from "@/lib/plan/topics";
@@ -82,7 +84,12 @@ export default async function LessonPage({ params }: LessonPageProps) {
   const sample = getSampleLessonBySlug(lessonSlug);
   if (sample) {
     return (
-      <LessonPlayer lesson={sample} initialCursor={serverCursor} nextLesson={nextLesson} />
+      <PrepOpenFlow
+        slug={lessonSlug}
+        lesson={sample}
+        serverCursor={serverCursor}
+        nextLesson={nextLesson}
+      />
     );
   }
 
@@ -90,9 +97,10 @@ export default async function LessonPage({ params }: LessonPageProps) {
     const generatedPlayable = getPlayableLessonBySlug(lessonSlug);
     if (generatedPlayable) {
       return (
-        <LessonPlayer
+        <PrepOpenFlow
+          slug={lessonSlug}
           lesson={generatedPlayable}
-          initialCursor={serverCursor}
+          serverCursor={serverCursor}
           nextLesson={nextLesson}
         />
       );
@@ -119,9 +127,10 @@ export default async function LessonPage({ params }: LessonPageProps) {
   const pureLesson = dbLessonToPureLesson(lesson);
   if (pureLesson) {
     return (
-      <LessonPlayer
+      <PrepOpenFlow
+        slug={lessonSlug}
         lesson={pureLesson}
-        initialCursor={serverCursor}
+        serverCursor={serverCursor}
         nextLesson={nextLesson}
       />
     );
@@ -134,6 +143,94 @@ export default async function LessonPage({ params }: LessonPageProps) {
       estMinutes={lesson.est_minutes}
       problemCount={lesson.problems.length}
     />
+  );
+}
+
+/**
+ * PrepOpenFlow — orientation before the rail. For Track A sittings the outline
+ * (Goal/Why/3 beats) renders above the desk; the desk queue itself is untouched.
+ * Non-Prep lessons render the player alone. Leaving the outline never writes
+ * progress or cursor — commitment is reversible by design.
+ */
+function PrepOpenFlow({
+  slug,
+  lesson,
+  serverCursor,
+  nextLesson,
+}: {
+  slug: string;
+  lesson: Parameters<typeof LessonPlayer>[0]["lesson"];
+  serverCursor: Parameters<typeof LessonPlayer>[0]["initialCursor"];
+  nextLesson: NextLessonLink | null;
+}) {
+  const outline = getOutline(slug);
+  if (!outline) {
+    return <LessonPlayer lesson={lesson} initialCursor={serverCursor} nextLesson={nextLesson} />;
+  }
+  const resuming = serverCursor !== null && serverCursor !== undefined;
+  return (
+    <div className="mx-auto max-w-2xl">
+      {resuming ? (
+        <details className="mb-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4">
+          <summary className="cursor-pointer list-none text-sm font-medium text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+            Orientation · Sitting {outline.n} (resume — desk kept your place)
+          </summary>
+          <div className="mt-3">
+            <SittingOutline outline={outline} />
+          </div>
+        </details>
+      ) : (
+        <div className="mb-6">
+          <SittingOutline outline={outline} />
+        </div>
+      )}
+      <PrepPrintSheet
+        title={outline.title}
+        n={outline.n}
+        goal={outline.goal}
+        worked={lesson.workedExamples[0]}
+        tries={lesson.tryIt}
+      />
+      <div id="desk" className="scroll-mt-6">
+        <LessonPlayer lesson={lesson} initialCursor={serverCursor} nextLesson={nextLesson} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * PrepPrintSheet — one-sitting paper sheet, print only. Title, Goal, Worked
+ * reminder, numbered Try prompts, blank working room. No Check answers.
+ */
+function PrepPrintSheet({
+  title,
+  n,
+  goal,
+  worked,
+  tries,
+}: {
+  title: string;
+  n: string;
+  goal: string;
+  worked: { problem: string } | undefined;
+  tries: ReadonlyArray<string | { prompt: string }>;
+}) {
+  return (
+    <div className="hidden print:block" data-testid="print-sheet">
+      <h2>
+        Sitting {n} · {title}
+      </h2>
+      <p>Goal: {goal}</p>
+      {worked ? <p>Worked reminder: {worked.problem}</p> : null}
+      <ol>
+        {tries.map((attempt, i) => (
+          <li key={i}>
+            {i + 1}. {typeof attempt === "string" ? attempt : attempt.prompt}
+          </li>
+        ))}
+      </ol>
+      <p>Working room: ___________________________</p>
+    </div>
   );
 }
 
@@ -174,14 +271,13 @@ function ComingSoon({
 
       <Card variant="accent" density="roomy" className="mt-10 space-y-2">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-          Coming soon
+          Sitting not ready
         </p>
         <p className="text-base leading-relaxed text-[var(--ink)]">
-          The lesson player arrives for this lesson in a later phase.
+          This Track A sitting is still being written. Your ten sittings live on Today.
         </p>
         <p className="text-sm leading-relaxed text-[var(--muted)]">
-          This lesson is seeded and reachable so the path through the app works
-          end to end.
+          Nothing here needs doing — head back and work the next ready sitting on paper.
         </p>
         <div className="pt-2">
           <Link

@@ -97,7 +97,7 @@ export default async function TodayPage() {
 
       <ContinueCard target={target} firstRun={firstRun} />
 
-      {target ? <RitualPanel href={target.href} /> : null}
+      {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
 
       <TrackMap completed={completed} lastSlug={lastSlug} />
 
@@ -125,7 +125,7 @@ function TrackMap({
   const nextEntry = built.find((entry) => !completed.has(entry.slug!)) ?? null;
   const complete = built.length > 0 && doneCount === built.length;
   return (
-    <section aria-labelledby="track-map-heading" className="mt-10">
+    <section aria-labelledby="track-map-heading" className="mt-10" data-testid="track-map">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="track-map-heading" className="prep-title">
           Track A · Foundations
@@ -140,6 +140,11 @@ function TrackMap({
           const done = status === "done";
           const started = status === "in_progress";
           const chip = done ? "Done" : started ? "In progress" : entry.slug ? "Next" : "Soon";
+          const action = done
+            ? `Review Sitting ${entry.n} orientation`
+            : started
+              ? `Resume Sitting ${entry.n} orientation`
+              : `Open Sitting ${entry.n} orientation`;
           const row = (
             <>
               <span
@@ -161,6 +166,7 @@ function TrackMap({
               {entry.slug ? (
                 <Link
                   href={`/learn/${entry.slug}`}
+                  aria-label={`Sitting ${entry.n} · ${entry.title} — ${action}`}
                   className="flex min-h-11 items-baseline gap-4 rounded-[var(--radius)] py-3 outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
                 >
                   {row}
@@ -217,6 +223,7 @@ function ContinueCard({
     <Link
       href={target.href}
       data-testid="continue-cta"
+      data-open-target={target.label}
       className="mt-8 block rounded-[var(--radius-lg)] outline-none focus-visible:shadow-[var(--focus-ring)]"
     >
       <Card

@@ -95,6 +95,36 @@ describe("Prep Sitting 01", () => {
     expect(lesson.reflectPrompt.length).toBeGreaterThan(0);
   });
 
+  it("honest curriculum validators hold across Track A", () => {
+    const filler = ["todo", "lorem", "tbd", "coming soon", "write here"];
+    for (const slug of PREP_TRACK_SLUGS) {
+      const lesson = getPrepSittingBySlug(slug)!;
+      expect(lesson.tryIt.length, `${slug} tries`).toBeGreaterThanOrEqual(2);
+      expect(lesson.tryIt.length, `${slug} tries`).toBeLessThanOrEqual(4);
+      for (const attempt of lesson.tryIt) {
+        expect(attempt.prompt.trim().length, `${slug} try prompt`).toBeGreaterThan(10);
+        expect(attempt.solution.trim().length, `${slug} try solution`).toBeGreaterThan(0);
+        expect(attempt.explanation.trim().length, `${slug} try explanation`).toBeGreaterThan(10);
+        for (const word of filler) {
+          expect(attempt.prompt.toLowerCase(), `${slug} filler`).not.toContain(word);
+        }
+      }
+      for (const worked of lesson.workedExamples) {
+        expect(worked.problem.trim().length, `${slug} worked problem`).toBeGreaterThan(0);
+        expect(worked.solution.trim().length, `${slug} worked solution`).toBeGreaterThan(0);
+        expect(worked.explanation.trim().length, `${slug} worked why`).toBeGreaterThan(20);
+      }
+      const quiz = lesson.quiz[0];
+      expect(new Set(quiz.options).size, `${slug} unique choices`).toBe(quiz.options.length);
+      expect(quiz.correct, `${slug} key index`).toBeGreaterThanOrEqual(0);
+      expect(quiz.correct, `${slug} key index`).toBeLessThan(quiz.options.length);
+      expect(quiz.explain.trim().length, `${slug} key why`).toBeGreaterThan(10);
+      for (const pitfall of lesson.pitfalls) {
+        expect(pitfall.trim().length, `${slug} pitfall`).toBeGreaterThan(20);
+      }
+    }
+  });
+
   it("depth floors hold across Track A (3 beats, worked, 4 tries, sealed key, reflect, pitfalls)", () => {
     const kingKeys: Record<string, string> = {
       [PREP_SITTING_01_SLUG]: "6,000",

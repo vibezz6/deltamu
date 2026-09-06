@@ -765,22 +765,22 @@ const SITTING_09: PureLesson = {
     {
       prompt: "Choose your idea; list the five sentence jobs in the margin.",
       solution: "define · example · why · mistake · can-do",
-      explanation: "Jobs first, sentences second.",
+      explanation: "Jobs first, sentences second. Done looks like five labeled lines before any prose.",
     },
     {
       prompt: "Draft five sentences on paper (no phone).",
       solution: "Five sentences, one per job",
-      explanation: "Paper first — the phone edits before you think.",
+      explanation: "Paper first — the phone edits before you think. Done means five numbered sentences, each doing its job.",
     },
     {
       prompt: "Read aloud; rewrite any sentence that needs a breath mid-way or hides the point.",
       solution: "Shorter second draft",
-      explanation: "The ear catches what the eye forgives.",
+      explanation: "The ear catches what the eye forgives. Done means every sentence survives one breath.",
     },
     {
       prompt: "Circle one verb you upgraded from vague to precise.",
       solution: "One circled precise verb",
-      explanation: "Converted, scaled, compared — not did stuff.",
+      explanation: "Converted, scaled, compared — not did stuff. Done means one circled verb plus the vague word it replaced.",
     },
   ],
   practice: [],
@@ -848,22 +848,22 @@ const SITTING_10: PureLesson = {
     {
       prompt: "Write your personal 60-minute script (open / work / close) with clock times.",
       solution: "A script with three timed parts",
-      explanation: "Times on paper beat intentions in your head.",
+      explanation: "Times on paper beat intentions in your head. Done means three clock ranges, e.g. 6:00–6:05 open.",
     },
     {
       prompt: "List three interruption risks and a paper-first counter for each.",
       solution: "Three risks with counters",
-      explanation: "Phone, hunger, unclear goal — each gets a counter before it happens.",
+      explanation: "Phone, hunger, unclear goal — each gets a counter before it happens. Done means risk → counter pairs, not vibes.",
     },
     {
       prompt: "After a real block, score honesty 1–5: primary sitting, or easier busywork?",
       solution: "An honest number",
-      explanation: "The score is for you, not a leaderboard.",
+      explanation: "The score is for you, not a leaderboard. Done means one number plus the minute you drifted, if any.",
     },
     {
       prompt: "Adjust next script: what will you cut or protect?",
       solution: "One cut, one protection",
-      explanation: "Protect what worked; cut what leaked.",
+      explanation: "Protect what worked; cut what leaked. Done means one named cut and one named protection for tomorrow.",
     },
   ],
   practice: [],

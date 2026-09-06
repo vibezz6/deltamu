@@ -181,6 +181,7 @@ export function ProblemDesk({
             lessonSlug={lesson.slug}
             lessonTitle={lesson.focus === "english" ? shortEnglishTitle(lesson.title) : lesson.title}
             reflect={lesson.reflectPrompt}
+            pitfalls={lesson.pitfalls}
             onFinish={(choice) => {
               finishChoice.current = choice;
               session.finish();
@@ -454,6 +455,7 @@ function CloseScreen({
   lessonSlug,
   lessonTitle,
   reflect,
+  pitfalls,
   onFinish,
 }: {
   session: ReturnType<typeof useDeskSession>;
@@ -462,6 +464,7 @@ function CloseScreen({
   lessonSlug: string;
   lessonTitle: string;
   reflect: string;
+  pitfalls: string[];
   onFinish: (choice: "home" | "next") => void;
 }) {
   const nextTitle = nextLesson
@@ -484,6 +487,18 @@ function CloseScreen({
             {reflect}
           </p>
           <ReflectJot slug={lessonSlug} />
+        </div>
+      ) : null}
+      {pitfalls.length > 0 ? (
+        <div className="mt-4">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+            Watch for next time
+          </h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.9rem] leading-relaxed text-[var(--muted)]">
+            {pitfalls.map((pitfall) => (
+              <li key={pitfall}>{pitfall}</li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

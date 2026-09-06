@@ -107,7 +107,8 @@ test.describe("Prep", () => {
     await page.goto("/today");
     await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: /open the hour/i })).toBeVisible();
-    await page.getByRole("link", { name: /start the sitting/i }).click();
+    await expect(page.getByTestId("commitment-start")).toBeVisible();
+    await page.getByTestId("commitment-start").click();
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/^the idea$/i)).toBeVisible();
   });
@@ -198,6 +199,95 @@ test.describe("Prep", () => {
 
     await page.goto("/pins");
     await expect(page.getByRole("heading", { name: /pinned/i })).toBeVisible();
+  });
+
+  test("Cold /today opens target + commitment + outline + Idea entry", async ({ page }) => {
+    await page.goto("/today");
+    const cta = page.getByTestId("continue-cta");
+    await expect(cta).toBeVisible();
+    const target = await cta.getAttribute("data-open-target");
+    expect(target?.length).toBeGreaterThan(0);
+    await expect(page.getByTestId("commitment")).toBeVisible();
+    await expect(page.getByTestId("track-map")).toBeVisible();
+    await cta.click();
+    await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("outline-proceed")).toBeVisible();
+    await page.getByTestId("outline-proceed").click();
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^the idea$/i)).toBeVisible();
+  });
+
+  test("Full walk Sitting 04 — decimals, key B", async ({ page }) => {
+    test.setTimeout(120_000);
+    await walkDesk(page, {
+      path: "/learn/prep-decimals-fractions",
+      answers: ["8/100"],
+    });
+    await expect(
+      page.getByRole("heading", { name: /that.?s the sitting/i }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/watch for next time/i)).toBeVisible();
+    await page.getByRole("button", { name: /^done$/i }).click();
+    await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
+  });
+
+  test("Full walk Sitting 09 — five sentences, key B, Notes path", async ({ page }) => {
+    test.setTimeout(120_000);
+    await walkDesk(page, {
+      path: "/learn/prep-write-five-sentences",
+      answers: [
+        "A ratio compares two quantities in a fixed order, like 2 cups water to 1 cup rice.",
+      ],
+    });
+    await expect(
+      page.getByRole("heading", { name: /that.?s the sitting/i }),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByLabel(/jot the reflect/i)).toBeVisible();
+    await page.getByLabel(/jot the reflect/i).fill("My hardest sentence was the definition.");
+    await page.getByRole("button", { name: /save to notebook/i }).click();
+    await expect(page.getByText(/saved to the notebook/i)).toBeVisible();
+    await page.goto("/notebook");
+    await expect(page.getByText(/hardest sentence/i)).toBeVisible();
+    await expect(page.getByText(/Write 5 clear sentences/i)).toBeVisible();
+  });
+
+  test("Resume keeps outline + desk place after reload, no leakage", async ({ page }) => {
+    await page.goto("/learn/prep-whole-numbers");
+    await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+    const outline = await page.getByTestId("outline").textContent();
+    expect(outline).not.toContain("6,000");
+  });
+
+  test("Print sheet exists with numbered Try, no Check answers", async ({ page }) => {
+    await page.goto("/learn/prep-whole-numbers");
+    await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+    const sheet = page.getByTestId("print-sheet");
+    expect(await sheet.count()).toBe(1);
+    const text = await sheet.textContent();
+    expect(text).toContain("Sitting 01");
+    expect(text).toContain("Goal:");
+    expect(text).not.toContain("6,000");
+    await page.emulateMedia({ media: "print" });
+    expect(await page.getByTestId("print-sheet").count()).toBe(1);
+    await page.emulateMedia({ media: "screen" });
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
+  });
+
+  test("Keyboard open path: commitment and outline proceed are operable", async ({ page }) => {
+    await page.goto("/today");
+    await expect(page.getByTestId("commitment-start")).toBeVisible();
+    await page.getByTestId("commitment-start").focus();
+    await expect(page.getByTestId("commitment-start")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("outline")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("outline-proceed").focus();
+    await expect(page.getByTestId("outline-proceed")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });
   });
 });
 

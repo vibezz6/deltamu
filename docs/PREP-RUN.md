@@ -58,9 +58,9 @@ Stale **WORK** cache recovery never touches `.next-look` or `:8081`.
 
 ## Paper week one-liner
 
-`npm run dev` → http://127.0.0.1:8080/today → open the hour →
-Start Sitting 01 on paper → check → jot → Done. Personal-local only,
-no Vercel, no cloud.
+`npm run dev` → http://127.0.0.1:8080/today → commitment (open the hour) →
+outline (Goal/Why/3 beats) → Sitting 01 Idea → paper Try → sealed Check →
+jot to Notebook → Done. Personal-local only, no Vercel, no cloud.
 
 ## Personal data
 

@@ -13,7 +13,7 @@ import {
  * three open steps, optional elapsed clock while the hour runs, close
  * ritual after Done. Quiet — no streaks, no alarms.
  */
-export function RitualPanel({ href }: { href: string }) {
+export function RitualPanel({ href, sittingLabel }: { href: string; sittingLabel?: string }) {
   const [state, setState] = useState(() => readRitual(null));
   const [ready, setReady] = useState(false);
   const [running, setRunning] = useState(false);
@@ -44,13 +44,17 @@ export function RitualPanel({ href }: { href: string }) {
   return (
     <section
       aria-labelledby="ritual-heading"
+      data-testid="commitment"
       className="mt-10 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5"
     >
       <h2 id="ritual-heading" className="text-base font-medium text-[var(--ink)]">
         Open the hour
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-        Sitting 10&rsquo;s open, in three taps. Paper, pen, water on the table — then start.
+        {sittingLabel ? (
+          <>Target: {sittingLabel}. </>
+        ) : null}
+        Sitting 10&rsquo;s open, in three taps. Paper, pen, water on the table — then open the sitting.
       </p>
       <ul className="mt-4 space-y-2">
         {OPEN_STEPS.map((step, i) => (
@@ -79,6 +83,8 @@ export function RitualPanel({ href }: { href: string }) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <a
           href={href}
+          data-testid="commitment-start"
+          aria-label={sittingLabel ? `Open ${sittingLabel} — orientation first, then paper` : "Open the sitting — orientation first, then paper"}
           className="inline-flex min-h-12 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
         >
           Start the sitting
