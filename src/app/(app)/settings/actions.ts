@@ -144,7 +144,7 @@ export async function exportMyDataAction(): Promise<ExportResult> {
 
   return {
     ok: true,
-    filename: `simplework-export-${new Date().toISOString().slice(0, 10)}.json`,
+    filename: `prep-export-${new Date().toISOString().slice(0, 10)}.json`,
     json: JSON.stringify(payload, null, 2),
   };
 }

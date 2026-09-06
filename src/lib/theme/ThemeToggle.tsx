@@ -63,7 +63,7 @@ export function ThemeToggle() {
               "inline-flex flex-1 items-center justify-center gap-2 rounded-[calc(var(--radius)-1px)] px-3 py-1.5 text-[13px] font-medium outline-none transition-colors",
               "focus-visible:shadow-[var(--focus-ring)]",
               active
-                ? "bg-[var(--surface)] text-[var(--ink)] shadow-sm"
+                ? "bg-[var(--surface)] text-[var(--ink)] outline outline-1 outline-[var(--hairline)]"
                 : "text-[var(--muted)] hover:text-[var(--ink)]",
             )}
           >

@@ -140,6 +140,12 @@ function TrackMap({
           const done = status === "done";
           const started = status === "in_progress";
           const chip = done ? "Done" : started ? "In progress" : entry.slug ? "Next" : "Soon";
+          const chipTone = done
+            ? "text-[var(--ok)]"
+            : started
+              ? "text-[var(--muted)]"
+              : "text-[var(--accent)]";
+          const isNext = !complete && nextEntry?.n === entry.n;
           const action = done
             ? `Review Sitting ${entry.n} orientation`
             : started
@@ -156,7 +162,7 @@ function TrackMap({
               <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">
                 {entry.title}
               </span>
-              <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+              <span className={`shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] ${chipTone}`}>
                 {chip}
               </span>
             </>
@@ -167,7 +173,7 @@ function TrackMap({
                 <Link
                   href={`/learn/${entry.slug}`}
                   aria-label={`Sitting ${entry.n} · ${entry.title} — ${action}`}
-                  className="flex min-h-11 items-baseline gap-4 rounded-[var(--radius)] py-3 outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)]"
+                  className={`flex min-h-11 items-baseline gap-4 rounded-[var(--radius)] py-3 outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)] ${isNext ? "border-l-2 border-l-[var(--accent)] pl-3" : ""}`}
                 >
                   {row}
                 </Link>

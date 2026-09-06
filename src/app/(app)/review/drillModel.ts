@@ -46,7 +46,7 @@ export function toDrillItems(items: LocalReviewItem[]): ReviewDrillItem[] {
 }
 
 /**
- * Prep Review shows Track A misses only — old Simplework catalog due items
+ * Prep Review shows Track A misses only — older catalog due items
  * stay behind Legacy, never as the Prep revisit queue.
  */
 export function isPrepMiss(item: Pick<LocalReviewItem, "slug">): boolean {

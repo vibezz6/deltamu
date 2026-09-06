@@ -12,7 +12,7 @@ export function SittingOutline({ outline }: { outline: SittingOutlineData }) {
     <section
       aria-labelledby="sitting-outline-heading"
       data-testid="outline"
-      className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
+      className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
     >
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
         Sitting {outline.n} · Orientation
@@ -60,7 +60,7 @@ export function SittingOutline({ outline }: { outline: SittingOutlineData }) {
       <a
         href="#desk"
         data-testid="outline-proceed"
-        className="mt-3 inline-flex min-h-12 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+        className="desk-print-hide mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] sm:w-auto"
       >
         Open the Idea
       </a>

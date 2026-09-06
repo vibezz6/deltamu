@@ -37,6 +37,16 @@ export default function LoginPage() {
             <ConnectSupabaseCard />
           </div>
         )}
+        <p className="mt-6 text-sm leading-relaxed text-[var(--muted)]">
+          Just here to study?{" "}
+          <Link
+            href="/today"
+            className="text-[var(--ink)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
+          >
+            Continue as a guest
+          </Link>
+          .
+        </p>
       </div>
     </main>
   );

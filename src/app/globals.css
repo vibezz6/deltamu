@@ -3,23 +3,33 @@
 
 /* ============================================================
    Prep — design tokens
-   Warm paper; deep-emerald accent. A quiet adult instrument:
-   one accent, generous type, empty space.
+   Lamplight: a lamp-lit study desk. Warm parchment, espresso ink,
+   one ember accent. Quiet adult instrument: generous type, empty
+   space, hairlines only. (018 UI mega, Palette A.)
    ============================================================ */
 :root {
-  --bg: #faf7f1;
-  --surface: #fffdf9;
-  --ink: #1d1a14;
-  --muted: #6f6a5e;
-  --hairline: #e7e0d2;
-  --accent: #0b6e4f;
-  --accent-hover: #095a41;
+  --bg: #f4eee1;
+  --surface: #fffdf6;
+  --ink: #221a11;
+  --muted: #6e6252;
+  --hairline: #e2d7bf;
+  --accent: #b3401e;
+  --accent-hover: #93330f;
 
   /* supporting tokens derived from the palette above */
-  --accent-fg: #ffffff;
+  --accent-fg: #fff9ef;
+  --ok: #2f7a3d;
+  --warn: #b3261e;
   --radius: 0.375rem;
   --radius-lg: 0.625rem;
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+
+  /* spacing rhythm mirror: 8 / 12 / 16 / 24 / 40 */
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-10: 2.5rem;
 }
 
 /* System ("auto") dark — applied only when the user hasn't explicitly chosen
@@ -27,27 +37,31 @@
    a dark-set OS; `.dark` (below) always forces dark. */
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --bg: #141310;
-    --surface: #1d1c17;
-    --ink: #ede9dd;
-    --muted: #b3aea0;
-    --hairline: #35322a;
-    --accent: #4cc38a;
-    --accent-hover: #6fd3a0;
-    --accent-fg: #052018;
+    --bg: #171209;
+    --surface: #221b11;
+    --ink: #f0e7d3;
+    --muted: #b3a586;
+    --hairline: #3a3122;
+    --accent: #e89b4b;
+    --accent-hover: #f2b26c;
+    --accent-fg: #241303;
+    --ok: #7fd08c;
+    --warn: #f08a80;
   }
 }
 
 /* Manual override: `.dark` on <html> forces dark regardless of OS setting. */
 .dark {
-  --bg: #141310;
-  --surface: #1d1c17;
-  --ink: #ede9dd;
-  --muted: #b3aea0;
-  --hairline: #35322a;
-  --accent: #4cc38a;
-  --accent-hover: #6fd3a0;
-  --accent-fg: #052018;
+  --bg: #171209;
+  --surface: #221b11;
+  --ink: #f0e7d3;
+  --muted: #b3a586;
+  --hairline: #3a3122;
+  --accent: #e89b4b;
+  --accent-hover: #f2b26c;
+  --accent-fg: #241303;
+  --ok: #7fd08c;
+  --warn: #f08a80;
 }
 
 /* Expose tokens to Tailwind's utility layer so `bg-bg`, `text-ink`,
@@ -61,6 +75,8 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
 
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
@@ -93,10 +109,10 @@ body {
    Spacing rhythm: 8 / 12 / 16 / 24 — sections mt-10 (40) = 16+24,
    cards p-5/6/8, gaps 3/4/6. Hairlines 1px var(--hairline), no shadows. */
 .prep-display {
-  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.125rem);
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  font-weight: 650;
+  font-size: clamp(2rem, 1.55rem + 2.2vw, 2.75rem);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  font-weight: 700;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -156,4 +172,19 @@ body {
 /* Paper surfaces — hairlines only, no shadow stacks on Prep path. */
 :where(.prep-flat) {
   box-shadow: none !important;
+}
+
+/* Print always reads as ink on paper, even from dark mode: force the
+   light parchment tokens so surfaces never print white-on-dark. */
+@media print {
+  :root {
+    --bg: #fff;
+    --surface: #fff;
+    --ink: #000;
+    --muted: #333;
+    --hairline: #999;
+    --accent: #000;
+    --accent-hover: #000;
+    --accent-fg: #fff;
+  }
 }

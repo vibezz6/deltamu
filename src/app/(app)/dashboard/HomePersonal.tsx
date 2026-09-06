@@ -15,7 +15,7 @@ export function HomeNotes() {
   return (
     <section aria-labelledby="home-notes-heading" className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="home-notes-heading" className="text-base font-medium text-[var(--ink)]">
+        <h2 id="home-notes-heading" className="prep-title">
           Recent notes
         </h2>
         <Link href="/notebook" className="text-[13px] text-[var(--muted)] hover:text-[var(--ink)]">
@@ -57,7 +57,7 @@ export function HomePins() {
   return (
     <section aria-labelledby="home-pins-heading" className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="home-pins-heading" className="text-base font-medium text-[var(--ink)]">
+        <h2 id="home-pins-heading" className="prep-title">
           Pinned
         </h2>
         <Link href="/pins" className="text-[13px] text-[var(--muted)] hover:text-[var(--ink)]">

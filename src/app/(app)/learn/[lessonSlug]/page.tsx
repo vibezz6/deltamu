@@ -169,7 +169,13 @@ function PrepOpenFlow({
   }
   const resuming = serverCursor !== null && serverCursor !== undefined;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl px-4 pt-2 sm:px-0">
+      <a
+        href="/today"
+        className="desk-print-hide font-mono text-[11px] uppercase tracking-wide text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+      >
+        ← Back to Today
+      </a>
       {resuming ? (
         <details className="mb-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4">
           <summary className="cursor-pointer list-none text-sm font-medium text-[var(--ink)] [&::-webkit-details-marker]:hidden">

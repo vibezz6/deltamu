@@ -67,7 +67,7 @@ export default async function LandingPage() {
 
           <aside
             aria-label="Sitting 01 preview"
-            className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
+            className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
           >
             <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
               Sitting 01 · Whole numbers · 8 min

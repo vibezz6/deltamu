@@ -11,7 +11,21 @@
   min-height: 100dvh;
   max-width: 40rem;
   flex-direction: column;
-  padding: 1.25rem 1.25rem 2.5rem;
+  padding: var(--space-4) var(--space-4) var(--space-10);
+}
+
+/* Lamp-lit paper column: on wider screens the desk is a sheet of paper
+   on the parchment page, edged with hairlines — not a floating SaaS card. */
+@media (min-width: 640px) {
+  .desk-shell {
+    margin-top: var(--space-6);
+    margin-bottom: var(--space-6);
+    min-height: auto;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
 }
 
 .desk-top {
@@ -93,6 +107,7 @@
 .desk-paper-cue {
   padding: 0.7rem 1rem;
   border: 1px dashed var(--hairline);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
@@ -108,6 +123,9 @@
   }
   .desk-shell {
     max-width: 100%;
+    margin: 0;
+    border: none;
+    background: transparent;
     padding: 0;
   }
   .desk-stem,
@@ -230,13 +248,13 @@
 }
 
 .desk-option[data-correct="true"] {
-  border-color: #15803d;
-  background: color-mix(in srgb, #15803d 9%, var(--surface));
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 9%, var(--surface));
 }
 
 .desk-option[data-wrong="true"] {
-  border-color: #b91c1c;
-  background: color-mix(in srgb, #b91c1c 8%, var(--surface));
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface));
 }
 
 .desk-option:focus-visible {
@@ -267,14 +285,6 @@
 
 .desk-option {
   max-width: 100%;
-}
-
-.dark .desk-option[data-correct="true"] {
-  border-color: #4cc38a;
-}
-
-.dark .desk-option[data-wrong="true"] {
-  border-color: #f07a7a;
 }
 
 .desk-close h1 {

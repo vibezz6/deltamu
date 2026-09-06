@@ -830,7 +830,7 @@ function AddBlockButton({ onAdd, compact }: AddBlockButtonProps) {
         <div
           id={menuId}
           role="menu"
-          className="absolute left-0 z-10 mt-1 w-40 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] py-1 shadow-lg"
+          className="absolute left-0 z-10 mt-1 w-40 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] py-1"
         >
           {TYPE_MENU.map(({ type, label, icon: Icon }) => (
             <button

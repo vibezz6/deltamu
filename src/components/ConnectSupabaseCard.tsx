@@ -1,23 +1,23 @@
 import { Card } from "@/components/ui/Card";
 
 /**
- * Calm boot state shown on auth surfaces when Supabase is not yet connected.
- * No crash, no stack trace — just the few steps to wire a project up. The
- * marketing landing keeps working regardless; this only gates auth flows.
+ * Quiet boot note shown on auth surfaces when Supabase is not connected.
+ * Prep study on this device needs no account — this card is only for
+ * sign-in setup. Small, muted, no marketing.
  */
 export function ConnectSupabaseCard() {
   return (
-    <Card density="roomy" className="space-y-5">
+    <Card density="roomy" className="space-y-4">
       <div className="space-y-2">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-          Setup
+          Optional setup
         </p>
-        <h2 className="text-lg font-semibold tracking-tight text-[var(--ink)]">
-          Connect Supabase to continue
+        <h2 className="text-base font-semibold tracking-tight text-[var(--ink)]">
+          Connect Supabase for sign-in
         </h2>
         <p className="text-sm leading-relaxed text-[var(--muted)]">
-          Accounts and saved work need a Supabase project. It takes a couple of
-          minutes on the free tier — the steps live in{" "}
+          Studying on this device needs no account. If you want sign-in, add
+          a Supabase project — the steps live in{" "}
           <code className="font-mono text-[0.85em] text-[var(--ink)]">
             SETUP.md
           </code>

@@ -155,7 +155,7 @@ export function NotebookClient() {
       </div>
 
       {notes.length === 0 ? (
-        <div className="mt-10 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
+        <div className="mt-10 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6">
           <p className="text-[15px] font-medium text-[var(--ink)]">
             Nothing here yet.
           </p>

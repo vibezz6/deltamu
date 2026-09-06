@@ -55,7 +55,7 @@ export function MobileNav({ links }: MobileNavProps) {
         <nav
           id="mobile-nav-menu"
           aria-label="Primary"
-          className="absolute left-0 top-full z-50 mt-2 w-52 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1 shadow-lg"
+          className="absolute left-0 top-full z-50 mt-2 w-52 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1"
         >
           {links.map((link) => {
             const onToday =
@@ -73,7 +73,7 @@ export function MobileNav({ links }: MobileNavProps) {
                 className={cn(
                   "block rounded-[var(--radius)] px-3 py-2.5 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
                   active
-                    ? "bg-[var(--bg)] font-medium text-[var(--ink)]"
+                    ? "bg-[var(--bg)] font-medium text-[var(--ink)] underline decoration-[var(--accent)] decoration-2 underline-offset-4"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >

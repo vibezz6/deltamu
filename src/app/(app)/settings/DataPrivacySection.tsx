@@ -131,7 +131,7 @@ export function DataPrivacySection({
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = result.filename ?? "simplework-export.json";
+      anchor.download = result.filename ?? "prep-export.json";
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();

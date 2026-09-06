@@ -62,7 +62,7 @@ export default async function AppLayout({
       >
         Skip to content
       </a>
-      <header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
+      <header className="border-b border-[var(--hairline)] bg-[var(--bg)]">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-6">
           <div className="flex items-center gap-6">
             <Link
@@ -85,7 +85,11 @@ export default async function AppLayout({
                     key={link.href}
                     href={link.href}
                     aria-current={active ? "page" : undefined}
-                    className="text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                    className={
+                      active
+                        ? "text-sm font-medium text-[var(--ink)] underline decoration-[var(--accent)] decoration-2 underline-offset-[20px] transition-colors"
+                        : "text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                    }
                   >
                     {link.label}
                   </Link>

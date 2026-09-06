@@ -16,10 +16,10 @@ export default function NotFound() {
         </p>
         <div className="mt-8 flex justify-center gap-3">
           <Link
-            href="/learn"
+            href="/today"
             className="inline-flex min-h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
           >
-            Go to lessons
+            Open Today
           </Link>
           <Link
             href="/"

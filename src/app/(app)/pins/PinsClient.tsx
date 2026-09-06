@@ -54,7 +54,7 @@ export function PinsClient() {
             Pin a sitting from its close screen, or a note from the notebook.
           </p>
           <Link
-            href="/dashboard"
+            href="/today"
             className="mt-4 inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)]"
           >
             Start today&rsquo;s sitting

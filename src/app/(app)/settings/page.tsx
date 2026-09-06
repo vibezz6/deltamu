@@ -134,7 +134,7 @@ export default async function SettingsPage() {
         <div id="archive" className="scroll-mt-20">
         <Section
           title="Legacy archive"
-          description="The old Simplework catalog. Hidden by default; Prep Track A is the curriculum now."
+          description="The older catalog. Hidden by default; Prep Track A is the curriculum now."
         >
           <LegacyToggle initial={showLegacy} />
         </Section>
@@ -186,7 +186,7 @@ function Section({
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-base font-medium text-[var(--ink)]">{title}</h2>
+        <h2 className="prep-title">{title}</h2>
         {description ? (
           <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
             {description}

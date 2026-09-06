@@ -100,7 +100,7 @@ export function resolveContinue(
   }
   return {
     href: "/learn",
-    label: "Start your first lesson",
+    label: "Start your first sitting",
     context: "Size the book",
     kind: "start",
   };

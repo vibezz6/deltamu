@@ -47,7 +47,7 @@ export function RitualPanel({ href, sittingLabel }: { href: string; sittingLabel
       data-testid="commitment"
       className="mt-10 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5"
     >
-      <h2 id="ritual-heading" className="text-base font-medium text-[var(--ink)]">
+      <h2 id="ritual-heading" className="prep-title">
         Open the hour
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
@@ -56,10 +56,13 @@ export function RitualPanel({ href, sittingLabel }: { href: string; sittingLabel
         ) : null}
         Sitting 10&rsquo;s open, in three taps. Paper, pen, water on the table — then open the sitting.
       </p>
-      <ul className="mt-4 space-y-2">
+      <ol className="mt-4 list-none space-y-0 p-0">
         {OPEN_STEPS.map((step, i) => (
-          <li key={step.label}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius)] px-1 text-sm text-[var(--ink)]">
+          <li key={step.label} className="border-t border-[var(--hairline)] last:border-b">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius)] py-2 text-sm text-[var(--ink)]">
+              <span className="w-5 shrink-0 font-mono text-[12px] tabular-nums text-[var(--accent)]" aria-hidden>
+                {i + 1}
+              </span>
               <input
                 type="checkbox"
                 checked={state.open[i]}
@@ -72,7 +75,7 @@ export function RitualPanel({ href, sittingLabel }: { href: string; sittingLabel
             </label>
           </li>
         ))}
-      </ul>
+      </ol>
 
       {running ? (
         <p className="mt-4 font-mono text-sm tabular-nums text-[var(--muted)]" aria-live="off">

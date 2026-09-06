@@ -62,6 +62,14 @@ Stale **WORK** cache recovery never touches `.next-look` or `:8081`.
 outline (Goal/Why/3 beats) → Sitting 01 Idea → paper Try → sealed Check →
 jot to Notebook → Done. Personal-local only, no Vercel, no cloud.
 
+## UI feel (018 Lamplight)
+
+Prep looks like a lamp-lit study desk: warm parchment pages, espresso ink,
+one ember accent for every action (Start, Check, active nav, next-row bar).
+Desk sittings render as a paper sheet; ritual and outline read as numbered
+study cards. Dark mode is lamp-off brown-black, never gamer black. Printing
+forces ink-on-paper even from dark mode. Flow unchanged — only the look.
+
 ## Personal data
 
 Profile, progress, notes, pins live in localStorage (`prep_*`,

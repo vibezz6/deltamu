@@ -165,7 +165,7 @@ function LearnCatalog({
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-medium text-[var(--muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
           <span aria-hidden className="font-mono text-[12px] group-open:hidden">+</span>
           <span aria-hidden className="font-mono text-[12px] hidden group-open:inline">−</span>
-          Legacy archive · old Simplework catalog
+          Legacy archive · older catalog
         </summary>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
           {showLegacy ? (
