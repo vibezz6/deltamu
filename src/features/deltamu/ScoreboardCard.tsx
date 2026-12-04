@@ -1,0 +1,287 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { RefreshCw, Trophy } from "lucide-react";
+import {
+  rankScoreboardEntries,
+  type ScoreboardEntry,
+  type ScoreboardRange,
+} from "./scoreboard";
+import type { CloudSyncState } from "./useDeltaMuState";
+
+interface ScoreboardApiResponse {
+  authenticated: boolean;
+  configured: boolean;
+  entries?: ScoreboardEntry[];
+  error?: string;
+}
+
+function buildFooterNote(
+  ranked: readonly ScoreboardEntry[],
+  range: ScoreboardRange,
+): string {
+  if (ranked.length <= 1) {
+    return "Just you so far — invite your friend to sign up at /signup to go head-to-head.";
+  }
+
+  const periodLabel = range === "week" ? "this week" : "all time";
+  const valueFor = (e: ScoreboardEntry) =>
+    range === "week" ? e.weeklyXp : e.totalXp;
+
+  const leader = ranked[0];
+  const second = ranked[1];
+  const leaderXp = valueFor(leader);
+  const secondXp = valueFor(second);
+
+  if (leaderXp === secondXp) {
+    return `Tied at the top (${leaderXp} XP) — next problem breaks it.`;
+  }
+
+  if (leader.isCurrentUser) {
+    const diff = leaderXp - secondXp;
+    return `You lead ${second.displayName} by ${diff} XP ${periodLabel}.`;
+  }
+
+  const me = ranked.find((e) => e.isCurrentUser);
+  if (me) {
+    const diff = leaderXp - valueFor(me);
+    return `${diff} XP behind ${leader.displayName} ${periodLabel}.`;
+  }
+
+  return `${leader.displayName} leads with ${leaderXp} XP ${periodLabel}.`;
+}
+
+export function ScoreboardCard({
+  syncMode,
+  refreshKey,
+}: {
+  syncMode: CloudSyncState;
+  refreshKey: number;
+}) {
+  const [range, setRange] = useState<ScoreboardRange>("week");
+  const [entries, setEntries] = useState<ScoreboardEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [manualTick, setManualTick] = useState(0);
+
+  const loadScoreboard = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/deltamu/scoreboard", {
+        cache: "no-store",
+        signal,
+      });
+      if (!res.ok) {
+        setError("Couldn’t load standings right now.");
+        return;
+      }
+      const json = (await res.json()) as ScoreboardApiResponse;
+      if (json.error) {
+        setError(json.error);
+        return;
+      }
+      if (Array.isArray(json.entries)) {
+        setEntries(json.entries);
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") return;
+      setError("Couldn’t load standings right now.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (syncMode !== "cloud") return;
+    const controller = new AbortController();
+    void loadScoreboard(controller.signal);
+    return () => controller.abort();
+  }, [syncMode, refreshKey, manualTick, loadScoreboard]);
+
+  if (syncMode === "checking") {
+    return null;
+  }
+
+  if (syncMode === "local") {
+    return (
+      <section aria-labelledby="scoreboard-heading">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--accent)]">
+              <Trophy className="h-4 w-4" aria-hidden />
+            </span>
+            <div>
+              <h2
+                id="scoreboard-heading"
+                className="text-sm font-semibold text-[var(--ink)]"
+              >
+                Weekly Standings
+              </h2>
+              <p className="text-xs text-[var(--muted)]">
+                Sign in to compare weekly XP and streaks with your study partner.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/login"
+            className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+          >
+            Sign in
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  const ranked = rankScoreboardEntries(entries, range);
+  const leaderXp =
+    ranked.length > 0
+      ? range === "week"
+        ? ranked[0].weeklyXp
+        : ranked[0].totalXp
+      : 0;
+
+  return (
+    <section
+      aria-labelledby="scoreboard-heading"
+      className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Trophy className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+          <h2 id="scoreboard-heading" className="prep-title">
+            Scoreboard
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Scoreboard timeframe"
+            className="inline-flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs"
+          >
+            <button
+              type="button"
+              onClick={() => setRange("week")}
+              className={
+                range === "week"
+                  ? "rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)] shadow-xs"
+                  : "rounded-[calc(var(--radius)-2px)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              }
+            >
+              This Week
+            </button>
+            <button
+              type="button"
+              onClick={() => setRange("all")}
+              className={
+                range === "all"
+                  ? "rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)] shadow-xs"
+                  : "rounded-[calc(var(--radius)-2px)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+              }
+            >
+              All Time
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setManualTick((n) => n + 1)}
+            disabled={loading}
+            aria-label="Refresh scoreboard"
+            title="Refresh standings"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              aria-hidden
+            />
+          </button>
+        </div>
+      </div>
+
+      {error ? (
+        <p className="mt-4 text-xs text-[var(--muted)]">{error}</p>
+      ) : ranked.length === 0 ? (
+        <p className="mt-4 text-xs text-[var(--muted)]">
+          {loading ? "Loading standings…" : "No standings synced yet."}
+        </p>
+      ) : (
+        <>
+          <ol className="mt-4 space-y-2.5">
+            {ranked.map((entry, idx) => {
+              const rank = idx + 1;
+              const primaryXp =
+                range === "week" ? entry.weeklyXp : entry.totalXp;
+              const barPct =
+                leaderXp > 0
+                  ? Math.max(4, Math.round((primaryXp / leaderXp) * 100))
+                  : 0;
+              const isLeader = rank === 1;
+
+              return (
+                <li
+                  key={entry.userId}
+                  className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className={
+                          isLeader
+                            ? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-mono text-[11px] font-semibold text-[var(--accent)]"
+                            : "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] text-[var(--muted)]"
+                        }
+                      >
+                        #{rank}
+                      </span>
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold text-[var(--ink)]">
+                            {entry.displayName}
+                          </span>
+                          {entry.isCurrentUser ? (
+                            <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                              you
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="font-mono text-[11px] text-[var(--muted)]">
+                          Today {entry.todayXp} XP · {entry.streakDays}d streak ·{" "}
+                          {entry.masteredCount}/{entry.totalNodes} mastered
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+                      {primaryXp} XP
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                    <div
+                      className={
+                        isLeader
+                          ? "h-full rounded-full bg-[var(--accent)] transition-all"
+                          : "h-full rounded-full bg-[var(--muted)]/45 transition-all"
+                      }
+                      style={{ width: `${barPct}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          <p className="mt-3 text-xs text-[var(--muted)]">
+            {buildFooterNote(ranked, range)}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

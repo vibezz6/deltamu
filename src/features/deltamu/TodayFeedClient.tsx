@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { DOMAIN_LABELS, getFrontierNodes, getNodeStatus, KNOWLEDGE_GRAPH } from "./graph";
 import { buildTaskFeed, getDailyStats, summarizeEventsAccuracy } from "./taskFeed";
+import { ScoreboardCard } from "./ScoreboardCard";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 export function TodayFeedClient() {
@@ -293,6 +294,9 @@ export function TodayFeedClient() {
           </div>
         ) : null}
       </section>
+
+      {/* Head-to-Head Scoreboard */}
+      <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} />
     </div>
   );
 }
