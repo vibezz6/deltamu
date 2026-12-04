@@ -26,11 +26,11 @@ export async function GET() {
       }
 
       // Check that our DeltaMu mastery tables exist in PostgREST schema cache
-      // (anon returns 0 rows or empty array under RLS without throwing table-missing errors)
-      const { error: dmErr } = await supabase
+      const { error: dmErr, status: dmStatus } = await supabase
         .from("dm_node_mastery" as never)
-        .select("id", { count: "exact", head: true });
-      if (!dmErr) {
+        .select("id")
+        .limit(1);
+      if (!dmErr && dmStatus >= 200 && dmStatus < 400) {
         deltamuTablesReady = true;
       }
     } catch (err) {

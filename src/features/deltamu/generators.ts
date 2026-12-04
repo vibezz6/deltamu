@@ -118,11 +118,11 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
 const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
   // TIER 1
   "place-value": (rng) => {
-    const th = randInt(rng, 1, 9);
-    const hu = randInt(rng, 1, 9);
-    let te = randInt(rng, 1, 9);
-    while (te === hu) te = randInt(rng, 1, 9);
-    const on = randInt(rng, 1, 9);
+    const digits = shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const th = digits[0]!;
+    const hu = digits[1]!;
+    const te = digits[2]!;
+    const on = digits[3]!;
     const num = th * 1000 + hu * 100 + te * 10 + on;
     const askHundreds = rng() < 0.5;
     if (askHundreds) {

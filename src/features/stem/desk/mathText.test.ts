@@ -34,4 +34,26 @@ describe("splitMath", () => {
     ]);
     expect(splitMath("~$4k book")).toEqual([{ kind: "text", value: "~$4k book" }]);
   });
+
+  it("renders inline digit math and currency inside TeX without colliding with prose money", () => {
+    expect(splitMath("What is the value of the digit $7$ in $4,706$?")).toEqual([
+      { kind: "text", value: "What is the value of the digit " },
+      { kind: "math", latex: "7", display: false },
+      { kind: "text", value: " in " },
+      { kind: "math", latex: "4,706", display: false },
+      { kind: "text", value: "?" },
+    ]);
+    expect(splitMath("What is $40\\%$ of $200$?")).toEqual([
+      { kind: "text", value: "What is " },
+      { kind: "math", latex: "40\\%", display: false },
+      { kind: "text", value: " of " },
+      { kind: "math", latex: "200", display: false },
+      { kind: "text", value: "?" },
+    ]);
+    expect(splitMath("A $\\$50$ jacket")).toEqual([
+      { kind: "text", value: "A " },
+      { kind: "math", latex: "\\$50", display: false },
+      { kind: "text", value: " jacket" },
+    ]);
+  });
 });
