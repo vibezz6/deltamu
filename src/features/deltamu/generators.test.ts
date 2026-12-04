@@ -28,4 +28,13 @@ describe("DeltaMu Dynamic Problem Generators", () => {
     const prompts = new Set(batch.map((p) => p.prompt));
     expect(prompts.size).toBe(5);
   });
+
+  it("never puts equivalent decimal-fraction distractors in fraction-meaning", () => {
+    const batch = generateProblemBatch("fraction-meaning", 10, 99);
+    for (const p of batch) {
+      for (const ch of p.choices) {
+        expect(ch).not.toContain(".");
+      }
+    }
+  });
 });

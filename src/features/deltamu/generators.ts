@@ -296,7 +296,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       prompt: `Simplify $\\frac{${bigN}}{${bigD}}$ to lowest terms.`,
       answer: ans,
       acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [`${n}/${d + 1}`, `${n + 1}/${d}`, `${bigN / 2}/${bigD / 2}`]),
+      choices: makeChoices(rng, ans, [`${n}/${d + 1}`, `${n + 1}/${d}`, `${n}/${d + 2}`]),
       hint: `Find the GCF of $${bigN}$ and $${bigD}$ and divide both top and bottom by it.`,
       steps: [
         `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
