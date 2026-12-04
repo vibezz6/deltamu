@@ -1,6 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { guardRedirect } from "@/lib/auth/routes";
+import {
+  guardRedirect,
+  isOnboardingRoute,
+  isPublicRoute,
+  LOGIN_PATH,
+} from "@/lib/auth/routes";
 import {
   isSupabaseConfigured,
   SUPABASE_ANON_KEY,
@@ -35,7 +40,22 @@ function nextWithPathname(request: NextRequest): NextResponse {
 }
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
+
   if (!isSupabaseConfigured()) {
+    return nextWithPathname(request);
+  }
+
+  const publicRoute = isPublicRoute(pathname);
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-"));
+
+  if (publicRoute && !hasAuthCookie) {
     return nextWithPathname(request);
   }
 
@@ -64,10 +84,14 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Onboarding status only matters once there is a session; skip the read for
-  // anonymous traffic so the common (signed-out) path stays a single round-trip.
+  const needsOnboardingCheck =
+    Boolean(user) &&
+    (pathname === LOGIN_PATH ||
+      pathname === "/signup" ||
+      (!publicRoute && !isOnboardingRoute(pathname)));
+
   let onboardingComplete = false;
-  if (user) {
+  if (user && needsOnboardingCheck) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("onboarding_completed_at")
@@ -77,7 +101,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const target = guardRedirect({
-    pathname: request.nextUrl.pathname,
+    pathname,
     hasSession: Boolean(user),
     onboardingComplete,
   });

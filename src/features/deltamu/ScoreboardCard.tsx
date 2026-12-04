@@ -17,6 +17,13 @@ interface ScoreboardApiResponse {
   error?: string;
 }
 
+const SCOREBOARD_CACHE_TTL_MS = 30_000;
+let scoreboardCache: {
+  entries: ScoreboardEntry[];
+  fetchedAt: number;
+  refreshKey: number;
+} | null = null;
+
 function buildFooterNote(
   ranked: readonly ScoreboardEntry[],
   range: ScoreboardRange,
@@ -60,41 +67,64 @@ export function ScoreboardCard({
   refreshKey: number;
 }) {
   const [range, setRange] = useState<ScoreboardRange>("week");
-  const [entries, setEntries] = useState<ScoreboardEntry[]>([]);
+  const [entries, setEntries] = useState<ScoreboardEntry[]>(
+    () => scoreboardCache?.entries ?? [],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manualTick, setManualTick] = useState(0);
 
-  const loadScoreboard = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/deltamu/scoreboard", {
-        cache: "no-store",
-        signal,
-      });
-      if (!res.ok) {
+  const loadScoreboard = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/deltamu/scoreboard", {
+          cache: "no-store",
+          signal,
+        });
+        if (!res.ok) {
+          setError("Couldn’t load standings right now.");
+          return;
+        }
+        const json = (await res.json()) as ScoreboardApiResponse;
+        if (json.error) {
+          setError(json.error);
+          return;
+        }
+        if (Array.isArray(json.entries)) {
+          scoreboardCache = {
+            entries: json.entries,
+            fetchedAt: Date.now(),
+            refreshKey,
+          };
+          setEntries(json.entries);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
         setError("Couldn’t load standings right now.");
-        return;
+      } finally {
+        setLoading(false);
       }
-      const json = (await res.json()) as ScoreboardApiResponse;
-      if (json.error) {
-        setError(json.error);
-        return;
-      }
-      if (Array.isArray(json.entries)) {
-        setEntries(json.entries);
-      }
-    } catch (err) {
-      if ((err as { name?: string })?.name === "AbortError") return;
-      setError("Couldn’t load standings right now.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [refreshKey],
+  );
 
   useEffect(() => {
+    if (syncMode === "local") {
+      scoreboardCache = null;
+      return;
+    }
     if (syncMode !== "cloud") return;
+    if (
+      manualTick === 0 &&
+      scoreboardCache &&
+      scoreboardCache.refreshKey === refreshKey &&
+      Date.now() - scoreboardCache.fetchedAt < SCOREBOARD_CACHE_TTL_MS
+    ) {
+      setEntries(scoreboardCache.entries);
+      return;
+    }
     const controller = new AbortController();
     void loadScoreboard(controller.signal);
     return () => controller.abort();

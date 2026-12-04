@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 const SNAPSHOT_STATUS = "deltamu_state_v1";
 const MAX_SYNC_BODY_BYTES = 262_144;
+let dmTablesAvailable: boolean | null = null;
 
 interface DbMasteryRow {
   node_id: string;
@@ -90,77 +91,82 @@ export async function GET() {
     }
 
     // 1. Prefer dedicated dm_node_mastery / dm_study_events tables if migrated.
-    const {
-      data: masteryRows,
-      error: dmErr,
-      status: dmStatus,
-    } = await supabase
-      .from("dm_node_mastery" as never)
-      .select(
-        "node_id, status, mastery_score, stability_days, reps, lapses, last_reviewed_at, due_at, avg_response_ms, updated_at",
-      )
-      .eq("user_id", user.id);
-
-    if (!dmErr && dmStatus >= 200 && dmStatus < 400) {
-      const { data: eventRows } = await supabase
-        .from("dm_study_events" as never)
+    if (dmTablesAvailable !== false) {
+      const {
+        data: masteryRows,
+        error: dmErr,
+        status: dmStatus,
+      } = await supabase
+        .from("dm_node_mastery" as never)
         .select(
-          "event_id, node_id, kind, is_correct, response_ms, fluency, xp_earned, created_at",
+          "node_id, status, mastery_score, stability_days, reps, lapses, last_reviewed_at, due_at, avg_response_ms, updated_at",
         )
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(250);
+        .eq("user_id", user.id);
 
-      const mastery: Record<string, NodeMastery> = {};
-      for (const r of ((masteryRows ?? []) as unknown as DbMasteryRow[])) {
-        mastery[r.node_id] = {
+      if (!dmErr && dmStatus >= 200 && dmStatus < 400) {
+        dmTablesAvailable = true;
+        const { data: eventRows } = await supabase
+          .from("dm_study_events" as never)
+          .select(
+            "event_id, node_id, kind, is_correct, response_ms, fluency, xp_earned, created_at",
+          )
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(250);
+
+        const mastery: Record<string, NodeMastery> = {};
+        for (const r of ((masteryRows ?? []) as unknown as DbMasteryRow[])) {
+          mastery[r.node_id] = {
+            nodeId: r.node_id,
+            status: r.status,
+            masteryScore: r.mastery_score,
+            stabilityDays: Number(r.stability_days),
+            reps: r.reps,
+            lapses: r.lapses,
+            lastReviewedAt: r.last_reviewed_at
+              ? Date.parse(r.last_reviewed_at)
+              : null,
+            dueAt: r.due_at ? Date.parse(r.due_at) : null,
+            avgResponseMs: r.avg_response_ms,
+            updatedAt: Date.parse(r.updated_at),
+            everMastered: r.status === "mastered",
+          };
+        }
+
+        const events: StudyEvent[] = (
+          (eventRows ?? []) as unknown as DbEventRow[]
+        ).map((r) => ({
+          id: r.event_id,
           nodeId: r.node_id,
-          status: r.status,
-          masteryScore: r.mastery_score,
-          stabilityDays: Number(r.stability_days),
-          reps: r.reps,
-          lapses: r.lapses,
-          lastReviewedAt: r.last_reviewed_at
-            ? Date.parse(r.last_reviewed_at)
-            : null,
-          dueAt: r.due_at ? Date.parse(r.due_at) : null,
-          avgResponseMs: r.avg_response_ms,
-          updatedAt: Date.parse(r.updated_at),
-          everMastered: r.status === "mastered",
-        };
+          kind: r.kind,
+          correct: r.is_correct,
+          responseMs: r.response_ms,
+          fluency: r.fluency,
+          xpEarned: r.xp_earned,
+          createdAt: Date.parse(r.created_at),
+        }));
+
+        const hasMastery = Object.keys(mastery).length > 0;
+        return NextResponse.json({
+          authenticated: true,
+          configured: true,
+          userId: user.id,
+          storage: "deltamu_tables",
+          state:
+            hasMastery || events.length > 0
+              ? {
+                  version: 1,
+                  dailyGoalXp: 50,
+                  diagnosticCompletedAt: hasMastery ? Date.now() : null,
+                  mastery,
+                  events,
+                  updatedAt: Date.now(),
+                }
+              : null,
+        });
       }
 
-      const events: StudyEvent[] = (
-        (eventRows ?? []) as unknown as DbEventRow[]
-      ).map((r) => ({
-        id: r.event_id,
-        nodeId: r.node_id,
-        kind: r.kind,
-        correct: r.is_correct,
-        responseMs: r.response_ms,
-        fluency: r.fluency,
-        xpEarned: r.xp_earned,
-        createdAt: Date.parse(r.created_at),
-      }));
-
-      const hasMastery = Object.keys(mastery).length > 0;
-      return NextResponse.json({
-        authenticated: true,
-        configured: true,
-        userId: user.id,
-        storage: "deltamu_tables",
-        state:
-          hasMastery || events.length > 0
-            ? {
-                version: 1,
-                dailyGoalXp: 50,
-                diagnosticCompletedAt: hasMastery ? Date.now() : null,
-                mastery,
-                events,
-                updatedAt: Date.now(),
-              }
-            : null,
-      });
+      dmTablesAvailable = false;
     }
 
     // 2. Live fallback: RLS-protected JSON snapshot in public.placement_sessions
@@ -233,61 +239,69 @@ export async function POST(req: Request) {
     const incoming = toIncomingState(body);
 
     // 1. Try dedicated dm_node_mastery table if present
-    const masteryRows = Object.values(incoming.mastery).map((m) => ({
-      user_id: user.id,
-      node_id: m.nodeId,
-      status: m.status,
-      mastery_score: m.masteryScore,
-      stability_days: m.stabilityDays,
-      reps: m.reps,
-      lapses: m.lapses,
-      last_reviewed_at: m.lastReviewedAt
-        ? new Date(m.lastReviewedAt).toISOString()
-        : null,
-      due_at: m.dueAt ? new Date(m.dueAt).toISOString() : null,
-      avg_response_ms: m.avgResponseMs,
-    }));
+    if (dmTablesAvailable !== false) {
+      const masteryRows = Object.values(incoming.mastery).map((m) => ({
+        user_id: user.id,
+        node_id: m.nodeId,
+        status: m.status,
+        mastery_score: m.masteryScore,
+        stability_days: m.stabilityDays,
+        reps: m.reps,
+        lapses: m.lapses,
+        last_reviewed_at: m.lastReviewedAt
+          ? new Date(m.lastReviewedAt).toISOString()
+          : null,
+        due_at: m.dueAt ? new Date(m.dueAt).toISOString() : null,
+        avg_response_ms: m.avgResponseMs,
+      }));
 
-    if (body.replace) {
-      const { error: delMasteryErr, status: delStatus } = await supabase
-        .from("dm_node_mastery" as never)
-        .delete()
-        .eq("user_id", user.id);
-
-      if (!delMasteryErr && delStatus >= 200 && delStatus < 400) {
-        await supabase
-          .from("dm_study_events" as never)
+      if (body.replace) {
+        const { error: delMasteryErr, status: delStatus } = await supabase
+          .from("dm_node_mastery" as never)
           .delete()
           .eq("user_id", user.id);
-      }
-    }
 
-    if (masteryRows.length > 0) {
-      const { error: dmErr, status: dmStatus } = await supabase
-        .from("dm_node_mastery" as never)
-        .upsert(masteryRows as never, { onConflict: "user_id,node_id" });
-
-      if (!dmErr && dmStatus >= 200 && dmStatus < 400) {
-        const sanitizedEvents = sanitizeStudyEvents(body.events ?? incoming.events);
-        const eventRows = sanitizedEvents.map((e) => ({
-          user_id: user.id,
-          event_id: e.id,
-          node_id: e.nodeId,
-          kind: e.kind,
-          is_correct: e.correct,
-          response_ms: e.responseMs,
-          fluency: e.fluency,
-          xp_earned: e.xpEarned,
-          created_at: new Date(e.createdAt).toISOString(),
-        }));
-
-        if (eventRows.length > 0) {
+        if (!delMasteryErr && delStatus >= 200 && delStatus < 400) {
+          dmTablesAvailable = true;
           await supabase
             .from("dm_study_events" as never)
-            .upsert(eventRows as never, {
-              onConflict: "user_id,event_id",
-              ignoreDuplicates: true,
-            });
+            .delete()
+            .eq("user_id", user.id);
+        } else {
+          dmTablesAvailable = false;
+        }
+      }
+
+      if (dmTablesAvailable !== false && masteryRows.length > 0) {
+        const { error: dmErr, status: dmStatus } = await supabase
+          .from("dm_node_mastery" as never)
+          .upsert(masteryRows as never, { onConflict: "user_id,node_id" });
+
+        if (!dmErr && dmStatus >= 200 && dmStatus < 400) {
+          dmTablesAvailable = true;
+          const sanitizedEvents = sanitizeStudyEvents(body.events ?? incoming.events);
+          const eventRows = sanitizedEvents.map((e) => ({
+            user_id: user.id,
+            event_id: e.id,
+            node_id: e.nodeId,
+            kind: e.kind,
+            is_correct: e.correct,
+            response_ms: e.responseMs,
+            fluency: e.fluency,
+            xp_earned: e.xpEarned,
+            created_at: new Date(e.createdAt).toISOString(),
+          }));
+
+          if (eventRows.length > 0) {
+            await supabase
+              .from("dm_study_events" as never)
+              .upsert(eventRows as never, {
+                onConflict: "user_id,event_id",
+                ignoreDuplicates: true,
+              });
+          }
+        } else {
+          dmTablesAvailable = false;
         }
       }
     }

@@ -6,6 +6,10 @@ import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MobileNav } from "@/components/MobileNav";
 import { QuickThemeButton } from "@/lib/theme/QuickThemeButton";
+import {
+  DeltaMuProvider,
+  useOptionalDeltaMuContext,
+} from "@/features/deltamu/DeltaMuContext";
 import { clearLocalDeltaMuStorage } from "@/features/deltamu/storage";
 import { cn } from "@/lib/cn";
 
@@ -21,7 +25,20 @@ export const APP_NAV_LINKS = [
   { href: "/notebook", label: "Notebook" },
 ] as const;
 
-export function AppShell({
+export function AppShell(props: {
+  viewer: string | null;
+  supabaseConfigured: boolean;
+  signOutAction: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  return (
+    <DeltaMuProvider>
+      <AppShellInner {...props} />
+    </DeltaMuProvider>
+  );
+}
+
+function AppShellInner({
   viewer,
   supabaseConfigured,
   signOutAction,
@@ -33,6 +50,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
+  const deltaMu = useOptionalDeltaMuContext();
 
   if (isDeskPath(pathname)) {
     return <div className="min-h-full bg-[var(--bg)]">{children}</div>;
@@ -102,7 +120,8 @@ export function AppShell({
                 <form
                   action={signOutAction}
                   onSubmit={() => {
-                    clearLocalDeltaMuStorage();
+                    if (deltaMu) deltaMu.resetForSignOut();
+                    else clearLocalDeltaMuStorage();
                   }}
                 >
                   <Button

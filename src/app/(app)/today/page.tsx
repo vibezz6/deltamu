@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
+import { Suspense } from "react";
 import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { demoDashboardStats } from "@/features/dashboard/demo";
@@ -59,10 +60,22 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
 }
 
 /**
- * /today — the Prep front door. Personal home renders here directly
- * (no redirect flicker). /dashboard redirects here for backwards compat.
+ * /today — the Prep front door. Personal home renders immediately while the
+ * collapsed Classic Desk archive streams in via Suspense without blocking navigation.
  */
-export default async function TodayPage() {
+export default function TodayPage() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-10 pt-2">
+      <TodayFeedClient />
+
+      <Suspense fallback={null}>
+        <ClassicDeskArchive />
+      </Suspense>
+    </div>
+  );
+}
+
+async function ClassicDeskArchive() {
   const [live, signedDue] = await Promise.all([
     getDashboardStats(),
     getDueReviewCount(),
@@ -77,33 +90,29 @@ export default async function TodayPage() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-10 pt-2">
-      <TodayFeedClient />
-
-      <details className="group rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
-            <ProfileChip />
-            {stats.preview ? <PreviewBadge /> : null}
-          </div>
-          <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent)] group-open:hidden">
-            Show
-          </span>
-          <span className="hidden font-mono text-xs uppercase tracking-[0.12em] text-[var(--muted)] group-open:inline">
-            Hide
-          </span>
-        </summary>
-
-        <div className="border-t border-[var(--hairline)] px-5 pb-6 pt-4">
-          <ContinueCard target={target} firstRun={firstRun} />
-          {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
-          <TrackMap completed={completed} lastSlug={lastSlug} />
-          <HomePins />
-          <HomeNotes />
+    <details className="group rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
+          <ProfileChip />
+          {stats.preview ? <PreviewBadge /> : null}
         </div>
-      </details>
-    </div>
+        <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent)] group-open:hidden">
+          Show
+        </span>
+        <span className="hidden font-mono text-xs uppercase tracking-[0.12em] text-[var(--muted)] group-open:inline">
+          Hide
+        </span>
+      </summary>
+
+      <div className="border-t border-[var(--hairline)] px-5 pb-6 pt-4">
+        <ContinueCard target={target} firstRun={firstRun} />
+        {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
+        <TrackMap completed={completed} lastSlug={lastSlug} />
+        <HomePins />
+        <HomeNotes />
+      </div>
+    </details>
   );
 }
 
