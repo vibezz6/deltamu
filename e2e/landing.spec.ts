@@ -5,14 +5,22 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: /a quiet place to actually learn\./i }),
+    page.getByRole("heading", { name: /master math from the ground up/i }),
   ).toBeVisible();
 
-  const start = page.getByRole("link", { name: "Start" });
-  await expect(start).toBeVisible();
-  await expect(start).toHaveAttribute("href", "/today");
-  await expect(page.getByText(/local first|no account needed/i)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  const diagnosticCta = page.getByRole("link", { name: /take 5-min diagnostic/i });
+  await expect(diagnosticCta).toBeVisible();
+  await expect(diagnosticCta).toHaveAttribute("href", "/diagnostic");
+
+  const todayCta = page.getByRole("link", { name: /open today.?s feed/i });
+  await expect(todayCta).toBeVisible();
+  await expect(todayCta).toHaveAttribute("href", "/today");
+
+  await expect(page.getByText(/works right away on this device/i)).toBeVisible();
+
+  const mapCta = page.getByRole("link", { name: /explore 32-node knowledge map/i });
+  await expect(mapCta).toBeVisible();
+  await expect(mapCta).toHaveAttribute("href", "/map");
 });
 
 test("learn home lists English and Math only", async ({ page, context }) => {

@@ -22,11 +22,16 @@ test.describe("viewports", () => {
     ["mobile 375", { width: 375, height: 800 }],
     ["desktop 1280", { width: 1280, height: 800 }],
   ] as const) {
-    test(`${name}: home, desk, notes, review, settings hold`, async ({ page }) => {
+    test(`${name}: home, map, desk, notes, review, settings hold`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto("/today");
       await expect(page).toHaveURL(/\/today/);
-      await expect(page.getByTestId("continue-cta")).toBeVisible();
+      await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+      await expect(page.getByRole("link", { name: /start next/i })).toBeVisible();
+      await assertNoOverflow(page);
+
+      await page.goto("/map");
+      await expect(page.getByRole("heading", { name: /math prerequisite map/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/learn/prep-proportions");
@@ -44,7 +49,7 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/review");
-      await expect(page.getByRole("heading", { name: /nothing due/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /memory queue caught up/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/settings");

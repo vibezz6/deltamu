@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openClassicDesk } from "./classicDesk";
 import { walkDesk } from "./deskWalk";
 import { enableLegacy } from "./legacy";
 
@@ -21,6 +22,7 @@ const TRACK_A_SLUGS = [
 test.describe("Prep", () => {
   test("Today CTA starts Sitting 01", async ({ page }) => {
     await page.goto("/today");
+    await openClassicDesk(page);
     const cta = page.getByTestId("continue-cta");
     await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
     await expect(cta).toContainText(/start today'?s sitting/i);
@@ -41,13 +43,15 @@ test.describe("Prep", () => {
     await expect(page.getByText(/saved to the notebook/i)).toBeVisible();
     await page.getByRole("button", { name: /^done$/i }).click();
     await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
+    await openClassicDesk(page);
     await expect(page.getByText(/^done$/i).first()).toBeVisible();
     await expect(page.getByText(/sitting 02 is next/i)).toBeVisible();
   });
 
   test("Today is a personal home: profile, track map, notes", async ({ page }) => {
     await page.goto("/today");
-    await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible({ timeout: 15_000 });
+    await openClassicDesk(page);
     await expect(page.getByRole("heading", { name: /track a/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /recent notes/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /pinned/i })).toHaveCount(0);
@@ -106,6 +110,7 @@ test.describe("Prep", () => {
   test("/today is the personal flow and ritual does not block Start", async ({ page }) => {
     await page.goto("/today");
     await expect(page).toHaveURL(/\/today/, { timeout: 15_000 });
+    await openClassicDesk(page);
     await expect(page.getByRole("heading", { name: /open the hour/i })).toBeVisible();
     await expect(page.getByTestId("commitment-start")).toBeVisible();
     await page.getByTestId("commitment-start").click();
@@ -203,6 +208,7 @@ test.describe("Prep", () => {
 
   test("Cold /today opens target + commitment + outline + Idea entry", async ({ page }) => {
     await page.goto("/today");
+    await openClassicDesk(page);
     const cta = page.getByTestId("continue-cta");
     await expect(cta).toBeVisible();
     const target = await cta.getAttribute("data-open-target");
@@ -279,6 +285,7 @@ test.describe("Prep", () => {
 
   test("Keyboard open path: commitment and outline proceed are operable", async ({ page }) => {
     await page.goto("/today");
+    await openClassicDesk(page);
     await expect(page.getByTestId("commitment-start")).toBeVisible();
     await page.getByTestId("commitment-start").focus();
     await expect(page.getByTestId("commitment-start")).toBeFocused();

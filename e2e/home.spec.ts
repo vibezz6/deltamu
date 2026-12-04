@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { openClassicDesk } from "./classicDesk";
 import { enableLegacy } from "./legacy";
 
 test("continue home is one click to a lesson", async ({ page }) => {
   await page.goto("/today");
 
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+  await openClassicDesk(page);
   const cta = page.getByTestId("continue-cta");
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute("href", /\/learn\/prep-whole-numbers/);
@@ -41,6 +43,7 @@ test("unsigned continue follows this-device progress", async ({ page, context })
     },
   ]);
   await page.goto("/today");
+  await openClassicDesk(page);
   await expect(page.getByTestId("continue-cta")).toHaveAttribute(
     "href",
     /\/learn\/number-line-negatives/,
