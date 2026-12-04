@@ -1,0 +1,216 @@
+import {
+  DOMAIN_LABELS,
+  getFrontierNodes,
+  KNOWLEDGE_GRAPH,
+} from "./graph";
+import { DEFAULT_DAILY_GOAL_XP, retrievability } from "./mastery";
+import type { DeltaMuState, KnowledgeNode, StudyEvent, TaskItem } from "./types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface DueReviewNode {
+  node: KnowledgeNode;
+  retrievability: number;
+  overdueDays: number;
+}
+
+export function getDueReviewNodes(
+  state: DeltaMuState,
+  now = Date.now(),
+): DueReviewNode[] {
+  const due: DueReviewNode[] = [];
+  for (const node of KNOWLEDGE_GRAPH) {
+    const rec = state.mastery[node.id];
+    if (!rec || rec.status !== "mastered") continue;
+    const r = retrievability(rec, now);
+    const isDueByTime = rec.dueAt !== null && rec.dueAt <= now;
+    if (isDueByTime || r < 0.78) {
+      const overdueDays = rec.dueAt ? Math.max(0, (now - rec.dueAt) / DAY_MS) : 0;
+      due.push({ node, retrievability: r, overdueDays });
+    }
+  }
+  return due.sort((a, b) => a.retrievability - b.retrievability);
+}
+
+export function buildTaskFeed(
+  state: DeltaMuState,
+  now = Date.now(),
+): TaskItem[] {
+  const tasks: TaskItem[] = [];
+  const masteredCount = KNOWLEDGE_GRAPH.filter(
+    (n) => state.mastery[n.id]?.status === "mastered",
+  ).length;
+
+  // 1. Placement diagnostic if never taken and early in progression
+  if (!state.diagnosticCompletedAt && masteredCount < 3) {
+    tasks.push({
+      id: "task-diagnostic",
+      kind: "diagnostic",
+      title: "5-Minute Placement Diagnostic",
+      subtitle: "Skip what you already know and jump straight to your exact Knowledge Frontier.",
+      href: "/diagnostic",
+      estMinutes: 5,
+      xpReward: 25,
+      priorityScore: 100,
+      badge: "Start Here",
+    });
+  }
+
+  // 2. Spaced review tasks (up to 2 highest-urgency)
+  const dueNodes = getDueReviewNodes(state, now);
+  for (const item of dueNodes.slice(0, 2)) {
+    const pct = Math.round(item.retrievability * 100);
+    tasks.push({
+      id: `task-review-${item.node.id}`,
+      kind: "review",
+      title: `Review: ${item.node.title}`,
+      subtitle: `Memory retention ~${pct}% · ${DOMAIN_LABELS[item.node.domain]}`,
+      href: `/session/${item.node.id}?mode=review`,
+      nodeId: item.node.id,
+      estMinutes: 3,
+      xpReward: 12,
+      priorityScore: 95 - pct / 10,
+      badge: "Spaced Review",
+    });
+  }
+
+  // 3. Frontier lessons (up to 3 unlocked lessons, prioritizing in-progress)
+  const frontier = getFrontierNodes(state.mastery);
+  for (const node of frontier.slice(0, 3)) {
+    const rec = state.mastery[node.id];
+    const progress = rec?.status === "learning" ? rec.masteryScore : 0;
+    tasks.push({
+      id: `task-lesson-${node.id}`,
+      kind: "lesson",
+      title: node.title,
+      subtitle:
+        progress > 0
+          ? `${progress}% mastered · ${DOMAIN_LABELS[node.domain]} (Tier ${node.tier})`
+          : `New topic · ${DOMAIN_LABELS[node.domain]} (Tier ${node.tier})`,
+      href: `/session/${node.id}`,
+      nodeId: node.id,
+      estMinutes: 6,
+      xpReward: node.xpValue + 16,
+      priorityScore: progress > 0 ? 88 : 80 - node.tier,
+      badge: progress > 0 ? `${progress}% In Progress` : `Tier ${node.tier} Ready`,
+    });
+  }
+
+  // 4. Mixed Mastery Quiz once at least 3 topics are mastered
+  if (masteredCount >= 3) {
+    tasks.push({
+      id: "task-quiz",
+      kind: "quiz",
+      title: "Mixed Mastery Quiz (5 Problems)",
+      subtitle: `Interleaved speed & accuracy check across your ${masteredCount} mastered topics.`,
+      href: "/session/quiz",
+      estMinutes: 4,
+      xpReward: 25,
+      priorityScore: 70,
+      badge: "Mastery Check",
+    });
+  }
+
+  return tasks.sort((a, b) => b.priorityScore - a.priorityScore);
+}
+
+function localDayKey(ts: number): string {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export interface DailyStats {
+  todayXp: number;
+  dailyGoalXp: number;
+  totalXp: number;
+  masteredCount: number;
+  totalNodes: number;
+  dueReviewCount: number;
+  streakDays: number;
+  last14Days: Array<{ key: string; xp: number; active: boolean }>;
+}
+
+export function getDailyStats(
+  state: DeltaMuState,
+  now = Date.now(),
+): DailyStats {
+  const todayKey = localDayKey(now);
+  const xpByDay = new Map<string, number>();
+  let totalXp = 0;
+
+  for (const ev of state.events) {
+    totalXp += ev.xpEarned;
+    const k = localDayKey(ev.createdAt);
+    xpByDay.set(k, (xpByDay.get(k) ?? 0) + ev.xpEarned);
+  }
+
+  const todayXp = xpByDay.get(todayKey) ?? 0;
+
+  const last14Days: Array<{ key: string; xp: number; active: boolean }> = [];
+  for (let i = 13; i >= 0; i--) {
+    const k = localDayKey(now - i * DAY_MS);
+    const xp = xpByDay.get(k) ?? 0;
+    last14Days.push({ key: k, xp, active: xp > 0 });
+  }
+
+  // Consecutive active days ending today or yesterday
+  let streakDays = 0;
+  let offset = (xpByDay.get(todayKey) ?? 0) > 0 ? 0 : 1;
+  while (offset < 365) {
+    const k = localDayKey(now - offset * DAY_MS);
+    if ((xpByDay.get(k) ?? 0) > 0) {
+      streakDays += 1;
+      offset += 1;
+    } else {
+      break;
+    }
+  }
+
+  const masteredCount = KNOWLEDGE_GRAPH.filter(
+    (n) => state.mastery[n.id]?.status === "mastered",
+  ).length;
+
+  return {
+    todayXp,
+    dailyGoalXp: state.dailyGoalXp || DEFAULT_DAILY_GOAL_XP,
+    totalXp,
+    masteredCount,
+    totalNodes: KNOWLEDGE_GRAPH.length,
+    dueReviewCount: getDueReviewNodes(state, now).length,
+    streakDays,
+    last14Days,
+  };
+}
+
+export function pickMixedQuizNodeIds(
+  state: DeltaMuState,
+  count = 5,
+  now = Date.now(),
+): string[] {
+  const mastered = KNOWLEDGE_GRAPH.filter(
+    (n) => state.mastery[n.id]?.status === "mastered",
+  ).map((n) => ({
+    id: n.id,
+    r: retrievability(state.mastery[n.id], now),
+  }));
+
+  mastered.sort((a, b) => a.r - b.r);
+  const chosen = mastered.slice(0, count).map((m) => m.id);
+  if (chosen.length === 0) return ["place-value", "multi-digit-ops", "order-of-ops"];
+  return chosen;
+}
+
+export function summarizeEventsAccuracy(events: StudyEvent[]): {
+  attempts: number;
+  accuracyPct: number;
+} {
+  if (events.length === 0) return { attempts: 0, accuracyPct: 0 };
+  const correct = events.filter((e) => e.correct).length;
+  return {
+    attempts: events.length,
+    accuracyPct: Math.round((correct / events.length) * 100),
+  };
+}

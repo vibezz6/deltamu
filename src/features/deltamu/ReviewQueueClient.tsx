@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
+import { DOMAIN_LABELS } from "./graph";
+import { getDueReviewNodes } from "./taskFeed";
+import { useDeltaMuState } from "./useDeltaMuState";
+
+export function ReviewQueueClient() {
+  const { state, ready } = useDeltaMuState();
+  const due = getDueReviewNodes(state);
+
+  if (!ready) return null;
+
+  return (
+    <section
+      aria-labelledby="deltamu-review-heading"
+      className="mb-8 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="prep-meta">DeltaMu · FSRS Spaced Review</p>
+          <h1 id="deltamu-review-heading" className="mt-1 text-2xl font-semibold text-[var(--ink)]">
+            {due.length > 0
+              ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
+              : "Memory Queue Caught Up"}
+          </h1>
+        </div>
+        {due.length > 0 ? (
+          <Link
+            href={`/session/${due[0]!.node.id}?mode=review`}
+            className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            <span>Review Next</span>
+          </Link>
+        ) : null}
+      </div>
+
+      {due.length === 0 ? (
+        <div className="mt-4 flex items-center gap-2.5 text-sm text-[var(--muted)]">
+          <CheckCircle2 className="h-4 w-4 text-[var(--ok)]" aria-hidden />
+          <span>
+            No mastered math concepts are decaying yet. Keep advancing in{" "}
+            <Link href="/today" className="font-medium text-[var(--accent)] underline">
+              Today&rsquo;s Feed
+            </Link>{" "}
+            or run a{" "}
+            <Link href="/session/quiz" className="font-medium text-[var(--accent)] underline">
+              Mixed Mastery Quiz
+            </Link>
+            .
+          </span>
+        </div>
+      ) : (
+        <ul className="mt-4 space-y-2.5">
+          {due.map((item) => (
+            <li key={item.node.id}>
+              <Link
+                href={`/session/${item.node.id}?mode=review`}
+                className="flex items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 transition-colors hover:border-[var(--accent)]"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[var(--ink)]">
+                    {item.node.title}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                    {DOMAIN_LABELS[item.node.domain]} · Retention ~
+                    {Math.round(item.retrievability * 100)}%
+                  </p>
+                </div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

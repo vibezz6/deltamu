@@ -1,0 +1,109 @@
+export type MathTier = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type MathDomain =
+  | "foundations"
+  | "fractions-decimals"
+  | "ratios-percents"
+  | "pre-algebra"
+  | "linear-algebra"
+  | "geometry-data";
+
+export type MasteryStatus = "locked" | "available" | "learning" | "mastered";
+
+export type FluencyBand = "fast" | "steady" | "slow";
+
+export interface WorkedExample {
+  title: string;
+  prompt: string;
+  steps: string[];
+  answer: string;
+}
+
+export interface KnowledgeNode {
+  id: string;
+  title: string;
+  shortTitle: string;
+  tier: MathTier;
+  domain: MathDomain;
+  targetSeconds: number;
+  xpValue: number;
+  prerequisites: string[];
+  lessonSlug?: string;
+  idea: string;
+  formula?: string;
+  workedExamples: [WorkedExample, WorkedExample];
+}
+
+export interface GeneratedProblem {
+  id: string;
+  nodeId: string;
+  prompt: string;
+  answer: string;
+  acceptableAnswers: string[];
+  choices: string[];
+  hint: string;
+  steps: string[];
+  targetSeconds: number;
+}
+
+export interface NodeMastery {
+  nodeId: string;
+  status: Exclude<MasteryStatus, "locked">;
+  /** Session mastery progress from 0 to 100. Reaching 100 marks the node mastered. */
+  masteryScore: number;
+  /** FSRS-inspired memory stability in days. */
+  stabilityDays: number;
+  reps: number;
+  lapses: number;
+  lastReviewedAt: number | null;
+  dueAt: number | null;
+  avgResponseMs: number | null;
+  updatedAt: number;
+}
+
+export interface StudyEvent {
+  id: string;
+  nodeId: string;
+  kind: "lesson" | "review" | "diagnostic" | "quiz";
+  correct: boolean;
+  responseMs: number;
+  fluency: FluencyBand;
+  xpEarned: number;
+  createdAt: number;
+}
+
+export interface TaskItem {
+  id: string;
+  kind: "diagnostic" | "review" | "lesson" | "quiz";
+  title: string;
+  subtitle: string;
+  href: string;
+  nodeId?: string;
+  estMinutes: number;
+  xpReward: number;
+  priorityScore: number;
+  badge: string;
+}
+
+export interface DiagnosticAnswerRecord {
+  nodeId: string;
+  tier: MathTier;
+  outcome: "correct-fast" | "correct-slow" | "incorrect" | "skipped";
+  responseMs: number;
+}
+
+export interface DiagnosticResult {
+  completedAt: number;
+  masteredNodeIds: string[];
+  frontierNodeIds: string[];
+  records: DiagnosticAnswerRecord[];
+}
+
+export interface DeltaMuState {
+  version: 1;
+  dailyGoalXp: number;
+  diagnosticCompletedAt: number | null;
+  mastery: Record<string, NodeMastery>;
+  events: StudyEvent[];
+  updatedAt: number;
+}

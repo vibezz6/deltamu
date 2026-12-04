@@ -13,6 +13,7 @@ import type { DashboardStats } from "@/features/dashboard/types";
 import { getPlayableLessons } from "@/features/stem/catalog";
 import { PREP_TRACK_A } from "@/features/stem/prep";
 import { trackProgress } from "@/features/prep/store";
+import { TodayFeedClient } from "@/features/deltamu/TodayFeedClient";
 import { HomeNotes, HomePins } from "../dashboard/HomePersonal";
 import { ProfileChip } from "../dashboard/ProfileChip";
 import { RitualPanel } from "../dashboard/RitualPanel";
@@ -76,33 +77,24 @@ export default async function TodayPage() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <div className="mx-auto max-w-xl pt-6">
-      <p className="prep-meta">
-        Today · {firstRun ? "start here" : "pick it up"}
-      </p>
-      <div className="mt-3 flex items-start justify-between gap-4">
-        <h1 className="prep-display">
-          Today
-        </h1>
-        <div className="flex shrink-0 items-center gap-2">
-          <ProfileChip />
-          {stats.preview ? <PreviewBadge /> : null}
+    <div className="mx-auto max-w-4xl space-y-12 pt-2">
+      <TodayFeedClient />
+
+      <div className="border-t border-[var(--hairline)] pt-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="prep-meta">Paper-First Desk Sittings (Classic)</p>
+          <div className="flex items-center gap-2">
+            <ProfileChip />
+            {stats.preview ? <PreviewBadge /> : null}
+          </div>
         </div>
+
+        <ContinueCard target={target} firstRun={firstRun} />
+        {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
+        <TrackMap completed={completed} lastSlug={lastSlug} />
+        <HomePins />
+        <HomeNotes />
       </div>
-      <p className="prep-body mt-3 max-w-xl">
-        {firstRun
-          ? "Sitting 01 — whole numbers, about 8 minutes, all on paper."
-          : "One problem. Work it on paper."}
-      </p>
-
-      <ContinueCard target={target} firstRun={firstRun} />
-
-      {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
-
-      <TrackMap completed={completed} lastSlug={lastSlug} />
-
-      <HomePins />
-      <HomeNotes />
     </div>
   );
 }

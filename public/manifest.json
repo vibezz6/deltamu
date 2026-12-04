@@ -1,12 +1,12 @@
 {
-  "name": "Prep",
-  "short_name": "Prep",
-  "description": "A paper-first study desk — one sitting at a time.",
+  "name": "DeltaMu",
+  "short_name": "DeltaMu",
+  "description": "Adaptive math mastery — diagnostic placement, prerequisite graph, and spaced review.",
   "start_url": "/today",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#faf7f1",
-  "theme_color": "#0b6e4f",
+  "background_color": "#f4eee1",
+  "theme_color": "#b3401e",
   "orientation": "portrait-primary",
   "icons": [
     {

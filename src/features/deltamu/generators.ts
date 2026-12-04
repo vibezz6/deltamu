@@ -1,0 +1,1046 @@
+import type { GeneratedProblem } from "./types";
+
+/** Seedable Mulberry32 PRNG for deterministic unit tests + fresh live problems. */
+export function createRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randInt(rng: () => number, min: number, max: number): number {
+  return Math.floor(rng() * (max - min + 1)) + min;
+}
+
+function pick<T>(rng: () => number, items: readonly T[]): T {
+  return items[Math.floor(rng() * items.length)]!;
+}
+
+function shuffle<T>(rng: () => number, items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+  }
+  return arr;
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function lcm(a: number, b: number): number {
+  return Math.abs(a * b) / gcd(a, b);
+}
+
+function formatFrac(num: number, den: number): string {
+  if (den === 0) return "0";
+  const sign = num * den < 0 ? -1 : 1;
+  const g = gcd(num, den);
+  const n = Math.abs(num) / g;
+  const d = Math.abs(den) / g;
+  if (d === 1) return String(sign * n);
+  return `${sign < 0 ? "-" : ""}${n}/${d}`;
+}
+
+function makeChoices(rng: () => number, answer: string, distractors: string[]): string[] {
+  const seen = new Set<string>([answer]);
+  const pool: string[] = [answer];
+  for (const d of distractors) {
+    if (!seen.has(d) && d.trim().length > 0) {
+      seen.add(d);
+      pool.push(d);
+    }
+    if (pool.length === 4) break;
+  }
+  // Fallback numeric padding if distractors collided
+  let pad = 1;
+  while (pool.length < 4) {
+    const num = Number(answer);
+    const cand = Number.isFinite(num) ? String(num + pad * (pad % 2 === 0 ? 1 : -1)) : `${answer} (${pad})`;
+    if (!seen.has(cand)) {
+      seen.add(cand);
+      pool.push(cand);
+    }
+    pad++;
+  }
+  return shuffle(rng, pool);
+}
+
+type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
+
+const TARGET_SECONDS_BY_NODE: Record<string, number> = {
+  "place-value": 18,
+  "multi-digit-ops": 25,
+  "order-of-ops": 22,
+  "factors-multiples": 25,
+  "integers-negatives": 18,
+  "fraction-meaning": 20,
+  "fraction-add-sub": 28,
+  "fraction-mul-div": 26,
+  "decimal-place-ops": 24,
+  "fractions-decimals-conv": 22,
+  "signed-arithmetic": 22,
+  "ratios-rates": 24,
+  "proportions": 26,
+  "percent-basics": 22,
+  "percent-change": 28,
+  "word-problem-modeling": 32,
+  "exponents-roots": 20,
+  "scientific-notation": 24,
+  "algebra-expressions": 22,
+  "like-terms-distributive": 26,
+  "integer-exponents": 25,
+  "one-step-equations": 20,
+  "two-step-equations": 25,
+  "multi-step-equations": 32,
+  "linear-inequalities": 28,
+  "slope-intercept": 28,
+  "linear-systems": 36,
+  "perimeter-area": 24,
+  "circles": 26,
+  "angles-triangles": 24,
+  "pythagorean-theorem": 28,
+  "stats-probability": 26,
+};
+
+const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
+  // TIER 1
+  "place-value": (rng) => {
+    const th = randInt(rng, 1, 9);
+    const hu = randInt(rng, 1, 9);
+    let te = randInt(rng, 1, 9);
+    while (te === hu) te = randInt(rng, 1, 9);
+    const on = randInt(rng, 1, 9);
+    const num = th * 1000 + hu * 100 + te * 10 + on;
+    const askHundreds = rng() < 0.5;
+    if (askHundreds) {
+      const ans = String(hu * 100);
+      return {
+        prompt: `What is the value of the digit $${hu}$ in $${num.toLocaleString("en-US")}$?`,
+        answer: ans,
+        acceptableAnswers: [ans, (hu * 100).toLocaleString("en-US")],
+        choices: makeChoices(rng, ans, [String(hu), String(hu * 10), String(hu * 1000)]),
+        hint: "Count columns from the right: ones, tens, hundreds, thousands.",
+        steps: [
+          `In $${num.toLocaleString("en-US")}$, $${on}$ is ones, $${te}$ is tens, $${hu}$ is hundreds.`,
+          `Multiply digit by place: $${hu} \\times 100 = ${hu * 100}$.`,
+        ],
+      };
+    }
+    const ans = String(th * 1000);
+    return {
+      prompt: `What is the value of the digit $${th}$ in $${num.toLocaleString("en-US")}$?`,
+      answer: ans,
+      acceptableAnswers: [ans, (th * 1000).toLocaleString("en-US")],
+      choices: makeChoices(rng, ans, [String(th * 100), String(th * 10), String(th)]),
+      hint: "The leftmost digit in a 4-digit number is in the thousands place.",
+      steps: [
+        `The digit $${th}$ sits in the thousands column.`,
+        `$${th} \\times 1,000 = ${th * 1000}$.`,
+      ],
+    };
+  },
+
+  "multi-digit-ops": (rng) => {
+    if (rng() < 0.5) {
+      const a = randInt(rng, 14, 38);
+      const b = pick(rng, [12, 14, 15, 16, 18, 25]);
+      const prod = a * b;
+      const ans = String(prod);
+      return {
+        prompt: `Compute $${a} \\times ${b}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(prod + b), String(prod - a), String(a * (b - 10))]),
+        hint: `Split $${b}$ into $10 + ${b - 10}$, multiply each part by $${a}$, and add.`,
+        steps: [
+          `$${a} \\times 10 = ${a * 10}$.`,
+          `$${a} \\times ${b - 10} = ${a * (b - 10)}$.`,
+          `Add: $${a * 10} + ${a * (b - 10)} = ${prod}$.`,
+        ],
+      };
+    }
+    const total = randInt(rng, 400, 950);
+    const sub = randInt(rng, 125, total - 80);
+    const diff = total - sub;
+    const ans = String(diff);
+    return {
+      prompt: `Compute $${total} - ${sub}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(diff + 10), String(diff - 10), String(diff + 100)]),
+      hint: `Count up from $${sub}$ to the next hundred, then up to $${total}$.`,
+      steps: [
+        `Line up hundreds, tens, and ones carefully.`,
+        `$${total} - ${sub} = ${diff}$ (check: $${diff} + ${sub} = ${total}$).`,
+      ],
+    };
+  },
+
+  "order-of-ops": (rng) => {
+    const a = randInt(rng, 2, 9);
+    const b = randInt(rng, 2, 6);
+    const c = randInt(rng, 2, 7);
+    if (rng() < 0.5) {
+      const val = a + b * c;
+      const wrong = (a + b) * c;
+      const ans = String(val);
+      return {
+        prompt: `Evaluate $${a} + ${b} \\times ${c}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(wrong), String(a * b + c), String(val + b)]),
+        hint: "Multiplication comes before addition (PEMDAS).",
+        steps: [
+          `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
+          `Then add: $${a} + ${b * c} = ${val}$.`,
+        ],
+      };
+    }
+    const d = randInt(rng, 2, 5);
+    const sum = a + b;
+    const val = sum * d - c;
+    const ans = String(val);
+    return {
+      prompt: `Evaluate $(${a} + ${b}) \\times ${d} - ${c}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(a + b * d - c), String(sum * (d - c)), String(val + c)]),
+      hint: "Parentheses first, then multiply, then subtract.",
+      steps: [
+        `Parentheses first: $${a} + ${b} = ${sum}$.`,
+        `Multiply next: $${sum} \\times ${d} = ${sum * d}$.`,
+        `Subtract: $${sum * d} - ${c} = ${val}$.`,
+      ],
+    };
+  },
+
+  "factors-multiples": (rng) => {
+    if (rng() < 0.5) {
+      const g = pick(rng, [4, 6, 8, 9, 12]);
+      const p1 = pick(rng, [2, 3, 5]);
+      let p2 = pick(rng, [2, 3, 5, 7]);
+      while (gcd(p1, p2) !== 1) p2 = pick(rng, [2, 3, 5, 7]);
+      const a = g * p1;
+      const b = g * p2;
+      const ans = String(g);
+      return {
+        prompt: `Find the Greatest Common Factor: $\\text{GCF}(${a}, ${b})$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(g / 2 >= 2 ? g / 2 : 2), String(lcm(a, b)), String(Math.min(a, b))]),
+        hint: "Find the largest whole number that divides both numbers with no remainder.",
+        steps: [
+          `List shared divisors of $${a}$ and $${b}$.`,
+          `$${a} = ${g} \\times ${p1}$ and $${b} = ${g} \\times ${p2}$ (no shared factor left between $${p1}$ and $${p2}$).`,
+          `So $\\text{GCF}(${a}, ${b}) = ${g}$.`,
+        ],
+      };
+    }
+    const pairs: [number, number][] = [[4, 6], [6, 8], [6, 9], [8, 12], [9, 12], [10, 15], [12, 15]];
+    const [a, b] = pick(rng, pairs);
+    const ansNum = lcm(a, b);
+    const ans = String(ansNum);
+    return {
+      prompt: `Find the Least Common Multiple: $\\text{LCM}(${a}, ${b})$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(a * b), String(gcd(a, b)), String(ansNum * 2)]),
+      hint: `Count multiples of $${b}$ ($${b}, ${b * 2}, ${b * 3}\\dots$) until $${a}$ divides evenly.`,
+      steps: [
+        `Multiples of $${b}$: $${b}, ${b * 2}, ${b * 3}\\dots$`,
+        `The smallest multiple divisible by $${a}$ is $${ansNum}$.`,
+      ],
+    };
+  },
+
+  "integers-negatives": (rng) => {
+    const start = -randInt(rng, 2, 9);
+    const move = randInt(rng, 4, 12);
+    const end = start + move;
+    const ans = String(end);
+    return {
+      prompt: `Start at $${start}$ on a number line and move $${move}$ units to the right. Where do you land?`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(start - move), String(-end), String(end + 1)]),
+      hint: "Moving right adds; count how many steps it takes to reach 0 first.",
+      steps: [
+        `From $${start}$ to $0$ takes $${Math.abs(start)}$ units right.`,
+        `Remaining move: $${move} - ${Math.abs(start)} = ${end}$ (so you land at $${end}$).`,
+      ],
+    };
+  },
+
+  // TIER 2
+  "fraction-meaning": (rng) => {
+    const k = pick(rng, [2, 3, 4, 5, 6]);
+    const bases: [number, number][] = [[1, 2], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6]];
+    const [n, d] = pick(rng, bases);
+    const bigN = n * k;
+    const bigD = d * k;
+    const ans = `${n}/${d}`;
+    return {
+      prompt: `Simplify $\\frac{${bigN}}{${bigD}}$ to lowest terms.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [`${n}/${d + 1}`, `${n + 1}/${d}`, `${bigN / 2}/${bigD / 2}`]),
+      hint: `Find the GCF of $${bigN}$ and $${bigD}$ and divide both top and bottom by it.`,
+      steps: [
+        `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
+        `$\\frac{${bigN} \\div ${k}}{${bigD} \\div ${k}} = \\frac{${n}}{${d}}$.`,
+      ],
+    };
+  },
+
+  "fraction-add-sub": (rng) => {
+    const dens: [number, number][] = [[2, 3], [3, 4], [2, 5], [3, 5], [4, 6], [3, 8]];
+    const [d1, d2] = pick(rng, dens);
+    const n1 = randInt(rng, 1, d1 - 1);
+    const n2 = randInt(rng, 1, d2 - 1);
+    const common = lcm(d1, d2);
+    const num = n1 * (common / d1) + n2 * (common / d2);
+    const ans = formatFrac(num, common);
+    const wrong = `${n1 + n2}/${d1 + d2}`;
+    return {
+      prompt: `Compute $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
+      answer: ans,
+      acceptableAnswers: [ans, `${num}/${common}`],
+      choices: makeChoices(rng, ans, [wrong, formatFrac(num + 1, common), formatFrac(Math.abs(n1 * (common / d1) - n2 * (common / d2)) || 1, common)]),
+      hint: `Convert both fractions to denominator $${common}$ first, then add numerators.`,
+      steps: [
+        `Common denominator: $\\text{LCM}(${d1}, ${d2}) = ${common}$.`,
+        `Rewrite: $\\frac{${n1 * (common / d1)}}{${common}} + \\frac{${n2 * (common / d2)}}{${common}} = \\frac{${num}}{${common}}$.`,
+        `Simplified: $${ans}$.`,
+      ],
+    };
+  },
+
+  "fraction-mul-div": (rng) => {
+    const isDiv = rng() < 0.45;
+    const d1 = pick(rng, [2, 3, 4, 5, 6]);
+    const n1 = randInt(rng, 1, d1 - 1);
+    const d2 = pick(rng, [3, 4, 5, 6, 8]);
+    const n2 = randInt(rng, 1, d2 - 1);
+    if (!isDiv) {
+      const num = n1 * n2;
+      const den = d1 * d2;
+      const ans = formatFrac(num, den);
+      return {
+        prompt: `Multiply: $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$ (simplified).`,
+        answer: ans,
+        acceptableAnswers: [ans, `${num}/${den}`],
+        choices: makeChoices(rng, ans, [formatFrac(n1 * d2, d1 * n2), formatFrac(n1 + n2, d1 + d2), formatFrac(num + 1, den)]),
+        hint: "Multiply top times top and bottom times bottom, then simplify.",
+        steps: [
+          `Multiply across: $\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${num}}{${den}}$.`,
+          `In lowest terms: $${ans}$.`,
+        ],
+      };
+    }
+    const num = n1 * d2;
+    const den = d1 * n2;
+    const ans = formatFrac(num, den);
+    return {
+      prompt: `Divide: $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ (simplified).`,
+      answer: ans,
+      acceptableAnswers: [ans, `${num}/${den}`],
+      choices: makeChoices(rng, ans, [formatFrac(n1 * n2, d1 * d2), formatFrac(den, num), formatFrac(num + 1, den)]),
+      hint: "Keep the first fraction, flip the second fraction, and multiply.",
+      steps: [
+        `Multiply by the reciprocal: $\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${num}}{${den}}$.`,
+        `Simplified: $${ans}$.`,
+      ],
+    };
+  },
+
+  "decimal-place-ops": (rng) => {
+    if (rng() < 0.5) {
+      const a = randInt(rng, 12, 65) / 10;
+      const b = randInt(rng, 15, 89) / 100;
+      const sum = Number((a + b).toFixed(2));
+      const ans = String(sum);
+      return {
+        prompt: `Compute $${a.toFixed(1)} + ${b.toFixed(2)}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, sum.toFixed(2)],
+        choices: makeChoices(rng, ans, [String(Number((a + b * 10).toFixed(2))), String(Number((a + b + 0.1).toFixed(2))), String(Number((a - b).toFixed(2)))]),
+        hint: "Line up the decimal points by writing a trailing 0 on the tenths number.",
+        steps: [
+          `Write $${a.toFixed(1)}$ as $${a.toFixed(2)}$.`,
+          `Add: $${a.toFixed(2)} + ${b.toFixed(2)} = ${sum.toFixed(2)}$.`,
+        ],
+      };
+    }
+    const a = randInt(rng, 2, 9);
+    const b = randInt(rng, 2, 9);
+    const prod = Number(((a * b) / 100).toFixed(2));
+    const ans = String(prod);
+    return {
+      prompt: `Compute $0.${a} \\times 0.${b}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(Number(((a * b) / 10).toFixed(2))), String(Number(((a * b) / 1000).toFixed(3))), String(Number(((a + b) / 10).toFixed(2)))]),
+      hint: "Multiply the digits normally, then count 2 decimal places from the right.",
+      steps: [
+        `Multiply whole digits: $${a} \\times ${b} = ${a * b}$.`,
+        `Both factors have $1$ decimal place ($1 + 1 = 2$ total): $${prod}$.`,
+      ],
+    };
+  },
+
+  "fractions-decimals-conv": (rng) => {
+    const bank: Array<[number, number, string]> = [
+      [1, 4, "0.25"],
+      [3, 4, "0.75"],
+      [1, 5, "0.2"],
+      [2, 5, "0.4"],
+      [3, 5, "0.6"],
+      [4, 5, "0.8"],
+      [1, 8, "0.125"],
+      [3, 8, "0.375"],
+      [5, 8, "0.625"],
+      [7, 8, "0.875"],
+      [3, 10, "0.3"],
+      [7, 20, "0.35"],
+    ];
+    const [n, d, dec] = pick(rng, bank);
+    if (rng() < 0.5) {
+      return {
+        prompt: `Convert $\\frac{${n}}{${d}}$ to a decimal.`,
+        answer: dec,
+        acceptableAnswers: [dec],
+        choices: makeChoices(rng, dec, [String(Number((Number(dec) + 0.1).toFixed(3))), String(Number((n / (d + 1)).toFixed(2))), `0.${n}${d}`]),
+        hint: `Divide numerator $${n}$ by denominator $${d}$.`,
+        steps: [
+          `$\\frac{${n}}{${d}} = ${n} \\div ${d}$.`,
+          `$${n} \\div ${d} = ${dec}$.`,
+        ],
+      };
+    }
+    const ans = `${n}/${d}`;
+    return {
+      prompt: `Write $${dec}$ as a simplified fraction.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [`${n + 1}/${d}`, `${n}/${d + 2}`, `${d}/${n}`]),
+      hint: "Write the decimal over 10, 100, or 1000, then simplify by the GCF.",
+      steps: [
+        `Convert $${dec}$ into a fraction over a power of $10$, then divide top and bottom by their GCF.`,
+        `Simplified form: $\\frac{${n}}{${d}}$.`,
+      ],
+    };
+  },
+
+  "signed-arithmetic": (rng) => {
+    if (rng() < 0.5) {
+      const a = randInt(rng, -9, 9) || 4;
+      const b = randInt(rng, 2, 12);
+      const val = a - -b;
+      const ans = String(val);
+      return {
+        prompt: `Evaluate $${a} - (-${b})$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(a - b), String(-(a + b)), String(val + 2)]),
+        hint: "Subtracting a negative is the same as adding a positive.",
+        steps: [
+          `Rewrite $a - (-b)$ as $a + b$: $${a} + ${b}$.`,
+          `$${a} + ${b} = ${val}$.`,
+        ],
+      };
+    }
+    const a = -randInt(rng, 2, 7);
+    const b = -randInt(rng, 2, 7);
+    const c = randInt(rng, 2, 9);
+    const val = a * b - c;
+    const ans = String(val);
+    return {
+      prompt: `Evaluate $(${a}) \\times (${b}) - ${c}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(-(a * b) - c), String(a * b + c), String(val - 2)]),
+      hint: "Negative × negative = positive; do multiplication before subtraction.",
+      steps: [
+        `Multiply first (same signs give positive): $(${a}) \\times (${b}) = ${a * b}$.`,
+        `Subtract: $${a * b} - ${c} = ${val}$.`,
+      ],
+    };
+  },
+
+  // TIER 3
+  "ratios-rates": (rng) => {
+    const rate = randInt(rng, 12, 28);
+    const hours = randInt(rng, 3, 7);
+    const pay = rate * hours;
+    const ans = String(rate);
+    return {
+      prompt: `You earn $\\$${pay}$ for $${hours}$ hours of work. What is your hourly rate in dollars?`,
+      answer: ans,
+      acceptableAnswers: [ans, `$${ans}`],
+      choices: makeChoices(rng, ans, [String(rate + 2), String(rate - 2), String(pay - hours)]),
+      hint: "Unit rate = total dollars ÷ total hours.",
+      steps: [
+        `Divide total pay by hours: $${pay} \\div ${hours}$.`,
+        `Hourly rate $= \\$${rate}$ per hour.`,
+      ],
+    };
+  },
+
+  proportions: (rng) => {
+    const a = randInt(rng, 2, 7);
+    let b = randInt(rng, 3, 9);
+    while (b === a) b = randInt(rng, 3, 9);
+    const k = randInt(rng, 2, 6);
+    const d = b * k;
+    const c = a * k;
+    const ans = String(c);
+    return {
+      prompt: `Solve for $x$: $\\frac{${a}}{${b}} = \\frac{x}{${d}}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(a + (d - b)), String(a * b), String(c + k)]),
+      hint: `Find what $${b}$ is multiplied by to reach $${d}$, then do the same to $${a}$.`,
+      steps: [
+        `$${d} \\div ${b} = ${k}$, so the denominator scaled by $${k}$.`,
+        `Multiply the top by $${k}$: $x = ${a} \\times ${k} = ${c}$.`,
+      ],
+    };
+  },
+
+  "percent-basics": (rng) => {
+    const pct = pick(rng, [10, 15, 20, 25, 30, 40, 50, 75]);
+    const whole = pick(rng, [40, 60, 80, 120, 160, 200, 240]);
+    const part = (pct * whole) / 100;
+    const ans = String(part);
+    return {
+      prompt: `What is $${pct}\\%$ of $${whole}$?`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(part + 10), String(Math.round(whole / pct)), String(whole - part || part + 5)]),
+      hint: `Convert $${pct}\\%$ to $${(pct / 100).toFixed(2)}$ and multiply by $${whole}$.`,
+      steps: [
+        `$${pct}\\% = \\frac{${pct}}{100} = ${(pct / 100).toFixed(2)}$.`,
+        `$${(pct / 100).toFixed(2)} \\times ${whole} = ${part}$.`,
+      ],
+    };
+  },
+
+  "percent-change": (rng) => {
+    const price = pick(rng, [40, 50, 60, 80, 100, 120, 200]);
+    const disc = pick(rng, [10, 15, 20, 25, 30]);
+    const sale = price - (price * disc) / 100;
+    const ans = String(sale);
+    return {
+      prompt: `A $\\$${price}$ item is $${disc}\\%$ off. What is the sale price?`,
+      answer: ans,
+      acceptableAnswers: [ans, `$${ans}`],
+      choices: makeChoices(rng, ans, [String((price * disc) / 100), String(price - disc), String(price + (price * disc) / 100)]),
+      hint: `Find $${disc}\\%$ of $${price}$, then subtract it from $${price}$.`,
+      steps: [
+        `Discount amount $= ${disc}\\% \\text{ of } ${price} = ${(price * disc) / 100}$.`,
+        `Sale price $= ${price} - ${(price * disc) / 100} = \\$${sale}$.`,
+      ],
+    };
+  },
+
+  "word-problem-modeling": (rng) => {
+    const speed = pick(rng, [45, 50, 55, 60, 65]);
+    const h1 = pick(rng, [2, 3]);
+    const h2 = pick(rng, [4, 5, 6]);
+    const d1 = speed * h1;
+    const d2 = speed * h2;
+    const ans = String(d2);
+    return {
+      prompt: `A delivery van drives $${d1}$ miles in $${h1}$ hours. At that same constant speed, how many miles does it travel in $${h2}$ hours?`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(d1 + h2 * 10), String(d2 - speed), String(d2 + speed)]),
+      hint: "Find the speed in miles per 1 hour first, then multiply by the new hours.",
+      steps: [
+        `Unit speed $= ${d1} \\div ${h1} = ${speed}$ mph.`,
+        `Distance in $${h2}$ hours $= ${speed} \\times ${h2} = ${d2}$ miles.`,
+      ],
+    };
+  },
+
+  // TIER 4
+  "exponents-roots": (rng) => {
+    const base = randInt(rng, 2, 5);
+    const exp = base <= 3 ? 3 : 2;
+    const rootBase = randInt(rng, 4, 11);
+    const sq = rootBase * rootBase;
+    const pVal = Math.pow(base, exp);
+    const total = pVal + rootBase;
+    const ans = String(total);
+    return {
+      prompt: `Evaluate $${base}^${exp} + \\sqrt{${sq}}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(base * exp + rootBase), String(pVal + sq), String(total + 2)]),
+      hint: `Compute the power $${base}^${exp}$ and find what squared equals $${sq}$.`,
+      steps: [
+        `$${base}^${exp} = ${pVal}$.`,
+        `$\\sqrt{${sq}} = ${rootBase}$ because $${rootBase}^2 = ${sq}$.`,
+        `Add: $${pVal} + ${rootBase} = ${total}$.`,
+      ],
+    };
+  },
+
+  "scientific-notation": (rng) => {
+    const a = randInt(rng, 12, 89) / 10;
+    const n = randInt(rng, 2, 4);
+    const val = Math.round(a * Math.pow(10, n));
+    const ans = String(val);
+    return {
+      prompt: `Write $${a} \\times 10^${n}$ as a standard whole number.`,
+      answer: ans,
+      acceptableAnswers: [ans, val.toLocaleString("en-US")],
+      choices: makeChoices(rng, ans, [String(val * 10), String(val / 10), String(Math.round(a * n * 10))]),
+      hint: `Move the decimal point $${n}$ places to the right.`,
+      steps: [
+        `Start at $${a}$ and shift the decimal $${n}$ steps right (padding zeros as needed).`,
+        `$${a} \\times 10^${n} = ${val.toLocaleString("en-US")}$.`,
+      ],
+    };
+  },
+
+  "algebra-expressions": (rng) => {
+    const a = randInt(rng, 2, 6);
+    const b = randInt(rng, 1, 9);
+    const x = randInt(rng, 2, 7);
+    const add = rng() < 0.5;
+    const val = add ? a * x + b : a * x - b;
+    const sign = add ? "+" : "-";
+    const ans = String(val);
+    return {
+      prompt: `Evaluate $${a}x ${sign} ${b}$ when $x = ${x}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(a + x + (add ? b : -b)), String(add ? a * x - b : a * x + b), String(val + a)]),
+      hint: `Plug $${x}$ in for $x$, multiply by $${a}$ first, then ${add ? "add" : "subtract"} $${b}$.`,
+      steps: [
+        `Substitute $x = ${x}$: $${a}(${x}) ${sign} ${b}$.`,
+        `Multiply: $${a * x} ${sign} ${b} = ${val}$.`,
+      ],
+    };
+  },
+
+  "like-terms-distributive": (rng) => {
+    const k = randInt(rng, 2, 5);
+    const a = randInt(rng, 2, 4);
+    const b = randInt(rng, 1, 5);
+    const c = randInt(rng, 2, 9);
+    const coeff = k * a;
+    const constant = c - k * b;
+    const constStr = constant >= 0 ? `+ ${constant}` : `- ${Math.abs(constant)}`;
+    const ans = constant === 0 ? `${coeff}x` : `${coeff}x ${constStr}`;
+    return {
+      prompt: `Simplify $${k}(${a}x - ${b}) + ${c}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `${coeff}x${constStr.replace(/\s+/g, "")}`],
+      choices: makeChoices(rng, ans, [
+        `${coeff}x ${c - b >= 0 ? `+ ${c - b}` : `- ${Math.abs(c - b)}`}`,
+        `${k + a}x ${constStr}`,
+        `${coeff}x ${constant >= 0 ? `- ${constant + 2}` : `+ ${Math.abs(constant)}`}`,
+      ]),
+      hint: `Distribute $${k}$ to both terms inside the parentheses, then combine the constant numbers.`,
+      steps: [
+        `Distribute $${k}$: $${k * a}x - ${k * b} + ${c}$.`,
+        `Combine constants ($-${k * b} + ${c} = ${constant}$): $${ans}$.`,
+      ],
+    };
+  },
+
+  "integer-exponents": (rng) => {
+    const p = randInt(rng, 3, 6);
+    const q = randInt(rng, 2, 5);
+    const r = randInt(rng, 1, p + q - 1);
+    const net = p + q - r;
+    const ans = String(net);
+    return {
+      prompt: `Simplify $\\frac{x^{${p}} \\cdot x^{${q}}}{x^{${r}}}$ as $x^n$. What is $n$?`,
+      answer: ans,
+      acceptableAnswers: [ans, `n = ${ans}`, `x^${ans}`],
+      choices: makeChoices(rng, ans, [String(p * q - r), String(p + q + r), String(net + 1)]),
+      hint: "Multiplying matching bases adds exponents; dividing subtracts exponents.",
+      steps: [
+        `Numerator: $x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}} = x^{${p + q}}$.`,
+        `Divide by $x^{${r}}$: $x^{${p + q}-${r}} = x^{${net}}$, so $n = ${net}$.`,
+      ],
+    };
+  },
+
+  // TIER 5
+  "one-step-equations": (rng) => {
+    if (rng() < 0.5) {
+      const x = randInt(rng, 3, 18);
+      const b = randInt(rng, 4, 15);
+      const rhs = x + b;
+      const ans = String(x);
+      return {
+        prompt: `Solve for $x$: $x + ${b} = ${rhs}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [String(rhs + b), String(x + 2), String(Math.abs(x - 2))]),
+        hint: `Subtract $${b}$ from both sides to isolate $x$.`,
+        steps: [
+          `$x = ${rhs} - ${b} = ${x}$.`,
+          `Check: $${x} + ${b} = ${rhs}$.`,
+        ],
+      };
+    }
+    const a = randInt(rng, 3, 9);
+    const x = randInt(rng, 2, 12);
+    const rhs = a * x;
+    const ans = String(x);
+    return {
+      prompt: `Solve for $x$: $${a}x = ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(rhs - a), String(rhs * a), String(x + 1)]),
+      hint: `Divide both sides by $${a}$.`,
+      steps: [
+        `$x = ${rhs} \\div ${a} = ${x}$.`,
+        `Check: $${a}(${x}) = ${rhs}$.`,
+      ],
+    };
+  },
+
+  "two-step-equations": (rng) => {
+    const a = randInt(rng, 2, 6);
+    const x = randInt(rng, 2, 10);
+    const b = randInt(rng, 2, 11);
+    const add = rng() < 0.5;
+    const rhs = add ? a * x + b : a * x - b;
+    const sign = add ? "+" : "-";
+    const ans = String(x);
+    return {
+      prompt: `Solve for $x$: $${a}x ${sign} ${b} = ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(x + 2), String(Math.max(1, Math.round((add ? rhs + b : rhs - b) / a))), String(x - 1 || x + 3)]),
+      hint: `First ${add ? "subtract" : "add"} $${b}$ on both sides, then divide by $${a}$.`,
+      steps: [
+        `${add ? "Subtract" : "Add"} $${b}$: $${a}x = ${a * x}$.`,
+        `Divide by $${a}$: $x = ${x}$.`,
+      ],
+    };
+  },
+
+  "multi-step-equations": (rng) => {
+    const a = randInt(rng, 4, 8);
+    const c = randInt(rng, 1, a - 2);
+    const x = randInt(rng, 2, 9);
+    const b = randInt(rng, 1, 9);
+    const d = (a - c) * x - b;
+    const dStr = d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`;
+    const ans = String(x);
+    return {
+      prompt: `Solve for $x$: $${a}x - ${b} = ${c}x ${dStr}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(x + 2), String(x + 1), String(Math.max(1, x - 2))]),
+      hint: `Subtract $${c}x$ from both sides first so all $x$-terms sit on the left.`,
+      steps: [
+        `Subtract $${c}x$: $${a - c}x - ${b} = ${d}$.`,
+        `Add $${b}$: $${a - c}x = ${(a - c) * x}$.`,
+        `Divide by $${a - c}$: $x = ${x}$.`,
+      ],
+    };
+  },
+
+  "linear-inequalities": (rng) => {
+    const neg = rng() < 0.55;
+    const a = randInt(rng, 2, 5);
+    const bound = randInt(rng, -5, 6);
+    if (!neg) {
+      const c = randInt(rng, 1, 7);
+      const rhs = a * bound + c;
+      const ans = `x > ${bound}`;
+      return {
+        prompt: `Solve the inequality: $${a}x + ${c} > ${rhs}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x>${bound}`],
+        choices: makeChoices(rng, ans, [`x < ${bound}`, `x > ${bound + 2}`, `x >= ${bound}`]),
+        hint: "Solve like an equation; dividing by a positive number keeps > pointing the same way.",
+        steps: [
+          `Subtract $${c}$: $${a}x > ${a * bound}$.`,
+          `Divide by $+${a}$: $x > ${bound}$.`,
+        ],
+      };
+    }
+    const rhs = -a * bound;
+    const ans = `x >= ${bound}`;
+    return {
+      prompt: `Solve the inequality: $-${a}x \\le ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x>=${bound}`, `x ≥ ${bound}`],
+      choices: makeChoices(rng, ans, [`x <= ${bound}`, `x >= ${-bound}`, `x <= ${-bound}`]),
+      hint: `Dividing both sides by negative $-${a}$ FLIPS $\\le$ to $\\ge$!`,
+      steps: [
+        `Divide both sides by $-${a}$ and flip the sign from $\\le$ to $\\ge$.`,
+        `$x \\ge ${rhs} \\div (-${a}) \\implies x \\ge ${bound}$.`,
+      ],
+    };
+  },
+
+  "slope-intercept": (rng) => {
+    const x1 = randInt(rng, 0, 3);
+    const run = randInt(rng, 2, 4);
+    const m = randInt(rng, 2, 5);
+    const y1 = randInt(rng, 1, 5);
+    const x2 = x1 + run;
+    const y2 = y1 + m * run;
+    const ans = String(m);
+    return {
+      prompt: `Find the slope $m$ of the line passing through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `m = ${ans}`],
+      choices: makeChoices(rng, ans, [String(m + 1), String(run), formatFrac(run, m * run)]),
+      hint: "Slope = (change in y) ÷ (change in x).",
+      steps: [
+        `Rise $= ${y2} - ${y1} = ${y2 - y1}$.`,
+        `Run $= ${x2} - ${x1} = ${run}$.`,
+        `Slope $m = \\frac{${y2 - y1}}{${run}} = ${m}$.`,
+      ],
+    };
+  },
+
+  "linear-systems": (rng) => {
+    const x = randInt(rng, 2, 9);
+    const y = randInt(rng, 1, 7);
+    const sum = x + y;
+    const diff = x - y;
+    const ans = String(x);
+    return {
+      prompt: `Solve the system: $x + y = ${sum}$ and $x - y = ${diff}$. What is $x$?`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(y), String(sum - diff), String(x + 1)]),
+      hint: "Add the two equations together so $+y$ and $-y$ cancel out!",
+      steps: [
+        `Add both equations: $(x + x) + (y - y) = ${sum} + (${diff})$.`,
+        `$2x = ${2 * x} \\implies x = ${x}$.`,
+      ],
+    };
+  },
+
+  // TIER 6
+  "perimeter-area": (rng) => {
+    const isTri = rng() < 0.45;
+    if (!isTri) {
+      const l = randInt(rng, 5, 14);
+      const w = randInt(rng, 3, 9);
+      const area = l * w;
+      const ans = String(area);
+      return {
+        prompt: `A rectangle is $${l}$ cm long and $${w}$ cm wide. What is its area in $\\text{cm}^2$?`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(2 * (l + w)), String(l + w), String(area + l)]),
+        hint: "Area of a rectangle = length × width.",
+        steps: [
+          `$A = l \\times w = ${l} \\times ${w}$.`,
+          `Area $= ${area}\\text{ cm}^2$.`,
+        ],
+      };
+    }
+    const b = randInt(rng, 3, 9) * 2;
+    const h = randInt(rng, 3, 11);
+    const area = (b * h) / 2;
+    const ans = String(area);
+    return {
+      prompt: `Find the area of a triangle with base $${b}$ and height $${h}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(b * h), String(b + h), String(area + b)]),
+      hint: "Triangle area is half of base × height.",
+      steps: [
+        `$A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h})$.`,
+        `$A = ${b / 2} \\times ${h} = ${area}$.`,
+      ],
+    };
+  },
+
+  circles: (rng) => {
+    const r = randInt(rng, 2, 7);
+    if (rng() < 0.5) {
+      const area = Number((3.14 * r * r).toFixed(2));
+      const ans = String(area);
+      return {
+        prompt: `Find the area of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(Number((2 * 3.14 * r).toFixed(2))), String(Number((3.14 * r).toFixed(2))), String(r * r)]),
+        hint: "Use $A = \\pi r^2$: square the radius FIRST, then multiply by $3.14$.",
+        steps: [
+          `$r^2 = ${r}^2 = ${r * r}$.`,
+          `$A = 3.14 \\times ${r * r} = ${area}$.`,
+        ],
+      };
+    }
+    const circ = Number((2 * 3.14 * r).toFixed(2));
+    const ans = String(circ);
+    return {
+      prompt: `Find the circumference of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(Number((3.14 * r * r).toFixed(2))), String(Number((3.14 * r).toFixed(2))), String(2 * r)]),
+      hint: "Circumference $C = 2\\pi r = 2 \\times 3.14 \\times r$.",
+      steps: [
+        `Diameter $= 2 \\times ${r} = ${2 * r}$.`,
+        `$C = 3.14 \\times ${2 * r} = ${circ}$.`,
+      ],
+    };
+  },
+
+  "angles-triangles": (rng) => {
+    const a1 = randInt(rng, 25, 75);
+    const a2 = randInt(rng, 30, 80);
+    const a3 = 180 - a1 - a2;
+    const ans = String(a3);
+    return {
+      prompt: `Two angles of a triangle measure $${a1}^\\circ$ and $${a2}^\\circ$. What is the third angle in degrees?`,
+      answer: ans,
+      acceptableAnswers: [ans, `${ans}°`],
+      choices: makeChoices(rng, ans, [String(90 - a1), String(a1 + a2), String(360 - a1 - a2)]),
+      hint: "All three angles of any triangle add up to $180^\\circ$.",
+      steps: [
+        `Known sum: $${a1} + ${a2} = ${a1 + a2}^\\circ$.`,
+        `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
+      ],
+    };
+  },
+
+  "pythagorean-theorem": (rng) => {
+    const triples: [number, number, number][] = [
+      [3, 4, 5],
+      [6, 8, 10],
+      [5, 12, 13],
+      [8, 15, 17],
+      [9, 12, 15],
+    ];
+    const [a, b, c] = pick(rng, triples);
+    if (rng() < 0.6) {
+      const ans = String(c);
+      return {
+        prompt: `A right triangle has legs $a = ${a}$ and $b = ${b}$. Find the hypotenuse $c$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `c = ${ans}`],
+        choices: makeChoices(rng, ans, [String(a + b), String(c + 2), String(a * a + b * b)]),
+        hint: "Use $a^2 + b^2 = c^2$, then take the square root.",
+        steps: [
+          `$c^2 = ${a}^2 + ${b}^2 = ${a * a} + ${b * b} = ${c * c}$.`,
+          `$c = \\sqrt{${c * c}} = ${c}$.`,
+        ],
+      };
+    }
+    const ans = String(b);
+    return {
+      prompt: `A right triangle has one leg $a = ${a}$ and hypotenuse $c = ${c}$. Find the other leg $b$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `b = ${ans}`],
+      choices: makeChoices(rng, ans, [String(c - a), String(b + 2), String(c + a)]),
+      hint: "Solve $b^2 = c^2 - a^2$, then take the square root.",
+      steps: [
+        `$b^2 = ${c}^2 - ${a}^2 = ${c * c} - ${a * a} = ${b * b}$.`,
+        `$b = \\sqrt{${b * b}} = ${b}$.`,
+      ],
+    };
+  },
+
+  "stats-probability": (rng) => {
+    if (rng() < 0.5) {
+      const mean = randInt(rng, 6, 15);
+      const d1 = randInt(rng, 1, 4);
+      const d2 = randInt(rng, 2, 5);
+      const vals = shuffle(rng, [mean - d1, mean + d1, mean - d2, mean + d2]);
+      const sum = vals.reduce((s, v) => s + v, 0);
+      const ans = String(mean);
+      return {
+        prompt: `Find the mean (average) of: $${vals.join(", ")}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(sum), String(mean + 1), String(mean - 1)]),
+        hint: "Add all 4 numbers together, then divide by 4.",
+        steps: [
+          `Sum $= ${vals.join(" + ")} = ${sum}$.`,
+          `Mean $= ${sum} \\div 4 = ${mean}$.`,
+        ],
+      };
+    }
+    const fav = randInt(rng, 2, 5);
+    const other = randInt(rng, 3, 7);
+    const total = fav + other;
+    const ans = formatFrac(fav, total);
+    return {
+      prompt: `A bag has $${fav}$ green marbles and $${other}$ blue marbles. What is the probability of drawing a green marble (as a simplified fraction)?`,
+      answer: ans,
+      acceptableAnswers: [ans, `${fav}/${total}`],
+      choices: makeChoices(rng, ans, [formatFrac(fav, other), formatFrac(other, total), formatFrac(fav + 1, total)]),
+      hint: "Probability = (green marbles) ÷ (total marbles).",
+      steps: [
+        `Total marbles $= ${fav} + ${other} = ${total}$.`,
+        `$P(\\text{green}) = \\frac{${fav}}{${total}} = ${ans}$.`,
+      ],
+    };
+  },
+};
+
+export function generateProblem(nodeId: string, seed?: number): GeneratedProblem {
+  const fn = GENERATORS[nodeId];
+  if (!fn) {
+    throw new Error(`No generator registered for node "${nodeId}"`);
+  }
+  const actualSeed = seed ?? Math.floor(Math.random() * 0xffffffff);
+  const rng = createRng(actualSeed);
+  const draft = fn(rng);
+  return {
+    ...draft,
+    id: `${nodeId}-${actualSeed.toString(36)}`,
+    nodeId,
+    targetSeconds: TARGET_SECONDS_BY_NODE[nodeId] ?? 24,
+  };
+}
+
+export function generateProblemBatch(
+  nodeId: string,
+  count: number,
+  seed?: number,
+): GeneratedProblem[] {
+  const baseSeed = seed ?? Math.floor(Math.random() * 0xffffffff);
+  const results: GeneratedProblem[] = [];
+  const seenPrompts = new Set<string>();
+  let offset = 0;
+
+  while (results.length < count && offset < count * 8) {
+    const p = generateProblem(nodeId, (baseSeed + offset * 7919) >>> 0);
+    offset++;
+    if (!seenPrompts.has(p.prompt)) {
+      seenPrompts.add(p.prompt);
+      results.push(p);
+    }
+  }
+  while (results.length < count) {
+    results.push(generateProblem(nodeId, (baseSeed + offset * 104729) >>> 0));
+    offset++;
+  }
+  return results;
+}
+
+export function getRegisteredGeneratorIds(): string[] {
+  return Object.keys(GENERATORS);
+}

@@ -1,17 +1,17 @@
 {
-  "name": "simplework",
+  "name": "deltamu",
   "private": true,
-  "version": "1.1.0-next.0",
-  "description": "a paper-first deep-work math study workspace",
+  "version": "1.2.0",
+  "description": "DeltaMu — adaptive math mastery workspace (diagnostic, knowledge graph, FSRS + FIRe spaced review)",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/vibezz6/simplework.git"
+    "url": "https://github.com/vibezz6/deltamu.git"
   },
   "bugs": {
-    "url": "https://github.com/vibezz6/simplework/issues"
+    "url": "https://github.com/vibezz6/deltamu/issues"
   },
-  "homepage": "https://github.com/vibezz6/simplework#readme",
+  "homepage": "https://github.com/vibezz6/deltamu#readme",
   "keywords": [
     "deep-work",
     "math",

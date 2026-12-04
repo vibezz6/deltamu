@@ -1,122 +1,143 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { PROFILE_COOKIE, parseProfile } from "@/features/prep/profile";
-import {
-  LOCAL_PROGRESS_COOKIE,
-  parseLocalProgress,
-} from "@/features/stem/desk/localProgress";
+import { ArrowRight, Compass, Flame, Network, RefreshCw, Sparkles } from "lucide-react";
 
-const BEATS = [
-  { n: "01", title: "Paper first", body: "Screen sets up. Paper thinks." },
-  { n: "02", title: "One sitting", body: "Idea, worked, try, check." },
-  { n: "03", title: "No account", body: "Guest study, this device." },
+const PILLARS = [
+  {
+    n: "01",
+    title: "5-Min Diagnostic",
+    body: "Skip what you already know. Pinpoint your exact Knowledge Frontier in 10 adaptive questions.",
+    icon: Compass,
+  },
+  {
+    n: "02",
+    title: "32-Node Skill Graph",
+    body: "Prerequisite-gated math from Place Value to Linear Systems & Geometry. Master foundations before moving up.",
+    icon: Network,
+  },
+  {
+    n: "03",
+    title: "FSRS + FIRe Review",
+    body: "Speed + accuracy mastery checks with spaced repetition and implicit prerequisite credit.",
+    icon: RefreshCw,
+  },
 ] as const;
 
-const SITTING_STEPS = [
-  { k: "Idea", t: "value = digit × place" },
-  { k: "Worked", t: "4,706 = 4000 + 700 + 6" },
-  { k: "Try", t: "On paper. Four tries." },
-  { k: "Check", t: "Sealed. One check." },
+const SAMPLE_FEED = [
+  { tag: "Start Here", title: "5-Minute Placement Diagnostic", meta: "10 adaptive questions · +25 XP" },
+  { tag: "Tier 2 Ready", title: "Fractions & Equivalent Forms", meta: "Core idea + 2 examples · +34 XP" },
+  { tag: "Spaced Review", title: "Order of Operations (PEMDAS)", meta: "Retention 82% · +12 XP" },
 ] as const;
 
-export default async function LandingPage() {
-  const jar = await cookies();
-  const profile = parseProfile(jar.get(PROFILE_COOKIE)?.value ?? null);
-  const progress = parseLocalProgress(
-    jar.get(LOCAL_PROGRESS_COOKIE)?.value ?? null,
-  );
-  const returning = profile !== null && (progress?.lastSlug !== null || (progress?.completed.length ?? 0) > 0);
-
-  if (returning) redirect("/today");
-
+export default function LandingPage() {
   return (
     <main className="flex flex-1 justify-center px-6 py-12 sm:py-20">
       <div className="w-full max-w-4xl">
-        <div className="grid gap-8 md:grid-cols-[1.05fr_0.95fr] md:items-center">
+        <div className="grid gap-10 md:grid-cols-[1.08fr_0.92fr] md:items-center">
           <section>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              {returning ? `Welcome back, ${profile.name}` : "Prep · Track A"}
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold leading-[1.1] tracking-tight text-[var(--ink)] sm:text-5xl">
-              A quiet place to actually learn.
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+              <span className="font-bold text-[var(--accent)]">Δμ</span>
+              <span>DeltaMu · Adaptive Math</span>
+            </div>
+
+            <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--ink)] sm:text-5xl">
+              Master math from the ground up — without wasting time.
             </h1>
+
             <p className="mt-4 max-w-md text-[16px] leading-relaxed text-[var(--muted)]">
-              Start with whole numbers — Sitting 01 rebuilds place value in
-              about 8 minutes, all on paper. No streaks, no feed, no account
-              required.
+              A focused Math Academy–style trainer built on a prerequisite skill graph,
+              dynamically generated problems, speed-weighted mastery, and spaced review.
+              Works right away on this device or synced with your account.
             </p>
+
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                href="/today"
-                className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-7 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                href="/diagnostic"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
               >
-                Start
+                <Compass className="h-4 w-4" aria-hidden />
+                <span>Take 5-Min Diagnostic</span>
               </Link>
               <Link
-                href="/learn/prep-whole-numbers"
-                className="inline-flex min-h-12 items-center justify-center px-2 text-[15px] font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] focus-visible:outline-none"
+                href="/today"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
               >
-                See Sitting 01
+                <span>Open Today&rsquo;s Feed</span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
-            <p className="mt-4 text-sm text-[var(--muted)]">
-              Local first — no account needed. Paper + this device.
-            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-[var(--muted)]">
+              <Link href="/map" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">
+                Explore 32-node Knowledge Map
+              </Link>
+              <span>·</span>
+              <Link href="/learn" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">
+                Paper-first Desk Sittings
+              </Link>
+            </div>
           </section>
 
           <aside
-            aria-label="Sitting 01 preview"
+            aria-label="DeltaMu adaptive feed preview"
             className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-              Sitting 01 · Whole numbers · 8 min
-            </p>
-            <ol className="mt-4 space-y-0">
-              {SITTING_STEPS.map((step, i) => (
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
+                Today&rsquo;s Task Feed
+              </p>
+              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--ok)]">
+                <Flame className="h-3.5 w-3.5" aria-hidden />
+                <span>50 XP / day</span>
+              </span>
+            </div>
+
+            <ol className="mt-4 space-y-2.5">
+              {SAMPLE_FEED.map((item) => (
                 <li
-                  key={step.k}
-                  className="flex items-baseline gap-4 border-t border-[var(--hairline)] py-3 last:border-b"
+                  key={item.title}
+                  className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5"
                 >
-                  <span className="w-5 shrink-0 font-mono text-[12px] tabular-nums text-[var(--muted)]">
-                    {i + 1}
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                    <Sparkles className="h-3 w-3" aria-hidden />
+                    <span>{item.tag}</span>
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--ink)]">
-                      {step.k}
-                    </p>
-                    <p className="mt-0.5 truncate font-mono text-[13px] text-[var(--muted)]">
-                      {step.t}
-                    </p>
-                  </div>
+                  <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                    {item.meta}
+                  </p>
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
-              That&rsquo;s the sitting. Misses wait in Review.
+
+            <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
+              Fresh numbers every problem. Speed + accuracy unlocks the next tier and credits prerequisites automatically.
             </p>
           </aside>
         </div>
 
-        <ul className="mt-10 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-3">
-          {BEATS.map((beat) => (
-            <li key={beat.n} className="bg-[var(--surface)] p-4 sm:p-5">
-              <p className="font-mono text-[11px] tabular-nums text-[var(--accent)]">
-                {beat.n}
-              </p>
-              <p className="mt-1.5 text-[15px] font-semibold text-[var(--ink)]">
-                {beat.title}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                {beat.body}
-              </p>
-            </li>
-          ))}
+        <ul className="mt-12 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-3">
+          {PILLARS.map((p) => {
+            const Icon = p.icon;
+            return (
+              <li key={p.n} className="bg-[var(--surface)] p-5">
+                <div className="flex items-center justify-between">
+                  <p className="font-mono text-[11px] tabular-nums text-[var(--accent)]">
+                    {p.n}
+                  </p>
+                  <Icon className="h-4 w-4 text-[var(--muted)]" aria-hidden />
+                </div>
+                <p className="mt-2 text-[15px] font-semibold text-[var(--ink)]">
+                  {p.title}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                  {p.body}
+                </p>
+              </li>
+            );
+          })}
         </ul>
-
-        <p className="mt-10 text-center text-[13px] text-[var(--muted)]">
-          Prep — one sitting, on paper. A new chapter, not the old grind.
-        </p>
       </div>
     </main>
   );

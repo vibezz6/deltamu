@@ -19,6 +19,11 @@ describe("route predicates", () => {
     expect(isPublicRoute("/login")).toBe(true);
     expect(isPublicRoute("/auth/callback")).toBe(true);
     expect(isPublicRoute("/dashboard")).toBe(true);
+    expect(isPublicRoute("/map")).toBe(true);
+    expect(isPublicRoute("/diagnostic")).toBe(true);
+    expect(isPublicRoute("/session/place-value")).toBe(true);
+    expect(isPublicRoute("/api/health")).toBe(true);
+    expect(isPublicRoute("/api/deltamu/sync")).toBe(true);
     expect(isPublicRoute("/learn")).toBe(true);
     expect(isPublicRoute("/learn/integers-absolute-value")).toBe(true);
     expect(isPublicRoute("/review")).toBe(true);

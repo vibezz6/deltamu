@@ -1,0 +1,598 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Flame,
+  Lightbulb,
+  Sparkles,
+  Timer,
+  XCircle,
+} from "lucide-react";
+import { MathText } from "@/features/stem/desk/StemMath";
+import { checkMathAnswer } from "./answerCheck";
+import { generateProblem } from "./generators";
+import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
+import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
+import { pickMixedQuizNodeIds } from "./taskFeed";
+import type { FluencyBand, GeneratedProblem } from "./types";
+import { useDeltaMuState } from "./useDeltaMuState";
+
+interface SessionPlayerProps {
+  mode: "lesson" | "review" | "quiz";
+  nodeId?: string;
+}
+
+interface FeedbackState {
+  correct: boolean;
+  fluency: FluencyBand;
+  xpEarned: number;
+  responseSec: number;
+  userAnswer: string;
+  fireCredited: string[];
+}
+
+export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
+  const { state, ready, commitState } = useDeltaMuState();
+  const node = nodeId ? getNode(nodeId) : undefined;
+
+  const isReview = mode === "review";
+  const isQuiz = mode === "quiz";
+
+  // Lessons start on the "learn" card unless already mastered/reviewing
+  const [phase, setPhase] = useState<"learn" | "drill" | "complete">(
+    isReview || isQuiz ? "drill" : "learn",
+  );
+  const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
+  const [typed, setTyped] = useState("");
+  const [showHint, setShowHint] = useState(false);
+  const [feedback, setFeedback] = useState<FeedbackState | null>(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [sessionXp, setSessionXp] = useState(0);
+  const [sessionCorrect, setSessionCorrect] = useState(0);
+  const [sessionTotal, setSessionTotal] = useState(0);
+  const [fireSummary, setFireSummary] = useState<string[]>([]);
+  const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
+  const startTimeRef = useRef<number>(Date.now());
+
+  const quizNodes = useMemo(
+    () => (isQuiz ? pickMixedQuizNodeIds(state, 5) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isQuiz, ready],
+  );
+
+  const activeNodeId = isQuiz
+    ? quizNodes[questionIndex % Math.max(1, quizNodes.length)] ?? "place-value"
+    : nodeId ?? "place-value";
+
+  const activeNode = getNode(activeNodeId);
+
+  const problem: GeneratedProblem = useMemo(() => {
+    return generateProblem(
+      activeNodeId,
+      seedBase + questionIndex * 7919 + activeNodeId.length * 97,
+    );
+  }, [activeNodeId, questionIndex, seedBase]);
+
+  useEffect(() => {
+    if (phase === "drill" && !feedback) {
+      startTimeRef.current = Date.now();
+    }
+  }, [phase, questionIndex, feedback]);
+
+  if (!isQuiz && !node) {
+    return (
+      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
+        <h1 className="text-lg font-semibold text-[var(--ink)]">Topic not found</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          That concept ID doesn&rsquo;t exist in the DeltaMu graph.
+        </p>
+        <Link
+          href="/map"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          <span>Back to Knowledge Map</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const currentMastery = node ? state.mastery[node.id] : undefined;
+  const masteryPct = currentMastery?.masteryScore ?? 0;
+
+  const submitAnswer = (rawInput: string) => {
+    if (feedback) return;
+    const responseMs = Math.max(400, Date.now() - startTimeRef.current);
+    const correct = checkMathAnswer(
+      rawInput,
+      problem.answer,
+      problem.acceptableAnswers,
+    );
+
+    const outcome = recordAttempt(state, activeNodeId, {
+      correct,
+      responseMs,
+      kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
+    });
+
+    const latestEvent = outcome.state.events[0];
+    commitState(outcome.state, latestEvent ? [latestEvent] : []);
+
+    setSessionXp((x) => x + outcome.xpEarned);
+    setSessionTotal((t) => t + 1);
+    if (correct) setSessionCorrect((c) => c + 1);
+    if (outcome.fireCreditedNodeIds.length > 0) {
+      setFireSummary((prev) =>
+        Array.from(new Set([...prev, ...outcome.fireCreditedNodeIds])),
+      );
+    }
+
+    setFeedback({
+      correct,
+      fluency: outcome.fluency,
+      xpEarned: outcome.xpEarned,
+      responseSec: Number((responseMs / 1000).toFixed(1)),
+      userAnswer: rawInput,
+      fireCredited: outcome.fireCreditedNodeIds,
+    });
+  };
+
+  const handleNextProblem = () => {
+    const targetReached =
+      (isQuiz && sessionTotal >= 5) ||
+      (isReview && sessionTotal >= 3 && (feedback?.correct ?? false)) ||
+      (!isQuiz &&
+        !isReview &&
+        (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD);
+
+    if (targetReached) {
+      setPhase("complete");
+      return;
+    }
+
+    setFeedback(null);
+    setShowHint(false);
+    setTyped("");
+    setQuestionIndex((i) => i + 1);
+  };
+
+  // =========================================================================
+  // PHASE 1: LEARN CARD (Core Idea + 2 Worked Examples)
+  // =========================================================================
+  if (phase === "learn" && node) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/today"
+            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <span>Today</span>
+          </Link>
+          <span className="font-mono text-xs text-[var(--muted)]">
+            Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
+          </span>
+        </div>
+
+        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+          <p className="prep-meta">Step 1 · Learn the Concept</p>
+          <h1 className="prep-display mt-2">{node.title}</h1>
+
+          <div className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
+              Core Idea
+            </p>
+            <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
+              <MathText text={node.idea} />
+            </p>
+            {node.formula ? (
+              <div className="mt-3 border-t border-[var(--hairline)] pt-3 text-base text-[var(--ink)]">
+                <MathText text={`$$${node.formula}$$`} />
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--muted)]">
+              Worked Examples
+            </h2>
+            {node.workedExamples.map((ex, i) => (
+              <div
+                key={ex.title}
+                className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4"
+              >
+                <p className="font-mono text-[11px] text-[var(--muted)]">
+                  Example {i + 1} · {ex.title}
+                </p>
+                <p className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
+                  <MathText text={ex.prompt} />
+                </p>
+                <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--muted)]">
+                  {ex.steps.map((step, sIdx) => (
+                    <li key={sIdx}>
+                      <MathText text={step} />
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 font-mono text-xs font-semibold text-[var(--ok)]">
+                  Answer: {ex.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            {node.lessonSlug ? (
+              <Link
+                href={`/learn/${node.lessonSlug}`}
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <BookOpen className="h-3.5 w-3.5" aria-hidden />
+                <span>Prefer the paper-first desk sitting?</span>
+              </Link>
+            ) : (
+              <span className="text-xs text-[var(--muted)]">
+                Reach 100% mastery with fast, accurate answers.
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setPhase("drill")}
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              <span>Start Mastery Practice</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PHASE 3: COMPLETE / MASTERY CELEBRATION
+  // =========================================================================
+  if (phase === "complete") {
+    const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
+    const unlocked = node ? getDependents(node.id) : [];
+
+    return (
+      <div className="mx-auto max-w-xl space-y-6">
+        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+          <div className="flex items-center gap-2 text-[var(--ok)]">
+            <CheckCircle2 className="h-5 w-5" aria-hidden />
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
+              {isQuiz
+                ? "Mastery Quiz Complete"
+                : isReview
+                  ? "Spaced Review Complete"
+                  : "Concept Mastered"}
+            </span>
+          </div>
+
+          <h1 className="prep-display mt-2">
+            {isQuiz ? "Mixed Check Done" : node?.title}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {isQuiz
+              ? "Your FSRS retention intervals have been updated across the tested topics."
+              : isReview
+                ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                : "You proved speed and accuracy on fresh problems."}
+          </p>
+
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">XP Earned</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--accent)]">
+                +{sessionXp}
+              </div>
+            </div>
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">Accuracy</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
+                {acc}%
+              </div>
+            </div>
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">Problems</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
+                {sessionTotal}
+              </div>
+            </div>
+          </div>
+
+          {fireSummary.length > 0 ? (
+            <div className="mt-5 rounded-[var(--radius)] border border-[var(--ok)]/30 bg-[var(--bg)] p-4">
+              <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--ok)]">
+                <Flame className="h-3.5 w-3.5" aria-hidden />
+                <span>FIRe Implicit Review Credit Applied</span>
+              </p>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Using this skill automatically refreshed your memory on:{" "}
+                {fireSummary.map((id) => getNode(id)?.shortTitle ?? id).join(", ")}.
+              </p>
+            </div>
+          ) : null}
+
+          {!isQuiz && !isReview && unlocked.length > 0 ? (
+            <div className="mt-5">
+              <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                Downstream Skills
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {unlocked.map((d) => (
+                  <Link
+                    key={d.id}
+                    href={`/session/${d.id}`}
+                    className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  >
+                    <Sparkles className="h-3 w-3 text-[var(--accent)]" aria-hidden />
+                    <span>{d.shortTitle}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/today"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              <span>Back to Today&rsquo;s Feed</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <Link
+              href="/map"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            >
+              <span>Knowledge Map</span>
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PHASE 2: MASTERY DRILL
+  // =========================================================================
+  const progressValue = isQuiz
+    ? Math.min(100, Math.round((sessionTotal / 5) * 100))
+    : isReview
+      ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
+      : masteryPct;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/today"
+            className="inline-flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <span>Today</span>
+          </Link>
+          {!isQuiz && !isReview && node ? (
+            <button
+              type="button"
+              onClick={() => setPhase("learn")}
+              className="text-xs text-[var(--accent)] hover:underline"
+            >
+              View Examples
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-3 font-mono text-xs text-[var(--muted)]">
+          <span className="inline-flex items-center gap-1">
+            <Timer className="h-3.5 w-3.5" aria-hidden />
+            <span>Target {problem.targetSeconds}s</span>
+          </span>
+          <span>+{sessionXp} XP</span>
+        </div>
+      </div>
+
+      {/* Mastery Bar */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-[var(--ink)]">
+            {isQuiz
+              ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+              : isReview
+                ? `Spaced Review · ${activeNode?.title ?? ""}`
+                : activeNode?.title}
+          </span>
+          <span className="font-mono text-[var(--muted)]">{progressValue}%</span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+          <div
+            className="h-full rounded-full bg-[var(--ok)] transition-all"
+            style={{ width: `${Math.max(4, progressValue)}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Problem Card */}
+      <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+            {activeNode ? `Tier ${activeNode.tier} · ${activeNode.shortTitle}` : "Problem"}
+          </span>
+
+          {!feedback ? (
+            <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setAnswerMode("type")}
+                className={
+                  answerMode === "type"
+                    ? "rounded-[var(--radius)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)]"
+                    : "px-2.5 py-1 text-[var(--muted)]"
+                }
+              >
+                Type
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnswerMode("choice")}
+                className={
+                  answerMode === "choice"
+                    ? "rounded-[var(--radius)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)]"
+                    : "px-2.5 py-1 text-[var(--muted)]"
+                }
+              >
+                Choices
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-5 text-lg font-medium leading-relaxed text-[var(--ink)]">
+          <MathText text={problem.prompt} />
+        </div>
+
+        {showHint && !feedback ? (
+          <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-sm text-[var(--muted)]">
+            <span className="font-semibold text-[var(--ink)]">Hint: </span>
+            <MathText text={problem.hint} />
+          </div>
+        ) : null}
+
+        {!feedback ? (
+          answerMode === "type" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (typed.trim()) submitAnswer(typed);
+              }}
+              className="mt-6 space-y-4"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder="Type your answer (Enter to check)"
+                aria-label="Answer input"
+                className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowHint((h) => !h)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                  <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={!typed.trim()}
+                  className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45"
+                >
+                  <span>Check Answer</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-6 space-y-4">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {problem.choices.map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => submitAnswer(ch)}
+                    className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left font-mono text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHint((h) => !h)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
+              </button>
+            </div>
+          )
+        ) : (
+          <div className="mt-6 space-y-4">
+            <div
+              className={[
+                "rounded-[var(--radius)] border p-4",
+                feedback.correct
+                  ? "border-[var(--ok)] bg-[var(--ok)]/10"
+                  : "border-[var(--warn)] bg-[var(--warn)]/10",
+              ].join(" ")}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 font-semibold">
+                  {feedback.correct ? (
+                    <>
+                      <CheckCircle2 className="h-5 w-5 text-[var(--ok)]" aria-hidden />
+                      <span className="text-[var(--ok)]">
+                        Correct ({feedback.fluency})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <XCircle className="h-5 w-5 text-[var(--warn)]" aria-hidden />
+                      <span className="text-[var(--warn)]">
+                        Not quite — answer is {problem.answer}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <span className="font-mono text-xs text-[var(--muted)]">
+                  {feedback.responseSec}s · +{feedback.xpEarned} XP
+                </span>
+              </div>
+
+              <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--ink)]">
+                {problem.steps.map((step, i) => (
+                  <li key={i}>
+                    <MathText text={step} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                autoFocus
+                onClick={handleNextProblem}
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                <span>
+                  {(!isQuiz &&
+                    !isReview &&
+                    (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD) ||
+                  (isQuiz && sessionTotal >= 5) ||
+                  (isReview && sessionTotal >= 3 && feedback.correct)
+                    ? "Finish Session"
+                    : "Next Problem"}
+                </span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,246 @@
+import {
+  getAncestors,
+  getFrontierNodes,
+  getNode,
+  getNodesByTier,
+  KNOWLEDGE_GRAPH,
+} from "./graph";
+import { classifyFluency, MASTERY_THRESHOLD } from "./mastery";
+import type {
+  DeltaMuState,
+  DiagnosticAnswerRecord,
+  DiagnosticResult,
+  MathTier,
+  NodeMastery,
+} from "./types";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const DIAGNOSTIC_MAX_QUESTIONS = 10;
+
+export interface DiagnosticEngineState {
+  currentTier: MathTier;
+  askedNodeIds: string[];
+  records: DiagnosticAnswerRecord[];
+  done: boolean;
+}
+
+const TIER_SEED_ORDER: Record<MathTier, string[]> = {
+  1: ["multi-digit-ops", "order-of-ops", "factors-multiples", "integers-negatives", "place-value"],
+  2: ["fraction-add-sub", "decimal-place-ops", "signed-arithmetic", "fraction-meaning", "fraction-mul-div", "fractions-decimals-conv"],
+  3: ["percent-basics", "ratios-rates", "proportions", "percent-change", "word-problem-modeling"],
+  4: ["algebra-expressions", "like-terms-distributive", "exponents-roots", "integer-exponents", "scientific-notation"],
+  5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems"],
+  6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem"],
+};
+
+export function createDiagnosticSession(): DiagnosticEngineState {
+  return {
+    currentTier: 3,
+    askedNodeIds: [],
+    records: [],
+    done: false,
+  };
+}
+
+export function pickNextDiagnosticNodeId(
+  engine: DiagnosticEngineState,
+): string | null {
+  if (engine.done || engine.records.length >= DIAGNOSTIC_MAX_QUESTIONS) {
+    return null;
+  }
+
+  const asked = new Set(engine.askedNodeIds);
+  const candidates = TIER_SEED_ORDER[engine.currentTier] ?? [];
+  for (const id of candidates) {
+    if (!asked.has(id)) return id;
+  }
+
+  // Search nearby tiers outward if current tier exhausted
+  for (let delta = 1; delta <= 5; delta++) {
+    for (const dir of [-1, 1] as const) {
+      const t = (engine.currentTier + delta * dir) as MathTier;
+      if (t >= 1 && t <= 6) {
+        for (const id of TIER_SEED_ORDER[t]) {
+          if (!asked.has(id)) return id;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+export function advanceDiagnostic(
+  engine: DiagnosticEngineState,
+  nodeId: string,
+  params: { correct: boolean; skipped?: boolean; responseMs: number },
+): DiagnosticEngineState {
+  const node = getNode(nodeId);
+  const tier = node?.tier ?? engine.currentTier;
+  const targetSec = node?.targetSeconds ?? 24;
+
+  let outcome: DiagnosticAnswerRecord["outcome"];
+  if (params.skipped) {
+    outcome = "skipped";
+  } else if (params.correct) {
+    const fluency = classifyFluency(params.responseMs, targetSec);
+    outcome = fluency === "slow" ? "correct-slow" : "correct-fast";
+  } else {
+    outcome = "incorrect";
+  }
+
+  const nextRecords = [
+    ...engine.records,
+    { nodeId, tier, outcome, responseMs: params.responseMs },
+  ];
+  const nextAsked = [...engine.askedNodeIds, nodeId];
+
+  // Adaptive tier adjustment
+  let nextTier = engine.currentTier;
+  if (outcome === "correct-fast") {
+    nextTier = Math.min(6, engine.currentTier + 1) as MathTier;
+  } else if (outcome === "correct-slow") {
+    // Stay or step up if already passed 2 in current tier
+    const sameTierPasses = nextRecords.filter(
+      (r) =>
+        r.tier === engine.currentTier &&
+        (r.outcome === "correct-fast" || r.outcome === "correct-slow"),
+    ).length;
+    if (sameTierPasses >= 2) {
+      nextTier = Math.min(6, engine.currentTier + 1) as MathTier;
+    }
+  } else {
+    nextTier = Math.max(1, engine.currentTier - 1) as MathTier;
+  }
+
+  const done =
+    nextRecords.length >= DIAGNOSTIC_MAX_QUESTIONS ||
+    (nextRecords.length >= 6 &&
+      nextRecords.slice(-2).every((r) => r.tier === 1 && (r.outcome === "incorrect" || r.outcome === "skipped")));
+
+  return {
+    currentTier: nextTier,
+    askedNodeIds: nextAsked,
+    records: nextRecords,
+    done,
+  };
+}
+
+/**
+ * Translate diagnostic responses into Knowledge Graph mastery:
+ * - Passed nodes + their transitive ancestors are marked mastered (unless explicitly missed/skipped).
+ * - If a node was missed/skipped, neither it nor its dependents are auto-mastered.
+ * - Additionally, if the learner passed Tier T cleanly without misses at or below T,
+ *   foundational Tier < T nodes without misses get credit so placement isn't tedious.
+ */
+export function applyDiagnosticToState(
+  state: DeltaMuState,
+  records: DiagnosticAnswerRecord[],
+  now = Date.now(),
+): { state: DeltaMuState; result: DiagnosticResult } {
+  const failedOrSkipped = new Set(
+    records
+      .filter((r) => r.outcome === "incorrect" || r.outcome === "skipped")
+      .map((r) => r.nodeId),
+  );
+  const passed = new Set(
+    records
+      .filter((r) => r.outcome === "correct-fast" || r.outcome === "correct-slow")
+      .map((r) => r.nodeId),
+  );
+
+  // Collect all ancestors of passed nodes, respecting failedOrSkipped blocks
+  const credited = new Set<string>();
+  for (const id of passed) {
+    if (failedOrSkipped.has(id)) continue;
+    credited.add(id);
+    for (const anc of getAncestors(id)) {
+      if (!failedOrSkipped.has(anc.nodeId)) {
+        credited.add(anc.nodeId);
+      }
+    }
+  }
+
+  // Also credit lower-tier nodes strictly below the lowest failed tier
+  const failedTiers = records
+    .filter((r) => r.outcome === "incorrect" || r.outcome === "skipped")
+    .map((r) => r.tier);
+  const minFailedTier = failedTiers.length > 0 ? Math.min(...failedTiers) : 7;
+  const maxPassedTier = Math.max(
+    0,
+    ...records
+      .filter((r) => r.outcome === "correct-fast" || r.outcome === "correct-slow")
+      .map((r) => r.tier),
+  );
+
+  const byTier = getNodesByTier();
+  for (const t of [1, 2, 3, 4, 5, 6] as MathTier[]) {
+    if (t < minFailedTier && t <= maxPassedTier) {
+      for (const n of byTier[t]) {
+        if (!failedOrSkipped.has(n.id)) {
+          credited.add(n.id);
+        }
+      }
+    }
+  }
+
+  // Enforce strict prerequisite closure: a node can only be credited if ALL its prereqs are credited
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of [...credited]) {
+      const node = getNode(id);
+      if (!node) continue;
+      if (node.prerequisites.some((pid) => !credited.has(pid))) {
+        credited.delete(id);
+        changed = true;
+      }
+    }
+  }
+
+  const nextMastery: Record<string, NodeMastery> = { ...state.mastery };
+  for (const id of credited) {
+    const existing = nextMastery[id];
+    if (existing?.status === "mastered") continue;
+    nextMastery[id] = {
+      nodeId: id,
+      status: "mastered",
+      masteryScore: MASTERY_THRESHOLD,
+      stabilityDays: 7,
+      reps: Math.max(1, existing?.reps ?? 1),
+      lapses: existing?.lapses ?? 0,
+      lastReviewedAt: now,
+      dueAt: now + 7 * DAY_MS,
+      avgResponseMs: existing?.avgResponseMs ?? null,
+      updatedAt: now,
+    };
+  }
+
+  // Mark explicitly failed/skipped frontier items as learning (0%) if unlocked, not mastered
+  for (const id of failedOrSkipped) {
+    if (nextMastery[id]?.status === "mastered") {
+      delete nextMastery[id];
+    }
+  }
+
+  const frontierNodes = getFrontierNodes(nextMastery);
+  const masteredNodeIds = KNOWLEDGE_GRAPH.filter(
+    (n) => nextMastery[n.id]?.status === "mastered",
+  ).map((n) => n.id);
+
+  const nextState: DeltaMuState = {
+    ...state,
+    diagnosticCompletedAt: now,
+    mastery: nextMastery,
+    updatedAt: now,
+  };
+
+  return {
+    state: nextState,
+    result: {
+      completedAt: now,
+      masteredNodeIds,
+      frontierNodeIds: frontierNodes.map((n) => n.id),
+      records,
+    },
+  };
+}

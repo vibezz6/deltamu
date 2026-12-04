@@ -1,0 +1,312 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  HelpCircle,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
+import { MathText } from "@/features/stem/desk/StemMath";
+import { checkMathAnswer } from "./answerCheck";
+import {
+  advanceDiagnostic,
+  applyDiagnosticToState,
+  createDiagnosticSession,
+  DIAGNOSTIC_MAX_QUESTIONS,
+  pickNextDiagnosticNodeId,
+  type DiagnosticEngineState,
+} from "./diagnostic";
+import { generateProblem } from "./generators";
+import { DOMAIN_LABELS, getNode } from "./graph";
+import type { DiagnosticResult } from "./types";
+import { useDeltaMuState } from "./useDeltaMuState";
+
+export function DiagnosticClient() {
+  const { state, commitState } = useDeltaMuState();
+  const [engine, setEngine] = useState<DiagnosticEngineState>(() =>
+    createDiagnosticSession(),
+  );
+  const [seedNonce, setSeedNonce] = useState(1);
+  const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
+  const [typed, setTyped] = useState("");
+  const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
+  const [result, setResult] = useState<DiagnosticResult | null>(null);
+  const questionStartRef = useRef<number>(Date.now());
+
+  const currentNodeId = useMemo(
+    () => (result ? null : pickNextDiagnosticNodeId(engine)),
+    [engine, result],
+  );
+
+  const problem = useMemo(() => {
+    if (!currentNodeId) return null;
+    // Stable per question index + nonce
+    return generateProblem(
+      currentNodeId,
+      (engine.records.length + 1) * 9973 + seedNonce * 131,
+    );
+  }, [currentNodeId, engine.records.length, seedNonce]);
+
+  const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
+
+  useEffect(() => {
+    questionStartRef.current = Date.now();
+    setTyped("");
+    setSelectedChoice(null);
+  }, [currentNodeId, engine.records.length]);
+
+  const handleStep = (opts: { skipped?: boolean; overrideValue?: string }) => {
+    if (!currentNodeId || !problem) return;
+    const responseMs = Math.max(500, Date.now() - questionStartRef.current);
+    const val = opts.overrideValue ?? (answerMode === "type" ? typed : selectedChoice ?? "");
+    const correct = opts.skipped
+      ? false
+      : checkMathAnswer(val, problem.answer, problem.acceptableAnswers);
+
+    const nextEngine = advanceDiagnostic(engine, currentNodeId, {
+      correct,
+      skipped: opts.skipped,
+      responseMs,
+    });
+    setEngine(nextEngine);
+
+    if (nextEngine.done || !pickNextDiagnosticNodeId(nextEngine)) {
+      const applied = applyDiagnosticToState(state, nextEngine.records);
+      commitState(applied.state);
+      setResult(applied.result);
+    }
+  };
+
+  const restartDiagnostic = () => {
+    setEngine(createDiagnosticSession());
+    setSeedNonce((n) => n + 1);
+    setResult(null);
+    setTyped("");
+    setSelectedChoice(null);
+  };
+
+  if (result) {
+    const accuracyCount = result.records.filter(
+      (r) => r.outcome === "correct-fast" || r.outcome === "correct-slow",
+    ).length;
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+          <p className="prep-meta">Placement Complete</p>
+          <h1 className="prep-display mt-2">Your Knowledge Frontier is Ready</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Based on {result.records.length} adaptive questions ({accuracyCount} answered correctly), DeltaMu mapped what you already know and unlocked your starting topics.
+          </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                <CheckCircle2 className="h-4 w-4 text-[var(--ok)]" aria-hidden />
+                <span>Concepts Credited as Mastered</span>
+              </div>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
+                {result.masteredNodeIds.length}
+              </p>
+            </div>
+
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                <span>Frontier Topics Unlocked Next</span>
+              </div>
+              <p className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
+                {result.frontierNodeIds.length}
+              </p>
+            </div>
+          </div>
+
+          {result.frontierNodeIds.length > 0 ? (
+            <div className="mt-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                Recommended Starting Topics
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {result.frontierNodeIds.slice(0, 5).map((id) => {
+                  const n = getNode(id);
+                  if (!n) return null;
+                  return (
+                    <Link
+                      key={id}
+                      href={`/session/${id}`}
+                      className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    >
+                      <span>{n.title}</span>
+                      <ArrowRight className="h-3 w-3 text-[var(--accent)]" aria-hidden />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/today"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              <span>Go to Today&rsquo;s Feed</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <Link
+              href="/map"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            >
+              <span>Inspect Knowledge Map</span>
+            </Link>
+            <button
+              type="button"
+              onClick={restartDiagnostic}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              <span>Retake</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  const stepNum = engine.records.length + 1;
+  const pct = Math.round(((stepNum - 1) / DIAGNOSTIC_MAX_QUESTIONS) * 100);
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="prep-meta">Adaptive Placement Diagnostic</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+            Find your starting level
+          </h1>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)]">
+          <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+          <span>
+            Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
+          </span>
+        </span>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+        <div
+          className="h-full rounded-full bg-[var(--accent)] transition-all"
+          style={{ width: `${Math.max(6, pct)}%` }}
+        />
+      </div>
+
+      {problem && currentNode ? (
+        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}
+            </span>
+            <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setAnswerMode("type")}
+                className={
+                  answerMode === "type"
+                    ? "rounded-[var(--radius)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)]"
+                    : "px-2.5 py-1 text-[var(--muted)]"
+                }
+              >
+                Type
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnswerMode("choice")}
+                className={
+                  answerMode === "choice"
+                    ? "rounded-[var(--radius)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)]"
+                    : "px-2.5 py-1 text-[var(--muted)]"
+                }
+              >
+                Choices
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-5 text-lg font-medium leading-relaxed text-[var(--ink)]">
+            <MathText text={problem.prompt} />
+          </div>
+
+          {answerMode === "type" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (typed.trim()) handleStep({});
+              }}
+              className="mt-6 space-y-4"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder="Type your answer (e.g. 24, 3/4, 0.25, x > 4)"
+                aria-label="Your answer"
+                className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleStep({ skipped: true })}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                  <span>I haven&rsquo;t learned this yet</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={!typed.trim()}
+                  className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-45"
+                >
+                  <span>Submit</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-6 space-y-4">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {problem.choices.map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => handleStep({ overrideValue: ch })}
+                    className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left font-mono text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => handleStep({ skipped: true })}
+                className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                <span>I haven&rsquo;t learned this yet</span>
+              </button>
+            </div>
+          )}
+
+          <p className="mt-5 text-xs text-[var(--muted)]">
+            Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned this yet&rdquo; keeps your placement accurate.
+          </p>
+        </section>
+      ) : null}
+    </div>
+  );
+}

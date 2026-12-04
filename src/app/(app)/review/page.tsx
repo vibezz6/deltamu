@@ -7,6 +7,7 @@ import {
   LOCAL_REVIEW_COOKIE,
   parseLocalReview,
 } from "@/features/stem/desk/localReview";
+import { ReviewQueueClient } from "@/features/deltamu/ReviewQueueClient";
 import { ReviewDrill } from "./ReviewDrill";
 import { CaughtUp, DeviceReview } from "./DeviceReview";
 import { prepDueItems, problemAnswerText, toDrillItems, type ReviewDrillItem } from "./drillModel";
@@ -44,7 +45,12 @@ export default async function ReviewPage() {
     body = items.length > 0 ? <ReviewDrill items={items} /> : <CaughtUp />;
   }
 
-  return <div className="mx-auto max-w-[40rem]">{body}</div>;
+  return (
+    <div className="mx-auto max-w-[40rem]">
+      <ReviewQueueClient />
+      {body}
+    </div>
+  );
 }
 
 

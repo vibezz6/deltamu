@@ -11,12 +11,13 @@ function isDeskPath(pathname: string): boolean {
   return /^\/learn\/[^/]+$/.test(pathname);
 }
 
-/** Primary masthead navigation (the dashboard is the brand link itself). */
-/** Primary masthead navigation — Prep only. Sittings = Track A map. */
+/** Primary masthead navigation for DeltaMu. */
 const NAV_LINKS = [
   { href: "/today", label: "Today" },
-  { href: "/learn", label: "Sittings" },
+  { href: "/map", label: "Map" },
+  { href: "/diagnostic", label: "Diagnostic" },
   { href: "/review", label: "Review" },
+  { href: "/learn", label: "Desk" },
   { href: "/notebook", label: "Notebook" },
 ] as const;
 
@@ -67,9 +68,12 @@ export default async function AppLayout({
           <div className="flex items-center gap-6">
             <Link
               href="/today"
-              className="text-[15px] font-semibold tracking-tight text-[var(--ink)]"
+              className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-tight text-[var(--ink)]"
             >
-              Prep
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] font-bold text-[var(--accent)]">
+                Δμ
+              </span>
+              <span>DeltaMu</span>
             </Link>
             <nav className="hidden items-center gap-5 sm:flex" aria-label="Primary">
               {NAV_LINKS.map((link) => {

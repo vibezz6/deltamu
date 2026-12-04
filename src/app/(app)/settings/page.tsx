@@ -71,7 +71,7 @@ export default async function SettingsPage() {
         Preferences &amp; account
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-        Quiet controls for how Prep looks and how your data is handled.
+        Quiet controls for how DeltaMu looks and how your data is handled.
       </p>
 
       <nav

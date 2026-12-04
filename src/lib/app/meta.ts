@@ -5,10 +5,11 @@ import pkg from "../../../package.json";
  * future surface stay in lockstep with the published version. Imported only by
  * server code, so the JSON never ships to the client bundle.
  */
-export const APP_NAME = "Prep";
+export const APP_NAME = "DeltaMu";
 
-/** Semver from package.json (e.g. "1.1.0-next.0"). */
+/** Semver from package.json. */
 export const APP_VERSION: string = pkg.version;
 
 /** One calm line describing the app — reused in the About card. */
-export const APP_TAGLINE = "A paper-first study desk. One sitting at a time.";
+export const APP_TAGLINE =
+  "Adaptive math mastery — diagnostic placement, prerequisite graph, and spaced review.";

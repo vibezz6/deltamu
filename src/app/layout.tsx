@@ -19,11 +19,12 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Prep",
-    template: "%s · Prep",
+    default: "DeltaMu",
+    template: "%s · DeltaMu",
   },
-  description: "A paper-first study desk. One sitting at a time.",
-  applicationName: "Prep",
+  description:
+    "Adaptive math mastery — diagnostic placement, prerequisite knowledge graph, and FSRS spaced review.",
+  applicationName: "DeltaMu",
   manifest: "/manifest.json",
   icons: { icon: "/favicon.svg" },
 };
