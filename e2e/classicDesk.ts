@@ -8,6 +8,7 @@ export async function openClassicDesk(page: Page) {
   await expect(summary).toBeVisible({ timeout: 15_000 });
   const details = summary.locator("..");
   if ((await details.getAttribute("open")) === null) {
-    await summary.click();
+    await summary.getByText(/classic paper-first desk/i).click();
+    await expect(details).toHaveAttribute("open", "");
   }
 }

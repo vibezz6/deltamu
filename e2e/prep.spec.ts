@@ -50,8 +50,8 @@ test.describe("Prep", () => {
 
   test("Today is a personal home: profile, track map, notes", async ({ page }) => {
     await page.goto("/today");
-    await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible({ timeout: 15_000 });
     await openClassicDesk(page);
+    await expect(page.getByRole("button", { name: /vibezz/i })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("heading", { name: /track a/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /recent notes/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /pinned/i })).toHaveCount(0);

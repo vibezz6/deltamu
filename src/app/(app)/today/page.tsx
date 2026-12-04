@@ -94,7 +94,6 @@ async function ClassicDeskArchive() {
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
-          <ProfileChip />
           {stats.preview ? <PreviewBadge /> : null}
         </div>
         <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent)] group-open:hidden">
@@ -106,6 +105,9 @@ async function ClassicDeskArchive() {
       </summary>
 
       <div className="border-t border-[var(--hairline)] px-5 pb-6 pt-4">
+        <div className="mb-2 flex justify-end">
+          <ProfileChip />
+        </div>
         <ContinueCard target={target} firstRun={firstRun} />
         {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
         <TrackMap completed={completed} lastSlug={lastSlug} />
