@@ -48,7 +48,7 @@ export function OnboardingFlow({ defaultName }: { defaultName: string }) {
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
         {step === 1
-          ? "How Prep treats your work. Plain English, no fine print."
+          ? "How DeltaMu treats your work. Plain English, no fine print."
           : "This is how your name appears in the workspace. You can keep it simple."}
       </p>
 
