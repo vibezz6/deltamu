@@ -212,13 +212,23 @@ export function applyDiagnosticToState(
       dueAt: now + 7 * DAY_MS,
       avgResponseMs: existing?.avgResponseMs ?? null,
       updatedAt: now,
+      everMastered: true,
     };
   }
 
-  // Mark explicitly failed/skipped frontier items as learning (0%) if unlocked, not mastered
+  // Mark explicitly failed/skipped mastered items as learning (80%) for review rather than erasing history
   for (const id of failedOrSkipped) {
-    if (nextMastery[id]?.status === "mastered") {
-      delete nextMastery[id];
+    const existing = nextMastery[id];
+    if (existing?.status === "mastered") {
+      nextMastery[id] = {
+        ...existing,
+        status: "learning",
+        masteryScore: 80,
+        stabilityDays: 1,
+        dueAt: now,
+        updatedAt: now,
+        everMastered: true,
+      };
     }
   }
 

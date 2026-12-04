@@ -20,7 +20,7 @@ import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
-import { pickMixedQuizNodeIds } from "./taskFeed";
+import { getDueReviewNodes, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -105,6 +105,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         rawInput,
         problem.answer,
         problem.acceptableAnswers,
+        problem.formatConstraint,
       );
 
       const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
@@ -142,7 +143,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const handleNextProblem = useCallback(() => {
     const targetReached =
       (isQuiz && sessionTotal >= 5) ||
-      (isReview && sessionTotal >= 3 && (feedback?.correct ?? false)) ||
+      (isReview && sessionCorrect >= 3) ||
       (!isQuiz &&
         !isReview &&
         (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD);
@@ -156,7 +157,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     setShowHint(false);
     setTyped("");
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, feedback, isQuiz, isReview, sessionTotal, state.mastery]);
+  }, [activeNodeId, isQuiz, isReview, sessionCorrect, sessionTotal, state.mastery]);
 
   useEffect(() => {
     if (phase !== "drill") return;
@@ -168,6 +169,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
       if (feedback) {
         if (e.key === "Enter") {
+          if (target?.closest("a, button")) return;
           e.preventDefault();
           handleNextProblem();
         }
@@ -330,6 +332,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   if (phase === "complete") {
     const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
     const unlocked = node ? getDependents(node.id) : [];
+    const stillMastered = node ? state.mastery[node.id]?.status === "mastered" : true;
+    const nextDueReviews = isReview
+      ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
+      : [];
 
     return (
       <div className="mx-auto max-w-xl space-y-6">
@@ -352,7 +358,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             {isQuiz
               ? "Your FSRS retention intervals have been updated across the tested topics."
               : isReview
-                ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                ? stillMastered
+                  ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                  : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
                 : "You proved speed and accuracy on fresh problems."}
           </p>
 
@@ -411,13 +419,31 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           ) : null}
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/today"
-              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-            >
-              <span>Back to Today&rsquo;s Feed</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+            {nextDueReviews.length > 0 ? (
+              <Link
+                href={`/session/${nextDueReviews[0].node.id}?mode=review`}
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                <span>Next Review: {nextDueReviews[0].node.shortTitle}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            ) : (
+              <Link
+                href="/today"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                <span>Back to Today&rsquo;s Feed</span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            )}
+            {nextDueReviews.length > 0 ? (
+              <Link
+                href="/today"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              >
+                <span>Today&rsquo;s Feed</span>
+              </Link>
+            ) : null}
             <Link
               href="/map"
               className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
@@ -465,7 +491,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             <ArrowLeft className="h-4 w-4" aria-hidden />
             <span>Today</span>
           </Link>
-          {!isQuiz && !isReview && node ? (
+          {!isQuiz && !isReview && node && !feedback ? (
             <button
               type="button"
               onClick={() => setPhase("learn")}
@@ -599,6 +625,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   <button
                     key={ch}
                     type="button"
+                    aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => submitAnswer(ch)}
                     className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                   >
@@ -628,6 +655,53 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           )
         ) : (
           <div className="mt-6 space-y-4">
+            {answerMode === "choice" ? (
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {problem.choices.map((ch, idx) => {
+                  const isCorrectChoice = checkMathAnswer(
+                    ch,
+                    problem.answer,
+                    problem.acceptableAnswers,
+                    problem.formatConstraint,
+                  );
+                  const isPickedWrong =
+                    !feedback.correct && ch === feedback.userAnswer;
+                  return (
+                    <button
+                      key={ch}
+                      type="button"
+                      disabled
+                      aria-label={`Option ${idx + 1}: ${ch}`}
+                      className={[
+                        "flex items-center gap-3 rounded-[var(--radius)] border px-4 py-3 text-left text-base font-medium",
+                        isCorrectChoice
+                          ? "border-[var(--ok)] bg-[var(--ok)]/10 text-[var(--ink)]"
+                          : isPickedWrong
+                            ? "border-[var(--warn)] bg-[var(--warn)]/10 text-[var(--ink)]"
+                            : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] opacity-60",
+                      ].join(" ")}
+                    >
+                      <span
+                        className={[
+                          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border font-mono text-xs",
+                          isCorrectChoice
+                            ? "border-[var(--ok)] text-[var(--ok)]"
+                            : isPickedWrong
+                              ? "border-[var(--warn)] text-[var(--warn)]"
+                              : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
+                        ].join(" ")}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span className="min-w-0">
+                        <MathText text={formatChoiceToMath(ch)} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
             <div
               className={[
                 "rounded-[var(--radius)] border p-4",
@@ -647,7 +721,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                     <>
                       <XCircle className="h-5 w-5 text-[var(--warn)]" aria-hidden />
                       <span className="text-[var(--warn)]">
-                        Not quite — answer is{" "}
+                        Not quite — correct answer is{" "}
                         <MathText text={formatChoiceToMath(problem.answer)} />
                       </span>
                     </>
@@ -670,6 +744,15 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   </span>
                 </div>
               </div>
+
+              {!feedback.correct && feedback.userAnswer.trim() ? (
+                <p className="mt-2 text-xs text-[var(--muted)]">
+                  Your answer:{" "}
+                  <span className="font-mono text-[var(--ink)]">
+                    <MathText text={formatChoiceToMath(feedback.userAnswer)} />
+                  </span>
+                </p>
+              ) : null}
 
               <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--ink)]">
                 {problem.steps.map((step, i) => (
@@ -695,7 +778,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                     !isReview &&
                     (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD) ||
                   (isQuiz && sessionTotal >= 5) ||
-                  (isReview && sessionTotal >= 3 && feedback.correct)
+                  (isReview && sessionCorrect >= 3)
                     ? "Finish Session"
                     : "Next Problem"}
                 </span>

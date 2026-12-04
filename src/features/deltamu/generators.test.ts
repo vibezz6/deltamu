@@ -37,4 +37,23 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       }
     }
   });
+
+  it("fuzz-checks 25 seeds across all 32 nodes for clean choices and self-grading", () => {
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (let s = 1; s <= 25; s++) {
+        const p = generateProblem(node.id, s * 1013 + node.id.length * 37);
+        expect(p.choices).toHaveLength(4);
+        expect(new Set(p.choices).size).toBe(4);
+        expect(p.choices).toContain(p.answer);
+        expect(
+          checkMathAnswer(p.answer, p.answer, p.acceptableAnswers, p.formatConstraint),
+        ).toBe(true);
+        for (const ch of p.choices) {
+          expect(ch).not.toMatch(/\(\d+\)$/);
+          expect(ch).not.toMatch(/\+\s*0(?:\b|$)/);
+          expect(ch).not.toContain(".5/");
+        }
+      }
+    }
+  });
 });

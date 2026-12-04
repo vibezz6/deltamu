@@ -47,7 +47,8 @@ export async function GET() {
       .from("placement_sessions")
       .select("user_id, result, started_at")
       .eq("status", SNAPSHOT_STATUS)
-      .order("started_at", { ascending: false });
+      .order("started_at", { ascending: false })
+      .limit(500);
 
     if (snapErr) {
       return NextResponse.json(
@@ -89,43 +90,28 @@ export async function GET() {
         }
       }
 
-      const missingIds = userIds.filter((uid) => !displayNameMap.has(uid));
-      await Promise.all(
-        missingIds.map(async (uid) => {
-          if (uid === user.id) {
-            const metaName =
-              typeof user.user_metadata?.username === "string"
-                ? user.user_metadata.username
-                : null;
-            displayNameMap.set(
-              uid,
-              toSafeDisplayName(metaName, user.email ?? null),
-            );
-            return;
-          }
-
-          const { data } = await admin.auth.admin.getUserById(uid);
-          const metaName =
-            typeof data?.user?.user_metadata?.username === "string"
-              ? data.user.user_metadata.username
-              : null;
-          displayNameMap.set(
-            uid,
-            toSafeDisplayName(metaName, data?.user?.email ?? null),
-          );
-        }),
-      );
+      if (!displayNameMap.has(user.id)) {
+        const metaName =
+          typeof user.user_metadata?.username === "string"
+            ? user.user_metadata.username
+            : null;
+        displayNameMap.set(
+          user.id,
+          toSafeDisplayName(metaName, user.email ?? null),
+        );
+      }
     }
 
     const now = Date.now();
-    const entries: ScoreboardEntry[] = userIds.map((uid) => {
+    const entries: ScoreboardEntry[] = userIds.map((uid, idx) => {
       const userState = stateByUser.get(uid) ?? createInitialState();
       const metrics = computeScoreboardMetrics(userState, now);
+      const isSelf = uid === user.id;
       return {
-        userId: uid,
+        entryKey: isSelf ? "self" : `learner-${idx}`,
         displayName: displayNameMap.get(uid) ?? "Learner",
         ...metrics,
-        isCurrentUser: uid === user.id,
+        isCurrentUser: isSelf,
       };
     });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -12,12 +12,13 @@ interface MobileNavProps {
 
 /**
  * MobileNav — the small-screen disclosure for the masthead links. A quiet
- * hairline panel (no drawer, no overlay theatrics); closes on navigation and
- * on Escape. Hidden at `sm:` and up, where the inline nav renders instead.
+ * hairline panel (no drawer, no overlay theatrics); closes on navigation,
+ * outside click, and Escape. Hidden at `md:` and up, where the inline nav renders.
  */
 export function MobileNav({ links }: MobileNavProps) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pathname = usePathname() ?? "";
 
   // Close when the route changes — Next keeps the layout (and this island)
   // mounted across client-side navigation.
@@ -30,12 +31,24 @@ export function MobileNav({ links }: MobileNavProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, [open]);
 
   return (
-    <div className="relative sm:hidden">
+    <div ref={containerRef} className="relative md:hidden">
       <button
         type="button"
         aria-label={open ? "Close menu" : "Open menu"}

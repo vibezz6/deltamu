@@ -224,7 +224,7 @@ export function ScoreboardCard({
 
               return (
                 <li
-                  key={entry.userId}
+                  key={entry.entryKey}
                   className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">

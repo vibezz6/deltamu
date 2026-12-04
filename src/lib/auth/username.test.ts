@@ -17,11 +17,16 @@ describe("parseAuthIdentifier", () => {
     });
   });
 
-  it("rejects empty or invalid usernames", () => {
+  it("rejects empty or invalid usernames (including synthetic domain spoofing)", () => {
     expect(parseAuthIdentifier("").ok).toBe(false);
     expect(parseAuthIdentifier("ab").ok).toBe(false);
     expect(parseAuthIdentifier("_bad").ok).toBe(false);
     expect(parseAuthIdentifier("has spaces").ok).toBe(false);
+    expect(parseAuthIdentifier(`a@${SYNTHETIC_EMAIL_DOMAIN}`).ok).toBe(false);
+    expect(parseAuthIdentifier(`bad!name@${SYNTHETIC_EMAIL_DOMAIN}`).ok).toBe(false);
+    expect(
+      parseAuthIdentifier(`${"a".repeat(30)}@${SYNTHETIC_EMAIL_DOMAIN}`).ok,
+    ).toBe(false);
   });
 
   it("accepts standard email addresses", () => {

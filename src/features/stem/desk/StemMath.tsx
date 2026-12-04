@@ -13,6 +13,9 @@ export function MathText({ text, className }: { text: string; className?: string
           const html = katex.renderToString(part.latex, {
             throwOnError: false,
             displayMode: part.display,
+            trust: false,
+            maxSize: 20,
+            maxExpand: 200,
           });
           return (
             <span

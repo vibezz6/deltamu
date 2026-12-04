@@ -58,8 +58,9 @@ export function ReviewDrill({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Enter" && event.key !== " ") return;
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT" || target?.closest("a, button")) return;
       event.preventDefault();
       if (!revealed) setRevealed(true);
     };

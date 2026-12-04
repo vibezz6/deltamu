@@ -48,4 +48,60 @@ describe("DeltaMu Storage & Backup", () => {
     expect(merged.mastery["integers-negatives"]).toBeDefined();
     expect(merged.events).toHaveLength(2);
   });
+
+  it("sanitizes unknown nodeIds, clamps spoofed XP, and caps events at 500", () => {
+    const manyEvents = Array.from({ length: 550 }, (_, idx) => ({
+      id: `ev-${idx}`,
+      nodeId: idx === 0 ? "fake-node" : "place-value",
+      kind: "lesson",
+      correct: true,
+      responseMs: 2000,
+      fluency: "fast",
+      xpEarned: 999999,
+      createdAt: 1000 + idx,
+    }));
+
+    const payload = {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {
+        "place-value": {
+          nodeId: "place-value",
+          status: "mastered",
+          masteryScore: 250,
+          stabilityDays: 9999,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: 1000,
+          dueAt: 2000,
+          avgResponseMs: 1200,
+          updatedAt: 2000,
+        },
+        "unknown-injected-node": {
+          nodeId: "unknown-injected-node",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 5,
+          reps: 1,
+          lapses: 0,
+          lastReviewedAt: 1000,
+          dueAt: 2000,
+          avgResponseMs: 1200,
+          updatedAt: 2000,
+        },
+      },
+      events: manyEvents,
+      updatedAt: 5000,
+    };
+
+    const parsed = parseDeltaMuBackupJson(payload);
+    expect(parsed).not.toBeNull();
+    expect(parsed?.mastery["unknown-injected-node"]).toBeUndefined();
+    expect(parsed?.mastery["place-value"]?.masteryScore).toBe(100);
+    expect(parsed?.mastery["place-value"]?.stabilityDays).toBe(365);
+    expect(parsed?.events.length).toBeLessThanOrEqual(500);
+    expect(parsed?.events.every((e) => e.nodeId !== "fake-node")).toBe(true);
+    expect(parsed?.events[0]?.xpEarned).toBe(60);
+  });
 });

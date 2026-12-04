@@ -2,7 +2,7 @@ import { getDailyStats } from "./taskFeed";
 import type { DeltaMuState } from "./types";
 
 export interface ScoreboardEntry {
-  userId: string;
+  entryKey: string;
   displayName: string;
   weeklyXp: number;
   todayXp: number;
@@ -46,7 +46,7 @@ export function toSafeDisplayName(
 export function computeScoreboardMetrics(
   state: DeltaMuState,
   now = Date.now(),
-): Omit<ScoreboardEntry, "userId" | "displayName" | "isCurrentUser"> {
+): Omit<ScoreboardEntry, "entryKey" | "displayName" | "isCurrentUser"> {
   const stats = getDailyStats(state, now);
   const weeklyXp = stats.last14Days
     .slice(-7)

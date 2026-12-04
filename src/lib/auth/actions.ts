@@ -30,15 +30,28 @@ function readCredentials(formData: FormData) {
   };
 }
 
+const VALID_HOST_RE = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/;
+
 async function resolveOrigin(): Promise<string> {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   if (explicit) return explicit;
 
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl && VALID_HOST_RE.test(vercelUrl)) {
+    return `https://${vercelUrl}`;
+  }
+
   const headerList = await headers();
-  const host =
-    headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
-  const proto = headerList.get("x-forwarded-proto") ?? "https";
-  return host ? `${proto}://${host}` : "";
+  const rawHost = (
+    headerList.get("x-forwarded-host") ??
+    headerList.get("host") ??
+    ""
+  ).trim();
+  if (!rawHost || !VALID_HOST_RE.test(rawHost)) return "";
+
+  const rawProto = headerList.get("x-forwarded-proto")?.trim();
+  const proto = rawProto === "http" ? "http" : "https";
+  return `${proto}://${rawHost}`;
 }
 
 async function postAuthDestination(): Promise<string> {

@@ -44,6 +44,7 @@ export interface GeneratedProblem {
   hint: string;
   steps: string[];
   targetSeconds: number;
+  formatConstraint?: "simplified-fraction" | "decimal";
 }
 
 export interface NodeMastery {
@@ -59,6 +60,8 @@ export interface NodeMastery {
   dueAt: number | null;
   avgResponseMs: number | null;
   updatedAt: number;
+  /** Preserved once mastered so dropping below 100 on review cannot re-farm mastery XP. */
+  everMastered?: boolean;
 }
 
 export interface StudyEvent {

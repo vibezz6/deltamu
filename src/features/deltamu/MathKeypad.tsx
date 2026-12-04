@@ -5,6 +5,7 @@ interface MathKeypadProps {
 }
 
 const KEYS: ReadonlyArray<{ label: string; token: string; ariaLabel: string }> = [
+  { label: "+", token: " + ", ariaLabel: "Insert plus sign" },
   { label: "−", token: "-", ariaLabel: "Insert minus sign" },
   { label: "/", token: "/", ariaLabel: "Insert fraction slash" },
   { label: ".", token: ".", ariaLabel: "Insert decimal point" },

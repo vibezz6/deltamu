@@ -95,7 +95,7 @@ describe("computeScoreboardMetrics", () => {
 
 describe("rankScoreboardEntries", () => {
   const alex: ScoreboardEntry = {
-    userId: "u1",
+    entryKey: "self",
     displayName: "Alex",
     weeklyXp: 80,
     todayXp: 25,
@@ -108,7 +108,7 @@ describe("rankScoreboardEntries", () => {
   };
 
   const sam: ScoreboardEntry = {
-    userId: "u2",
+    entryKey: "learner-1",
     displayName: "Sam",
     weeklyXp: 40,
     todayXp: 10,
@@ -121,7 +121,7 @@ describe("rankScoreboardEntries", () => {
   };
 
   const jordan: ScoreboardEntry = {
-    userId: "u3",
+    entryKey: "learner-2",
     displayName: "Jordan",
     weeklyXp: 80,
     todayXp: 35,

@@ -102,4 +102,42 @@ describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
     );
     expect(r).toBeCloseTo(Math.exp(-1), 2);
   });
+
+  it("awards 0 XP on wrong answers and prevents re-mastery XP farming", () => {
+    let state = createInitialState(1000);
+    for (let i = 0; i < 4; i++) {
+      const res = recordAttempt(state, "place-value", {
+        correct: true,
+        responseMs: 8000,
+        kind: "lesson",
+        now: 1000 + i * 5000,
+      });
+      state = res.state;
+      if (i === 3) {
+        expect(res.xpEarned).toBe(20); // 4 base + 1 fast + 15 first-mastery bonus
+        expect(res.updatedNode.everMastered).toBe(true);
+      }
+    }
+
+    // Wrong answer awards 0 XP and drops mastered score from 100 to 80
+    const miss = recordAttempt(state, "place-value", {
+      correct: false,
+      responseMs: 5000,
+      kind: "review",
+      now: 50_000,
+    });
+    expect(miss.xpEarned).toBe(0);
+    expect(miss.updatedNode.masteryScore).toBe(80);
+    expect(miss.updatedNode.everMastered).toBe(true);
+
+    // Re-reaching 100 does NOT re-award the +15 first-mastery bonus
+    const remastered = recordAttempt(miss.state, "place-value", {
+      correct: true,
+      responseMs: 6000,
+      kind: "review",
+      now: 60_000,
+    });
+    expect(remastered.newlyMastered).toBe(true);
+    expect(remastered.xpEarned).toBe(7); // 6 review + 1 fast, no +15 bonus
+  });
 });

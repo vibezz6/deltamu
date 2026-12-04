@@ -928,6 +928,9 @@ function renderTextWithMath(text: string) {
       const html = katex.renderToString(latex, {
         throwOnError: false,
         displayMode: isDisplay,
+        trust: false,
+        maxSize: 20,
+        maxExpand: 200,
       });
       parts.push(
         <span

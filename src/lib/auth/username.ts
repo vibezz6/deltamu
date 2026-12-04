@@ -42,6 +42,13 @@ export function parseAuthIdentifier(raw: string): ParsedAuthIdentifier {
     const localPart = email.split("@")[0] ?? email;
     const isSynthetic = email.endsWith(`@${SYNTHETIC_EMAIL_DOMAIN}`);
     if (isSynthetic) {
+      if (!USERNAME_RE.test(localPart)) {
+        return {
+          ok: false,
+          error:
+            "Username must be 3–24 characters using letters, numbers, dashes, or underscores.",
+        };
+      }
       return {
         ok: true,
         kind: "username",

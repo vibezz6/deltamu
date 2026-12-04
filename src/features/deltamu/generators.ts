@@ -54,6 +54,11 @@ function formatFrac(num: number, den: number): string {
   return `${sign < 0 ? "-" : ""}${n}/${d}`;
 }
 
+function formatLinear(coeff: number, constant: number): string {
+  if (constant === 0) return `${coeff}x`;
+  return `${coeff}x ${constant > 0 ? "+" : "-"} ${Math.abs(constant)}`;
+}
+
 function makeChoices(rng: () => number, answer: string, distractors: string[]): string[] {
   const seen = new Set<string>([answer]);
   const pool: string[] = [answer];
@@ -64,11 +69,33 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
     }
     if (pool.length === 4) break;
   }
-  // Fallback numeric padding if distractors collided
+  // Type-aware fallback padding if distractors ever collide
+  const ineqMatch = answer.match(/^([a-z])\s*(>=|<=|>|<)\s*(-?\d+)$/);
+  const fracMatch = answer.match(/^(-?\d+)\/(\d+)$/);
+  const linMatch = answer.match(/^(-?\d+)x(?:\s*([+-])\s*(\d+))?$/);
   let pad = 1;
   while (pool.length < 4) {
     const num = Number(answer);
-    const cand = Number.isFinite(num) ? String(num + pad * (pad % 2 === 0 ? 1 : -1)) : `${answer} (${pad})`;
+    let cand: string;
+    if (Number.isFinite(num)) {
+      cand = String(num + pad * (pad % 2 === 0 ? 1 : -1));
+    } else if (ineqMatch) {
+      const bound = Number(ineqMatch[3]);
+      const ops = [">=", "<=", ">", "<"];
+      const op = ops[pad % ops.length];
+      cand = `${ineqMatch[1]} ${op} ${bound + (pad > 2 ? pad : 0)}`;
+    } else if (fracMatch) {
+      const n = Number(fracMatch[1]);
+      const d = Number(fracMatch[2]);
+      const alt = formatFrac(n, d + pad);
+      cand = alt.includes("/") ? alt : `${n}/${d + pad + 1}`;
+    } else if (linMatch) {
+      const a = Number(linMatch[1]);
+      const b = linMatch[3] ? (linMatch[2] === "-" ? -Number(linMatch[3]) : Number(linMatch[3])) : 0;
+      cand = formatLinear(a + (pad % 2 === 0 ? 1 : 0), b + pad);
+    } else {
+      cand = `${answer} · alt ${pad}`;
+    }
     if (!seen.has(cand)) {
       seen.add(cand);
       pool.push(cand);
@@ -240,7 +267,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
         prompt: `Find the Greatest Common Factor: $\\text{GCF}(${a}, ${b})$.`,
         answer: ans,
         acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(g / 2 >= 2 ? g / 2 : 2), String(lcm(a, b)), String(Math.min(a, b))]),
+        choices: makeChoices(rng, ans, [String(Math.max(2, Math.floor(g / 2))), String(lcm(a, b)), String(Math.min(a, b))]),
         hint: "Find the largest whole number that divides both numbers with no remainder.",
         steps: [
           `List shared divisors of $${a}$ and $${b}$.`,
@@ -292,11 +319,19 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const bigN = n * k;
     const bigD = d * k;
     const ans = `${n}/${d}`;
+    const fracDistractors = [
+      formatFrac(n, d + 1),
+      formatFrac(n, d + 2),
+      formatFrac(n + 1, d + 2),
+      formatFrac(Math.max(1, d - n), d),
+      formatFrac(1, d + 1),
+    ].filter((c) => c.includes("/") && c !== ans);
     return {
       prompt: `Simplify $\\frac{${bigN}}{${bigD}}$ to lowest terms.`,
       answer: ans,
       acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [`${n}/${d + 1}`, `${n + 1}/${d}`, `${n}/${d + 2}`]),
+      choices: makeChoices(rng, ans, fracDistractors),
+      formatConstraint: "simplified-fraction",
       hint: `Find the GCF of $${bigN}$ and $${bigD}$ and divide both top and bottom by it.`,
       steps: [
         `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
@@ -422,7 +457,12 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
         prompt: `Convert $\\frac{${n}}{${d}}$ to a decimal.`,
         answer: dec,
         acceptableAnswers: [dec],
-        choices: makeChoices(rng, dec, [String(Number((Number(dec) + 0.1).toFixed(3))), String(Number((n / (d + 1)).toFixed(2))), `0.${n}${d}`]),
+        choices: makeChoices(rng, dec, [
+          String(Number((Number(dec) + 0.1).toFixed(3))),
+          String(Number((n / (d + 1)).toFixed(2))),
+          String(Number((Number(dec) + 0.05).toFixed(3))),
+        ]),
+        formatConstraint: "decimal",
         hint: `Divide numerator $${n}$ by denominator $${d}$.`,
         steps: [
           `$\\frac{${n}}{${d}} = ${n} \\div ${d}$.`,
@@ -431,11 +471,19 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       };
     }
     const ans = `${n}/${d}`;
+    const fracDistractors = [
+      formatFrac(n, d + 1),
+      formatFrac(n, d + 2),
+      formatFrac(n + 1, d + 2),
+      formatFrac(Math.max(1, d - n), d),
+      formatFrac(1, d + 3),
+    ].filter((c) => c.includes("/") && c !== ans);
     return {
       prompt: `Write $${dec}$ as a simplified fraction.`,
       answer: ans,
       acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [`${n + 1}/${d}`, `${n}/${d + 2}`, `${d}/${n}`]),
+      choices: makeChoices(rng, ans, fracDistractors),
+      formatConstraint: "simplified-fraction",
       hint: "Write the decimal over 10, 100, or 1000, then simplify by the GCF.",
       steps: [
         `Convert $${dec}$ into a fraction over a power of $10$, then divide top and bottom by their GCF.`,
@@ -645,16 +693,15 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const c = randInt(rng, 2, 9);
     const coeff = k * a;
     const constant = c - k * b;
-    const constStr = constant >= 0 ? `+ ${constant}` : `- ${Math.abs(constant)}`;
-    const ans = constant === 0 ? `${coeff}x` : `${coeff}x ${constStr}`;
+    const ans = formatLinear(coeff, constant);
     return {
       prompt: `Simplify $${k}(${a}x - ${b}) + ${c}$.`,
       answer: ans,
-      acceptableAnswers: [ans, `${coeff}x${constStr.replace(/\s+/g, "")}`],
+      acceptableAnswers: [ans, ans.replace(/\s+/g, "")],
       choices: makeChoices(rng, ans, [
-        `${coeff}x ${c - b >= 0 ? `+ ${c - b}` : `- ${Math.abs(c - b)}`}`,
-        `${k + a}x ${constStr}`,
-        `${coeff}x ${constant >= 0 ? `- ${constant + 2}` : `+ ${Math.abs(constant)}`}`,
+        formatLinear(coeff, c - b),
+        formatLinear(k + a, constant),
+        formatLinear(coeff, constant >= 0 ? -(constant + 2) : Math.abs(constant)),
       ]),
       hint: `Distribute $${k}$ to both terms inside the parentheses, then combine the constant numbers.`,
       steps: [
@@ -746,10 +793,10 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const x = randInt(rng, 2, 9);
     const b = randInt(rng, 1, 9);
     const d = (a - c) * x - b;
-    const dStr = d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`;
+    const rhsExpr = formatLinear(c, d);
     const ans = String(x);
     return {
-      prompt: `Solve for $x$: $${a}x - ${b} = ${c}x ${dStr}$.`,
+      prompt: `Solve for $x$: $${a}x - ${b} = ${rhsExpr}$.`,
       answer: ans,
       acceptableAnswers: [ans, `x = ${ans}`],
       choices: makeChoices(rng, ans, [String(x + 2), String(x + 1), String(Math.max(1, x - 2))]),
@@ -784,11 +831,18 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     }
     const rhs = -a * bound;
     const ans = `x >= ${bound}`;
+    const altBound1 = bound === 0 ? 1 : -bound;
+    const altBound2 = bound === 0 ? -1 : -bound;
     return {
       prompt: `Solve the inequality: $-${a}x \\le ${rhs}$.`,
       answer: ans,
       acceptableAnswers: [ans, `x>=${bound}`, `x ≥ ${bound}`],
-      choices: makeChoices(rng, ans, [`x <= ${bound}`, `x >= ${-bound}`, `x <= ${-bound}`]),
+      choices: makeChoices(rng, ans, [
+        `x <= ${bound}`,
+        `x >= ${altBound1}`,
+        `x <= ${altBound2}`,
+        `x > ${bound + 1}`,
+      ]),
       hint: `Dividing both sides by negative $-${a}$ FLIPS $\\le$ to $\\ge$!`,
       steps: [
         `Divide both sides by $-${a}$ and flip the sign from $\\le$ to $\\ge$.`,
@@ -876,7 +930,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
   },
 
   circles: (rng) => {
-    const r = randInt(rng, 2, 7);
+    const r = randInt(rng, 3, 8);
     if (rng() < 0.5) {
       const area = Number((3.14 * r * r).toFixed(2));
       const ans = String(area);
@@ -986,11 +1040,19 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const other = randInt(rng, 3, 7);
     const total = fav + other;
     const ans = formatFrac(fav, total);
+    const probDistractors = [
+      formatFrac(other, total),
+      formatFrac(fav, total + 1),
+      formatFrac(fav + 1, total + 1),
+      formatFrac(fav, other + 1),
+      formatFrac(1, total),
+    ].filter((c) => c.includes("/") && c !== ans);
     return {
       prompt: `A bag has $${fav}$ green marbles and $${other}$ blue marbles. What is the probability of drawing a green marble (as a simplified fraction)?`,
       answer: ans,
       acceptableAnswers: [ans, `${fav}/${total}`],
-      choices: makeChoices(rng, ans, [formatFrac(fav, other), formatFrac(other, total), formatFrac(fav + 1, total)]),
+      choices: makeChoices(rng, ans, probDistractors),
+      formatConstraint: "simplified-fraction",
       hint: "Probability = (green marbles) ÷ (total marbles).",
       steps: [
         `Total marbles $= ${fav} + ${other} = ${total}$.`,

@@ -37,6 +37,7 @@ export function DiagnosticClient() {
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<DiagnosticResult | null>(null);
   const questionStartRef = useRef<number>(Date.now());
+  const lastSubmitAtRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const currentNodeId = useMemo(
@@ -57,16 +58,27 @@ export function DiagnosticClient() {
   useEffect(() => {
     questionStartRef.current = Date.now();
     setTyped("");
-  }, [currentNodeId, engine.records.length]);
+    if (answerMode === "type") {
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [answerMode, currentNodeId, engine.records.length]);
 
   const handleStep = useCallback(
     (opts: { skipped?: boolean; overrideValue?: string }) => {
       if (!currentNodeId || !problem) return;
-      const responseMs = Math.max(500, Date.now() - questionStartRef.current);
+      const nowMs = Date.now();
+      if (nowMs - lastSubmitAtRef.current < 250) return;
+      lastSubmitAtRef.current = nowMs;
+      const responseMs = Math.max(500, nowMs - questionStartRef.current);
       const val = opts.overrideValue ?? typed;
       const correct = opts.skipped
         ? false
-        : checkMathAnswer(val, problem.answer, problem.acceptableAnswers);
+        : checkMathAnswer(
+            val,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          );
 
       const nextEngine = advanceDiagnostic(engine, currentNodeId, {
         correct,
@@ -324,6 +336,7 @@ export function DiagnosticClient() {
                   <button
                     key={ch}
                     type="button"
+                    aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => handleStep({ overrideValue: ch })}
                     className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                   >

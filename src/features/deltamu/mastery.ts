@@ -156,6 +156,7 @@ export function recordAttempt(
   const nowMastered = masteryScore >= MASTERY_THRESHOLD;
   const status: NodeMastery["status"] = nowMastered ? "mastered" : "learning";
   const newlyMastered = !wasMastered && nowMastered;
+  const everMastered = Boolean(prev.everMastered || nowMastered);
 
   const avgResponseMs =
     prev.avgResponseMs === null
@@ -177,6 +178,7 @@ export function recordAttempt(
     dueAt,
     avgResponseMs,
     updatedAt: now,
+    everMastered,
   };
 
   let nextMastery: Record<string, NodeMastery> = {
@@ -195,9 +197,9 @@ export function recordAttempt(
   if (params.correct) {
     xpEarned = params.kind === "review" ? 6 : 4;
     if (fluency === "fast") xpEarned += 1;
-    if (newlyMastered) xpEarned += nodeDef?.xpValue ?? 15;
-  } else {
-    xpEarned = 1; // Honest effort XP for working a problem
+    if (newlyMastered && !prev.everMastered) {
+      xpEarned += nodeDef?.xpValue ?? 15;
+    }
   }
 
   const event: StudyEvent = {

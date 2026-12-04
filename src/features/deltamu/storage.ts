@@ -1,5 +1,25 @@
+import { KNOWLEDGE_GRAPH } from "./graph";
 import { createInitialState } from "./mastery";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
+
+const VALID_NODE_IDS = new Set<string>(KNOWLEDGE_GRAPH.map((n) => n.id));
+const VALID_EVENT_KINDS = new Set<StudyEvent["kind"]>([
+  "lesson",
+  "review",
+  "diagnostic",
+  "quiz",
+]);
+const VALID_FLUENCY_BANDS = new Set<StudyEvent["fluency"]>([
+  "fast",
+  "steady",
+  "slow",
+]);
+const MAX_EVENTS = 500;
+const MAX_XP_PER_EVENT = 60;
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
 
 export const DELTAMU_STORAGE_KEY = "deltamu_state_v1";
 export const DELTAMU_OWNER_KEY = "deltamu_owner_v1";
@@ -67,6 +87,16 @@ export function resetLocalDeltaMuState(): DeltaMuState {
   return fresh;
 }
 
+export function clearLocalDeltaMuStorage(): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.removeItem(DELTAMU_STORAGE_KEY);
+    window.localStorage.removeItem(DELTAMU_OWNER_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function exportDeltaMuBackupJson(state: DeltaMuState): string {
   return JSON.stringify(
     {
@@ -86,12 +116,97 @@ function isValidMasteryRecord(v: unknown): v is NodeMastery {
   return (
     typeof r.nodeId === "string" &&
     (r.status === "available" || r.status === "learning" || r.status === "mastered") &&
-    typeof r.masteryScore === "number"
+    typeof r.masteryScore === "number" &&
+    Number.isFinite(r.masteryScore)
   );
 }
 
+function sanitizeMasteryRecord(nodeId: string, r: NodeMastery): NodeMastery {
+  const status = r.status;
+  const masteryScore = clamp(Math.round(r.masteryScore), 0, 100);
+  const rawStability =
+    typeof r.stabilityDays === "number" && Number.isFinite(r.stabilityDays)
+      ? r.stabilityDays
+      : 1;
+  const stabilityDays = Number(clamp(rawStability, 0.5, 365).toFixed(2));
+  const reps =
+    typeof r.reps === "number" && Number.isFinite(r.reps)
+      ? clamp(Math.round(r.reps), 0, 10_000)
+      : 0;
+  const lapses =
+    typeof r.lapses === "number" && Number.isFinite(r.lapses)
+      ? clamp(Math.round(r.lapses), 0, 10_000)
+      : 0;
+  const lastReviewedAt =
+    typeof r.lastReviewedAt === "number" && Number.isFinite(r.lastReviewedAt)
+      ? Math.round(r.lastReviewedAt)
+      : null;
+  const dueAt =
+    typeof r.dueAt === "number" && Number.isFinite(r.dueAt)
+      ? Math.round(r.dueAt)
+      : null;
+  const avgResponseMs =
+    typeof r.avgResponseMs === "number" && Number.isFinite(r.avgResponseMs)
+      ? clamp(Math.round(r.avgResponseMs), 0, 3_600_000)
+      : null;
+  const updatedAt =
+    typeof r.updatedAt === "number" && Number.isFinite(r.updatedAt)
+      ? Math.round(r.updatedAt)
+      : Date.now();
+
+  return {
+    nodeId,
+    status,
+    masteryScore,
+    stabilityDays,
+    reps,
+    lapses,
+    lastReviewedAt,
+    dueAt,
+    avgResponseMs,
+    updatedAt,
+    everMastered: Boolean(r.everMastered || status === "mastered"),
+  };
+}
+
+export function sanitizeStudyEvents(raw: unknown): StudyEvent[] {
+  if (!Array.isArray(raw)) return [];
+  const out: StudyEvent[] = [];
+  for (const item of raw) {
+    if (out.length >= MAX_EVENTS) break;
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const ev = item as Record<string, unknown>;
+    if (typeof ev.id !== "string" || !ev.id.trim() || ev.id.length > 120) continue;
+    if (typeof ev.nodeId !== "string" || !VALID_NODE_IDS.has(ev.nodeId)) continue;
+    if (!VALID_EVENT_KINDS.has(ev.kind as StudyEvent["kind"])) continue;
+    if (!VALID_FLUENCY_BANDS.has(ev.fluency as StudyEvent["fluency"])) continue;
+    if (typeof ev.correct !== "boolean") continue;
+    if (typeof ev.responseMs !== "number" || !Number.isFinite(ev.responseMs)) continue;
+    if (
+      typeof ev.createdAt !== "number" ||
+      !Number.isFinite(ev.createdAt) ||
+      ev.createdAt <= 0
+    ) {
+      continue;
+    }
+    if (typeof ev.xpEarned !== "number" || !Number.isFinite(ev.xpEarned)) continue;
+
+    out.push({
+      id: ev.id.trim(),
+      nodeId: ev.nodeId,
+      kind: ev.kind as StudyEvent["kind"],
+      correct: ev.correct,
+      responseMs: clamp(Math.round(ev.responseMs), 0, 3_600_000),
+      fluency: ev.fluency as StudyEvent["fluency"],
+      xpEarned: clamp(Math.round(ev.xpEarned), 0, MAX_XP_PER_EVENT),
+      createdAt: Math.round(ev.createdAt),
+    });
+  }
+  return out;
+}
+
 export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
-  if (!raw || typeof raw !== "object") return null;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
 
   let candidate: Record<string, unknown> = obj;
@@ -108,27 +223,34 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
   const mastery: Record<string, NodeMastery> = {};
   for (const [k, v] of Object.entries(rawMastery)) {
     if (!isValidMasteryRecord(v)) return null;
-    mastery[k] = v;
+    if (!VALID_NODE_IDS.has(k) || !VALID_NODE_IDS.has(v.nodeId)) continue;
+    mastery[k] = sanitizeMasteryRecord(k, v);
   }
 
-  const events = Array.isArray(candidate.events)
-    ? (candidate.events as StudyEvent[])
-    : [];
+  const events = sanitizeStudyEvents(candidate.events);
 
   return {
     version: 1,
     dailyGoalXp:
-      typeof candidate.dailyGoalXp === "number" && candidate.dailyGoalXp > 0
-        ? candidate.dailyGoalXp
+      typeof candidate.dailyGoalXp === "number" &&
+      Number.isFinite(candidate.dailyGoalXp) &&
+      candidate.dailyGoalXp > 0
+        ? clamp(Math.round(candidate.dailyGoalXp), 10, 500)
         : 50,
     diagnosticCompletedAt:
-      typeof candidate.diagnosticCompletedAt === "number"
-        ? candidate.diagnosticCompletedAt
+      typeof candidate.diagnosticCompletedAt === "number" &&
+      Number.isFinite(candidate.diagnosticCompletedAt) &&
+      candidate.diagnosticCompletedAt > 0
+        ? Math.round(candidate.diagnosticCompletedAt)
         : null,
     mastery,
     events,
     updatedAt:
-      typeof candidate.updatedAt === "number" ? candidate.updatedAt : Date.now(),
+      typeof candidate.updatedAt === "number" &&
+      Number.isFinite(candidate.updatedAt) &&
+      candidate.updatedAt > 0
+        ? Math.round(candidate.updatedAt)
+        : Date.now(),
   };
 }
 
