@@ -1,0 +1,55 @@
+/**
+ * Convert raw generated answer/choice strings (like "3/4", "x >= -4", "6x - 7")
+ * into clean $-delimited LaTeX for KaTeX rendering in multiple-choice buttons.
+ */
+export function formatChoiceToMath(choice: string): string {
+  const s = choice.trim();
+  if (!s) return choice;
+  if (s.includes("$")) return s;
+
+  // Pure integer / comma-grouped number / decimal (optional leading minus)
+  if (/^-?\d+(?:,\d{3})*(?:\.\d+)?$/.test(s)) {
+    return `$${s}$`;
+  }
+
+  // Pure fraction: "-3/4" or "12/5"
+  const frac = s.match(/^(-?\d+)\/(\d+)$/);
+  if (frac) {
+    const rawNum = frac[1]!;
+    const den = frac[2]!;
+    if (rawNum.startsWith("-")) {
+      return `$-\\frac{${rawNum.slice(1)}}{${den}}$`;
+    }
+    return `$\\frac{${rawNum}}{${den}}$`;
+  }
+
+  // Inequality: "x >= -4", "x <= 5", "x > 3", "x < 2"
+  const ineq = s.match(
+    /^([a-zA-Z])\s*(>=|<=|>|<|≥|≤)\s*(-?\d+(?:\.\d+)?(?:\/\d+)?)$/,
+  );
+  if (ineq) {
+    const v = ineq[1]!;
+    const rawOp = ineq[2]!;
+    const rhs = ineq[3]!;
+    const op =
+      rawOp === ">=" || rawOp === "≥"
+        ? "\\ge"
+        : rawOp === "<=" || rawOp === "≤"
+          ? "\\le"
+          : rawOp;
+    const rhsFrac = rhs.match(/^(-?\d+)\/(\d+)$/);
+    const rhsTex = rhsFrac
+      ? rhsFrac[1]!.startsWith("-")
+        ? `-\\frac{${rhsFrac[1]!.slice(1)}}{${rhsFrac[2]!}}`
+        : `\\frac{${rhsFrac[1]!}}{${rhsFrac[2]!}}`
+      : rhs;
+    return `$${v} ${op} ${rhsTex}$`;
+  }
+
+  // Simple algebraic expression / variable term: "6x - 7", "-2x + 5", "x^2"
+  if (/^[+-]?(?:\d*[a-zA-Z](?:\^\d+)?)(?:\s*[+-]\s*(?:\d*[a-zA-Z]|\d+(?:\.\d+)?))*$/.test(s)) {
+    return `$${s}$`;
+  }
+
+  return choice;
+}

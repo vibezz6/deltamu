@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -22,6 +22,8 @@ import {
 } from "./diagnostic";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getNode } from "./graph";
+import { formatChoiceToMath } from "./MathFormat";
+import { MathKeypad } from "./MathKeypad";
 import type { DiagnosticResult } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -33,9 +35,9 @@ export function DiagnosticClient() {
   const [seedNonce, setSeedNonce] = useState(1);
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [typed, setTyped] = useState("");
-  const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [result, setResult] = useState<DiagnosticResult | null>(null);
   const questionStartRef = useRef<number>(Date.now());
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const currentNodeId = useMemo(
     () => (result ? null : pickNextDiagnosticNodeId(engine)),
@@ -44,7 +46,6 @@ export function DiagnosticClient() {
 
   const problem = useMemo(() => {
     if (!currentNodeId) return null;
-    // Stable per question index + nonce
     return generateProblem(
       currentNodeId,
       (engine.records.length + 1) * 9973 + seedNonce * 131,
@@ -56,29 +57,65 @@ export function DiagnosticClient() {
   useEffect(() => {
     questionStartRef.current = Date.now();
     setTyped("");
-    setSelectedChoice(null);
   }, [currentNodeId, engine.records.length]);
 
-  const handleStep = (opts: { skipped?: boolean; overrideValue?: string }) => {
-    if (!currentNodeId || !problem) return;
-    const responseMs = Math.max(500, Date.now() - questionStartRef.current);
-    const val = opts.overrideValue ?? (answerMode === "type" ? typed : selectedChoice ?? "");
-    const correct = opts.skipped
-      ? false
-      : checkMathAnswer(val, problem.answer, problem.acceptableAnswers);
+  const handleStep = useCallback(
+    (opts: { skipped?: boolean; overrideValue?: string }) => {
+      if (!currentNodeId || !problem) return;
+      const responseMs = Math.max(500, Date.now() - questionStartRef.current);
+      const val = opts.overrideValue ?? typed;
+      const correct = opts.skipped
+        ? false
+        : checkMathAnswer(val, problem.answer, problem.acceptableAnswers);
 
-    const nextEngine = advanceDiagnostic(engine, currentNodeId, {
-      correct,
-      skipped: opts.skipped,
-      responseMs,
-    });
-    setEngine(nextEngine);
+      const nextEngine = advanceDiagnostic(engine, currentNodeId, {
+        correct,
+        skipped: opts.skipped,
+        responseMs,
+      });
+      setEngine(nextEngine);
 
-    if (nextEngine.done || !pickNextDiagnosticNodeId(nextEngine)) {
-      const applied = applyDiagnosticToState(state, nextEngine.records);
-      commitState(applied.state);
-      setResult(applied.result);
+      if (nextEngine.done || !pickNextDiagnosticNodeId(nextEngine)) {
+        const applied = applyDiagnosticToState(state, nextEngine.records);
+        commitState(applied.state);
+        setResult(applied.result);
+      }
+    },
+    [commitState, currentNodeId, engine, problem, state, typed],
+  );
+
+  useEffect(() => {
+    if (result || answerMode !== "choice" || !problem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const ch = problem.choices[idx];
+        if (ch !== undefined) {
+          e.preventDefault();
+          handleStep({ overrideValue: ch });
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [answerMode, handleStep, problem, result]);
+
+  const insertToken = (token: string) => {
+    const el = inputRef.current;
+    if (!el) {
+      setTyped((prev) => prev + token);
+      return;
     }
+    const start = el.selectionStart ?? typed.length;
+    const end = el.selectionEnd ?? typed.length;
+    const next = typed.slice(0, start) + token + typed.slice(end);
+    setTyped(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + token.length;
+      el.setSelectionRange(pos, pos);
+    });
   };
 
   const restartDiagnostic = () => {
@@ -86,7 +123,6 @@ export function DiagnosticClient() {
     setSeedNonce((n) => n + 1);
     setResult(null);
     setTyped("");
-    setSelectedChoice(null);
   };
 
   if (result) {
@@ -247,9 +283,10 @@ export function DiagnosticClient() {
                 e.preventDefault();
                 if (typed.trim()) handleStep({});
               }}
-              className="mt-6 space-y-4"
+              className="mt-6 space-y-3"
             >
               <input
+                ref={inputRef}
                 type="text"
                 autoFocus
                 value={typed}
@@ -258,7 +295,10 @@ export function DiagnosticClient() {
                 aria-label="Your answer"
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
-              <div className="flex flex-wrap items-center justify-between gap-3">
+
+              <MathKeypad onInsert={insertToken} />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => handleStep({ skipped: true })}
@@ -280,25 +320,35 @@ export function DiagnosticClient() {
           ) : (
             <div className="mt-6 space-y-4">
               <div className="grid gap-2.5 sm:grid-cols-2">
-                {problem.choices.map((ch) => (
+                {problem.choices.map((ch, idx) => (
                   <button
                     key={ch}
                     type="button"
                     onClick={() => handleStep({ overrideValue: ch })}
-                    className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left font-mono text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                   >
-                    {ch}
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
+                      {idx + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <MathText text={formatChoiceToMath(ch)} />
+                    </span>
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => handleStep({ skipped: true })}
-                className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                <span>I haven&rsquo;t learned this yet</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleStep({ skipped: true })}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                  <span>I haven&rsquo;t learned this yet</span>
+                </button>
+                <span className="font-mono text-[11px] text-[var(--muted)]">
+                  Keys 1–4 to pick
+                </span>
+              </div>
             </div>
           )}
 

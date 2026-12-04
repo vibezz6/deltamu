@@ -10,7 +10,13 @@ import {
   recordLocalVerdict,
 } from "@/features/stem/desk/localReview";
 
-export function DeviceReview({ initial }: { initial: ReviewDrillItem[] }) {
+export function DeviceReview({
+  initial,
+  hideEmpty = false,
+}: {
+  initial: ReviewDrillItem[];
+  hideEmpty?: boolean;
+}) {
   const [items, setItems] = useState(initial);
 
   useEffect(() => {
@@ -18,7 +24,7 @@ export function DeviceReview({ initial }: { initial: ReviewDrillItem[] }) {
     setItems(toDrillItems(prepDueItems(dueLocalReviews(readLocalReview()))));
   }, [initial.length]);
 
-  if (items.length === 0) return <CaughtUp />;
+  if (items.length === 0) return hideEmpty ? null : <CaughtUp />;
 
   return (
     <ReviewDrill

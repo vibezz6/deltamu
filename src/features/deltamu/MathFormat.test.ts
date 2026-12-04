@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { formatChoiceToMath } from "./MathFormat";
+
+describe("formatChoiceToMath", () => {
+  it("wraps plain numbers and negatives in inline TeX", () => {
+    expect(formatChoiceToMath("500")).toBe("$500$");
+    expect(formatChoiceToMath("-12")).toBe("$-12$");
+    expect(formatChoiceToMath("0.375")).toBe("$0.375$");
+    expect(formatChoiceToMath("4,706")).toBe("$4,706$");
+  });
+
+  it("formats fractions with \\frac", () => {
+    expect(formatChoiceToMath("3/4")).toBe("$\\frac{3}{4}$");
+    expect(formatChoiceToMath("-5/8")).toBe("$-\\frac{5}{8}$");
+  });
+
+  it("formats inequalities with \\ge and \\le", () => {
+    expect(formatChoiceToMath("x >= -4")).toBe("$x \\ge -4$");
+    expect(formatChoiceToMath("x <= 7")).toBe("$x \\le 7$");
+    expect(formatChoiceToMath("x > 4")).toBe("$x > 4$");
+  });
+
+  it("wraps algebraic expressions and leaves plain prose untouched", () => {
+    expect(formatChoiceToMath("6x - 7")).toBe("$6x - 7$");
+    expect(formatChoiceToMath("9 and -9")).toBe("9 and -9");
+  });
+});

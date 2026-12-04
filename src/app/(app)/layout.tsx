@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MobileNav } from "@/components/MobileNav";
+import { QuickThemeButton } from "@/lib/theme/QuickThemeButton";
 import { signOutAction } from "@/lib/auth/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
@@ -11,13 +12,11 @@ function isDeskPath(pathname: string): boolean {
   return /^\/learn\/[^/]+$/.test(pathname);
 }
 
-/** Primary masthead navigation for DeltaMu. */
+/** Primary masthead navigation for DeltaMu (4 clean daily tabs). */
 const NAV_LINKS = [
   { href: "/today", label: "Today" },
   { href: "/map", label: "Map" },
-  { href: "/diagnostic", label: "Diagnostic" },
   { href: "/review", label: "Review" },
-  { href: "/learn", label: "Desk" },
   { href: "/notebook", label: "Notebook" },
 ] as const;
 
@@ -126,6 +125,8 @@ export default async function AppLayout({
                 Sign in
               </Link>
             ) : null}
+
+            <QuickThemeButton />
 
             <Link
               href="/settings"

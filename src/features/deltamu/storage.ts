@@ -41,6 +41,77 @@ export function writeLocalDeltaMuState(state: DeltaMuState): void {
   }
 }
 
+export function resetLocalDeltaMuState(): DeltaMuState {
+  const fresh = createInitialState();
+  writeLocalDeltaMuState(fresh);
+  return fresh;
+}
+
+export function exportDeltaMuBackupJson(state: DeltaMuState): string {
+  return JSON.stringify(
+    {
+      app: "DeltaMu",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state,
+    },
+    null,
+    2,
+  );
+}
+
+function isValidMasteryRecord(v: unknown): v is NodeMastery {
+  if (!v || typeof v !== "object") return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.nodeId === "string" &&
+    (r.status === "available" || r.status === "learning" || r.status === "mastered") &&
+    typeof r.masteryScore === "number"
+  );
+}
+
+export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+
+  let candidate: Record<string, unknown> = obj;
+  if (obj.app === "DeltaMu" && obj.state && typeof obj.state === "object") {
+    candidate = obj.state as Record<string, unknown>;
+  }
+
+  if (candidate.version !== 1) return null;
+  if (!candidate.mastery || typeof candidate.mastery !== "object" || Array.isArray(candidate.mastery)) {
+    return null;
+  }
+
+  const rawMastery = candidate.mastery as Record<string, unknown>;
+  const mastery: Record<string, NodeMastery> = {};
+  for (const [k, v] of Object.entries(rawMastery)) {
+    if (!isValidMasteryRecord(v)) return null;
+    mastery[k] = v;
+  }
+
+  const events = Array.isArray(candidate.events)
+    ? (candidate.events as StudyEvent[])
+    : [];
+
+  return {
+    version: 1,
+    dailyGoalXp:
+      typeof candidate.dailyGoalXp === "number" && candidate.dailyGoalXp > 0
+        ? candidate.dailyGoalXp
+        : 50,
+    diagnosticCompletedAt:
+      typeof candidate.diagnosticCompletedAt === "number"
+        ? candidate.diagnosticCompletedAt
+        : null,
+    mastery,
+    events,
+    updatedAt:
+      typeof candidate.updatedAt === "number" ? candidate.updatedAt : Date.now(),
+  };
+}
+
 export function mergeDeltaMuStates(
   local: DeltaMuState,
   remote: Partial<DeltaMuState> | null | undefined,

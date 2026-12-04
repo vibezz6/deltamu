@@ -9,7 +9,7 @@ import {
 } from "@/features/stem/desk/localReview";
 import { ReviewQueueClient } from "@/features/deltamu/ReviewQueueClient";
 import { ReviewDrill } from "./ReviewDrill";
-import { CaughtUp, DeviceReview } from "./DeviceReview";
+import { DeviceReview } from "./DeviceReview";
 import { prepDueItems, problemAnswerText, toDrillItems, type ReviewDrillItem } from "./drillModel";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function ReviewPage() {
       v: 1 as const,
       items: [],
     };
-    body = <DeviceReview initial={toDrillItems(prepDueItems(dueLocalReviews(queue)))} />;
+    body = <DeviceReview initial={toDrillItems(prepDueItems(dueLocalReviews(queue)))} hideEmpty />;
   } else {
     const rows = await getDueReviewDrill();
     const items: ReviewDrillItem[] = rows.map((r) => ({
@@ -42,7 +42,7 @@ export default async function ReviewPage() {
       explanation: r.explanation,
       streak: r.streak,
     }));
-    body = items.length > 0 ? <ReviewDrill items={items} /> : <CaughtUp />;
+    body = items.length > 0 ? <ReviewDrill items={items} /> : null;
   }
 
   return (

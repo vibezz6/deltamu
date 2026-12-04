@@ -77,24 +77,32 @@ export default async function TodayPage() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-12 pt-2">
+    <div className="mx-auto max-w-4xl space-y-10 pt-2">
       <TodayFeedClient />
 
-      <div className="border-t border-[var(--hairline)] pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="prep-meta">Paper-First Desk Sittings (Classic)</p>
-          <div className="flex items-center gap-2">
+      <details className="group rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
             <ProfileChip />
             {stats.preview ? <PreviewBadge /> : null}
           </div>
-        </div>
+          <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent)] group-open:hidden">
+            Show
+          </span>
+          <span className="hidden font-mono text-xs uppercase tracking-[0.12em] text-[var(--muted)] group-open:inline">
+            Hide
+          </span>
+        </summary>
 
-        <ContinueCard target={target} firstRun={firstRun} />
-        {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
-        <TrackMap completed={completed} lastSlug={lastSlug} />
-        <HomePins />
-        <HomeNotes />
-      </div>
+        <div className="border-t border-[var(--hairline)] px-5 pb-6 pt-4">
+          <ContinueCard target={target} firstRun={firstRun} />
+          {target ? <RitualPanel href={target.href} sittingLabel={target.label} /> : null}
+          <TrackMap completed={completed} lastSlug={lastSlug} />
+          <HomePins />
+          <HomeNotes />
+        </div>
+      </details>
     </div>
   );
 }

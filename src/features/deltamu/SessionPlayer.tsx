@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -18,6 +18,8 @@ import { checkMathAnswer } from "./answerCheck";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
+import { formatChoiceToMath } from "./MathFormat";
+import { MathKeypad } from "./MathKeypad";
 import { pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -31,10 +33,17 @@ interface FeedbackState {
   correct: boolean;
   fluency: FluencyBand;
   xpEarned: number;
+  masteryDelta: number;
   responseSec: number;
   userAnswer: string;
   fireCredited: string[];
 }
+
+const PACE_LABELS: Record<FluencyBand, string> = {
+  fast: "Fast pace",
+  steady: "Steady pace",
+  slow: "Slow pace",
+};
 
 export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
@@ -58,6 +67,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const [fireSummary, setFireSummary] = useState<string[]>([]);
   const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
   const startTimeRef = useRef<number>(Date.now());
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const quizNodes = useMemo(
     () => (isQuiz ? pickMixedQuizNodeIds(state, 5) : []),
@@ -84,6 +94,123 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     }
   }, [phase, questionIndex, feedback]);
 
+  const currentMastery = node ? state.mastery[node.id] : undefined;
+  const masteryPct = currentMastery?.masteryScore ?? 0;
+
+  const submitAnswer = useCallback(
+    (rawInput: string) => {
+      if (feedback) return;
+      const responseMs = Math.max(400, Date.now() - startTimeRef.current);
+      const correct = checkMathAnswer(
+        rawInput,
+        problem.answer,
+        problem.acceptableAnswers,
+      );
+
+      const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
+      const outcome = recordAttempt(state, activeNodeId, {
+        correct,
+        responseMs,
+        kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
+      });
+
+      const latestEvent = outcome.state.events[0];
+      commitState(outcome.state, latestEvent ? [latestEvent] : []);
+
+      setSessionXp((x) => x + outcome.xpEarned);
+      setSessionTotal((t) => t + 1);
+      if (correct) setSessionCorrect((c) => c + 1);
+      if (outcome.fireCreditedNodeIds.length > 0) {
+        setFireSummary((prev) =>
+          Array.from(new Set([...prev, ...outcome.fireCreditedNodeIds])),
+        );
+      }
+
+      setFeedback({
+        correct,
+        fluency: outcome.fluency,
+        xpEarned: outcome.xpEarned,
+        masteryDelta: outcome.updatedNode.masteryScore - priorScore,
+        responseSec: Number((responseMs / 1000).toFixed(1)),
+        userAnswer: rawInput,
+        fireCredited: outcome.fireCreditedNodeIds,
+      });
+    },
+    [activeNodeId, commitState, feedback, isQuiz, isReview, problem, state],
+  );
+
+  const handleNextProblem = useCallback(() => {
+    const targetReached =
+      (isQuiz && sessionTotal >= 5) ||
+      (isReview && sessionTotal >= 3 && (feedback?.correct ?? false)) ||
+      (!isQuiz &&
+        !isReview &&
+        (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD);
+
+    if (targetReached) {
+      setPhase("complete");
+      return;
+    }
+
+    setFeedback(null);
+    setShowHint(false);
+    setTyped("");
+    setQuestionIndex((i) => i + 1);
+  }, [activeNodeId, feedback, isQuiz, isReview, sessionTotal, state.mastery]);
+
+  useEffect(() => {
+    if (phase !== "drill") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const inTextInput =
+        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
+
+      if (feedback) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleNextProblem();
+        }
+        return;
+      }
+
+      if (answerMode === "choice" && ["1", "2", "3", "4"].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const ch = problem.choices[idx];
+        if (ch !== undefined) {
+          e.preventDefault();
+          submitAnswer(ch);
+        }
+        return;
+      }
+
+      if (!inTextInput && (e.key === "h" || e.key === "H")) {
+        e.preventDefault();
+        setShowHint((h) => !h);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [answerMode, feedback, handleNextProblem, phase, problem.choices, submitAnswer]);
+
+  const insertToken = (token: string) => {
+    const el = inputRef.current;
+    if (!el) {
+      setTyped((prev) => prev + token);
+      return;
+    }
+    const start = el.selectionStart ?? typed.length;
+    const end = el.selectionEnd ?? typed.length;
+    const next = typed.slice(0, start) + token + typed.slice(end);
+    setTyped(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + token.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   if (!isQuiz && !node) {
     return (
       <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
@@ -101,65 +228,6 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       </div>
     );
   }
-
-  const currentMastery = node ? state.mastery[node.id] : undefined;
-  const masteryPct = currentMastery?.masteryScore ?? 0;
-
-  const submitAnswer = (rawInput: string) => {
-    if (feedback) return;
-    const responseMs = Math.max(400, Date.now() - startTimeRef.current);
-    const correct = checkMathAnswer(
-      rawInput,
-      problem.answer,
-      problem.acceptableAnswers,
-    );
-
-    const outcome = recordAttempt(state, activeNodeId, {
-      correct,
-      responseMs,
-      kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
-    });
-
-    const latestEvent = outcome.state.events[0];
-    commitState(outcome.state, latestEvent ? [latestEvent] : []);
-
-    setSessionXp((x) => x + outcome.xpEarned);
-    setSessionTotal((t) => t + 1);
-    if (correct) setSessionCorrect((c) => c + 1);
-    if (outcome.fireCreditedNodeIds.length > 0) {
-      setFireSummary((prev) =>
-        Array.from(new Set([...prev, ...outcome.fireCreditedNodeIds])),
-      );
-    }
-
-    setFeedback({
-      correct,
-      fluency: outcome.fluency,
-      xpEarned: outcome.xpEarned,
-      responseSec: Number((responseMs / 1000).toFixed(1)),
-      userAnswer: rawInput,
-      fireCredited: outcome.fireCreditedNodeIds,
-    });
-  };
-
-  const handleNextProblem = () => {
-    const targetReached =
-      (isQuiz && sessionTotal >= 5) ||
-      (isReview && sessionTotal >= 3 && (feedback?.correct ?? false)) ||
-      (!isQuiz &&
-        !isReview &&
-        (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD);
-
-    if (targetReached) {
-      setPhase("complete");
-      return;
-    }
-
-    setFeedback(null);
-    setShowHint(false);
-    setTyped("");
-    setQuestionIndex((i) => i + 1);
-  };
 
   // =========================================================================
   // PHASE 1: LEARN CARD (Core Idea + 2 Worked Examples)
@@ -221,7 +289,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   ))}
                 </ol>
                 <p className="mt-3 font-mono text-xs font-semibold text-[var(--ok)]">
-                  Answer: {ex.answer}
+                  Answer: <MathText text={formatChoiceToMath(ex.answer)} />
                 </p>
               </div>
             ))}
@@ -371,6 +439,21 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
       : masteryPct;
 
+  const deltaLabel =
+    feedback === null
+      ? ""
+      : isQuiz || isReview
+        ? feedback.correct
+          ? `Review extended · ${PACE_LABELS[feedback.fluency]}`
+          : "Reset interval · Try another"
+        : feedback.masteryDelta > 0
+          ? `+${feedback.masteryDelta}% mastery · ${PACE_LABELS[feedback.fluency]}`
+          : feedback.masteryDelta < 0
+            ? `${feedback.masteryDelta}% mastery · Try another`
+            : feedback.correct
+              ? `100% mastered · ${PACE_LABELS[feedback.fluency]}`
+              : "Try another";
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -475,9 +558,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 e.preventDefault();
                 if (typed.trim()) submitAnswer(typed);
               }}
-              className="mt-6 space-y-4"
+              className="mt-6 space-y-3"
             >
               <input
+                ref={inputRef}
                 type="text"
                 autoFocus
                 value={typed}
@@ -486,7 +570,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 aria-label="Answer input"
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
-              <div className="flex flex-wrap items-center justify-between gap-3">
+
+              <MathKeypad onInsert={insertToken} />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowHint((h) => !h)}
@@ -508,25 +595,35 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           ) : (
             <div className="mt-6 space-y-4">
               <div className="grid gap-2.5 sm:grid-cols-2">
-                {problem.choices.map((ch) => (
+                {problem.choices.map((ch, idx) => (
                   <button
                     key={ch}
                     type="button"
                     onClick={() => submitAnswer(ch)}
-                    className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left font-mono text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                   >
-                    {ch}
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
+                      {idx + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <MathText text={formatChoiceToMath(ch)} />
+                    </span>
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowHint((h) => !h)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowHint((h) => !h)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                  <span>{showHint ? "Hide hint (H)" : "Need a hint? (H)"}</span>
+                </button>
+                <span className="font-mono text-[11px] text-[var(--muted)]">
+                  Keys 1–4 to pick
+                </span>
+              </div>
             </div>
           )
         ) : (
@@ -544,22 +641,34 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   {feedback.correct ? (
                     <>
                       <CheckCircle2 className="h-5 w-5 text-[var(--ok)]" aria-hidden />
-                      <span className="text-[var(--ok)]">
-                        Correct ({feedback.fluency})
-                      </span>
+                      <span className="text-[var(--ok)]">Correct</span>
                     </>
                   ) : (
                     <>
                       <XCircle className="h-5 w-5 text-[var(--warn)]" aria-hidden />
                       <span className="text-[var(--warn)]">
-                        Not quite — answer is {problem.answer}
+                        Not quite — answer is{" "}
+                        <MathText text={formatChoiceToMath(problem.answer)} />
                       </span>
                     </>
                   )}
                 </div>
-                <span className="font-mono text-xs text-[var(--muted)]">
-                  {feedback.responseSec}s · +{feedback.xpEarned} XP
-                </span>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={[
+                      "rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                      feedback.correct
+                        ? "border-[var(--ok)]/40 bg-[var(--surface)] text-[var(--ok)]"
+                        : "border-[var(--warn)]/40 bg-[var(--surface)] text-[var(--warn)]",
+                    ].join(" ")}
+                  >
+                    {deltaLabel}
+                  </span>
+                  <span className="font-mono text-xs text-[var(--muted)]">
+                    {feedback.responseSec}s · +{feedback.xpEarned} XP
+                  </span>
+                </div>
               </div>
 
               <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--ink)]">
@@ -571,7 +680,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               </ol>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-mono text-[11px] text-[var(--muted)]">
+                Press Enter to continue
+              </span>
               <button
                 type="button"
                 autoFocus

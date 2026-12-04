@@ -10,6 +10,7 @@ import {
   collectBackup,
   parseBackup,
 } from "@/features/prep/backup";
+import { DeltaMuBackupSection } from "@/features/deltamu/DeltaMuBackupSection";
 import {
   deleteAccountAction,
   exportMyDataAction,
@@ -154,10 +155,12 @@ export function DataPrivacySection({
 
   return (
     <div className="space-y-8">
-      {/* This-device backup */}
-      <div className="space-y-3">
+      <DeltaMuBackupSection />
+
+      {/* This-device backup (Classic Prep) */}
+      <div className="space-y-3 border-t border-[var(--hairline)] pt-6">
         <div>
-          <p className="text-sm font-medium text-[var(--ink)]">Back up this device</p>
+          <p className="text-sm font-medium text-[var(--ink)]">Back up Classic Desk &amp; Notebook</p>
           <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
             Download your Prep progress, notes, and pins as one JSON file —
             then import it on another browser to pick up where you left off.
