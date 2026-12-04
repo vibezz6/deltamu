@@ -62,7 +62,7 @@ export function DeltaMuBackupSection() {
 
   const handleReset = () => {
     const fresh = resetLocalDeltaMuState();
-    commitState({ ...createInitialState(), ...fresh });
+    commitState({ ...createInitialState(), ...fresh }, [], { replace: true });
     setConfirmReset(false);
     setErrorMessage(null);
     setStatusMessage("DeltaMu progress on this device has been reset.");

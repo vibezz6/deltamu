@@ -57,15 +57,23 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <Card className="mt-8 space-y-5">
       <form action={formAction} className="space-y-4" noValidate>
-        <Field label="Email">
+        <Field
+          label="Username or email"
+          hint={
+            mode === "signup"
+              ? "3–24 letters/numbers (no email needed) — or use your email."
+              : undefined
+          }
+        >
           {(id) => (
             <Input
               id={id}
-              name="email"
-              type="email"
-              inputMode="email"
-              placeholder="you@example.com"
-              autoComplete="email"
+              name="identifier"
+              type="text"
+              placeholder="alex  or  you@example.com"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
               required
               disabled={pending}
             />

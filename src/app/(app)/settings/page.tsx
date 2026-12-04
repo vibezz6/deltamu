@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
 import { ThemeToggle } from "@/lib/theme/ThemeToggle";
 import { LEGACY_COOKIE, legacyOpen } from "@/features/prep/gate";
+import { formatAuthDisplayLabel } from "@/lib/auth/username";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { AccountSection } from "./AccountSection";
@@ -50,7 +51,7 @@ async function getViewer(): Promise<Viewer> {
       configured: true,
       signedIn: true,
       displayName: profile?.display_name ?? "",
-      email: user.email ?? null,
+      email: formatAuthDisplayLabel(user.email),
     };
   } catch {
     return { configured: true, signedIn: false, displayName: "", email: null };

@@ -2,9 +2,29 @@ import { createInitialState } from "./mastery";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
 
 export const DELTAMU_STORAGE_KEY = "deltamu_state_v1";
+export const DELTAMU_OWNER_KEY = "deltamu_owner_v1";
 
 function isBrowser(): boolean {
   return typeof window !== "undefined" && typeof window.localStorage !== "undefined";
+}
+
+function readStoredOwner(): string | null {
+  if (!isBrowser()) return null;
+  try {
+    return window.localStorage.getItem(DELTAMU_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredOwner(userId: string | null): void {
+  if (!isBrowser()) return;
+  try {
+    if (userId) window.localStorage.setItem(DELTAMU_OWNER_KEY, userId);
+    else window.localStorage.removeItem(DELTAMU_OWNER_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function readLocalDeltaMuState(): DeltaMuState {
@@ -153,6 +173,30 @@ export function mergeDeltaMuStates(
   };
 }
 
+function hasAnyProgress(s: DeltaMuState): boolean {
+  return (
+    Object.keys(s.mastery).length > 0 ||
+    s.events.length > 0 ||
+    s.diagnosticCompletedAt !== null
+  );
+}
+
+function needsCloudUpload(
+  merged: DeltaMuState,
+  remote: Partial<DeltaMuState> | null | undefined,
+): boolean {
+  if (!hasAnyProgress(merged)) return false;
+  if (!remote) return true;
+  if (Object.keys(merged.mastery).length > Object.keys(remote.mastery ?? {}).length) {
+    return true;
+  }
+  if (merged.events.length > (remote.events?.length ?? 0)) return true;
+  if ((merged.diagnosticCompletedAt ?? 0) > (remote.diagnosticCompletedAt ?? 0)) {
+    return true;
+  }
+  return merged.updatedAt > (remote.updatedAt ?? 0);
+}
+
 export interface SyncStatusResult {
   authenticated: boolean;
   synced: boolean;
@@ -165,17 +209,44 @@ export async function pullDeltaMuFromCloud(): Promise<{
   const local = readLocalDeltaMuState();
   if (!isBrowser()) return { authenticated: false, state: local };
   try {
-    const res = await fetch("/api/deltamu/sync", { method: "GET" });
+    const res = await fetch("/api/deltamu/sync", {
+      method: "GET",
+      cache: "no-store",
+    });
     if (!res.ok) return { authenticated: false, state: local };
     const data = (await res.json()) as {
       authenticated?: boolean;
-      state?: Partial<DeltaMuState>;
+      userId?: string;
+      state?: Partial<DeltaMuState> | null;
     };
-    if (!data.authenticated || !data.state) {
+    if (!data.authenticated || !data.userId) {
       return { authenticated: false, state: local };
     }
-    const merged = mergeDeltaMuStates(local, data.state);
+
+    const storedOwner = readStoredOwner();
+    const remoteState = data.state ?? null;
+
+    // Different account signed in on this browser -> isolate to remote state
+    if (storedOwner && storedOwner !== data.userId) {
+      const cleanRemote = remoteState
+        ? mergeDeltaMuStates(createInitialState(), remoteState)
+        : createInitialState();
+      writeStoredOwner(data.userId);
+      writeLocalDeltaMuState(cleanRemote);
+      return { authenticated: true, state: cleanRemote };
+    }
+
+    // Guest-to-account upgrade or same user -> merge and auto-push pre-login progress
+    const merged = remoteState
+      ? mergeDeltaMuStates(local, remoteState)
+      : local;
+    writeStoredOwner(data.userId);
     writeLocalDeltaMuState(merged);
+
+    if (needsCloudUpload(merged, remoteState)) {
+      await pushDeltaMuToCloud(merged, merged.events);
+    }
+
     return { authenticated: true, state: merged };
   } catch {
     return { authenticated: false, state: local };
@@ -185,6 +256,7 @@ export async function pullDeltaMuFromCloud(): Promise<{
 export async function pushDeltaMuToCloud(
   state: DeltaMuState,
   newEvents: StudyEvent[] = [],
+  options: { replace?: boolean } = {},
 ): Promise<SyncStatusResult> {
   if (!isBrowser()) return { authenticated: false, synced: false };
   try {
@@ -192,9 +264,12 @@ export async function pushDeltaMuToCloud(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        state,
         diagnosticCompletedAt: state.diagnosticCompletedAt,
+        dailyGoalXp: state.dailyGoalXp,
         mastery: Object.values(state.mastery),
         events: newEvents,
+        replace: Boolean(options.replace),
       }),
     });
     if (!res.ok) return { authenticated: false, synced: false };

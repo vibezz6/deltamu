@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createInitialState } from "./mastery";
 import {
   pullDeltaMuFromCloud,
@@ -16,6 +16,7 @@ export function useDeltaMuState() {
   const [state, setState] = useState<DeltaMuState>(() => createInitialState());
   const [ready, setReady] = useState(false);
   const [syncMode, setSyncMode] = useState<CloudSyncState>("checking");
+  const isAuthenticatedRef = useRef(false);
 
   useEffect(() => {
     const local = readLocalDeltaMuState();
@@ -25,6 +26,7 @@ export function useDeltaMuState() {
     let cancelled = false;
     pullDeltaMuFromCloud().then(({ authenticated, state: merged }) => {
       if (cancelled) return;
+      isAuthenticatedRef.current = authenticated;
       setState(merged);
       setSyncMode(authenticated ? "cloud" : "local");
     });
@@ -35,17 +37,22 @@ export function useDeltaMuState() {
   }, []);
 
   const commitState = useCallback(
-    (next: DeltaMuState, newEvents: StudyEvent[] = []) => {
+    (
+      next: DeltaMuState,
+      newEvents: StudyEvent[] = [],
+      options: { replace?: boolean } = {},
+    ) => {
       setState(next);
       writeLocalDeltaMuState(next);
-      if (syncMode === "cloud" || syncMode === "syncing") {
+      if (isAuthenticatedRef.current) {
         setSyncMode("syncing");
-        pushDeltaMuToCloud(next, newEvents).then((res) => {
+        pushDeltaMuToCloud(next, newEvents, options).then((res) => {
+          isAuthenticatedRef.current = res.authenticated;
           setSyncMode(res.authenticated ? "cloud" : "local");
         });
       }
     },
-    [syncMode],
+    [],
   );
 
   return { state, ready, syncMode, commitState };

@@ -44,6 +44,7 @@ export async function GET() {
     version: APP_VERSION,
     supabaseConfigured: configured,
     supabaseReachable,
+    cloudSyncReady: supabaseReachable,
     deltamuTablesReady,
     subjectCount,
     ...(errorMessage ? { error: errorMessage } : {}),

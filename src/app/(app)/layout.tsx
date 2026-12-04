@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { MobileNav } from "@/components/MobileNav";
 import { QuickThemeButton } from "@/lib/theme/QuickThemeButton";
 import { signOutAction } from "@/lib/auth/actions";
+import { formatAuthDisplayLabel } from "@/lib/auth/username";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,7 +42,7 @@ async function getViewerLabel(): Promise<string | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  return profile?.display_name ?? user.email ?? null;
+  return profile?.display_name ?? formatAuthDisplayLabel(user.email) ?? null;
 }
 
 export default async function AppLayout({

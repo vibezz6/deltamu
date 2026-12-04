@@ -2,15 +2,15 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { DASHBOARD_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
+import { parseAuthIdentifier } from "@/lib/auth/username";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
-import { DASHBOARD_PATH, ONBOARDING_PATH } from "@/lib/auth/routes";
+import {
+  createServiceRoleClient,
+  isServiceRoleConfigured,
+} from "@/lib/supabase/service";
 
-/**
- * Shape returned to {@link https://react.dev/reference/react/useActionState useActionState}.
- * `error` renders inline; `message` carries a calm success note (e.g. "check
- * your email"). Both are optional so the initial state is simply `{}`.
- */
 export interface AuthFormState {
   error?: string;
   message?: string;
@@ -21,16 +21,15 @@ const NOT_CONNECTED: AuthFormState = {
 };
 
 function readCredentials(formData: FormData) {
+  const identifier = String(
+    formData.get("identifier") ?? formData.get("email") ?? "",
+  ).trim();
   return {
-    email: String(formData.get("email") ?? "").trim(),
+    identifier,
     password: String(formData.get("password") ?? ""),
   };
 }
 
-/**
- * Best-effort origin for the email confirmation redirect. Prefers an explicit
- * `NEXT_PUBLIC_SITE_URL`, otherwise reconstructs it from the request headers.
- */
 async function resolveOrigin(): Promise<string> {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
   if (explicit) return explicit;
@@ -42,7 +41,6 @@ async function resolveOrigin(): Promise<string> {
   return host ? `${proto}://${host}` : "";
 }
 
-/** Resolve the post-auth landing: /onboarding until finished, else /dashboard. */
 async function postAuthDestination(): Promise<string> {
   const supabase = await createClient();
   const {
@@ -60,10 +58,10 @@ async function postAuthDestination(): Promise<string> {
 }
 
 /**
- * Create an account with email + password. Supabase emails a confirmation link
- * pointing at `/auth/callback`. When email confirmation is enabled (the default)
- * there is no session yet, so we surface a "check your email" message; if it is
- * disabled the returned session lets us head straight into onboarding.
+ * Create an account with either:
+ *  - a simple username + password (provisioned immediately via service-role
+ *    with auto-confirmed synthetic email + completed profile, zero inbox step)
+ *  - or a standard email + password via Supabase email verification.
  */
 export async function signUpAction(
   _prev: AuthFormState,
@@ -71,25 +69,60 @@ export async function signUpAction(
 ): Promise<AuthFormState> {
   if (!isSupabaseConfigured()) return NOT_CONNECTED;
 
-  const { email, password } = readCredentials(formData);
-  if (!email || !password) {
-    return { error: "Enter your email and a password to continue." };
-  }
+  const { identifier, password } = readCredentials(formData);
+  const parsed = parseAuthIdentifier(identifier);
+  if (!parsed.ok) return { error: parsed.error };
   if (password.length < 8) {
     return { error: "Use at least 8 characters for your password." };
   }
 
   const supabase = await createClient();
+
+  if (parsed.kind === "username" && isServiceRoleConfigured()) {
+    const admin = createServiceRoleClient();
+    const { data: created, error: createErr } = await admin.auth.admin.createUser({
+      email: parsed.email,
+      password,
+      email_confirm: true,
+      user_metadata: { username: parsed.username },
+    });
+
+    if (createErr || !created.user) {
+      const msg = createErr?.message ?? "Could not create account.";
+      if (/already|exists|registered/i.test(msg)) {
+        return {
+          error: "That username is already taken. Try another or sign in.",
+        };
+      }
+      return { error: msg };
+    }
+
+    const nowIso = new Date().toISOString();
+    await admin.from("profiles").upsert({
+      id: created.user.id,
+      display_name: parsed.username,
+      terms_accepted_at: nowIso,
+      onboarding_completed_at: nowIso,
+    });
+
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email: parsed.email,
+      password,
+    });
+    if (signInErr) return { error: signInErr.message };
+
+    redirect(DASHBOARD_PATH);
+  }
+
   const origin = await resolveOrigin();
   const { data, error } = await supabase.auth.signUp({
-    email,
+    email: parsed.email,
     password,
     options: { emailRedirectTo: `${origin}/auth/callback` },
   });
 
   if (error) return { error: error.message };
 
-  // Confirmation disabled → session present → go straight to onboarding.
   if (data.session) redirect(ONBOARDING_PATH);
 
   return {
@@ -98,26 +131,36 @@ export async function signUpAction(
   };
 }
 
-/** Sign in with email + password, then land on /onboarding (until finished) or /dashboard. */
+/** Sign in with username or email + password. */
 export async function signInAction(
   _prev: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
   if (!isSupabaseConfigured()) return NOT_CONNECTED;
 
-  const { email, password } = readCredentials(formData);
-  if (!email || !password) {
-    return { error: "Enter your email and password to continue." };
+  const { identifier, password } = readCredentials(formData);
+  const parsed = parseAuthIdentifier(identifier);
+  if (!parsed.ok) return { error: parsed.error };
+  if (!password) {
+    return { error: "Enter your password to continue." };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
+  const { error } = await supabase.auth.signInWithPassword({
+    email: parsed.email,
+    password,
+  });
+  if (error) {
+    if (/invalid/i.test(error.message)) {
+      return { error: "Wrong username/email or password." };
+    }
+    return { error: error.message };
+  }
 
   redirect(await postAuthDestination());
 }
 
-/** Sign out and return to the calm landing page. Safe to call unconfigured. */
+/** Sign out and return to the landing page. */
 export async function signOutAction(): Promise<void> {
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
