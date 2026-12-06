@@ -40,6 +40,24 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("12", "13")).toBe(false);
   });
 
+  it("accepts factored quadratics in either order, with spaces", () => {
+    expect(checkMathAnswer("(x + 3)(x + 2)", "(x+2)(x+3)")).toBe(true);
+    expect(checkMathAnswer("(x+3)(x+2)", "(x+2)(x+3)")).toBe(true);
+    expect(checkMathAnswer("(x-3)(x+2)", "(x+2)(x-3)")).toBe(true);
+    expect(checkMathAnswer("(x+2)*(x+3)", "(x+3)(x+2)")).toBe(true);
+    expect(checkMathAnswer("(x+1)(x+6)", "(x+2)(x+3)")).toBe(false);
+    expect(checkMathAnswer("(x-2)(x-3)", "(x+2)(x+3)")).toBe(false);
+  });
+
+  it("accepts ordered pairs and rejects a swap or a thousands-separator number", () => {
+    expect(checkMathAnswer("(2, 3)", "(2,3)")).toBe(true);
+    expect(checkMathAnswer("2, 3", "(2,3)")).toBe(true);
+    expect(checkMathAnswer("(3/2, 4)", "(1.5, 4)")).toBe(true);
+    expect(checkMathAnswer("(3, 2)", "(2, 3)")).toBe(false);
+    expect(checkMathAnswer("4,706", "4706")).toBe(true);
+    expect(checkMathAnswer("4,706", "(4, 706)")).toBe(false);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);

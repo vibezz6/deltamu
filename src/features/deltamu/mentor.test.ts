@@ -21,6 +21,14 @@ const MENTOR_NODES = [
   "circles",
   "angles-triangles",
   "pythagorean-theorem",
+  "factoring-quadratics",
+  "graphing-lines",
+  "graphing-systems",
+  "distance-midpoint",
+  "parallel-transversals",
+  "similar-triangles",
+  "surface-area-volume",
+  "right-triangle-trig",
 ] as const;
 
 function expectCleanMath(text: string) {
@@ -96,6 +104,23 @@ describe("mentor mistake diagnosis", () => {
     }
     expect(decimalCase).not.toBeNull();
     expect(diagnoseMistake(decimalCase!, "0.5")?.patternId).toBe("swapped-rise-run");
+  });
+
+  it("explains a sign error while factoring", () => {
+    const { problem, mistake } = findMistake("factoring-quadratics", "factor-sign-flip");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("factor-sign-flip");
+    expect(diagnosis?.diagnosis).toMatch(/sign/i);
+    expect(
+      checkMathAnswer("(x + 3)(x + 2)", "(x+2)(x+3)"),
+    ).toBe(true);
+  });
+
+  it("explains a swapped trig ratio", () => {
+    const { problem, mistake } = findMistake("right-triangle-trig", "trig-swapped-ratio");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("trig-swapped-ratio");
+    expect(diagnosis?.diagnosis).toMatch(/opposite|adjacent|hypotenuse|upside/i);
   });
 
   it("explains using the diameter in place of the radius", () => {

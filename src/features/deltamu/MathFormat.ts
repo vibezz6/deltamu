@@ -46,6 +46,16 @@ export function formatChoiceToMath(choice: string): string {
     return `$${v} ${op} ${rhsTex}$`;
   }
 
+  const pair = s.match(/^\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)$/);
+  if (pair) {
+    return `$(${pair[1]}, ${pair[2]})$`;
+  }
+
+  const factored = s.match(/^\(x\s*([+-])\s*(\d+)\)\s*\(x\s*([+-])\s*(\d+)\)$/i);
+  if (factored) {
+    return `$(x${factored[1]}${factored[2]})(x${factored[3]}${factored[4]})$`;
+  }
+
   // Simple algebraic expression / variable term: "6x - 7", "-2x + 5", "x^2"
   if (/^[+-]?(?:\d*[a-zA-Z](?:\^\d+)?)(?:\s*[+-]\s*(?:\d*[a-zA-Z]|\d+(?:\.\d+)?))*$/.test(s)) {
     return `$${s}$`;

@@ -6,6 +6,12 @@ import { AreaRect } from "@/features/stem/AreaRect";
 import { AngleVisual } from "@/features/stem/AngleVisual";
 import { CircleVisual } from "@/features/stem/CircleVisual";
 import { CoordinateVisual } from "@/features/stem/CoordinateVisual";
+import {
+  PrismVisual,
+  RightTriangleVisual,
+  SimilarTrianglesVisual,
+  TransversalVisual,
+} from "@/features/stem/GeometryFigures";
 import { StackDollars } from "@/features/stem/StackDollars";
 import { RBar } from "@/features/stem/RBar";
 
@@ -30,6 +36,14 @@ export function TeachVisual({ visual }: { visual: TeachVisualSpec }) {
       return <CircleVisual spec={visual} />;
     case "coordinate":
       return <CoordinateVisual spec={visual} />;
+    case "transversal":
+      return <TransversalVisual spec={visual} />;
+    case "similar":
+      return <SimilarTrianglesVisual spec={visual} />;
+    case "prism":
+      return <PrismVisual spec={visual} />;
+    case "right-triangle":
+      return <RightTriangleVisual spec={visual} />;
     case "stackdollars":
       return <StackDollars spec={visual} />;
     case "rbar":

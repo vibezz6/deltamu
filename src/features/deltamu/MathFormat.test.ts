@@ -20,6 +20,13 @@ describe("formatChoiceToMath", () => {
     expect(formatChoiceToMath("x > 4")).toBe("$x > 4$");
   });
 
+  it("formats ordered pairs and factored quadratics", () => {
+    expect(formatChoiceToMath("(2, 3)")).toBe("$(2, 3)$");
+    expect(formatChoiceToMath("(2,3)")).toBe("$(2, 3)$");
+    expect(formatChoiceToMath("(x+2)(x+3)")).toBe("$(x+2)(x+3)$");
+    expect(formatChoiceToMath("(x - 3)(x + 1)")).toBe("$(x-3)(x+1)$");
+  });
+
   it("wraps algebraic expressions and leaves plain prose untouched", () => {
     expect(formatChoiceToMath("6x - 7")).toBe("$6x - 7$");
     expect(formatChoiceToMath("9 and -9")).toBe("9 and -9");

@@ -6,7 +6,8 @@ import type { CircleSpec } from "@/features/stem/sampleLessons";
  * Themed via Ink & Paper tokens. Matches style of NumberLine/FractionBar etc.
  */
 export function CircleVisual({ spec }: { spec: CircleSpec }) {
-  const r = Math.max(10, Math.min(spec.radius, 80));
+  const mathR = spec.radius;
+  const r = 46;
   const size = r * 2 + 40;
   const cx = size / 2;
   const cy = size / 2;
@@ -16,7 +17,7 @@ export function CircleVisual({ spec }: { spec: CircleSpec }) {
       viewBox={`0 0 ${size} ${size}`}
       className="mt-3 w-full max-w-[220px]"
       role="img"
-      aria-label={`Circle with radius ${r}`}
+      aria-label={`Circle with radius ${mathR}`}
       fill="none"
     >
       {/* Circle */}
@@ -48,7 +49,7 @@ export function CircleVisual({ spec }: { spec: CircleSpec }) {
         fill="var(--accent)"
         fontFamily="monospace"
       >
-        r={r}
+        r={mathR}
       </text>
 
       {/* Optional arc highlight */}

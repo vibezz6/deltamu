@@ -6,6 +6,13 @@ import { FractionBar } from "@/features/stem/FractionBar";
 import { PercentGrid } from "@/features/stem/PercentGrid";
 import { AreaRect } from "@/features/stem/AreaRect";
 import { AngleVisual } from "@/features/stem/AngleVisual";
+import { CoordinateVisual } from "@/features/stem/CoordinateVisual";
+import {
+  PrismVisual,
+  RightTriangleVisual,
+  SimilarTrianglesVisual,
+  TransversalVisual,
+} from "@/features/stem/GeometryFigures";
 import { TeachVisual } from "@/features/stem/TeachVisual";
 import { RBar } from "@/features/stem/RBar";
 import { StackDollars } from "@/features/stem/StackDollars";
@@ -54,6 +61,54 @@ describe("teach visuals", () => {
     render(<AreaRect spec={{ kind: "rectangle", w: 5, h: 3 }} />);
     expect(screen.getByText("5")).toBeTruthy();
     expect(screen.getByText("3")).toBeTruthy();
+  });
+
+  it("CoordinateVisual draws a segment between two points on a window", () => {
+    const { container } = render(
+      <CoordinateVisual
+        spec={{
+          kind: "coordinate",
+          points: [
+            { x: 0, y: 1, label: "(0, 1)" },
+            { x: 2, y: 5, label: "(2, 5)" },
+          ],
+          segments: [{ x1: 0, y1: 1, x2: 2, y2: 5 }],
+          window: { minX: -1, maxX: 3, minY: -1, maxY: 6 },
+        }}
+      />,
+    );
+    expect(screen.getByText("(0, 1)")).toBeTruthy();
+    expect(screen.getByText("(2, 5)")).toBeTruthy();
+    expect(container.querySelectorAll("circle").length).toBe(2);
+  });
+
+  it("draws parallel lines, similar triangles, a prism, and a right triangle", () => {
+    expect(
+      render(
+        <TransversalVisual spec={{ kind: "transversal", degrees: 70, given: "upper-sw", ask: "lower-ne" }} />,
+      ).container.textContent,
+    ).toContain("70°");
+    cleanup();
+    expect(
+      render(
+        <SimilarTrianglesVisual
+          spec={{ kind: "similar", leftBase: "3", leftHeight: "4", rightBase: "6", rightHeight: "?" }}
+        />,
+      ).container.textContent,
+    ).toContain("?");
+    cleanup();
+    expect(
+      render(<PrismVisual spec={{ kind: "prism", length: "4", width: "3", height: "2" }} />).container.textContent,
+    ).toContain("4");
+    cleanup();
+    const triangle = render(
+      <RightTriangleVisual spec={{ kind: "right-triangle", adjacent: "4", opposite: "3", hypotenuse: "5", angle: "A" }} />,
+    );
+    expect(triangle.container.textContent).toContain("A");
+    cleanup();
+    expect(
+      render(<TeachVisual visual={{ kind: "transversal", degrees: 40, given: "upper-sw", ask: "lower-sw" }} />).container.querySelector("svg"),
+    ).toBeTruthy();
   });
 
   it("AngleVisual shows the degree label and two rays", () => {

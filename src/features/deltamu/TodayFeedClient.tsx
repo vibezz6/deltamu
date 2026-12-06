@@ -157,7 +157,7 @@ export function TodayFeedClient() {
               className="inline-flex items-center gap-1.5 font-medium text-[var(--accent)] hover:underline"
             >
               <Network className="h-3.5 w-3.5" aria-hidden />
-              <span>View 32-node Graph</span>
+              <span>{`View ${KNOWLEDGE_GRAPH.length}-node Graph`}</span>
             </Link>
             <Link
               href="/diagnostic"

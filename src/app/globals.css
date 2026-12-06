@@ -24,6 +24,14 @@
   --radius-lg: 0.625rem;
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
 
+  /* Stem SVG figures use these names. They follow the lamplight tokens above. */
+  --text-heading: var(--ink);
+  --rule: var(--hairline);
+  --rule-strong: var(--muted);
+  --accent-border: var(--accent);
+  --accent-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --bg-sunken: var(--bg);
+
   /* spacing rhythm mirror: 8 / 12 / 16 / 24 / 40 */
   --space-2: 0.5rem;
   --space-3: 0.75rem;
