@@ -4,6 +4,7 @@ import {
   createDepthGenerators,
   DEPTH_TARGET_SECONDS,
 } from "./depthGenerators";
+import { createUpperGenerators, UPPER_TARGET_SECONDS } from "./upperGenerators";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 /** Seedable Mulberry32 PRNG for deterministic unit tests + fresh live problems. */
@@ -174,6 +175,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   "pythagorean-theorem": 28,
   "stats-probability": 26,
   ...DEPTH_TARGET_SECONDS,
+  ...UPPER_TARGET_SECONDS,
 };
 
 const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
@@ -1382,6 +1384,14 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     };
   },
   ...createDepthGenerators({
+    randInt,
+    pick,
+    makeChoices,
+    attachMentor,
+    formatFrac,
+    formatLinear,
+  }),
+  ...createUpperGenerators({
     randInt,
     pick,
     makeChoices,

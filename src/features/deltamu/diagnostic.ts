@@ -6,12 +6,14 @@ import {
   KNOWLEDGE_GRAPH,
 } from "./graph";
 import { classifyFluency, MASTERY_THRESHOLD } from "./mastery";
-import type {
-  DeltaMuState,
-  DiagnosticAnswerRecord,
-  DiagnosticResult,
-  MathTier,
-  NodeMastery,
+import {
+  ALL_TIERS,
+  MAX_TIER,
+  type DeltaMuState,
+  type DiagnosticAnswerRecord,
+  type DiagnosticResult,
+  type MathTier,
+  type NodeMastery,
 } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,6 +33,10 @@ const TIER_SEED_ORDER: Record<MathTier, string[]> = {
   4: ["algebra-expressions", "like-terms-distributive", "exponents-roots", "integer-exponents", "scientific-notation"],
   5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems"],
   6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem"],
+  7: ["quadratic-formula", "polynomial-operations", "exponentials-logarithms", "rational-radical-expressions", "complex-numbers", "sequences-series"],
+  8: ["unit-circle-radians", "trig-identities-equations", "function-composition-inverses", "vectors-polar-intro"],
+  9: ["derivatives-power-chain", "limits-continuity", "derivative-applications", "definite-integrals"],
+  10: ["determinants-inverses", "matrix-operations", "eigenvalues-transformations"],
 };
 
 export function createDiagnosticSession(): DiagnosticEngineState {
@@ -56,10 +62,10 @@ export function pickNextDiagnosticNodeId(
   }
 
   // Search nearby tiers outward if current tier exhausted
-  for (let delta = 1; delta <= 5; delta++) {
+  for (let delta = 1; delta <= MAX_TIER - 1; delta++) {
     for (const dir of [-1, 1] as const) {
       const t = (engine.currentTier + delta * dir) as MathTier;
-      if (t >= 1 && t <= 6) {
+      if (t >= 1 && t <= MAX_TIER) {
         for (const id of TIER_SEED_ORDER[t]) {
           if (!asked.has(id)) return id;
         }
@@ -97,7 +103,7 @@ export function advanceDiagnostic(
   // Adaptive tier adjustment
   let nextTier = engine.currentTier;
   if (outcome === "correct-fast") {
-    nextTier = Math.min(6, engine.currentTier + 1) as MathTier;
+    nextTier = Math.min(MAX_TIER, engine.currentTier + 1) as MathTier;
   } else if (outcome === "correct-slow") {
     // Stay or step up if already passed 2 in current tier
     const sameTierPasses = nextRecords.filter(
@@ -106,7 +112,7 @@ export function advanceDiagnostic(
         (r.outcome === "correct-fast" || r.outcome === "correct-slow"),
     ).length;
     if (sameTierPasses >= 2) {
-      nextTier = Math.min(6, engine.currentTier + 1) as MathTier;
+      nextTier = Math.min(MAX_TIER, engine.currentTier + 1) as MathTier;
     }
   } else {
     nextTier = Math.max(1, engine.currentTier - 1) as MathTier;
@@ -164,7 +170,7 @@ export function applyDiagnosticToState(
   const failedTiers = records
     .filter((r) => r.outcome === "incorrect" || r.outcome === "skipped")
     .map((r) => r.tier);
-  const minFailedTier = failedTiers.length > 0 ? Math.min(...failedTiers) : 7;
+  const minFailedTier = failedTiers.length > 0 ? Math.min(...failedTiers) : MAX_TIER + 1;
   const maxPassedTier = Math.max(
     0,
     ...records
@@ -173,7 +179,7 @@ export function applyDiagnosticToState(
   );
 
   const byTier = getNodesByTier();
-  for (const t of [1, 2, 3, 4, 5, 6] as MathTier[]) {
+  for (const t of ALL_TIERS) {
     if (t < minFailedTier && t <= maxPassedTier) {
       for (const n of byTier[t]) {
         if (!failedOrSkipped.has(n.id)) {

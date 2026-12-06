@@ -1,0 +1,1523 @@
+import type { GeneratedProblem, MistakePattern } from "./types";
+
+type Rng = () => number;
+type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
+
+export interface UpperTools {
+  randInt: (rng: Rng, min: number, max: number) => number;
+  pick: <T>(rng: Rng, items: readonly T[]) => T;
+  makeChoices: (rng: Rng, answer: string, distractors: string[]) => string[];
+  attachMentor: (
+    patternId: string,
+    draft: ProblemDraft,
+    mistakes: MistakePattern[],
+  ) => ProblemDraft;
+  formatFrac: (num: number, den: number) => string;
+  formatLinear: (coeff: number, constant: number) => string;
+}
+
+export const UPPER_TARGET_SECONDS: Record<string, number> = {
+  "polynomial-operations": 34,
+  "quadratic-formula": 36,
+  "rational-radical-expressions": 34,
+  "exponentials-logarithms": 30,
+  "complex-numbers": 32,
+  "sequences-series": 30,
+  "unit-circle-radians": 32,
+  "trig-identities-equations": 34,
+  "function-composition-inverses": 32,
+  "vectors-polar-intro": 30,
+  "limits-continuity": 34,
+  "derivatives-power-chain": 34,
+  "derivative-applications": 36,
+  "definite-integrals": 36,
+  "matrix-operations": 34,
+  "determinants-inverses": 34,
+  "eigenvalues-transformations": 38,
+};
+
+/** Coefficients from highest power down to the constant term. */
+function formatPoly(highToLow: readonly number[]): string {
+  const degree = highToLow.length - 1;
+  const parts: string[] = [];
+  highToLow.forEach((coeff, index) => {
+    if (coeff === 0) return;
+    const power = degree - index;
+    const abs = Math.abs(coeff);
+    let body = "";
+    if (power === 0) body = String(abs);
+    else if (power === 1) body = abs === 1 ? "x" : `${abs}x`;
+    else body = abs === 1 ? `x^${power}` : `${abs}x^${power}`;
+    if (parts.length === 0) parts.push(coeff < 0 ? `-${body}` : body);
+    else parts.push(coeff < 0 ? `- ${body}` : `+ ${body}`);
+  });
+  return parts.length === 0 ? "0" : parts.join(" ");
+}
+
+function shiftPoly(highToLow: readonly number[], index: number, delta: number): number[] {
+  const next = [...highToLow];
+  next[index] = (next[index] ?? 0) + delta;
+  return next;
+}
+
+function polyDistractors(highToLow: readonly number[]): string[] {
+  const answer = formatPoly(highToLow);
+  const seen = new Set<string>([answer]);
+  const out: string[] = [];
+  const tweaks: Array<[number, number]> = [
+    [0, 1],
+    [highToLow.length - 1, 1],
+    [0, -1],
+    [Math.min(1, highToLow.length - 1), 1],
+    [highToLow.length - 1, -1],
+  ];
+  for (const [index, delta] of tweaks) {
+    const text = formatPoly(shiftPoly(highToLow, index, delta));
+    if (seen.has(text) || text === "0") continue;
+    seen.add(text);
+    out.push(text);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function binom(k: number): string {
+  if (k === 0) return "(x)";
+  if (k > 0) return `(x+${k})`;
+  return `(x-${-k})`;
+}
+
+function orderedFactors(p: number, q: number): string {
+  return p <= q ? `${binom(p)}${binom(q)}` : `${binom(q)}${binom(p)}`;
+}
+
+function numericDistractors(answer: number, wrongs: number[]): string[] {
+  const used = new Set<number>([answer]);
+  const out: string[] = [];
+  for (const value of [...wrongs, answer + 1, answer - 1, answer + 2, answer - 2, answer + 3, answer + 4]) {
+    if (used.has(value)) continue;
+    used.add(value);
+    out.push(String(value));
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function fractionDistractors(
+  formatFrac: UpperTools["formatFrac"],
+  num: number,
+  den: number,
+): string[] {
+  const answer = formatFrac(num, den);
+  const value = num / den;
+  const candidates: Array<[number, number]> = [
+    [den, num],
+    [num, den + 1],
+    [num + 1, den],
+    [num + den, den],
+    [1, den],
+    [num, den + 2],
+  ];
+  const out: string[] = [];
+  const seen = new Set<string>([answer]);
+  for (const [n, d] of candidates) {
+    if (d === 0) continue;
+    if (Math.abs(n / d - value) < 1e-9) continue;
+    const text = formatFrac(n, d);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push(text);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function pairText(x: number, y: number): string {
+  return `(${x}, ${y})`;
+}
+
+function pairDistractors(x: number, y: number): string[] {
+  const answer = pairText(x, y);
+  const candidates = [
+    pairText(y, x),
+    pairText(x + 1, y),
+    pairText(x, y + 1),
+    pairText(x - 1, y),
+    pairText(-x, y),
+    pairText(x + y, 0),
+  ];
+  const out: string[] = [];
+  const seen = new Set<string>([answer]);
+  for (const text of candidates) {
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push(text);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function complexText(real: number, imag: number): string {
+  const imagBody = Math.abs(imag) === 1 ? "i" : `${Math.abs(imag)}i`;
+  if (real === 0) return imag < 0 ? `-${imagBody}` : imagBody;
+  return `${real} ${imag < 0 ? "-" : "+"} ${imagBody}`;
+}
+
+function pmatrix(a: number, b: number, c: number, d: number): string {
+  return `\\begin{pmatrix} ${a} & ${b} \\\\ ${c} & ${d} \\end{pmatrix}`;
+}
+
+function avoidZero(rng: Rng, randInt: UpperTools["randInt"], min: number, max: number): number {
+  let value = 0;
+  for (let attempt = 0; attempt < 8 && value === 0; attempt++) {
+    value = randInt(rng, min, max);
+  }
+  return value === 0 ? 1 : value;
+}
+
+const RADIANS = [
+  { deg: 30, rad: "pi/6", sin: "1/2", cos: "sqrt(3)/2" },
+  { deg: 45, rad: "pi/4", sin: "sqrt(2)/2", cos: "sqrt(2)/2" },
+  { deg: 60, rad: "pi/3", sin: "sqrt(3)/2", cos: "1/2" },
+  { deg: 90, rad: "pi/2", sin: "1", cos: "0" },
+  { deg: 120, rad: "2pi/3", sin: "sqrt(3)/2", cos: "-1/2" },
+  { deg: 180, rad: "pi", sin: "0", cos: "-1" },
+  { deg: 270, rad: "3pi/2", sin: "-1", cos: "0" },
+  { deg: 360, rad: "2pi", sin: "0", cos: "1" },
+] as const;
+
+const RADIAN_POOL = ["pi/6", "pi/4", "pi/3", "pi/2", "2pi/3", "pi", "3pi/2", "2pi", "pi/5"];
+const TRIG_VALUE_POOL = ["0", "1", "-1", "1/2", "-1/2", "sqrt(2)/2", "sqrt(3)/2"];
+
+function trigValueLatex(value: string): string {
+  if (value === "sqrt(2)/2") return "\\sqrt{2}/2";
+  if (value === "sqrt(3)/2") return "\\sqrt{3}/2";
+  if (value === "1/2") return "\\frac{1}{2}";
+  if (value === "-1/2") return "-\\frac{1}{2}";
+  return value;
+}
+
+function poolExcept(answer: string, pool: readonly string[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>([answer]);
+  for (const item of pool) {
+    if (seen.has(item)) continue;
+    seen.add(item);
+    out.push(item);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+const TRIPLES = [
+  [3, 4, 5],
+  [5, 12, 13],
+  [8, 15, 17],
+  [7, 24, 25],
+] as const;
+
+const INTEGRALS = [
+  { coeff: 1, n: 1, b: 2 },
+  { coeff: 1, n: 1, b: 4 },
+  { coeff: 2, n: 1, b: 3 },
+  { coeff: 1, n: 2, b: 3 },
+  { coeff: 3, n: 2, b: 2 },
+  { coeff: 1, n: 3, b: 2 },
+  { coeff: 2, n: 1, b: 5 },
+  { coeff: 4, n: 2, b: 3 },
+  { coeff: 1, n: 1, b: 6 },
+  { coeff: 2, n: 3, b: 2 },
+] as const;
+
+function intPow(base: number, exp: number): number {
+  let value = 1;
+  for (let i = 0; i < exp; i++) value *= base;
+  return value;
+}
+
+const UNIMODULAR = [
+  [2, 1, 1, 1],
+  [3, 1, 2, 1],
+  [3, 2, 1, 1],
+  [4, 1, 3, 1],
+  [2, 1, 3, 2],
+  [3, 1, 5, 2],
+  [1, 2, 0, 1],
+  [4, 3, 1, 1],
+] as const;
+
+export function createUpperGenerators(
+  tools: UpperTools,
+): Record<string, (rng: Rng) => ProblemDraft> {
+  const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
+
+  return {
+    "polynomial-operations": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const a2 = randInt(rng, 1, 4);
+        const b2 = randInt(rng, 1, 4);
+        const a1 = randInt(rng, 1, 6);
+        let b1 = randInt(rng, -5, 5);
+        if (a1 + b1 === 0) b1 += b1 >= 0 ? 1 : -1;
+        const a0 = randInt(rng, 1, 7);
+        let b0 = randInt(rng, -6, 6);
+        if (a0 + b0 === 0) b0 += b0 >= 0 ? 1 : -1;
+        const sum = [a2 + b2, a1 + b1, a0 + b0];
+        const answer = formatPoly(sum);
+        const left = formatPoly([a2, a1, a0]);
+        const right = formatPoly([b2, b1, b0]);
+        return attachMentor(
+          "poly-add",
+          {
+            prompt: `Add $(${left}) + (${right})$.`,
+            answer,
+            acceptableAnswers: [answer.replace(/\s+/g, "")],
+            choices: makeChoices(rng, answer, polyDistractors(sum)),
+            hint: "Add the coefficients of matching powers. Leave unlike powers as they are.",
+            steps: [
+              `$x^2$ terms: $${a2} + ${b2} = ${a2 + b2}$.`,
+              `$x$ terms: $${a1} + (${b1}) = ${a1 + b1}$. Constants: $${a0} + (${b0}) = ${a0 + b0}$.`,
+              `The sum is $${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "poly-added-exponents",
+              answer: formatPoly([a2 + b2 + 1, a1 + b1, a0 + b0]),
+              diagnosis:
+                "Like terms add their coefficients. The powers themselves stay put, so the $x^2$ exponent does not increase.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const p = randInt(rng, 1, 6);
+        const q = randInt(rng, -6, 6);
+        const safeQ = q === 0 ? 2 : q;
+        const coeffs = [1, p + safeQ, p * safeQ];
+        const answer = formatPoly(coeffs);
+        const expr = `${binom(p)}${binom(safeQ)}`;
+        return attachMentor(
+          "poly-expand",
+          {
+            prompt: `Expand $${expr}$.`,
+            answer,
+            acceptableAnswers: [answer.replace(/\s+/g, "")],
+            choices: makeChoices(rng, answer, polyDistractors(coeffs)),
+            hint: "Distribute each term of the first binomial across the second, then combine like powers.",
+            steps: [
+              `The product of the first terms is $x^2$.`,
+              `The cross terms add to $${p + safeQ}x$, and the constants multiply to $${p * safeQ}$.`,
+              `So $${expr} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "poly-added-constants",
+              answer: formatPoly([1, p + safeQ, p + safeQ]),
+              diagnosis:
+                "The constant term is the product of the two constants, not their sum. The middle term is the one that adds.",
+            },
+          ],
+        );
+      }
+      const n = randInt(rng, 2, 9);
+      const answer = orderedFactors(-n, n);
+      const wrongSquare = `${binom(-n)}${binom(-n)}`;
+      const wrongSum = `${binom(-n)}${binom(n + 1)}`;
+      const wrongSign = `${binom(n)}${binom(n)}`;
+      return attachMentor(
+        "poly-difference-of-squares",
+        {
+          prompt: `Factor $x^2 - ${n * n}$.`,
+          answer,
+          acceptableAnswers: [orderedFactors(n, -n), answer.replace(/\s+/g, "")],
+          choices: makeChoices(rng, answer, [wrongSquare, wrongSum, wrongSign, orderedFactors(-n, n + 2)]),
+          hint: "A difference of squares $x^2 - n^2$ factors as $(x - n)(x + n)$.",
+          steps: [
+            `$${n * n} = ${n}^2$.`,
+            `$x^2 - ${n}^2 = (x - ${n})(x + ${n})$.`,
+          ],
+        },
+        [
+          {
+            id: "poly-same-sign-factors",
+            answer: wrongSquare,
+            diagnosis:
+              "Both binomials were given the same sign. A difference of squares needs one sum and one difference so the middle terms cancel.",
+          },
+        ],
+      );
+    },
+
+    "quadratic-formula": (rng) => {
+      const p = randInt(rng, -5, 6);
+      const q = randInt(rng, -5, 6);
+      const b = -(p + q);
+      const c = p * q;
+      const disc = b * b - 4 * c;
+      const expr = formatPoly([1, b, c]);
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const added = b * b + 4 * c;
+        return attachMentor(
+          "quadratic-discriminant",
+          {
+            prompt: `Find the discriminant of $${expr} = 0$.`,
+            answer: String(disc),
+            acceptableAnswers: [String(disc)],
+            choices: makeChoices(rng, String(disc), numericDistractors(disc, [added, b * b, c, Math.abs(b)])),
+            hint: "The discriminant is $b^2 - 4ac$.",
+            steps: [
+              `Here $a = 1$, $b = ${b}$, and $c = ${c}$.`,
+              `$b^2 - 4ac = ${b * b} - 4 \\cdot ${c} = ${disc}$.`,
+            ],
+          },
+          [
+            {
+              id: "discriminant-sign",
+              answer: String(added),
+              diagnosis:
+                "The discriminant subtracts $4ac$. Adding $4ac$ to $b^2$ counts the roots incorrectly.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const larger = Math.max(p, q);
+        const smaller = Math.min(p, q);
+        return attachMentor(
+          "quadratic-larger-root",
+          {
+            prompt: `What is the larger real solution of $${expr} = 0$?`,
+            answer: String(larger),
+            acceptableAnswers: [String(larger), `x = ${larger}`],
+            choices: makeChoices(
+              rng,
+              String(larger),
+              numericDistractors(larger, [smaller, p + q, c, -b]),
+            ),
+            hint: "The solutions are the numbers that add to $-b$ and multiply to $c$. Take the larger one.",
+            steps: [
+              `The roots are $${p}$ and $${q}$.`,
+              `The larger root is $${larger}$.`,
+            ],
+          },
+          [
+            {
+              id: "quadratic-smaller-root",
+              answer: String(smaller),
+              diagnosis:
+                "That is the smaller root. The larger solution is the one farther to the right on the number line.",
+            },
+          ],
+        );
+      }
+      return attachMentor(
+        "quadratic-product",
+        {
+          prompt: `The equation $${expr} = 0$ has real solutions. What is their product?`,
+          answer: String(c),
+          acceptableAnswers: [String(c)],
+          choices: makeChoices(rng, String(c), numericDistractors(c, [p + q, disc, -b, Math.max(p, q)])),
+          hint: "For $x^2 + bx + c = 0$, the product of the solutions is the constant term $c$.",
+          steps: [
+            `The solutions are $${p}$ and $${q}$.`,
+            `Their product is $${p} \\cdot ${q} = ${c}$.`,
+          ],
+        },
+        [
+          {
+            id: "quadratic-sum-for-product",
+            answer: String(p + q),
+            diagnosis:
+              "That sum is $-b$, the sum of the roots. The product of the roots is the constant term.",
+          },
+        ],
+      );
+    },
+
+    "rational-radical-expressions": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const k = randInt(rng, 2, 6);
+        const n = pick(rng, [2, 3, 5, 6, 7, 10]);
+        const inside = k * k * n;
+        const answer = `${k}√${n}`;
+        const distractors = [`${k * k}√${n}`, `${k}√${n + 1}`, `√${k * n}`, n === k ? `${k}√${n + 2}` : `${n}√${k}`]
+          .filter((item) => item !== answer);
+        return attachMentor(
+          "radical-simplify",
+          {
+            prompt: `Simplify $\\sqrt{${inside}}$. Write the exact radical in simplest form.`,
+            answer,
+            acceptableAnswers: [answer, `${k}*sqrt(${n})`, `${k}sqrt(${n})`],
+            choices: makeChoices(rng, answer, distractors),
+            hint: "Factor out the largest perfect square hiding inside the root.",
+            steps: [
+              `$${inside} = ${k * k} \\cdot ${n}$, and $${k * k}$ is a perfect square.`,
+              `$\\sqrt{${inside}} = ${k}\\sqrt{${n}}$.`,
+            ],
+          },
+          [
+            {
+              id: "radical-left-square-outside",
+              answer: `${k * k}√${n}`,
+              diagnosis:
+                `The factor pulled out of the root is the square root of $${k * k}$, which is $${k}$, not $${k * k}$ itself.`,
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const p = randInt(rng, 2, 8);
+        const answer = `x + ${p}`;
+        return attachMentor(
+          "rational-cancel",
+          {
+            prompt: `Simplify $\\dfrac{x^2 - ${p * p}}{x - ${p}}$ for $x \\neq ${p}$.`,
+            answer,
+            acceptableAnswers: [answer, `x+${p}`],
+            choices: makeChoices(rng, answer, [`x - ${p}`, `x + ${p * p}`, `${p}x`, `x^2 + ${p}`]),
+            hint: "Factor the numerator as a difference of squares, then cancel the shared factor.",
+            steps: [
+              `$x^2 - ${p * p} = (x - ${p})(x + ${p})$.`,
+              `Cancel $x - ${p}$. The simplified expression is $${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "rational-sign-after-cancel",
+              answer: `x - ${p}`,
+              diagnosis:
+                "After canceling $x - p$, the remaining binomial is $x + p$. The minus sign belonged to the canceled factor.",
+            },
+          ],
+        );
+      }
+      const a = randInt(rng, 2, 8);
+      const b = randInt(rng, 2, 6);
+      const c = randInt(rng, 2, 5);
+      const answer = String(a * c);
+      return attachMentor(
+        "rational-product",
+        {
+          prompt: `Simplify $\\dfrac{${a}x}{${b}} \\cdot \\dfrac{${b * c}}{x}$ for $x \\neq 0$.`,
+          answer,
+          acceptableAnswers: [answer],
+          choices: makeChoices(rng, answer, numericDistractors(a * c, [a, c, a + c, b * c])),
+          hint: "Cancel the shared factors of $x$ and the denominator before multiplying what remains.",
+          steps: [
+            `The $x$ factors cancel, and $${b}$ cancels as well.`,
+            `What remains is $${a} \\cdot ${c} = ${a * c}$.`,
+          ],
+        },
+        [
+          {
+            id: "rational-forgot-second-factor",
+            answer: String(a),
+            diagnosis:
+              "The $x$ and the shared denominator cancel, but the remaining numerator factor still multiplies the other numerator.",
+          },
+        ],
+      );
+    },
+
+    "exponentials-logarithms": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const coeff = randInt(rng, 2, 5);
+        const exp = randInt(rng, 2, 6);
+        const power = intPow(2, exp);
+        const answer = coeff * power;
+        return attachMentor(
+          "exp-evaluate",
+          {
+            prompt: `Evaluate $${coeff} \\cdot 2^{${exp}}$.`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(rng, String(answer), numericDistractors(answer, [coeff * exp, power, coeff + power, exp])),
+            hint: "Evaluate the power of $2$ first, then multiply by the coefficient.",
+            steps: [
+              `$2^{${exp}} = ${power}$.`,
+              `$${coeff} \\cdot ${power} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "exp-multiplied-exponent",
+              answer: String(coeff * exp),
+              diagnosis:
+                "The exponent says how many times to multiply the base by itself. It is not a factor you multiply by the coefficient directly.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const exp = randInt(rng, 2, 8);
+        const value = intPow(2, exp);
+        return attachMentor(
+          "log-base-2",
+          {
+            prompt: `Evaluate $\\log_2 ${value}$.`,
+            answer: String(exp),
+            acceptableAnswers: [String(exp)],
+            choices: makeChoices(rng, String(exp), numericDistractors(exp, [value, exp + 1, exp - 1, 2])),
+            hint: "Ask which power of $2$ equals the argument.",
+            steps: [
+              `$2^{${exp}} = ${value}$.`,
+              `So $\\log_2 ${value} = ${exp}$.`,
+            ],
+          },
+          [
+            {
+              id: "log-returned-argument",
+              answer: String(value),
+              diagnosis:
+                "A logarithm returns the exponent, not the original number. $\\log_2$ of a power of $2$ is that power.",
+            },
+          ],
+        );
+      }
+      const exp = randInt(rng, 3, 7);
+      const value = intPow(2, exp);
+      return attachMentor(
+        "exp-solve",
+        {
+          prompt: `Solve $2^{x} = ${value}$.`,
+          answer: String(exp),
+          acceptableAnswers: [String(exp), `x = ${exp}`],
+          choices: makeChoices(rng, String(exp), numericDistractors(exp, [value, exp * 2, exp + 1, 1])),
+          hint: "Rewrite the right side as a power of $2$, then match the exponents.",
+          steps: [
+            `$${value} = 2^{${exp}}$.`,
+            `The exponents match, so $x = ${exp}$.`,
+          ],
+        },
+        [
+          {
+            id: "exp-solved-as-half",
+            answer: String(value),
+            diagnosis:
+              "The unknown is the exponent. Once both sides are powers of the same base, set the exponents equal.",
+          },
+        ],
+      );
+    },
+
+    "complex-numbers": (rng) => {
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) {
+        const a = randInt(rng, 1, 5);
+        const b = randInt(rng, 1, 5);
+        const c = randInt(rng, 1, 4);
+        const d = randInt(rng, 1, 4);
+        const real = a * c - b * d;
+        const imag = a * d + b * c;
+        const forgot = a * c + b * d;
+        const answer = complexText(real, imag);
+        const wrongReal = complexText(forgot, imag);
+        const wrongImag = complexText(real, a * d - b * c === imag ? imag + 1 : a * d - b * c);
+        const swapped = complexText(imag, real);
+        return attachMentor(
+          "complex-multiply",
+          {
+            prompt: `Write $(${a} + ${b}i)(${c} + ${d}i)$ in the form $a + bi$.`,
+            answer,
+            acceptableAnswers: [answer.replace(/\s+/g, ""), `${real}+${imag}i`],
+            choices: makeChoices(rng, answer, [wrongReal, wrongImag, swapped, complexText(real + 1, imag)]),
+            hint: "Distribute, then replace $i^2$ with $-1$ before combining like parts.",
+            steps: [
+              `The real part is $${a} \\cdot ${c} - ${b} \\cdot ${d} = ${real}$.`,
+              `The imaginary part is $${a} \\cdot ${d} + ${b} \\cdot ${c} = ${imag}$.`,
+              `The product is $${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "complex-forgot-i-squared",
+              answer: wrongReal,
+              diagnosis:
+                "$i^2 = -1$, so the product of the two imaginary parts is subtracted from the real part. Adding it leaves $i^2$ untreated.",
+            },
+          ],
+        );
+      }
+      const a = randInt(rng, -6, 6);
+      const b = avoidZero(rng, randInt, -6, 6);
+      const c = randInt(rng, -6, 6);
+      const d = avoidZero(rng, randInt, -6, 6);
+      const real = a + c;
+      const imag = b + d;
+      const answer = complexText(real, imag);
+      return attachMentor(
+        "complex-add",
+        {
+          prompt: `Add $(${complexText(a, b)}) + (${complexText(c, d)})$.`,
+          answer,
+          acceptableAnswers: [answer.replace(/\s+/g, "")],
+          choices: makeChoices(rng, answer, [
+            complexText(a + d, b + c),
+            complexText(real, b * d),
+            complexText(a * c === real ? real + 1 : a * c, imag),
+            complexText(real + 1, imag),
+          ]),
+          hint: "Add the real parts together, and add the imaginary parts together.",
+          steps: [
+            `Real parts: $${a} + (${c}) = ${real}$.`,
+            `Imaginary parts: $${b} + (${d}) = ${imag}$.`,
+            `The sum is $${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "complex-crossed-parts",
+            answer: complexText(a + d, b + c),
+            diagnosis:
+              "Real parts add only to real parts, and imaginary parts add only to imaginary parts. Crossing them mixes the two kinds of term.",
+          },
+        ],
+      );
+    },
+
+    "sequences-series": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const a = randInt(rng, 1, 8);
+        const d = randInt(rng, 2, 6);
+        const n = randInt(rng, 4, 8);
+        const answer = a + (n - 1) * d;
+        return attachMentor(
+          "arithmetic-term",
+          {
+            prompt: `An arithmetic sequence starts at $${a}$ and adds $${d}$ each step. What is the $${n}$th term?`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(rng, String(answer), numericDistractors(answer, [a + n * d, a + d, n * d, a * n])),
+            hint: "The $n$th term is $a + (n - 1)d$. The first term has had zero steps added yet.",
+            steps: [
+              `There are $${n - 1}$ steps after the first term.`,
+              `$${a} + ${n - 1} \\cdot ${d} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "arithmetic-counted-n-steps",
+              answer: String(a + n * d),
+              diagnosis:
+                "The first term is term $1$, so you add the difference $n - 1$ times to reach term $n$, not $n$ times.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const a = pick(rng, [2, 3, 4, 5]);
+        const r = pick(rng, [2, 3]);
+        const n = randInt(rng, 3, 5);
+        const answer = a * intPow(r, n - 1);
+        return attachMentor(
+          "geometric-term",
+          {
+            prompt: `A geometric sequence starts at $${a}$ and multiplies by $${r}$ each step. What is the $${n}$th term?`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(
+              rng,
+              String(answer),
+              numericDistractors(answer, [a * intPow(r, n), a * r, a + (n - 1) * r, intPow(r, n)]),
+            ),
+            hint: "The $n$th term is $a \\cdot r^{n-1}$.",
+            steps: [
+              `Multiply by $${r}$ a total of $${n - 1}$ times.`,
+              `$${a} \\cdot ${r}^{${n - 1}} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "geometric-extra-factor",
+              answer: String(a * intPow(r, n)),
+              diagnosis:
+                "Term $1$ is just the starting value. The ratio is applied $n - 1$ times to reach term $n$.",
+            },
+          ],
+        );
+      }
+      const a = randInt(rng, 1, 6);
+      const d = randInt(rng, 2, 5);
+      const n = randInt(rng, 4, 8);
+      const answer = (n * (2 * a + (n - 1) * d)) / 2;
+      return attachMentor(
+        "arithmetic-sum",
+        {
+          prompt: `An arithmetic series starts at $${a}$ with difference $${d}$. What is the sum of the first $${n}$ terms?`,
+          answer: String(answer),
+          acceptableAnswers: [String(answer)],
+          choices: makeChoices(
+            rng,
+            String(answer),
+            numericDistractors(answer, [a + (n - 1) * d, n * (a + d), n * a, answer + d]),
+          ),
+          hint: "Use $S_n = \\dfrac{n}{2}(2a + (n - 1)d)$.",
+          steps: [
+            `$2a + (n - 1)d = ${2 * a} + ${n - 1} \\cdot ${d} = ${2 * a + (n - 1) * d}$.`,
+            `$S_{${n}} = \\dfrac{${n}}{2} \\cdot ${2 * a + (n - 1) * d} = ${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "series-last-term-only",
+            answer: String(a + (n - 1) * d),
+            diagnosis:
+              "That is the last term, not the sum. The series formula averages the first and last terms, then multiplies by how many terms there are.",
+          },
+        ],
+      );
+    },
+
+    "unit-circle-radians": (rng) => {
+      const angle = pick(rng, RADIANS);
+      if (rng() < 0.5) {
+        return attachMentor(
+          "degrees-to-radians",
+          {
+            prompt: `Convert $${angle.deg}^\\circ$ to radians. Write the exact value using $\\pi$, such as $\\pi/2$ or $2\\pi/3$.`,
+            answer: angle.rad,
+            acceptableAnswers: [angle.rad],
+            choices: makeChoices(rng, angle.rad, poolExcept(angle.rad, RADIAN_POOL)),
+            hint: "Multiply the degree measure by $\\pi / 180$ and simplify.",
+            steps: [
+              `$${angle.deg} \\cdot \\pi / 180$ simplifies in lowest terms.`,
+              `The exact radian measure is $${angle.rad.replaceAll("pi", "\\pi")}$.`,
+            ],
+          },
+          [
+            {
+              id: "radians-used-degrees",
+              answer: String(angle.deg),
+              diagnosis:
+                "That is still the degree measure. A half turn is $\\pi$ radians, so divide the degrees by $180$ and multiply by $\\pi$.",
+            },
+          ],
+        );
+      }
+      const askSin = rng() < 0.5;
+      const answer = askSin ? angle.sin : angle.cos;
+      const name = askSin ? "\\sin" : "\\cos";
+      return attachMentor(
+        askSin ? "unit-circle-sine" : "unit-circle-cosine",
+        {
+          prompt: `What is $${name}\\left(${angle.rad.replace("pi", "\\pi")}\\right)$? Use a simplified fraction or an exact radical such as $\\sqrt{2}/2$.`,
+          answer,
+          acceptableAnswers: [answer],
+          choices: makeChoices(rng, answer, poolExcept(answer, TRIG_VALUE_POOL)),
+          hint: "On the unit circle, sine is the vertical coordinate and cosine is the horizontal coordinate.",
+            steps: [
+              `$${angle.rad.replaceAll("pi", "\\pi")}$ corresponds to $${angle.deg}^\\circ$.`,
+              `The ${askSin ? "vertical" : "horizontal"} coordinate is $${trigValueLatex(answer)}$.`,
+            ],
+        },
+        [
+          {
+            id: "swapped-sin-cos",
+            answer: askSin ? angle.cos : angle.sin,
+            diagnosis: askSin
+              ? "That is the cosine, the horizontal coordinate. Sine reads the vertical coordinate."
+              : "That is the sine, the vertical coordinate. Cosine reads the horizontal coordinate.",
+          },
+        ],
+      );
+    },
+
+    "trig-identities-equations": (rng) => {
+      const [opp, adj, hyp] = pick(rng, TRIPLES);
+      if (rng() < 0.5) {
+        const answer = formatFrac(opp, adj);
+        return attachMentor(
+          "tangent-ratio",
+          {
+            prompt: `If $\\sin\\theta = ${formatFrac(opp, hyp)}$ and $\\cos\\theta = ${formatFrac(adj, hyp)}$, what is $\\tan\\theta$ as a simplified fraction?`,
+            answer,
+            acceptableAnswers: [answer, `${opp}/${adj}`],
+            choices: makeChoices(
+              rng,
+              answer,
+              fractionDistractors(formatFrac, opp, adj).concat([
+                formatFrac(adj, opp),
+                formatFrac(opp, hyp),
+                formatFrac(adj, hyp),
+              ]),
+            ),
+            hint: "Tangent is sine divided by cosine, which is opposite over adjacent.",
+            steps: [
+              `$\\tan\\theta = \\dfrac{\\sin\\theta}{\\cos\\theta}$.`,
+              `$\\dfrac{${opp}/${hyp}}{${adj}/${hyp}} = \\dfrac{${opp}}{${adj}}$.`,
+            ],
+            formatConstraint: "simplified-fraction",
+          },
+          [
+            {
+              id: "tangent-reciprocal",
+              answer: formatFrac(adj, opp),
+              diagnosis:
+                "That ratio is adjacent over opposite, which is cotangent. Tangent is opposite over adjacent.",
+            },
+          ],
+        );
+      }
+      const answer = formatFrac(2 * opp * adj, hyp * hyp);
+      return attachMentor(
+        "double-angle-sine",
+        {
+          prompt: `If $\\sin\\theta = ${formatFrac(opp, hyp)}$ and $\\cos\\theta = ${formatFrac(adj, hyp)}$, what is $\\sin 2\\theta$ as a simplified fraction?`,
+          answer,
+          acceptableAnswers: [answer],
+          choices: makeChoices(
+            rng,
+            answer,
+            fractionDistractors(formatFrac, 2 * opp * adj, hyp * hyp).concat([
+              formatFrac(opp * adj, hyp * hyp),
+              formatFrac(opp, adj),
+              formatFrac(opp + adj, hyp),
+            ]),
+          ),
+          hint: "Use $\\sin 2\\theta = 2\\sin\\theta\\cos\\theta$.",
+          steps: [
+            `$2 \\cdot \\dfrac{${opp}}{${hyp}} \\cdot \\dfrac{${adj}}{${hyp}} = \\dfrac{${2 * opp * adj}}{${hyp * hyp}}$.`,
+            `The simplified value is $${answer}$.`,
+          ],
+          formatConstraint: "simplified-fraction",
+        },
+        [
+          {
+            id: "double-angle-missed-two",
+            answer: formatFrac(opp * adj, hyp * hyp),
+            diagnosis:
+              "The double-angle formula multiplies the sine and cosine and then multiplies by $2$. Leaving off the $2$ cuts the value in half.",
+          },
+        ],
+      );
+    },
+
+    "function-composition-inverses": (rng) => {
+      const m = randInt(rng, 2, 5);
+      const b = randInt(rng, 1, 7);
+      const k = randInt(rng, 1, 5);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) {
+        const constant = m * k + b;
+        const answer = formatLinear(m, constant);
+        return attachMentor(
+          "compose-linear",
+          {
+            prompt: `Let $f(x) = ${formatLinear(m, b)}$ and $g(x) = x + ${k}$. Write $f(g(x))$ as an expression in $x$.`,
+            answer,
+            acceptableAnswers: [answer.replace(/\s+/g, ""), `y = ${answer}`],
+            choices: makeChoices(rng, answer, [
+              formatLinear(m, b),
+              formatLinear(m, k),
+              formatLinear(m + 1, constant),
+              formatLinear(1, constant),
+            ]),
+            hint: "Replace the input of $f$ with the whole expression $g(x)$, then simplify.",
+            steps: [
+              `$f(g(x)) = ${m}(x + ${k}) + ${b}$.`,
+              `$= ${m}x + ${m * k} + ${b} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "compose-forgot-slope",
+              answer: formatLinear(m, b),
+              diagnosis:
+                "Composition has to send $g(x)$ through the slope of $f$. Leaving $f$ unchanged skips the inner function.",
+            },
+          ],
+        );
+      }
+      const input = randInt(rng, 1, 6);
+      const output = m * input + b;
+      return attachMentor(
+        "inverse-evaluate",
+        {
+          prompt: `Let $f(x) = ${formatLinear(m, b)}$. What is $f^{-1}(${output})$?`,
+          answer: String(input),
+          acceptableAnswers: [String(input)],
+          choices: makeChoices(rng, String(input), numericDistractors(input, [output, m * output + b, output - b, input + m])),
+          hint: `The inverse undoes $f$. Solve $${m}x + ${b} = ${output}$.`,
+          steps: [
+            `Solve $${m}x + ${b} = ${output}$.`,
+            `$${m}x = ${output - b}$, so $x = ${input}$.`,
+          ],
+        },
+        [
+          {
+            id: "inverse-applied-forward",
+            answer: String(output),
+            diagnosis:
+              "That is $f$ applied again, not undone. The inverse solves $f(x)$ equal to the given output.",
+          },
+        ],
+      );
+    },
+
+    "vectors-polar-intro": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const ax = avoidZero(rng, randInt, -5, 6);
+        const ay = avoidZero(rng, randInt, -5, 6);
+        const bx = avoidZero(rng, randInt, -5, 6);
+        const by = avoidZero(rng, randInt, -5, 6);
+        const dot = ax * bx + ay * by;
+        const added = ax + ay + bx + by;
+        return attachMentor(
+          "vector-dot",
+          {
+            prompt: `Find the dot product of $\\langle ${ax}, ${ay} \\rangle$ and $\\langle ${bx}, ${by} \\rangle$.`,
+            answer: String(dot),
+            acceptableAnswers: [String(dot)],
+            choices: makeChoices(rng, String(dot), numericDistractors(dot, [added, ax * bx, ay * by, ax * by + ay * bx])),
+            hint: "Multiply matching components, then add those two products.",
+            steps: [
+              `$${ax} \\cdot ${bx} = ${ax * bx}$ and $${ay} \\cdot ${by} = ${ay * by}$.`,
+              `The dot product is $${ax * bx} + (${ay * by}) = ${dot}$.`,
+            ],
+          },
+          [
+            {
+              id: "vector-added-components",
+              answer: String(added),
+              diagnosis:
+                "Adding every component mixes the two vectors. The dot product multiplies matching components first, then adds those products.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const [a, b, c] = pick(rng, TRIPLES);
+        return attachMentor(
+          "vector-length",
+          {
+            prompt: `Find the length of $\\langle ${a}, ${b} \\rangle$.`,
+            answer: String(c),
+            acceptableAnswers: [String(c)],
+            choices: makeChoices(rng, String(c), numericDistractors(c, [a + b, a * a + b * b, c + 1, a])),
+            hint: "The length is $\\sqrt{u^2 + v^2}$.",
+            steps: [
+              `$${a}^2 + ${b}^2 = ${a * a + b * b}$.`,
+              `$\\sqrt{${c * c}} = ${c}$.`,
+            ],
+          },
+          [
+            {
+              id: "vector-length-unsquared",
+              answer: String(a + b),
+              diagnosis:
+                "Length uses the Pythagorean theorem: square the components, add, then take the square root. Adding the components skips that.",
+            },
+          ],
+        );
+      }
+      const ax = randInt(rng, -4, 5);
+      const ay = randInt(rng, -4, 5);
+      const bx = randInt(rng, -4, 5);
+      const by = randInt(rng, -4, 5);
+      const x = ax + bx;
+      const y = ay + by;
+      const answer = pairText(x, y);
+      return attachMentor(
+        "vector-add",
+        {
+          prompt: `Add $\\langle ${ax}, ${ay} \\rangle + \\langle ${bx}, ${by} \\rangle$. Write the result as an ordered pair $(x, y)$.`,
+          answer,
+          acceptableAnswers: [answer, pairText(x, y).replace(", ", ",")],
+          choices: makeChoices(rng, answer, pairDistractors(x, y)),
+          hint: "Add the first components together, and add the second components together.",
+          steps: [
+            `First component: $${ax} + (${bx}) = ${x}$.`,
+            `Second component: $${ay} + (${by}) = ${y}$.`,
+            `The sum is $${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "vector-swapped-sum",
+            answer: pairText(y, x),
+            diagnosis:
+              "Each component stays in its own place. The first slot of the sum is the sum of the first slots, not the second.",
+          },
+        ],
+      );
+    },
+
+    "limits-continuity": (rng) => {
+      if (rng() < 0.5) {
+        const a = randInt(rng, 2, 7);
+        const answer = 2 * a;
+        return attachMentor(
+          "limit-removable",
+          {
+            prompt: `Evaluate $\\lim_{x \\to ${a}} \\dfrac{x^2 - ${a * a}}{x - ${a}}$.`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(rng, String(answer), numericDistractors(answer, [a, a * a, 0, a + 1])),
+            hint: "Factor the numerator as a difference of squares and cancel the shared factor before substituting.",
+            steps: [
+              `$x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+              `For $x \\neq ${a}$ the quotient equals $x + ${a}$.`,
+              `The limit is $${a} + ${a} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "limit-plugged-hole",
+              answer: "0",
+              diagnosis:
+                "Substituting directly makes the denominator $0$. Cancel the shared factor first. The limit is the value of the simplified expression.",
+            },
+          ],
+        );
+      }
+      const x0 = randInt(rng, 1, 5);
+      const coeff = randInt(rng, 1, 4);
+      const linear = randInt(rng, 1, 6);
+      const answer = coeff * x0 * x0 + linear * x0;
+      return attachMentor(
+        "limit-polynomial",
+        {
+          prompt: `Evaluate $\\lim_{x \\to ${x0}} (${formatPoly([coeff, linear, 0])})$.`,
+          answer: String(answer),
+          acceptableAnswers: [String(answer)],
+          choices: makeChoices(
+            rng,
+            String(answer),
+            numericDistractors(answer, [coeff * x0 + linear, coeff * x0 * x0, linear * x0, answer + coeff]),
+          ),
+          hint: "A polynomial is continuous, so the limit equals the value at that input.",
+          steps: [
+            `Substitute $x = ${x0}$.`,
+            `$${coeff} \\cdot ${x0}^2 + ${linear} \\cdot ${x0} = ${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "limit-dropped-square",
+            answer: String(coeff * x0 + linear),
+            diagnosis:
+              "The $x^2$ term is the input squared, then multiplied by its coefficient. Dropping the square changes the value.",
+          },
+        ],
+      );
+    },
+
+    "derivatives-power-chain": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const coeff = randInt(rng, 1, 5);
+        const power = randInt(rng, 2, 5);
+        const next = coeff * power;
+        const coeffs = [next, ...Array(power - 1).fill(0)];
+        const answer = formatPoly(coeffs);
+        return attachMentor(
+          "power-rule",
+          {
+            prompt: `Find $\\dfrac{d}{dx}\\left(${coeff === 1 ? "" : coeff}x^{${power}}\\right)$ as a monomial in $x$.`,
+            answer,
+            acceptableAnswers: [answer.replace(/\s+/g, "")],
+            choices: makeChoices(rng, answer, polyDistractors(coeffs)),
+            hint: "Multiply by the old exponent, then reduce the exponent by $1$.",
+            steps: [
+              `The exponent $${power}$ comes down as a coefficient.`,
+              `$${coeff} \\cdot ${power} x^{${power - 1}} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "power-forgot-coefficient",
+              answer: formatPoly([power, ...Array(power - 1).fill(0)]),
+              diagnosis:
+                "The power rule multiplies by both the original coefficient and the exponent. Using only the exponent drops the coefficient.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const coeff = randInt(rng, 1, 4);
+        const power = randInt(rng, 2, 4);
+        const at = randInt(rng, 1, 3);
+        const derivCoeff = coeff * power;
+        const answer = derivCoeff * intPow(at, power - 1);
+        return attachMentor(
+          "power-rule-at-point",
+          {
+            prompt: `If $f(x) = ${coeff === 1 ? "" : coeff}x^{${power}}$, what is $f'(${at})$?`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(
+              rng,
+              String(answer),
+              numericDistractors(answer, [coeff * intPow(at, power), derivCoeff, power * intPow(at, power), answer + at]),
+            ),
+            hint: "Differentiate with the power rule, then substitute the given input.",
+            steps: [
+              `$f'(x) = ${derivCoeff}x^{${power - 1}}$.`,
+              `$f'(${at}) = ${derivCoeff} \\cdot ${at}^{${power - 1}} = ${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "derivative-evaluated-original",
+              answer: String(coeff * intPow(at, power)),
+              diagnosis:
+                "That is $f$ at the point, not $f'$. Differentiate first, then substitute.",
+            },
+          ],
+        );
+      }
+      const at = randInt(rng, 1, 4);
+      const k = randInt(rng, 1, 5);
+      const answer = 4 * at * (at * at + k);
+      return attachMentor(
+        "chain-rule-point",
+        {
+          prompt: `If $f(x) = (x^2 + ${k})^2$, what is $f'(${at})$?`,
+          answer: String(answer),
+          acceptableAnswers: [String(answer)],
+          choices: makeChoices(
+            rng,
+            String(answer),
+            numericDistractors(answer, [2 * (at * at + k), 4 * at, (at * at + k) * (at * at + k), answer + k]),
+          ),
+          hint: "The chain rule multiplies the derivative of the outside by the derivative of the inside.",
+          steps: [
+            `$f'(x) = 2(x^2 + ${k}) \\cdot 2x = 4x(x^2 + ${k})$.`,
+            `$f'(${at}) = 4 \\cdot ${at} \\cdot ${at * at + k} = ${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "chain-forgot-inner",
+            answer: String(2 * (at * at + k)),
+            diagnosis:
+              "The outside power contributes a factor of $2(x^2 + k)$, and the inside $x^2$ contributes another factor of $2x$. Both factors belong in the product.",
+          },
+        ],
+      );
+    },
+
+    "derivative-applications": (rng) => {
+      const s = pick(rng, [2, 4, 6, 8, 10]);
+      const vertex = s / 2;
+      if (rng() < 0.5) {
+        const c = randInt(rng, 1, 8);
+        return attachMentor(
+          "vertex-x",
+          {
+            prompt: `Find the $x$-coordinate of the minimum of $f(x) = x^2 - ${s}x + ${c}$.`,
+            answer: String(vertex),
+            acceptableAnswers: [String(vertex), `x = ${vertex}`],
+            choices: makeChoices(rng, String(vertex), numericDistractors(vertex, [s, -vertex, vertex + c, 0])),
+            hint: "Set $f'(x) = 0$. For $x^2 - sx + c$ the critical point is $s/2$.",
+            steps: [
+              `$f'(x) = 2x - ${s}$.`,
+              `$2x - ${s} = 0$ gives $x = ${vertex}$.`,
+            ],
+          },
+          [
+            {
+              id: "vertex-used-linear-coeff",
+              answer: String(s),
+              diagnosis:
+                "The linear coefficient is not the vertex. Set the derivative $2x - s$ equal to $0$, which divides $s$ by $2$.",
+            },
+          ],
+        );
+      }
+      const value = (s * s) / 4;
+      return attachMentor(
+        "vertex-max-value",
+        {
+          prompt: `Find the maximum value of $f(x) = -x^2 + ${s}x$.`,
+          answer: String(value),
+          acceptableAnswers: [String(value)],
+          choices: makeChoices(rng, String(value), numericDistractors(value, [vertex, s, value + vertex, 0])),
+          hint: "The maximum sits where $f'(x) = 0$. Evaluate $f$ there. The $x$-coordinate is not the maximum value.",
+          steps: [
+            `$f'(x) = -2x + ${s} = 0$ gives $x = ${vertex}$.`,
+            `$f(${vertex}) = -(${vertex})^2 + ${s} \\cdot ${vertex} = ${value}$.`,
+          ],
+        },
+        [
+          {
+            id: "reported-critical-x",
+            answer: String(vertex),
+            diagnosis:
+              "That is where the maximum happens, not the maximum value. Substitute that input back into $f$.",
+          },
+        ],
+      );
+    },
+
+    "definite-integrals": (rng) => {
+      const item = pick(rng, INTEGRALS);
+      const area = (item.coeff * intPow(item.b, item.n + 1)) / (item.n + 1);
+      const monomial = item.n === 1
+        ? `${item.coeff === 1 ? "" : item.coeff}x`
+        : `${item.coeff === 1 ? "" : item.coeff}x^{${item.n}}`;
+      const forgotDivide = item.coeff * intPow(item.b, item.n + 1);
+      return attachMentor(
+        "definite-power",
+        {
+          prompt: `Evaluate $\\int_{0}^{${item.b}} ${monomial}\\,dx$.`,
+          answer: String(area),
+          acceptableAnswers: [String(area)],
+          choices: makeChoices(
+            rng,
+            String(area),
+            numericDistractors(area, [forgotDivide, item.coeff * intPow(item.b, item.n), item.b, area + item.coeff]),
+          ),
+          hint: "An antiderivative of $x^n$ is $x^{n+1}/(n+1)$. Evaluate from $0$ to the upper limit.",
+          steps: [
+            `An antiderivative is $${item.coeff === 1 ? "" : item.coeff}\\dfrac{x^{${item.n + 1}}}{${item.n + 1}}$.`,
+            `At the upper limit that equals $${area}$. The lower limit contributes $0$.`,
+          ],
+        },
+        [
+          {
+            id: "integral-forgot-divisor",
+            answer: String(forgotDivide),
+            diagnosis:
+              "The power rule for integrals divides by the new exponent. Raising the upper limit to that power without dividing leaves the antiderivative unfinished.",
+          },
+        ],
+      );
+    },
+
+    "matrix-operations": (rng) => {
+      const mode = randInt(rng, 0, 1);
+      const a = randInt(rng, 1, 5);
+      const b = randInt(rng, 0, 5);
+      const c = randInt(rng, 0, 5);
+      const d = randInt(rng, 1, 5);
+      const e = randInt(rng, 1, 5);
+      const f = randInt(rng, 0, 5);
+      const g = randInt(rng, 0, 5);
+      const h = randInt(rng, 1, 5);
+      if (mode === 0) {
+        const entries = {
+          "11": a * e + b * g,
+          "12": a * f + b * h,
+          "21": c * e + d * g,
+          "22": c * f + d * h,
+        };
+        const key = pick(rng, ["11", "12", "21", "22"] as const);
+        const answer = entries[key];
+        const dropped = key === "11" ? a * e : key === "12" ? a * f : key === "21" ? c * e : c * f;
+        const label = key === "11" ? "(1,1)" : key === "12" ? "(1,2)" : key === "21" ? "(2,1)" : "(2,2)";
+        return attachMentor(
+          "matrix-product-entry",
+          {
+            prompt: `Find the $${label}$ entry of $${pmatrix(a, b, c, d)}${pmatrix(e, f, g, h)}$.`,
+            answer: String(answer),
+            acceptableAnswers: [String(answer)],
+            choices: makeChoices(rng, String(answer), numericDistractors(answer, [dropped, entries["11"] + 1, a + b + e + g, answer + d])),
+            hint: "The entry in row $i$ and column $j$ is the dot product of row $i$ of the first matrix with column $j$ of the second.",
+            steps: [
+              `Pair the matching row and column.`,
+              `Their dot product is $${answer}$.`,
+            ],
+          },
+          [
+            {
+              id: "matrix-single-product",
+              answer: String(dropped),
+              diagnosis:
+                "A matrix product entry is a dot product of two numbers from the row with two numbers from the column. One product leaves out the second pair.",
+            },
+          ],
+        );
+      }
+      const sum12 = b + f;
+      return attachMentor(
+        "matrix-add-entry",
+        {
+          prompt: `Find the $(1,2)$ entry of $${pmatrix(a, b, c, d)}+${pmatrix(e, f, g, h)}$.`,
+          answer: String(sum12),
+          acceptableAnswers: [String(sum12)],
+          choices: makeChoices(rng, String(sum12), numericDistractors(sum12, [b * f, a + e, d + h, b + h])),
+          hint: "Matrix addition adds entries that sit in the same position.",
+          steps: [
+            `The $(1,2)$ entries are $${b}$ and $${f}$.`,
+            `$${b} + ${f} = ${sum12}$.`,
+          ],
+        },
+        [
+          {
+            id: "matrix-multiplied-instead",
+            answer: String(b * f),
+            diagnosis:
+              "Addition does not multiply entries. The $(1,2)$ entry of a sum is the sum of the two $(1,2)$ entries.",
+          },
+        ],
+      );
+    },
+
+    "determinants-inverses": (rng) => {
+      if (rng() < 0.55) {
+        const a = randInt(rng, 1, 6);
+        const b = randInt(rng, 0, 5);
+        const c = randInt(rng, 0, 5);
+        const d = randInt(rng, 1, 6);
+        const det = a * d - b * c;
+        const plus = a * d + b * c;
+        return attachMentor(
+          "determinant-2x2",
+          {
+            prompt: `Find the determinant of $${pmatrix(a, b, c, d)}$.`,
+            answer: String(det),
+            acceptableAnswers: [String(det)],
+            choices: makeChoices(rng, String(det), numericDistractors(det, [plus, a * c - b * d, a + d, a * d])),
+            hint: "For $\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$, the determinant is $ad - bc$.",
+            steps: [
+              `$ad = ${a} \\cdot ${d} = ${a * d}$.`,
+              `$bc = ${b} \\cdot ${c} = ${b * c}$.`,
+              `$ad - bc = ${det}$.`,
+            ],
+          },
+          [
+            {
+              id: "determinant-added",
+              answer: String(plus),
+              diagnosis:
+                "The off-diagonal product is subtracted, not added. The determinant is $ad - bc$.",
+            },
+          ],
+        );
+      }
+      const [a, b, c, d] = pick(rng, UNIMODULAR);
+      const det = a * d - b * c;
+      const slot = pick(rng, ["11", "12", "21", "22"] as const);
+      const inv = {
+        "11": d / det,
+        "12": -b / det,
+        "21": -c / det,
+        "22": a / det,
+      };
+      const value = inv[slot];
+      const label = slot === "11" ? "(1,1)" : slot === "12" ? "(1,2)" : slot === "21" ? "(2,1)" : "(2,2)";
+      const answer = Number.isInteger(value) ? String(value) : formatFrac(Math.round(value * det), det);
+      const numericAnswer = Number.isInteger(value) ? value : Number.NaN;
+      const distractorNums = Number.isInteger(value)
+        ? numericDistractors(value, [a, b, c, d, -value, value + 1])
+        : [formatFrac(a, det), formatFrac(b, det), formatFrac(c, det)].filter((item) => item !== answer);
+      return attachMentor(
+        "inverse-entry",
+        {
+          prompt: `The matrix $${pmatrix(a, b, c, d)}$ has determinant $${det}$. What is the $${label}$ entry of its inverse?`,
+          answer,
+          acceptableAnswers: [answer],
+          choices: makeChoices(rng, answer, distractorNums),
+          hint: "Swap the diagonal entries, change the signs of the off-diagonal entries, then divide by the determinant.",
+          steps: [
+            `The inverse is $\\dfrac{1}{${det}}$ times $\\begin{pmatrix} ${d} & ${-b} \\\\ ${-c} & ${a} \\end{pmatrix}$.`,
+            `The $${label}$ entry is $${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "inverse-forgot-sign",
+            answer: Number.isInteger(numericAnswer) ? String(Math.abs(numericAnswer)) : String(a),
+            diagnosis:
+              "The off-diagonal entries of a $2 \\times 2$ inverse change sign. The diagonal entries are swapped and then divided by the determinant.",
+          },
+        ],
+      );
+    },
+
+    "eigenvalues-transformations": (rng) => {
+      const mode = randInt(rng, 0, 2);
+      if (mode === 0) {
+        const small = randInt(rng, 1, 5);
+        const large = small + randInt(rng, 1, 5);
+        const off = randInt(rng, 1, 6);
+        return attachMentor(
+          "triangular-eigenvalue",
+          {
+            prompt: `What is the larger eigenvalue of $${pmatrix(small, off, 0, large)}$?`,
+            answer: String(large),
+            acceptableAnswers: [String(large)],
+            choices: makeChoices(rng, String(large), numericDistractors(large, [small, small + large, off, large - small])),
+            hint: "The eigenvalues of a triangular matrix are the diagonal entries.",
+            steps: [
+              `The matrix is upper triangular, so the eigenvalues are $${small}$ and $${large}$.`,
+              `The larger eigenvalue is $${large}$.`,
+            ],
+          },
+          [
+            {
+              id: "eigenvalue-off-diagonal",
+              answer: String(off),
+              diagnosis:
+                "The off-diagonal entry is not an eigenvalue of a triangular matrix. The eigenvalues are the diagonal entries.",
+            },
+          ],
+        );
+      }
+      if (mode === 1) {
+        const p = randInt(rng, 1, 6);
+        const q = randInt(rng, 1, 6);
+        const trace = p + q;
+        return attachMentor(
+          "eigenvalue-trace",
+          {
+            prompt: `A $2 \\times 2$ matrix has eigenvalues $${p}$ and $${q}$. What is their sum, the trace?`,
+            answer: String(trace),
+            acceptableAnswers: [String(trace)],
+            choices: makeChoices(rng, String(trace), numericDistractors(trace, [p * q, p, q, Math.abs(p - q)])),
+            hint: "The trace equals the sum of the eigenvalues. Their product is the determinant.",
+          steps: [
+            `The trace of a matrix equals the sum of its eigenvalues.`,
+            `$${p} + ${q} = ${trace}$.`,
+          ],
+          },
+          [
+            {
+              id: "trace-used-product",
+              answer: String(p * q),
+              diagnosis:
+                "The product of the eigenvalues is the determinant. The trace is their sum.",
+            },
+          ],
+        );
+      }
+      const kx = randInt(rng, 1, 6);
+      const ky = randInt(rng, 1, 6);
+      const x = randInt(rng, 1, 3);
+      const y = randInt(rng, 1, 3);
+      const answer = pairText(kx * x, ky * y);
+      return attachMentor(
+        "diagonal-transform",
+        {
+          prompt: `Apply $${pmatrix(kx, 0, 0, ky)}$ to the point $(${x}, ${y})$. Write the image as an ordered pair.`,
+          answer,
+          acceptableAnswers: [answer, `(${kx * x},${ky * y})`],
+          choices: makeChoices(rng, answer, pairDistractors(kx * x, ky * y)),
+          hint: "A diagonal matrix scales the first coordinate by the first diagonal entry and the second coordinate by the second.",
+          steps: [
+            `The first coordinate becomes $${kx} \\cdot ${x} = ${kx * x}$.`,
+            `The second coordinate becomes $${ky} \\cdot ${y} = ${ky * y}$.`,
+            `The image is $${answer}$.`,
+          ],
+        },
+        [
+          {
+            id: "transform-swapped-scales",
+            answer: pairText(ky * x, kx * y),
+            diagnosis:
+              "Each diagonal entry scales its own axis. The first diagonal entry scales $x$, and the second scales $y$.",
+          },
+        ],
+      );
+    },
+  };
+}

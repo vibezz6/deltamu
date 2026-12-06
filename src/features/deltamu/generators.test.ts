@@ -1,11 +1,45 @@
+import katex from "katex";
 import { describe, expect, it } from "vitest";
+import { splitMath } from "../stem/desk/mathText";
 import { checkMathAnswer } from "./answerCheck";
+import { formatChoiceToMath } from "./MathFormat";
 import {
   generateProblem,
   generateProblemBatch,
   getRegisteredGeneratorIds,
 } from "./generators";
 import { KNOWLEDGE_GRAPH } from "./graph";
+
+const UPPER_NODE_IDS = [
+  "polynomial-operations",
+  "quadratic-formula",
+  "rational-radical-expressions",
+  "exponentials-logarithms",
+  "complex-numbers",
+  "sequences-series",
+  "unit-circle-radians",
+  "trig-identities-equations",
+  "function-composition-inverses",
+  "vectors-polar-intro",
+  "limits-continuity",
+  "derivatives-power-chain",
+  "derivative-applications",
+  "definite-integrals",
+  "matrix-operations",
+  "determinants-inverses",
+  "eigenvalues-transformations",
+] as const;
+
+function expectCleanMath(text: string) {
+  for (const part of splitMath(text)) {
+    if (part.kind === "text") {
+      expect(part.value, text).not.toContain("$");
+      continue;
+    }
+    const html = katex.renderToString(part.latex, { throwOnError: false, displayMode: part.display });
+    expect(html, `${text} :: ${part.latex}`).not.toContain("katex-error");
+  }
+}
 
 const DIAGRAM_NODES = [
   "slope-intercept",
@@ -78,6 +112,37 @@ describe("DeltaMu Dynamic Problem Generators", () => {
     for (const p of batch) {
       for (const ch of p.choices) {
         expect(ch).not.toContain(".");
+      }
+    }
+  });
+
+  it("accepts spaced equivalents of upper-math answers", () => {
+    for (const nodeId of UPPER_NODE_IDS) {
+      for (let s = 1; s <= 25; s++) {
+        const p = generateProblem(nodeId, s * 1013 + nodeId.length * 37);
+        const spaced = p.answer
+          .replace(/([+\-*/^=(),])/g, " $1 ")
+          .replace(/\s+/g, " ")
+          .trim();
+        expect(checkMathAnswer(spaced, p.answer, p.acceptableAnswers), `${nodeId} :: ${p.answer}`).toBe(true);
+        expect(
+          checkMathAnswer(p.answer.replace(/\s+/g, ""), p.answer, p.acceptableAnswers),
+          nodeId,
+        ).toBe(true);
+        expectCleanMath(p.prompt);
+        expectCleanMath(p.hint);
+        for (const step of p.steps) expectCleanMath(step);
+        for (const mistake of p.mistakePatterns ?? []) expectCleanMath(mistake.diagnosis);
+        for (const choice of p.choices) {
+          if (choice !== p.answer) {
+            expect(
+              checkMathAnswer(choice, p.answer, p.acceptableAnswers, p.formatConstraint),
+              `${nodeId} distractor ${choice} ~ ${p.answer}`,
+            ).toBe(false);
+          }
+          const rendered = formatChoiceToMath(choice);
+          if (rendered.includes("$")) expectCleanMath(rendered);
+        }
       }
     }
   });

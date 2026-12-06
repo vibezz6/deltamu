@@ -56,6 +56,40 @@ export function formatChoiceToMath(choice: string): string {
     return `$(x${factored[1]}${factored[2]})(x${factored[3]}${factored[4]})$`;
   }
 
+  const radicalMark = s.match(/^(-?)(\d*)√(\d+)$/);
+  if (radicalMark) {
+    const sign = radicalMark[1] ?? "";
+    const coeff = radicalMark[2] ?? "";
+    return `$${sign}${coeff}\\sqrt{${radicalMark[3]}}$`;
+  }
+
+  const radicalFrac = s.match(/^(-?)sqrt\((\d+)\)\/(\d+)$/);
+  if (radicalFrac) {
+    const sign = radicalFrac[1] === "-" ? "-" : "";
+    return `$${sign}\\frac{\\sqrt{${radicalFrac[2]}}}{${radicalFrac[3]}}$`;
+  }
+
+  const radical = s.match(/^(-?)(\d*)sqrt\((\d+)\)$/);
+  if (radical) {
+    const sign = radical[1] ?? "";
+    const coeff = radical[2] ?? "";
+    return `$${sign}${coeff}\\sqrt{${radical[3]}}$`;
+  }
+
+  const piForm = s.match(/^(-?)(\d*)pi(?:\/(\d+))?$/);
+  if (piForm) {
+    const sign = piForm[1] ?? "";
+    const coeff = piForm[2] ?? "";
+    const body = `${coeff}\\pi`;
+    return piForm[3] ? `$${sign}\\frac{${body}}{${piForm[3]}}$` : `$${sign}${body}$`;
+  }
+
+  const complex = s.match(/^(-?\d+)\s*([+-])\s*(\d*)i$/);
+  if (complex) {
+    const imag = complex[3] ? complex[3] : "";
+    return `$${complex[1]} ${complex[2]} ${imag}i$`;
+  }
+
   // Simple algebraic expression / variable term: "6x - 7", "-2x + 5", "x^2"
   if (/^[+-]?(?:\d*[a-zA-Z](?:\^\d+)?)(?:\s*[+-]\s*(?:\d*[a-zA-Z]|\d+(?:\.\d+)?))*$/.test(s)) {
     return `$${s}$`;

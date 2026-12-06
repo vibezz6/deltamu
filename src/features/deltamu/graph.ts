@@ -1,9 +1,10 @@
-import type {
-  KnowledgeNode,
-  MasteryStatus,
-  MathDomain,
-  MathTier,
-  NodeMastery,
+import {
+  ALL_TIERS,
+  type KnowledgeNode,
+  type MasteryStatus,
+  type MathDomain,
+  type MathTier,
+  type NodeMastery,
 } from "./types";
 
 export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> = {
@@ -13,6 +14,10 @@ export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> 
   4: { title: "Tier 4 · Pre-Algebra", subtitle: "Exponents, roots, expressions, distributive property" },
   5: { title: "Tier 5 · Linear Algebra & Graphs", subtitle: "Equations, inequalities, slope, systems, factoring, graphing" },
   6: { title: "Tier 6 · Geometry & Data", subtitle: "Area, volume, circles, angles, coordinates, trig, statistics" },
+  7: { title: "Tier 7 · Algebra II", subtitle: "Polynomials, quadratics, radicals, exponentials, complex numbers" },
+  8: { title: "Tier 8 · Trigonometry & Precalculus", subtitle: "Unit circle, identities, composition, inverses, vectors" },
+  9: { title: "Tier 9 · Calculus", subtitle: "Limits, derivatives, extrema, definite integrals" },
+  10: { title: "Tier 10 · Linear Algebra", subtitle: "Matrices, determinants, inverses, eigenvalues" },
 };
 
 export const DOMAIN_LABELS: Record<MathDomain, string> = {
@@ -20,9 +25,27 @@ export const DOMAIN_LABELS: Record<MathDomain, string> = {
   "fractions-decimals": "Fractions & Decimals",
   "ratios-percents": "Ratios & Percents",
   "pre-algebra": "Pre-Algebra",
-  "linear-algebra": "Linear Algebra",
+  "linear-algebra": "Linear Equations & Graphs",
   "geometry-data": "Geometry & Data",
+  "algebra-2": "Algebra II",
+  "trig-precalc": "Trigonometry & Precalculus",
+  calculus: "Calculus",
+  "matrices-linear-algebra": "Linear Algebra",
 };
+
+/** Branches in vault order, foundations through linear algebra. */
+export const DOMAIN_ORDER: readonly MathDomain[] = [
+  "foundations",
+  "fractions-decimals",
+  "ratios-percents",
+  "pre-algebra",
+  "linear-algebra",
+  "geometry-data",
+  "algebra-2",
+  "trig-precalc",
+  "calculus",
+  "matrices-linear-algebra",
+];
 
 export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
   // =========================================================================
@@ -1547,6 +1570,571 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
       },
     ],
   },
+
+  // =========================================================================
+  // TIER 7 — Algebra II
+  // =========================================================================
+  {
+    id: "polynomial-operations",
+    title: "Polynomial Operations & Factoring",
+    shortTitle: "Polynomials",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 34,
+    xpValue: 30,
+    prerequisites: ["factoring-quadratics", "integer-exponents"],
+    idea: "Polynomials add by combining like powers, and they multiply by distributing every term. Factoring reverses a multiplication: a common factor or a difference of squares pulls the expression back into pieces.",
+    formula: "a(b+c)=ab+ac,\\quad x^2-n^2=(x-n)(x+n)",
+    workedExamples: [
+      {
+        title: "Add like powers",
+        prompt: "Add $(2x^2 + 3x + 1) + (x^2 - x + 4)$.",
+        steps: [
+          "Combine $x^2$ terms: $2 + 1 = 3$.",
+          "Combine $x$ terms: $3 + (-1) = 2$. Constants: $1 + 4 = 5$.",
+          "The sum is $3x^2 + 2x + 5$.",
+        ],
+        answer: "3x^2 + 2x + 5",
+      },
+      {
+        title: "Difference of squares",
+        prompt: "Factor $x^2 - 16$.",
+        steps: [
+          "$16 = 4^2$, so this is a difference of squares.",
+          "$x^2 - 4^2 = (x - 4)(x + 4)$.",
+        ],
+        answer: "(x-4)(x+4)",
+      },
+    ],
+  },
+  {
+    id: "quadratic-formula",
+    title: "Quadratic Formula & Discriminant",
+    shortTitle: "Quadratic Formula",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 36,
+    xpValue: 32,
+    prerequisites: ["factoring-quadratics", "exponents-roots"],
+    idea: "Every quadratic $ax^2 + bx + c = 0$ with $a \\neq 0$ can be solved with the quadratic formula. The discriminant $b^2 - 4ac$ counts the real solutions: positive for two, zero for one repeated root, and negative for none.",
+    formula: "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+    workedExamples: [
+      {
+        title: "Read the discriminant",
+        prompt: "Find the discriminant of $x^2 - 5x + 6 = 0$.",
+        steps: [
+          "Here $a = 1$, $b = -5$, and $c = 6$.",
+          "$b^2 - 4ac = 25 - 24 = 1$.",
+          "A positive discriminant means two distinct real solutions.",
+        ],
+        answer: "1",
+      },
+      {
+        title: "A repeated root",
+        prompt: "Solve $x^2 - 6x + 9 = 0$.",
+        steps: [
+          "The discriminant is $36 - 36 = 0$, so there is one repeated root.",
+          "$x = \\frac{6}{2} = 3$.",
+        ],
+        answer: "3",
+      },
+    ],
+  },
+  {
+    id: "rational-radical-expressions",
+    title: "Rational & Radical Expressions",
+    shortTitle: "Radicals & Rationals",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 34,
+    xpValue: 30,
+    prerequisites: ["polynomial-operations", "exponents-roots"],
+    idea: "A square root is simplest when no perfect-square factor remains inside. A rational expression is simplest when shared factors are canceled, and the canceled factor still restricts the domain.",
+    formula: "\\sqrt{a^2 b}=a\\sqrt{b}\\ (a\\ge 0),\\quad \\frac{x^2-n^2}{x-n}=x+n\\ (x\\neq n)",
+    workedExamples: [
+      {
+        title: "Pull out a perfect square",
+        prompt: "Simplify $\\sqrt{50}$.",
+        steps: [
+          "$50 = 25 \\cdot 2$, and $25$ is a perfect square.",
+          "$\\sqrt{50} = \\sqrt{25} \\cdot \\sqrt{2} = 5\\sqrt{2}$.",
+        ],
+        answer: "5sqrt(2)",
+      },
+      {
+        title: "Cancel a common factor",
+        prompt: "Simplify $\\dfrac{x^2 - 9}{x - 3}$ for $x \\neq 3$.",
+        steps: [
+          "Factor the numerator: $x^2 - 9 = (x - 3)(x + 3)$.",
+          "Cancel the shared factor $x - 3$. The simplified form is $x + 3$.",
+        ],
+        answer: "x + 3",
+      },
+    ],
+  },
+  {
+    id: "exponentials-logarithms",
+    title: "Exponential & Logarithmic Functions",
+    shortTitle: "Exponentials & Logs",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 30,
+    xpValue: 30,
+    prerequisites: ["integer-exponents", "graphing-lines"],
+    idea: "An exponential $b^x$ multiplies by the base $b$ each time the exponent grows by $1$. A logarithm asks the inverse question: $\\log_b y$ is the exponent that turns $b$ into $y$.",
+    formula: "\\log_b(b^x)=x,\\quad b^{\\log_b y}=y",
+    workedExamples: [
+      {
+        title: "Evaluate a power of 2",
+        prompt: "Evaluate $3 \\cdot 2^4$.",
+        steps: [
+          "$2^4 = 16$.",
+          "$3 \\cdot 16 = 48$.",
+        ],
+        answer: "48",
+      },
+      {
+        title: "Read a logarithm",
+        prompt: "Evaluate $\\log_2 32$.",
+        steps: [
+          "Ask which power of $2$ equals $32$.",
+          "$2^5 = 32$, so $\\log_2 32 = 5$.",
+        ],
+        answer: "5",
+      },
+    ],
+  },
+  {
+    id: "complex-numbers",
+    title: "Complex Numbers",
+    shortTitle: "Complex Numbers",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 32,
+    xpValue: 30,
+    prerequisites: ["quadratic-formula"],
+    idea: "A complex number $a + bi$ pairs a real part with an imaginary part, where $i^2 = -1$. Add by combining like parts. Multiply by distributing, then replace every $i^2$ with $-1$.",
+    formula: "i^2=-1,\\quad (a+bi)(c+di)=(ac-bd)+(ad+bc)i",
+    workedExamples: [
+      {
+        title: "Multiply and replace i squared",
+        prompt: "Write $(2 + 3i)(1 + 4i)$ in the form $a + bi$.",
+        steps: [
+          "Distribute: $2 + 8i + 3i + 12i^2$.",
+          "Replace $i^2$ with $-1$: $12i^2 = -12$.",
+          "Real part $2 - 12 = -10$. Imaginary part $8 + 3 = 11$. So $-10 + 11i$.",
+        ],
+        answer: "-10 + 11i",
+      },
+      {
+        title: "Add like parts",
+        prompt: "Add $(4 + 2i) + (-1 + 5i)$.",
+        steps: [
+          "Real parts: $4 + (-1) = 3$.",
+          "Imaginary parts: $2 + 5 = 7$.",
+          "The sum is $3 + 7i$.",
+        ],
+        answer: "3 + 7i",
+      },
+    ],
+  },
+  {
+    id: "sequences-series",
+    title: "Sequences & Series",
+    shortTitle: "Sequences & Series",
+    tier: 7,
+    domain: "algebra-2",
+    targetSeconds: 30,
+    xpValue: 28,
+    prerequisites: ["exponentials-logarithms", "algebra-expressions"],
+    idea: "An arithmetic sequence adds the same difference each step. A geometric sequence multiplies by the same ratio. A series is the sum of the terms, and the arithmetic-sum formula averages the first and last terms.",
+    formula: "a_n=a+(n-1)d,\\quad S_n=\\frac{n}{2}\\bigl(2a+(n-1)d\\bigr)",
+    workedExamples: [
+      {
+        title: "An arithmetic term",
+        prompt: "An arithmetic sequence starts at $4$ and adds $3$ each step. What is the $6$th term?",
+        steps: [
+          "The $n$th term is $a + (n - 1)d$.",
+          "$4 + 5 \\cdot 3 = 4 + 15 = 19$.",
+        ],
+        answer: "19",
+      },
+      {
+        title: "Sum the first terms",
+        prompt: "Find the sum of the first $5$ terms of the arithmetic sequence $2, 5, 8, \\ldots$",
+        steps: [
+          "First term $2$, difference $3$, and $n = 5$.",
+          "$S_5 = \\dfrac{5}{2}(2 \\cdot 2 + 4 \\cdot 3) = \\dfrac{5}{2} \\cdot 16 = 40$.",
+        ],
+        answer: "40",
+      },
+    ],
+  },
+
+  // =========================================================================
+  // TIER 8 — Trigonometry & Precalculus
+  // =========================================================================
+  {
+    id: "unit-circle-radians",
+    title: "Unit Circle & Radian Measure",
+    shortTitle: "Unit Circle",
+    tier: 8,
+    domain: "trig-precalc",
+    targetSeconds: 32,
+    xpValue: 32,
+    prerequisites: ["right-triangle-trig", "circles"],
+    idea: "A radian is the radius laid along the circle, so a half turn is $\\pi$. On the unit circle, cosine is the horizontal coordinate and sine is the vertical coordinate of that angle.",
+    formula: "180^{\\circ}=\\pi,\\quad \\sin^2\\theta+\\cos^2\\theta=1",
+    workedExamples: [
+      {
+        title: "Degrees to radians",
+        prompt: "Convert $90^\\circ$ to radians in terms of $\\pi$.",
+        steps: [
+          "Multiply by $\\pi / 180$.",
+          "$90 \\cdot \\pi / 180 = \\pi / 2$.",
+        ],
+        answer: "pi/2",
+      },
+      {
+        title: "Sine on the unit circle",
+        prompt: "What is $\\sin(\\pi / 6)$?",
+        steps: [
+          "$\\pi / 6$ is $30^\\circ$.",
+          "The vertical coordinate of $30^\\circ$ on the unit circle is $1/2$.",
+        ],
+        answer: "1/2",
+      },
+    ],
+  },
+  {
+    id: "trig-identities-equations",
+    title: "Trig Identities & Equations",
+    shortTitle: "Trig Identities",
+    tier: 8,
+    domain: "trig-precalc",
+    targetSeconds: 34,
+    xpValue: 32,
+    prerequisites: ["unit-circle-radians", "two-step-equations"],
+    idea: "The Pythagorean identity $\\sin^2\\theta + \\cos^2\\theta = 1$ ties the two coordinates together. Tangent is their ratio, and the double-angle formula builds $\\sin 2\\theta$ from a single angle.",
+    formula: "\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta},\\quad \\sin 2\\theta=2\\sin\\theta\\cos\\theta",
+    workedExamples: [
+      {
+        title: "Tangent from a 3-4-5 triangle",
+        prompt: "If $\\sin\\theta = 3/5$ and $\\cos\\theta = 4/5$, what is $\\tan\\theta$ as a simplified fraction?",
+        steps: [
+          "Tangent is sine divided by cosine.",
+          "$\\tan\\theta = \\dfrac{3/5}{4/5} = \\dfrac{3}{4}$.",
+        ],
+        answer: "3/4",
+      },
+      {
+        title: "A double angle",
+        prompt: "Using $\\sin\\theta = 3/5$ and $\\cos\\theta = 4/5$, find $\\sin 2\\theta$ as a simplified fraction.",
+        steps: [
+          "$\\sin 2\\theta = 2 \\sin\\theta \\cos\\theta$.",
+          "$2 \\cdot \\dfrac{3}{5} \\cdot \\dfrac{4}{5} = \\dfrac{24}{25}$.",
+        ],
+        answer: "24/25",
+      },
+    ],
+  },
+  {
+    id: "function-composition-inverses",
+    title: "Function Composition & Inverses",
+    shortTitle: "Composition & Inverses",
+    tier: 8,
+    domain: "trig-precalc",
+    targetSeconds: 32,
+    xpValue: 30,
+    prerequisites: ["graphing-lines", "exponentials-logarithms"],
+    idea: "Composition feeds the output of one function into another: $(f \\circ g)(x) = f(g(x))$. An inverse undoes a function, so applying $f$ and then $f^{-1}$ returns the original input.",
+    formula: "(f\\circ g)(x)=f(g(x)),\\quad f(f^{-1}(x))=x",
+    workedExamples: [
+      {
+        title: "Compose two linear rules",
+        prompt: "Let $f(x) = 2x + 3$ and $g(x) = x + 4$. Write $f(g(x))$ as an expression in $x$.",
+        steps: [
+          "Substitute $g(x)$ into $f$: $f(x + 4) = 2(x + 4) + 3$.",
+          "$2x + 8 + 3 = 2x + 11$.",
+        ],
+        answer: "2x + 11",
+      },
+      {
+        title: "Undo a linear function",
+        prompt: "If $f(x) = 2x + 3$, what is $f^{-1}(11)$?",
+        steps: [
+          "Solve $2x + 3 = 11$.",
+          "$2x = 8$, so $x = 4$.",
+        ],
+        answer: "4",
+      },
+    ],
+  },
+  {
+    id: "vectors-polar-intro",
+    title: "2D Vectors & Dot Product",
+    shortTitle: "Vectors",
+    tier: 8,
+    domain: "trig-precalc",
+    targetSeconds: 30,
+    xpValue: 30,
+    prerequisites: ["distance-midpoint", "right-triangle-trig"],
+    idea: "A $2$D vector $\\langle u, v \\rangle$ is a displacement. Vectors add component by component. Their dot product $u_1 u_2 + v_1 v_2$ is a single number, and the length of a vector is the Pythagorean distance $\\sqrt{u^2 + v^2}$.",
+    formula: "\\langle u_1,v_1\\rangle\\cdot\\langle u_2,v_2\\rangle=u_1u_2+v_1v_2",
+    workedExamples: [
+      {
+        title: "Dot product",
+        prompt: "Find the dot product of $\\langle 3, 4 \\rangle$ and $\\langle 2, -1 \\rangle$.",
+        steps: [
+          "Multiply matching components: $3 \\cdot 2 = 6$ and $4 \\cdot (-1) = -4$.",
+          "Add those products: $6 + (-4) = 2$.",
+        ],
+        answer: "2",
+      },
+      {
+        title: "Length of a vector",
+        prompt: "Find the length of $\\langle 3, 4 \\rangle$.",
+        steps: [
+          "Length $= \\sqrt{3^2 + 4^2} = \\sqrt{9 + 16}$.",
+          "$\\sqrt{25} = 5$.",
+        ],
+        answer: "5",
+      },
+    ],
+  },
+
+  // =========================================================================
+  // TIER 9 — Calculus
+  // =========================================================================
+  {
+    id: "limits-continuity",
+    title: "Limits & Continuity",
+    shortTitle: "Limits",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 34,
+    xpValue: 34,
+    prerequisites: ["rational-radical-expressions", "function-composition-inverses"],
+    idea: "A limit is the height a function approaches as $x$ approaches a point, even when the function itself is undefined there. If a shared factor cancels, the limit equals the simplified value. A function is continuous at that point when the limit equals the function value.",
+    formula: "\\lim_{x\\to a}\\frac{x^2-a^2}{x-a}=2a",
+    workedExamples: [
+      {
+        title: "Cancel, then evaluate",
+        prompt: "Evaluate $\\lim_{x \\to 3} \\dfrac{x^2 - 9}{x - 3}$.",
+        steps: [
+          "Factor: $x^2 - 9 = (x - 3)(x + 3)$.",
+          "For $x \\neq 3$ the expression equals $x + 3$.",
+          "The limit is $3 + 3 = 6$.",
+        ],
+        answer: "6",
+      },
+      {
+        title: "A polynomial limit",
+        prompt: "Evaluate $\\lim_{x \\to 2} (x^2 + 3x)$.",
+        steps: [
+          "Polynomials are continuous, so substitute $x = 2$.",
+          "$2^2 + 3 \\cdot 2 = 4 + 6 = 10$.",
+        ],
+        answer: "10",
+      },
+    ],
+  },
+  {
+    id: "derivatives-power-chain",
+    title: "Power & Chain Rule Derivatives",
+    shortTitle: "Derivatives",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 34,
+    xpValue: 34,
+    prerequisites: ["limits-continuity", "polynomial-operations"],
+    idea: "The derivative measures instantaneous rate of change. The power rule sends $x^n$ to $nx^{n-1}$. The chain rule multiplies by the derivative of the inside function when one function sits inside another.",
+    formula: "\\frac{d}{dx}x^n=nx^{n-1},\\quad \\frac{d}{dx}f(g(x))=f'(g(x))\\,g'(x)",
+    workedExamples: [
+      {
+        title: "Power rule",
+        prompt: "Find the derivative of $2x^3$.",
+        steps: [
+          "Bring down the exponent and reduce the power by $1$.",
+          "$\\dfrac{d}{dx}(2x^3) = 6x^2$.",
+        ],
+        answer: "6x^2",
+      },
+      {
+        title: "Chain rule at a point",
+        prompt: "If $f(x) = (x^2 + 1)^2$, what is $f'(1)$?",
+        steps: [
+          "Outer derivative times inner derivative: $2(x^2 + 1) \\cdot 2x = 4x(x^2 + 1)$.",
+          "At $x = 1$: $4 \\cdot 1 \\cdot 2 = 8$.",
+        ],
+        answer: "8",
+      },
+    ],
+  },
+  {
+    id: "derivative-applications",
+    title: "Derivative Applications & Extrema",
+    shortTitle: "Extrema",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 36,
+    xpValue: 34,
+    prerequisites: ["derivatives-power-chain", "quadratic-formula"],
+    idea: "A smooth function can change from rising to falling only where its derivative is zero or undefined. For $f(x) = ax^2 + bx + c$, that critical point is the vertex $x = -b/(2a)$. The sign of $a$ tells whether the vertex is a minimum or a maximum.",
+    formula: "f'(x)=0,\\quad x=-\\frac{b}{2a}",
+    workedExamples: [
+      {
+        title: "Locate the vertex",
+        prompt: "Find the $x$-coordinate of the minimum of $f(x) = x^2 - 6x + 5$.",
+        steps: [
+          "$f'(x) = 2x - 6$.",
+          "Set the derivative equal to $0$: $2x - 6 = 0$, so $x = 3$.",
+        ],
+        answer: "3",
+      },
+      {
+        title: "A maximum value",
+        prompt: "Find the maximum value of $f(x) = -x^2 + 6x$.",
+        steps: [
+          "$f'(x) = -2x + 6 = 0$ gives $x = 3$.",
+          "$f(3) = -9 + 18 = 9$.",
+        ],
+        answer: "9",
+      },
+    ],
+  },
+  {
+    id: "definite-integrals",
+    title: "Definite Integrals & Area",
+    shortTitle: "Definite Integrals",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 36,
+    xpValue: 34,
+    prerequisites: ["derivatives-power-chain", "sequences-series"],
+    idea: "A definite integral totals signed area under a curve from $a$ to $b$. The power rule runs backwards: an antiderivative of $x^n$ is $x^{n+1}/(n+1)$. The Fundamental Theorem subtracts the lower evaluation from the upper one.",
+    formula: "\\int_a^b x^n\\,dx=\\frac{b^{n+1}-a^{n+1}}{n+1}\\ (n\\neq -1)",
+    workedExamples: [
+      {
+        title: "Area under a line",
+        prompt: "Evaluate $\\int_0^4 2x\\,dx$.",
+        steps: [
+          "An antiderivative of $2x$ is $x^2$.",
+          "$4^2 - 0^2 = 16$.",
+        ],
+        answer: "16",
+      },
+      {
+        title: "Area under a parabola",
+        prompt: "Evaluate $\\int_0^3 x^2\\,dx$.",
+        steps: [
+          "An antiderivative of $x^2$ is $x^3 / 3$.",
+          "$\\dfrac{3^3}{3} - 0 = \\dfrac{27}{3} = 9$.",
+        ],
+        answer: "9",
+      },
+    ],
+  },
+
+  // =========================================================================
+  // TIER 10 — Linear Algebra
+  // =========================================================================
+  {
+    id: "matrix-operations",
+    title: "Matrix Operations & Multiplication",
+    shortTitle: "Matrix Operations",
+    tier: 10,
+    domain: "matrices-linear-algebra",
+    targetSeconds: 34,
+    xpValue: 36,
+    prerequisites: ["linear-systems", "vectors-polar-intro"],
+    idea: "Matrices of the same shape add entry by entry. The product of two $2 \\times 2$ matrices combines each row of the first with each column of the second, the same pairing a dot product uses.",
+    formula: "(AB)_{11}=a_{11}b_{11}+a_{12}b_{21}",
+    workedExamples: [
+      {
+        title: "A product entry",
+        prompt: "Find the $(1,1)$ entry of $\\begin{pmatrix} 2 & 3 \\\\ 1 & 4 \\end{pmatrix}\\begin{pmatrix} 5 & 0 \\\\ 1 & 2 \\end{pmatrix}$.",
+        steps: [
+          "The $(1,1)$ entry is the dot product of row $1$ and column $1$.",
+          "$2 \\cdot 5 + 3 \\cdot 1 = 10 + 3 = 13$.",
+        ],
+        answer: "13",
+      },
+      {
+        title: "Add corresponding entries",
+        prompt: "Find the $(1,2)$ entry of $\\begin{pmatrix} 1 & 4 \\\\ 2 & 0 \\end{pmatrix}+\\begin{pmatrix} 3 & 5 \\\\ 1 & 6 \\end{pmatrix}$.",
+        steps: [
+          "Addition pairs entries in the same position.",
+          "The $(1,2)$ entries are $4$ and $5$, so $4 + 5 = 9$.",
+        ],
+        answer: "9",
+      },
+    ],
+  },
+  {
+    id: "determinants-inverses",
+    title: "Determinants & 2×2 Inverses",
+    shortTitle: "Determinants",
+    tier: 10,
+    domain: "matrices-linear-algebra",
+    targetSeconds: 34,
+    xpValue: 36,
+    prerequisites: ["matrix-operations"],
+    idea: "The determinant of $\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$ is $ad - bc$. When that number is not zero, the matrix is invertible. The inverse swaps the diagonal, changes the signs of the off-diagonal entries, and divides by the determinant.",
+    formula: "\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}=ad-bc",
+    workedExamples: [
+      {
+        title: "A 2 by 2 determinant",
+        prompt: "Find the determinant of $\\begin{pmatrix} 4 & 2 \\\\ 1 & 3 \\end{pmatrix}$.",
+        steps: [
+          "$ad - bc = 4 \\cdot 3 - 2 \\cdot 1$.",
+          "$12 - 2 = 10$.",
+        ],
+        answer: "10",
+      },
+      {
+        title: "An inverse entry",
+        prompt: "The matrix $\\begin{pmatrix} 2 & 1 \\\\ 1 & 1 \\end{pmatrix}$ has determinant $1$. What is the $(1,1)$ entry of its inverse?",
+        steps: [
+          "With determinant $1$, the inverse is $\\begin{pmatrix} 1 & -1 \\\\ -1 & 2 \\end{pmatrix}$.",
+          "The $(1,1)$ entry is the original $d$, which is $1$.",
+        ],
+        answer: "1",
+      },
+    ],
+  },
+  {
+    id: "eigenvalues-transformations",
+    title: "Eigenvalues & Linear Transformations",
+    shortTitle: "Eigenvalues",
+    tier: 10,
+    domain: "matrices-linear-algebra",
+    targetSeconds: 38,
+    xpValue: 38,
+    prerequisites: ["determinants-inverses", "quadratic-formula"],
+    idea: "A linear transformation scales some special directions and leaves them on the same line. Those scale factors are the eigenvalues. For a triangular matrix they sit on the diagonal. Their sum is the trace, and their product is the determinant.",
+    formula: "\\det(A-\\lambda I)=0,\\quad \\lambda_1+\\lambda_2=\\mathrm{tr}(A)",
+    workedExamples: [
+      {
+        title: "Diagonal entries of a triangular matrix",
+        prompt: "What is the larger eigenvalue of $\\begin{pmatrix} 2 & 5 \\\\ 0 & 6 \\end{pmatrix}$?",
+        steps: [
+          "An upper-triangular matrix has its eigenvalues on the diagonal.",
+          "The diagonal entries are $2$ and $6$. The larger one is $6$.",
+        ],
+        answer: "6",
+      },
+      {
+        title: "Where a basis vector lands",
+        prompt: "Apply $\\begin{pmatrix} 3 & 0 \\\\ 0 & 2 \\end{pmatrix}$ to the point $(1, 1)$. Write the image as an ordered pair.",
+        steps: [
+          "The first column scales $(1, 0)$ by $3$. The second scales $(0, 1)$ by $2$.",
+          "$(1, 1)$ lands at $(3, 2)$.",
+        ],
+        answer: "(3, 2)",
+      },
+    ],
+  },
 ] as const;
 
 const NODE_MAP = new Map<string, KnowledgeNode>(
@@ -1558,14 +2146,8 @@ export function getNode(id: string): KnowledgeNode | undefined {
 }
 
 export function getNodesByTier(): Record<MathTier, KnowledgeNode[]> {
-  const grouped: Record<MathTier, KnowledgeNode[]> = {
-    1: [],
-    2: [],
-    3: [],
-    4: [],
-    5: [],
-    6: [],
-  };
+  const grouped = {} as Record<MathTier, KnowledgeNode[]>;
+  for (const tier of ALL_TIERS) grouped[tier] = [];
   for (const node of KNOWLEDGE_GRAPH) {
     grouped[node.tier].push(node);
   }
@@ -1585,7 +2167,7 @@ export function getDependents(id: string): KnowledgeNode[] {
 }
 
 /** Return direct and transitive prerequisite IDs along with minimum hop depth (1 = direct parent). */
-export function getAncestors(id: string, maxDepth = 6): Array<{ nodeId: string; depth: number }> {
+export function getAncestors(id: string, maxDepth = 24): Array<{ nodeId: string; depth: number }> {
   const visited = new Map<string, number>();
   const queue: Array<{ nodeId: string; depth: number }> = [];
   const start = NODE_MAP.get(id);

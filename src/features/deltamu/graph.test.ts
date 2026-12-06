@@ -2,6 +2,7 @@ import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
 import {
+  DOMAIN_LABELS,
   getAncestors,
   getFrontierNodes,
   getNode,
@@ -58,6 +59,26 @@ const DEPTH_NODE_IDS = [
   "right-triangle-trig",
 ] as const;
 
+const UPPER_NODE_IDS = [
+  "polynomial-operations",
+  "quadratic-formula",
+  "rational-radical-expressions",
+  "exponentials-logarithms",
+  "complex-numbers",
+  "sequences-series",
+  "unit-circle-radians",
+  "trig-identities-equations",
+  "function-composition-inverses",
+  "vectors-polar-intro",
+  "limits-continuity",
+  "derivatives-power-chain",
+  "derivative-applications",
+  "definite-integrals",
+  "matrix-operations",
+  "determinants-inverses",
+  "eigenvalues-transformations",
+] as const;
+
 function expectCleanMath(text: string) {
   for (const part of splitMath(text)) {
     if (part.kind === "text") {
@@ -85,15 +106,111 @@ function mastered(nodeId: string): NodeMastery {
 }
 
 describe("DeltaMu Knowledge Graph", () => {
-  it("keeps the original 32 node ids and adds eight algebra and geometry nodes", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(40);
+  it("keeps every existing node id and adds the upper-math vault", () => {
+    expect(KNOWLEDGE_GRAPH.length).toBe(57);
     const ids = KNOWLEDGE_GRAPH.map((node) => node.id);
-    expect(new Set(ids).size).toBe(40);
+    expect(new Set(ids).size).toBe(57);
     for (const id of ORIGINAL_NODE_IDS) expect(ids).toContain(id);
     for (const id of DEPTH_NODE_IDS) expect(ids).toContain(id);
+    for (const id of UPPER_NODE_IDS) expect(ids).toContain(id);
     const check = validateGraph();
     expect(check.errors).toEqual([]);
     expect(check.ok).toBe(true);
+  });
+
+  it("places Algebra II through Linear Algebra on distinct branches", () => {
+    const placed: Array<[string, number, string]> = [
+      ["polynomial-operations", 7, "algebra-2"],
+      ["quadratic-formula", 7, "algebra-2"],
+      ["rational-radical-expressions", 7, "algebra-2"],
+      ["exponentials-logarithms", 7, "algebra-2"],
+      ["complex-numbers", 7, "algebra-2"],
+      ["sequences-series", 7, "algebra-2"],
+      ["unit-circle-radians", 8, "trig-precalc"],
+      ["trig-identities-equations", 8, "trig-precalc"],
+      ["function-composition-inverses", 8, "trig-precalc"],
+      ["vectors-polar-intro", 8, "trig-precalc"],
+      ["limits-continuity", 9, "calculus"],
+      ["derivatives-power-chain", 9, "calculus"],
+      ["derivative-applications", 9, "calculus"],
+      ["definite-integrals", 9, "calculus"],
+      ["matrix-operations", 10, "matrices-linear-algebra"],
+      ["determinants-inverses", 10, "matrices-linear-algebra"],
+      ["eigenvalues-transformations", 10, "matrices-linear-algebra"],
+    ];
+    for (const [id, tier, domain] of placed) {
+      const node = getNode(id);
+      expect(node?.tier, id).toBe(tier);
+      expect(node?.domain, id).toBe(domain);
+      expect(node?.workedExamples).toHaveLength(2);
+    }
+    expect(getNode("polynomial-operations")?.prerequisites).toEqual([
+      "factoring-quadratics",
+      "integer-exponents",
+    ]);
+    expect(getNode("quadratic-formula")?.prerequisites).toEqual([
+      "factoring-quadratics",
+      "exponents-roots",
+    ]);
+    expect(getNode("rational-radical-expressions")?.prerequisites).toEqual([
+      "polynomial-operations",
+      "exponents-roots",
+    ]);
+    expect(getNode("exponentials-logarithms")?.prerequisites).toEqual([
+      "integer-exponents",
+      "graphing-lines",
+    ]);
+    expect(getNode("complex-numbers")?.prerequisites).toEqual(["quadratic-formula"]);
+    expect(getNode("sequences-series")?.prerequisites).toEqual([
+      "exponentials-logarithms",
+      "algebra-expressions",
+    ]);
+    expect(getNode("unit-circle-radians")?.prerequisites).toEqual([
+      "right-triangle-trig",
+      "circles",
+    ]);
+    expect(getNode("trig-identities-equations")?.prerequisites).toEqual([
+      "unit-circle-radians",
+      "two-step-equations",
+    ]);
+    expect(getNode("function-composition-inverses")?.prerequisites).toEqual([
+      "graphing-lines",
+      "exponentials-logarithms",
+    ]);
+    expect(getNode("vectors-polar-intro")?.prerequisites).toEqual([
+      "distance-midpoint",
+      "right-triangle-trig",
+    ]);
+    expect(getNode("limits-continuity")?.prerequisites).toEqual([
+      "rational-radical-expressions",
+      "function-composition-inverses",
+    ]);
+    expect(getNode("derivatives-power-chain")?.prerequisites).toEqual([
+      "limits-continuity",
+      "polynomial-operations",
+    ]);
+    expect(getNode("derivative-applications")?.prerequisites).toEqual([
+      "derivatives-power-chain",
+      "quadratic-formula",
+    ]);
+    expect(getNode("definite-integrals")?.prerequisites).toEqual([
+      "derivatives-power-chain",
+      "sequences-series",
+    ]);
+    expect(getNode("matrix-operations")?.prerequisites).toEqual([
+      "linear-systems",
+      "vectors-polar-intro",
+    ]);
+    expect(getNode("determinants-inverses")?.prerequisites).toEqual(["matrix-operations"]);
+    expect(getNode("eigenvalues-transformations")?.prerequisites).toEqual([
+      "determinants-inverses",
+      "quadratic-formula",
+    ]);
+    expect(DOMAIN_LABELS["linear-algebra"]).toBe("Linear Equations & Graphs");
+    expect(DOMAIN_LABELS["algebra-2"]).toBe("Algebra II");
+    expect(DOMAIN_LABELS["trig-precalc"]).toBe("Trigonometry & Precalculus");
+    expect(DOMAIN_LABELS.calculus).toBe("Calculus");
+    expect(DOMAIN_LABELS["matrices-linear-algebra"]).toBe("Linear Algebra");
   });
 
   it("links the new nodes to real prerequisites and gives each a figure", () => {
