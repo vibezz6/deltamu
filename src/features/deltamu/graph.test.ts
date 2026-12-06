@@ -242,6 +242,32 @@ describe("DeltaMu Knowledge Graph", () => {
     });
   });
 
+  it("gives each foundational node a learn-card figure and two worked examples", () => {
+    expect(KNOWLEDGE_GRAPH.length).toBe(57);
+    const figures = [
+      ["integers-negatives", "number-line"],
+      ["fraction-meaning", "fraction-bar"],
+      ["fraction-add-sub", "fraction-bar"],
+      ["fraction-mul-div", "fraction-bar"],
+      ["decimal-place-ops", "number-line"],
+      ["fractions-decimals-conv", "fraction-bar"],
+      ["signed-arithmetic", "number-line"],
+      ["ratios-rates", "tape-diagram"],
+      ["proportions", "tape-diagram"],
+      ["percent-basics", "tape-diagram"],
+      ["percent-change", "tape-diagram"],
+      ["word-problem-modeling", "tape-diagram"],
+      ["exponents-roots", "tape-diagram"],
+    ] as const;
+    for (const [id, kind] of figures) {
+      const node = getNode(id);
+      expect(node?.diagram?.kind, id).toBe(kind);
+      expect(node?.workedExamples).toHaveLength(2);
+      expect(JSON.stringify(node?.diagram), id).not.toContain("$");
+      expect(node?.id).toBe(id);
+    }
+  });
+
   it("links the new nodes to real prerequisites and gives each a figure", () => {
     expect(getNode("factoring-quadratics")?.prerequisites).toEqual([
       "like-terms-distributive",
