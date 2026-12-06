@@ -16,6 +16,7 @@ import {
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
 import { LessonDiagram } from "./LessonDiagram";
+import { difficultyForMastery, difficultyLabel } from "./difficulty";
 import { generateProblem } from "./generators";
 import { QuickCheck } from "./QuickCheck";
 import { drillProblemSeed } from "./quickCheckSeeds";
@@ -169,13 +170,28 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const activeNode = activeNodeId ? getNode(activeNodeId) : undefined;
 
+  // Locked to this question. `ready` reads hydrated mastery; a later score
+  // change during feedback must not rebuild the problem on screen.
+  const questionDifficulty = useMemo(
+    () => {
+      const record = activeNodeId ? state.mastery[activeNodeId] : undefined;
+      if (isReview || isQuiz || isSlips) {
+        return record ? difficultyForMastery(record.masteryScore) : 2;
+      }
+      return difficultyForMastery(record?.masteryScore ?? 0);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeNodeId, questionIndex, phase, ready],
+  );
+
   const baseProblem: GeneratedProblem = useMemo(() => {
     if (!activeNodeId) return EMPTY_PROBLEM;
     return generateProblem(
       activeNodeId,
       drillProblemSeed(seedBase, activeNodeId, questionIndex),
+      questionDifficulty,
     );
-  }, [activeNodeId, questionIndex, seedBase]);
+  }, [activeNodeId, questionIndex, seedBase, questionDifficulty]);
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
 
@@ -852,8 +868,8 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
       {/* Mastery Bar */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-[var(--ink)]">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="min-w-0 truncate font-medium text-[var(--ink)]">
             {isSlips
               ? `Slip Repair · Problem ${Math.min(
                   slipTargets.length,
@@ -867,7 +883,14 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                     ? `Spaced Review · ${activeNode?.title ?? ""}`
                     : activeNode?.title}
           </span>
-          <span className="font-mono text-[var(--muted)]">{progressValue}%</span>
+          <span className="flex shrink-0 items-center gap-2">
+            {phase === "drill" ? (
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                {difficultyLabel(questionDifficulty)}
+              </span>
+            ) : null}
+            <span className="shrink-0 whitespace-nowrap font-mono text-[var(--muted)]">{progressValue}%</span>
+          </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
           <div

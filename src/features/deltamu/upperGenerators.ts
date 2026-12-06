@@ -4,6 +4,7 @@ import type {
   UnitCircleSpec,
   VectorSpec,
 } from "@/features/stem/sampleLessons";
+import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 type Rng = () => number;
@@ -254,11 +255,256 @@ const UNIMODULAR = [
 
 export function createUpperGenerators(
   tools: UpperTools,
-): Record<string, (rng: Rng) => ProblemDraft> {
+): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
+  function polynomialWarmup(rng: Rng): ProblemDraft {
+    const a1 = randInt(rng, 1, 5);
+    const b1 = randInt(rng, 1, 5);
+    const a0 = randInt(rng, 1, 6);
+    const b0 = randInt(rng, 1, 6);
+    const sum = [a1 + b1, a0 + b0];
+    const answer = formatPoly(sum);
+    const left = formatPoly([a1, a0]);
+    const right = formatPoly([b1, b0]);
+    const addedExponents = formatPoly([a1 + b1, 0, a0 + b0]);
+    return attachMentor(
+      "poly-add",
+      {
+        prompt: `Add $(${left}) + (${right})$.`,
+        answer,
+        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        choices: makeChoices(rng, answer, [
+          addedExponents,
+          formatPoly([a1 + b1, a0 + b0 + 1]),
+          formatPoly([a1 + b1 + 1, a0 + b0]),
+        ]),
+        hint: "Add the coefficients of matching powers. The powers themselves stay put.",
+        steps: [
+          `$x$ terms: $${a1} + ${b1} = ${a1 + b1}$.`,
+          `Constants: $${a0} + ${b0} = ${a0 + b0}$.`,
+          `The sum is $${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "poly-added-exponents",
+          answer: addedExponents,
+          diagnosis:
+            "Like terms add their coefficients. The powers themselves stay put, so adding the $x$ terms does not create an $x^2$ term.",
+        },
+      ],
+    );
+  }
+
+  function polynomialMastery(rng: Rng): ProblemDraft {
+    const p = randInt(rng, 1, 5);
+    const q = randInt(rng, 1, 6);
+    const middle = 2 * q + p;
+    const coeffs = [2, middle, p * q];
+    const answer = formatPoly(coeffs);
+    const expr = `(2x + ${p})(x + ${q})`;
+    const wrongMiddle = formatPoly([2, p + q, p * q]);
+    return attachMentor(
+      "poly-expand-nonmonic",
+      {
+        prompt: `Expand $${expr}$.`,
+        answer,
+        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        choices: makeChoices(rng, answer, [
+          wrongMiddle,
+          formatPoly([1, middle, p * q]),
+          formatPoly([2, middle, p + q]),
+        ]),
+        hint: "Distribute each term of the first binomial across the second. The middle coefficient adds both cross terms.",
+        steps: [
+          `First terms: $2x \\cdot x = 2x^2$.`,
+          `Cross terms: $2x \\cdot ${q} + ${p} \\cdot x = ${middle}x$.`,
+          `Constants: $${p} \\cdot ${q} = ${p * q}$. So $${expr} = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "poly-added-constants",
+          answer: wrongMiddle,
+          diagnosis: `The middle coefficient missed the factor of $2$ on the first cross term. $2x \\cdot ${q}$ and $${p} \\cdot x$ add to $${middle}x$, not $${p + q}x$.`,
+        },
+      ],
+    );
+  }
+
+  function quadraticWarmup(rng: Rng): ProblemDraft {
+    const b = randInt(rng, -6, 6);
+    let c = randInt(rng, -5, 5);
+    if (c === 0) c = 2;
+    const disc = b * b - 4 * c;
+    const added = b * b + 4 * c;
+    const expr = formatPoly([1, b, c]);
+    const vertexX = -b / 2;
+    return attachMentor(
+      "quadratic-discriminant",
+      {
+        prompt: `Find the discriminant of $${expr} = 0$.`,
+        answer: String(disc),
+        acceptableAnswers: [String(disc)],
+        choices: makeChoices(rng, String(disc), numericDistractors(disc, [added, b * b, c])),
+        hint: "The discriminant is $b^2 - 4ac$.",
+        steps: [
+          `Here $a = 1$, $b = ${b}$, and $c = ${c}$.`,
+          `$b^2 - 4ac = ${b * b} - 4 \\cdot ${c} = ${disc}$.`,
+        ],
+        diagram: {
+          kind: "parabola",
+          a: 1,
+          b,
+          c,
+          vertexX,
+          vertexY: vertexX * vertexX + b * vertexX + c,
+          showLabels: false,
+        },
+      },
+      [
+        {
+          id: "discriminant-sign",
+          answer: String(added),
+          diagnosis:
+            "The discriminant subtracts $4ac$. Adding $4ac$ to $b^2$ counts the roots incorrectly.",
+        },
+      ],
+    );
+  }
+
+  function quadraticMastery(rng: Rng): ProblemDraft {
+    const half = randInt(rng, 1, 5);
+    const p = half * 2;
+    let q = randInt(rng, 1, 7);
+    if (q === half) q = q === 7 ? 1 : q + 1;
+    const larger = Math.max(half, q);
+    const smaller = Math.min(half, q);
+    const b = -(2 * q + p);
+    const c = p * q;
+    const expr = formatPoly([2, b, c]);
+    const vertexX = -b / 4;
+    return attachMentor(
+      "quadratic-larger-root",
+      {
+        prompt: `What is the larger real solution of $${expr} = 0$?`,
+        answer: String(larger),
+        acceptableAnswers: [String(larger), `x = ${larger}`],
+        choices: makeChoices(
+          rng,
+          String(larger),
+          numericDistractors(larger, [smaller, c, -b, half + q]),
+        ),
+        hint: "Use the quadratic formula, or factor as $(2x - p)(x - q)$. Take the larger root.",
+        steps: [
+          `$${expr} = (2x - ${p})(x - ${q})$.`,
+          `The roots are $${half}$ and $${q}$.`,
+          `The larger root is $${larger}$.`,
+        ],
+        diagram: {
+          kind: "parabola",
+          a: 2,
+          b,
+          c,
+          roots: [smaller, larger],
+          vertexX,
+          vertexY: 2 * vertexX * vertexX + b * vertexX + c,
+          showLabels: false,
+        },
+      },
+      [
+        {
+          id: "quadratic-smaller-root",
+          answer: String(smaller),
+          diagnosis:
+            "That is the smaller root. The larger solution is the one farther to the right on the number line.",
+        },
+      ],
+    );
+  }
+
+  function derivativeWarmup(rng: Rng): ProblemDraft {
+    const coeff = randInt(rng, 1, 5);
+    const power = randInt(rng, 2, 5);
+    const next = coeff * power;
+    const coeffs = [next, ...Array(power - 1).fill(0)];
+    const answer = formatPoly(coeffs);
+    return attachMentor(
+      "power-rule",
+      {
+        prompt: `Find $\\dfrac{d}{dx}\\left(${coeff === 1 ? "" : coeff}x^{${power}}\\right)$ as a monomial in $x$.`,
+        answer,
+        acceptableAnswers: [answer.replace(/\s+/g, "")],
+        choices: makeChoices(rng, answer, polyDistractors(coeffs)),
+        hint: "Multiply by the old exponent, then reduce the exponent by $1$.",
+        steps: [
+          `The exponent $${power}$ comes down as a coefficient.`,
+          `$${coeff} \\cdot ${power} x^{${power - 1}} = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "power-forgot-coefficient",
+          answer: formatPoly([power, ...Array(power - 1).fill(0)]),
+          diagnosis:
+            "The power rule multiplies by both the original coefficient and the exponent. Using only the exponent drops the coefficient.",
+        },
+        {
+          id: "power-kept-the-original",
+          answer: formatPoly([coeff, ...Array(power).fill(0)]),
+          diagnosis:
+            "This is the original power, not its derivative. The power rule multiplies by the exponent and then lowers that exponent by $1$.",
+        },
+      ],
+    );
+  }
+
+  function derivativeMastery(rng: Rng): ProblemDraft {
+    const at = randInt(rng, 1, 4);
+    const k = randInt(rng, 1, 5);
+    const inside = at * at + k;
+    const answer = 6 * at * inside * inside;
+    const forgotInner = 3 * inside * inside;
+    const forgotOuter = 2 * at * inside * inside;
+    return attachMentor(
+      "chain-rule-point",
+      {
+        prompt: `If $f(x) = (x^2 + ${k})^3$, what is $f'(${at})$?`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer)],
+        choices: makeChoices(
+          rng,
+          String(answer),
+          numericDistractors(answer, [forgotInner, forgotOuter, inside * inside * inside, answer + k]),
+        ),
+        hint: "The chain rule multiplies the derivative of the outside power by the derivative of the inside.",
+        steps: [
+          `$f'(x) = 3(x^2 + ${k})^2 \\cdot 2x = 6x(x^2 + ${k})^2$.`,
+          `$f'(${at}) = 6 \\cdot ${at} \\cdot ${inside}^2 = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "chain-forgot-inner",
+          answer: String(forgotInner),
+          diagnosis:
+            "The outside power contributes $3(x^2 + k)^2$, and the inside $x^2$ contributes another factor of $2x$. Both factors belong in the product.",
+        },
+        {
+          id: "chain-forgot-outer",
+          answer: String(forgotOuter),
+          diagnosis:
+            "The outside power is $3$, not $1$. The chain rule brings that exponent down before multiplying by the derivative of the inside.",
+        },
+      ],
+    );
+  }
+
   return {
-    "polynomial-operations": (rng) => {
+    "polynomial-operations": (rng, difficulty) => {
+      if (difficulty === 1) return polynomialWarmup(rng);
+      if (difficulty === 3) return polynomialMastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const a2 = randInt(rng, 1, 4);
@@ -357,7 +603,9 @@ export function createUpperGenerators(
       );
     },
 
-    "quadratic-formula": (rng) => {
+    "quadratic-formula": (rng, difficulty) => {
+      if (difficulty === 1) return quadraticWarmup(rng);
+      if (difficulty === 3) return quadraticMastery(rng);
       const p = randInt(rng, -5, 6);
       const q = randInt(rng, -5, 6);
       const b = -(p + q);
@@ -1190,7 +1438,9 @@ export function createUpperGenerators(
       );
     },
 
-    "derivatives-power-chain": (rng) => {
+    "derivatives-power-chain": (rng, difficulty) => {
+      if (difficulty === 1) return derivativeWarmup(rng);
+      if (difficulty === 3) return derivativeMastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const coeff = randInt(rng, 1, 5);

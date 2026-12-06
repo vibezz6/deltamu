@@ -1586,4 +1586,77 @@ test.describe("DeltaMu core UI", () => {
       }
     }
   });
+
+  test("drill difficulty follows mastery and stays inside the viewport", async ({ page }) => {
+    async function seedMastery(masteryScore: number) {
+      const now = Date.now();
+      await page.addInitScript((saved) => {
+        localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+      }, {
+        version: 1,
+        dailyGoalXp: 50,
+        diagnosticCompletedAt: now,
+        mastery: {
+          "order-of-ops": {
+            nodeId: "order-of-ops",
+            status: "learning",
+            masteryScore,
+            stabilityDays: 2,
+            reps: 3,
+            lapses: 0,
+            lastReviewedAt: now,
+            dueAt: now + 86_400_000,
+            avgResponseMs: 4000,
+            updatedAt: now,
+            everMastered: false,
+          },
+        },
+        events: [],
+        mistakeHistory: [],
+        updatedAt: now,
+      });
+    }
+
+    async function openDrill(label: string) {
+      await page.goto("/session/order-of-ops");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText(label, { exact: true })).toBeVisible();
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+        await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      }
+    }
+
+    await seedMastery(0);
+    await openDrill("Warm-up");
+
+    await seedMastery(80);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/order-of-ops");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+    const before = await promptText(page);
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill("0");
+    await answer.press("Enter");
+    await expect(page.getByText(/not quite — correct answer is/i)).toBeVisible();
+    await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+    await expect(page.getByText("Core", { exact: true })).toHaveCount(0);
+    expect(await promptText(page)).toBe(before);
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+    }
+  });
 });

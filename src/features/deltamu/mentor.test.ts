@@ -187,5 +187,24 @@ describe("fresh twin problems", () => {
     const twin = generateFreshTwin(place, 8);
     expect(twin.nodeId).toBe("place-value");
     expect(twin.prompt).not.toBe(place.prompt);
+    expect(twin).not.toHaveProperty("difficulty");
+  });
+
+  it("keeps the asked-for difficulty and pattern on a fresh twin", () => {
+    for (const level of [1, 3] as const) {
+      const problem = generateProblem("derivatives-power-chain", 21, level);
+      const twin = generateFreshTwin(problem, 400 + level);
+      expect(twin.difficulty).toBe(level);
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.prompt).not.toBe(problem.prompt);
+      expect(twin.id).toContain(`-d${level}-`);
+      expect(twin.mistakePatterns?.length ?? 0).toBeGreaterThanOrEqual(1);
+    }
+
+    const core = generateProblem("two-step-equations", 12, 2);
+    const coreTwin = generateFreshTwin(core, 80);
+    expect(coreTwin.difficulty).toBe(2);
+    expect(coreTwin.patternId).toBe(core.patternId);
+    expect(coreTwin.id).toContain("-d2-");
   });
 });

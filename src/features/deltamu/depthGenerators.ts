@@ -1,4 +1,5 @@
 import type { CoordinateSpec } from "@/features/stem/sampleLessons";
+import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 type Rng = () => number;
@@ -96,11 +97,109 @@ function pair(x: number, y: number): string {
   return `(${x}, ${y})`;
 }
 
-export function createDepthGenerators(tools: DepthTools): Record<string, (rng: Rng) => ProblemDraft> {
+export function createDepthGenerators(
+  tools: DepthTools,
+): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
+  function factoringWarmup(rng: Rng): ProblemDraft {
+    const pairs: readonly [number, number][] = [
+      [1, 2],
+      [1, 3],
+      [1, 4],
+      [1, 5],
+      [2, 3],
+      [2, 5],
+    ];
+    const [p, q] = pick(rng, pairs);
+    const b = p + q;
+    const c = p * q;
+    const answer = factored(p, q);
+    const expr = quadTex(b, c);
+    const flipped = factored(-p, -q);
+    return attachMentor(
+      "factor-monic-trinomial",
+      {
+        prompt: `Factor $${expr}$.`,
+        answer,
+        acceptableAnswers: [answer, factored(q, p)],
+        choices: makeChoices(rng, answer, [flipped, factored(p, q + 1), factored(p + 1, q)]),
+        hint: "Find two positive numbers that multiply to the constant and add to the middle coefficient.",
+        steps: [
+          `Look for two numbers with product $${c}$ and sum $${b}$.`,
+          `Those numbers are $${p}$ and $${q}$.`,
+          `So $${expr} = ${answer}$.`,
+        ],
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "?",
+          hLabel: "?",
+          areaLabel: quadPlain(b, c),
+        },
+      },
+      [
+        {
+          id: "factor-sign-flip",
+          answer: flipped,
+          diagnosis: `Both constants were given minus signs. In $${expr}$ the numbers $${p}$ and $${q}$ are positive: they multiply to $${c}$ and add to $${b}$.`,
+        },
+      ],
+    );
+  }
+
+  function factoringMastery(rng: Rng): ProblemDraft {
+    const p = randInt(rng, 1, 5);
+    let q = randInt(rng, 1, 6);
+    if (q === p) q = q === 6 ? 1 : q + 1;
+    const middle = 2 * q + p;
+    const constant = p * q;
+    const expr = `2x^2 + ${middle}x + ${constant}`;
+    const answer = `(2x+${p})(x+${q})`;
+    const flipped = `(2x-${p})(x-${q})`;
+    const swapped = `(2x+${q})(x+${p})`;
+    return attachMentor(
+      "factor-non-monic",
+      {
+        prompt: `Factor $${expr}$.`,
+        answer,
+        acceptableAnswers: [answer, `(x+${q})(2x+${p})`],
+        choices: makeChoices(rng, answer, [flipped, swapped, `(2x+${p})(x+${q + 1})`]),
+        hint: "The leading $2$ has to split across the binomials so the cross terms add to the middle coefficient.",
+        steps: [
+          `$(2x + ${p})(x + ${q})$ puts $2$ on the first $x$.`,
+          `The cross terms are $${2 * q}x + ${p}x = ${middle}x$.`,
+          `The constant is $${p} \\cdot ${q} = ${constant}$, so $${expr} = ${answer}$.`,
+        ],
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "?",
+          hLabel: "?",
+          areaLabel: `2x² + ${middle}x + ${constant}`,
+        },
+      },
+      [
+        {
+          id: "factor-sign-flip",
+          answer: flipped,
+          diagnosis: `Both constants were made negative. $${expr}$ has a positive middle term and a positive constant, so both binomial constants stay positive.`,
+        },
+        {
+          id: "factor-leading-split",
+          answer: swapped,
+          diagnosis: `The $2$ was paired with the wrong constant. $(2x + ${p})(x + ${q})$ is the split whose cross terms add to $${middle}x$.`,
+        },
+      ],
+    );
+  }
+
   return {
-    "factoring-quadratics": (rng) => {
+    "factoring-quadratics": (rng, difficulty) => {
+      if (difficulty === 1) return factoringWarmup(rng);
+      if (difficulty === 3) return factoringMastery(rng);
       const pairs: readonly [number, number][] = [
         [1, 6],
         [2, 3],
