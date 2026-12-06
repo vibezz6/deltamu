@@ -1,3 +1,9 @@
+import type {
+  IntegralAreaSpec,
+  ParabolaSpec,
+  UnitCircleSpec,
+  VectorSpec,
+} from "@/features/stem/sampleLessons";
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
@@ -71,6 +77,63 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       expect(p.steps.length).toBeGreaterThanOrEqual(2);
       expect(checkMathAnswer(p.answer, p.answer, p.acceptableAnswers)).toBe(true);
     }
+  });
+
+  it("draws an upper-math figure without printing the asked-for answer", () => {
+    const kinds = {
+      "unit-circle-radians": "unit-circle",
+      "trig-identities-equations": "unit-circle",
+      "quadratic-formula": "parabola",
+      "derivative-applications": "parabola",
+      "vectors-polar-intro": "vector",
+      "eigenvalues-transformations": "vector",
+      "definite-integrals": "integral-area",
+    } as const;
+    const seenAngles = new Set<string>();
+
+    for (const [nodeId, kind] of Object.entries(kinds)) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem(nodeId, seed * 17);
+        expect(problem.diagram?.kind, nodeId).toBe(kind);
+        if (problem.diagram?.kind === "unit-circle") {
+          const spec = problem.diagram as UnitCircleSpec;
+          seenAngles.add(problem.patternId ?? "");
+          expect(spec.sineLabel).not.toBe(problem.answer);
+          expect(spec.cosineLabel).not.toBe(problem.answer);
+          if (
+            problem.patternId === "unit-circle-sine" ||
+            problem.patternId === "unit-circle-cosine" ||
+            problem.patternId === "degrees-to-radians"
+          ) {
+            expect(spec.sineLabel).toBeUndefined();
+            expect(spec.cosineLabel).toBeUndefined();
+            expect(spec.showLabels).not.toBe(true);
+          }
+        }
+        if (problem.diagram?.kind === "parabola") {
+          const spec = problem.diagram as ParabolaSpec;
+          expect(spec.showLabels).toBe(false);
+          expect(Number.isFinite(spec.vertexX)).toBe(true);
+          expect(Number.isFinite(spec.vertexY)).toBe(true);
+        }
+        if (problem.diagram?.kind === "vector") {
+          const spec = problem.diagram as VectorSpec;
+          for (const label of [spec.label, spec.label2]) {
+            if (!label) continue;
+            expect(label).not.toBe(problem.answer);
+            expect(label.includes(problem.answer)).toBe(false);
+          }
+        }
+        if (problem.diagram?.kind === "integral-area") {
+          const spec = problem.diagram as IntegralAreaSpec;
+          expect(spec.power).toBeGreaterThan(0);
+          expect(JSON.stringify(spec).includes(`"${problem.answer}"`)).toBe(false);
+        }
+      }
+    }
+
+    expect(seenAngles.has("degrees-to-radians")).toBe(true);
+    expect(seenAngles.has("unit-circle-sine") || seenAngles.has("unit-circle-cosine")).toBe(true);
   });
 
   it("draws an inline diagram for algebra and geometry problems", () => {

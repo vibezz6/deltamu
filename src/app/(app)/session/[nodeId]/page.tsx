@@ -12,6 +12,7 @@ export async function generateMetadata({
 }: SessionPageProps): Promise<Metadata> {
   const { nodeId } = await params;
   if (nodeId === "quiz") return { title: "Mastery Quiz" };
+  if (nodeId === "review") return { title: "Interleaved Review" };
   const node = getNode(nodeId);
   return { title: node?.title ?? "Study Session" };
 }
@@ -25,6 +26,10 @@ export default async function SessionPage({
 
   if (nodeId === "quiz") {
     return <SessionPlayer mode="quiz" />;
+  }
+
+  if (nodeId === "review") {
+    return <SessionPlayer mode="review" />;
   }
 
   return (

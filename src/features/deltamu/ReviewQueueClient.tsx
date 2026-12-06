@@ -28,11 +28,15 @@ export function ReviewQueueClient() {
         </div>
         {due.length > 0 ? (
           <Link
-            href={`/session/${due[0]!.node.id}?mode=review`}
+            href={
+              due.length >= 2
+                ? "/session/review"
+                : `/session/${due[0]!.node.id}?mode=review`
+            }
             className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
-            <span>Review Next</span>
+            <span>{due.length >= 2 ? "Start Interleaved Review" : "Review Next"}</span>
           </Link>
         ) : null}
       </div>

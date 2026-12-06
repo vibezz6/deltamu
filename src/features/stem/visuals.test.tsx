@@ -13,9 +13,18 @@ import {
   SimilarTrianglesVisual,
   TransversalVisual,
 } from "@/features/stem/GeometryFigures";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { TeachVisual } from "@/features/stem/TeachVisual";
+import {
+  IntegralAreaVisual,
+  ParabolaVisual,
+  UnitCircleVisual,
+  VectorVisual,
+} from "@/features/stem/UpperMathFigures";
 import { RBar } from "@/features/stem/RBar";
 import { StackDollars } from "@/features/stem/StackDollars";
+import { generateProblem } from "@/features/deltamu/generators";
 
 afterEach(cleanup);
 
@@ -169,6 +178,107 @@ describe("teach visuals", () => {
     expect(screen.getByText("−1R")).toBeTruthy();
     expect(screen.getByText("0")).toBeTruthy();
     expect(screen.getByText("+2R")).toBeTruthy();
+  });
+
+  it("draws a unit circle, parabola, vector, and shaded integral", () => {
+    const circle = render(
+      <UnitCircleVisual spec={{ kind: "unit-circle", degrees: 400, sineLabel: "0", cosineLabel: "1" }} />,
+    );
+    expect(circle.container.textContent).toContain("360°");
+    expect(circle.container.textContent).not.toContain("400");
+    expect(circle.container.querySelector("svg")?.getAttribute("aria-label")).toMatch(/360 degree/);
+    cleanup();
+
+    const hidden = render(
+      <UnitCircleVisual
+        spec={{ kind: "unit-circle", degrees: -30, sineLabel: "1/2", cosineLabel: "√3/2", showLabels: false }}
+      />,
+    );
+    expect(hidden.container.textContent).toContain("0°");
+    expect(hidden.container.textContent).not.toContain("1/2");
+    expect(hidden.container.textContent).not.toContain("√3/2");
+    cleanup();
+
+    const labeled = render(
+      <ParabolaVisual
+        spec={{ kind: "parabola", a: 1, b: -6, c: 9, roots: [3], vertexX: 3, vertexY: 0, showLabels: true }}
+      />,
+    );
+    expect(labeled.container.textContent).toContain("(3, 0)");
+    expect(labeled.container.textContent).toContain("3");
+    cleanup();
+
+    const quiet = render(
+      <ParabolaVisual
+        spec={{
+          kind: "parabola",
+          a: 1,
+          b: -2,
+          c: 1,
+          roots: [1],
+          vertexX: Number.NaN,
+          vertexY: Number.POSITIVE_INFINITY,
+          showLabels: false,
+        }}
+      />,
+    );
+    expect(quiet.container.querySelectorAll("circle").length).toBe(1);
+    expect(quiet.container.textContent).not.toMatch(/NaN|Infinity/);
+    expect(quiet.container.querySelector("svg")?.getAttribute("aria-label")).toBe("Parabola with its roots marked");
+    cleanup();
+
+    const vectors = render(
+      <VectorVisual spec={{ kind: "vector", u: 3, v: 4, u2: 2, v2: -1, label: "u", label2: "v" }} />,
+    );
+    expect(vectors.container.textContent).toContain("u");
+    expect(vectors.container.textContent).toContain("v");
+    expect(vectors.container.querySelectorAll("polygon").length).toBe(2);
+    cleanup();
+
+    const area = render(
+      <IntegralAreaVisual spec={{ kind: "integral-area", from: 4, to: 0, power: 1, coeff: 2 }} />,
+    );
+    expect(area.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Shaded area under a curve from 0 to 4",
+    );
+    expect(area.container.querySelector("svg")?.getAttribute("data-from")).toBe("0");
+    expect(area.container.querySelector("svg")?.getAttribute("data-to")).toBe("4");
+    expect(area.container.textContent).toBe("");
+    cleanup();
+
+    for (const visual of [
+      { kind: "unit-circle" as const, degrees: 45 },
+      { kind: "parabola" as const, a: 1, b: 0, c: 0 },
+      { kind: "vector" as const, u: 1, v: 2 },
+      { kind: "integral-area" as const, from: 0, to: 2, power: 2 },
+    ]) {
+      expect(render(<TeachVisual visual={visual} />).container.querySelector("svg")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps practice answers off the upper-math figures", () => {
+    const nodes = ["quadratic-formula", "derivative-applications", "definite-integrals", "vectors-polar-intro"] as const;
+    for (const nodeId of nodes) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(nodeId, seed * 29);
+        expect(problem.diagram, nodeId).toBeTruthy();
+        const view = render(<TeachVisual visual={problem.diagram!} />);
+        expect(view.container.textContent ?? "", `${nodeId} ${problem.answer}`).not.toContain(problem.answer);
+        const html = view.container.innerHTML;
+        expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+        expect(html).not.toContain("currentColor");
+        cleanup();
+      }
+    }
+  });
+
+  it("upper-math figures stay free of client hooks and hardcoded colors", () => {
+    const source = readFileSync(join(process.cwd(), "src/features/stem/UpperMathFigures.tsx"), "utf8");
+    expect(source).not.toContain("use client");
+    expect(source).not.toMatch(/\buse[A-Z]/);
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(source).not.toContain("currentColor");
   });
 
   it("StackDollars shows four nanos under the cap versus a micro", () => {

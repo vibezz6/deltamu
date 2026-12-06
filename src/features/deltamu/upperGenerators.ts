@@ -1,3 +1,9 @@
+import type {
+  IntegralAreaSpec,
+  ParabolaSpec,
+  UnitCircleSpec,
+  VectorSpec,
+} from "@/features/stem/sampleLessons";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 type Rng = () => number;
@@ -358,6 +364,17 @@ export function createUpperGenerators(
       const c = p * q;
       const disc = b * b - 4 * c;
       const expr = formatPoly([1, b, c]);
+      const vertexX = -b / 2;
+      const parabola: ParabolaSpec = {
+        kind: "parabola",
+        a: 1,
+        b,
+        c,
+        roots: p === q ? [p] : [Math.min(p, q), Math.max(p, q)],
+        vertexX,
+        vertexY: vertexX * vertexX + b * vertexX + c,
+        showLabels: false,
+      };
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const added = b * b + 4 * c;
@@ -373,6 +390,7 @@ export function createUpperGenerators(
               `Here $a = 1$, $b = ${b}$, and $c = ${c}$.`,
               `$b^2 - 4ac = ${b * b} - 4 \\cdot ${c} = ${disc}$.`,
             ],
+            diagram: parabola,
           },
           [
             {
@@ -403,6 +421,7 @@ export function createUpperGenerators(
               `The roots are $${p}$ and $${q}$.`,
               `The larger root is $${larger}$.`,
             ],
+            diagram: parabola,
           },
           [
             {
@@ -426,6 +445,7 @@ export function createUpperGenerators(
             `The solutions are $${p}$ and $${q}$.`,
             `Their product is $${p} \\cdot ${q} = ${c}$.`,
           ],
+          diagram: parabola,
         },
         [
           {
@@ -777,6 +797,11 @@ export function createUpperGenerators(
 
     "unit-circle-radians": (rng) => {
       const angle = pick(rng, RADIANS);
+      const circle: UnitCircleSpec = {
+        kind: "unit-circle",
+        degrees: angle.deg,
+        showLabels: false,
+      };
       if (rng() < 0.5) {
         return attachMentor(
           "degrees-to-radians",
@@ -790,6 +815,7 @@ export function createUpperGenerators(
               `$${angle.deg} \\cdot \\pi / 180$ simplifies in lowest terms.`,
               `The exact radian measure is $${angle.rad.replaceAll("pi", "\\pi")}$.`,
             ],
+            diagram: circle,
           },
           [
             {
@@ -816,6 +842,7 @@ export function createUpperGenerators(
               `$${angle.rad.replaceAll("pi", "\\pi")}$ corresponds to $${angle.deg}^\\circ$.`,
               `The ${askSin ? "vertical" : "horizontal"} coordinate is $${trigValueLatex(answer)}$.`,
             ],
+            diagram: circle,
         },
         [
           {
@@ -831,6 +858,13 @@ export function createUpperGenerators(
 
     "trig-identities-equations": (rng) => {
       const [opp, adj, hyp] = pick(rng, TRIPLES);
+      const circle: UnitCircleSpec = {
+        kind: "unit-circle",
+        degrees: Math.round((Math.atan2(opp, adj) * 180) / Math.PI),
+        sineLabel: formatFrac(opp, hyp),
+        cosineLabel: formatFrac(adj, hyp),
+        showLabels: true,
+      };
       if (rng() < 0.5) {
         const answer = formatFrac(opp, adj);
         return attachMentor(
@@ -854,6 +888,7 @@ export function createUpperGenerators(
               `$\\dfrac{${opp}/${hyp}}{${adj}/${hyp}} = \\dfrac{${opp}}{${adj}}$.`,
             ],
             formatConstraint: "simplified-fraction",
+            diagram: circle,
           },
           [
             {
@@ -887,6 +922,7 @@ export function createUpperGenerators(
             `The simplified value is $${answer}$.`,
           ],
           formatConstraint: "simplified-fraction",
+          diagram: circle,
         },
         [
           {
@@ -970,6 +1006,15 @@ export function createUpperGenerators(
         const by = avoidZero(rng, randInt, -5, 6);
         const dot = ax * bx + ay * by;
         const added = ax + ay + bx + by;
+        const arrows: VectorSpec = {
+          kind: "vector",
+          u: ax,
+          v: ay,
+          u2: bx,
+          v2: by,
+          label: "u",
+          label2: "v",
+        };
         return attachMentor(
           "vector-dot",
           {
@@ -982,6 +1027,7 @@ export function createUpperGenerators(
               `$${ax} \\cdot ${bx} = ${ax * bx}$ and $${ay} \\cdot ${by} = ${ay * by}$.`,
               `The dot product is $${ax * bx} + (${ay * by}) = ${dot}$.`,
             ],
+            diagram: arrows,
           },
           [
             {
@@ -995,6 +1041,7 @@ export function createUpperGenerators(
       }
       if (mode === 1) {
         const [a, b, c] = pick(rng, TRIPLES);
+        const arrow: VectorSpec = { kind: "vector", u: a, v: b, label: "u" };
         return attachMentor(
           "vector-length",
           {
@@ -1007,6 +1054,7 @@ export function createUpperGenerators(
               `$${a}^2 + ${b}^2 = ${a * a + b * b}$.`,
               `$\\sqrt{${c * c}} = ${c}$.`,
             ],
+            diagram: arrow,
           },
           [
             {
@@ -1025,6 +1073,15 @@ export function createUpperGenerators(
       const x = ax + bx;
       const y = ay + by;
       const answer = pairText(x, y);
+      const arrows: VectorSpec = {
+        kind: "vector",
+        u: ax,
+        v: ay,
+        u2: bx,
+        v2: by,
+        label: "u",
+        label2: "v",
+      };
       return attachMentor(
         "vector-add",
         {
@@ -1038,6 +1095,7 @@ export function createUpperGenerators(
             `Second component: $${ay} + (${by}) = ${y}$.`,
             `The sum is $${answer}$.`,
           ],
+          diagram: arrows,
         },
         [
           {
@@ -1210,6 +1268,15 @@ export function createUpperGenerators(
       const vertex = s / 2;
       if (rng() < 0.5) {
         const c = randInt(rng, 1, 8);
+        const minimum: ParabolaSpec = {
+          kind: "parabola",
+          a: 1,
+          b: -s,
+          c,
+          vertexX: vertex,
+          vertexY: vertex * vertex - s * vertex + c,
+          showLabels: false,
+        };
         return attachMentor(
           "vertex-x",
           {
@@ -1222,6 +1289,7 @@ export function createUpperGenerators(
               `$f'(x) = 2x - ${s}$.`,
               `$2x - ${s} = 0$ gives $x = ${vertex}$.`,
             ],
+            diagram: minimum,
           },
           [
             {
@@ -1234,6 +1302,16 @@ export function createUpperGenerators(
         );
       }
       const value = (s * s) / 4;
+      const maximum: ParabolaSpec = {
+        kind: "parabola",
+        a: -1,
+        b: s,
+        c: 0,
+        roots: [0, s],
+        vertexX: vertex,
+        vertexY: value,
+        showLabels: false,
+      };
       return attachMentor(
         "vertex-max-value",
         {
@@ -1246,6 +1324,7 @@ export function createUpperGenerators(
             `$f'(x) = -2x + ${s} = 0$ gives $x = ${vertex}$.`,
             `$f(${vertex}) = -(${vertex})^2 + ${s} \\cdot ${vertex} = ${value}$.`,
           ],
+          diagram: maximum,
         },
         [
           {
@@ -1265,6 +1344,13 @@ export function createUpperGenerators(
         ? `${item.coeff === 1 ? "" : item.coeff}x`
         : `${item.coeff === 1 ? "" : item.coeff}x^{${item.n}}`;
       const forgotDivide = item.coeff * intPow(item.b, item.n + 1);
+      const region: IntegralAreaSpec = {
+        kind: "integral-area",
+        from: 0,
+        to: item.b,
+        power: item.n,
+        coeff: item.coeff,
+      };
       return attachMentor(
         "definite-power",
         {
@@ -1281,6 +1367,7 @@ export function createUpperGenerators(
             `An antiderivative is $${item.coeff === 1 ? "" : item.coeff}\\dfrac{x^{${item.n + 1}}}{${item.n + 1}}$.`,
             `At the upper limit that equals $${area}$. The lower limit contributes $0$.`,
           ],
+          diagram: region,
         },
         [
           {
@@ -1440,6 +1527,15 @@ export function createUpperGenerators(
         const small = randInt(rng, 1, 5);
         const large = small + randInt(rng, 1, 5);
         const off = randInt(rng, 1, 6);
+        const axes: VectorSpec = {
+          kind: "vector",
+          u: small,
+          v: 0,
+          u2: 0,
+          v2: large,
+          label: "λ₁",
+          label2: "λ₂",
+        };
         return attachMentor(
           "triangular-eigenvalue",
           {
@@ -1452,6 +1548,7 @@ export function createUpperGenerators(
               `The matrix is upper triangular, so the eigenvalues are $${small}$ and $${large}$.`,
               `The larger eigenvalue is $${large}$.`,
             ],
+            diagram: axes,
           },
           [
             {
@@ -1467,6 +1564,15 @@ export function createUpperGenerators(
         const p = randInt(rng, 1, 6);
         const q = randInt(rng, 1, 6);
         const trace = p + q;
+        const axes: VectorSpec = {
+          kind: "vector",
+          u: p,
+          v: 0,
+          u2: 0,
+          v2: q,
+          label: "λ₁",
+          label2: "λ₂",
+        };
         return attachMentor(
           "eigenvalue-trace",
           {
@@ -1475,10 +1581,11 @@ export function createUpperGenerators(
             acceptableAnswers: [String(trace)],
             choices: makeChoices(rng, String(trace), numericDistractors(trace, [p * q, p, q, Math.abs(p - q)])),
             hint: "The trace equals the sum of the eigenvalues. Their product is the determinant.",
-          steps: [
-            `The trace of a matrix equals the sum of its eigenvalues.`,
-            `$${p} + ${q} = ${trace}$.`,
-          ],
+            steps: [
+              `The trace of a matrix equals the sum of its eigenvalues.`,
+              `$${p} + ${q} = ${trace}$.`,
+            ],
+            diagram: axes,
           },
           [
             {
@@ -1495,6 +1602,15 @@ export function createUpperGenerators(
       const x = randInt(rng, 1, 3);
       const y = randInt(rng, 1, 3);
       const answer = pairText(kx * x, ky * y);
+      const mapped: VectorSpec = {
+        kind: "vector",
+        u: x,
+        v: y,
+        u2: kx * x,
+        v2: ky * y,
+        label: "input",
+        label2: "image",
+      };
       return attachMentor(
         "diagonal-transform",
         {
@@ -1508,6 +1624,7 @@ export function createUpperGenerators(
             `The second coordinate becomes $${ky} \\cdot ${y} = ${ky * y}$.`,
             `The image is $${answer}$.`,
           ],
+          diagram: mapped,
         },
         [
           {

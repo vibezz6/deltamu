@@ -170,6 +170,58 @@ export interface RBarSpec {
   winR: number;
 }
 
+export interface UnitCircleSpec {
+  kind: "unit-circle";
+  /** Standard-position angle in degrees. Drawn clamped to [0, 360]. */
+  degrees: number;
+  /** Vertical coordinate. Omit when sine is the asked-for answer. */
+  sineLabel?: string;
+  /** Horizontal coordinate. Omit when cosine is the asked-for answer. */
+  cosineLabel?: string;
+  /**
+   * Numeric sine and cosine text. Labels render when this is not false.
+   * Practice problems omit the labels or pass false.
+   */
+  showLabels?: boolean;
+}
+
+export interface ParabolaSpec {
+  kind: "parabola";
+  a: number;
+  b: number;
+  c: number;
+  /** Roots plotted on the horizontal axis, with or without numeric text. */
+  roots?: number[];
+  vertexX?: number;
+  vertexY?: number;
+  /**
+   * Numeric root and vertex text. Learn examples pass true. Practice passes
+   * false so the plotted points do not spell the answer. Defaults to false.
+   */
+  showLabels?: boolean;
+}
+
+export interface VectorSpec {
+  kind: "vector";
+  u: number;
+  v: number;
+  u2?: number;
+  v2?: number;
+  label?: string;
+  label2?: string;
+}
+
+export interface IntegralAreaSpec {
+  kind: "integral-area";
+  /** Lower bound. Swapped with `to` when the interval runs backwards. */
+  from: number;
+  to: number;
+  /** Nonnegative integer power of x. */
+  power: number;
+  /** Leading coefficient. Defaults to 1. */
+  coeff?: number;
+}
+
 export type TeachVisualSpec =
   | NumberLineSpec
   | FractionBarSpec
@@ -183,7 +235,11 @@ export type TeachVisualSpec =
   | PrismSpec
   | RightTriangleSpec
   | StackDollarsSpec
-  | RBarSpec;
+  | RBarSpec
+  | UnitCircleSpec
+  | ParabolaSpec
+  | VectorSpec
+  | IntegralAreaSpec;
 
 export interface TeachBeat {
   /** Optional short label for this beat. */

@@ -14,6 +14,12 @@ import {
 } from "@/features/stem/GeometryFigures";
 import { StackDollars } from "@/features/stem/StackDollars";
 import { RBar } from "@/features/stem/RBar";
+import {
+  IntegralAreaVisual,
+  ParabolaVisual,
+  UnitCircleVisual,
+  VectorVisual,
+} from "@/features/stem/UpperMathFigures";
 
 /**
  * TeachVisual — renders the right inline diagram for a teach beat's `visual`
@@ -48,6 +54,14 @@ export function TeachVisual({ visual }: { visual: TeachVisualSpec }) {
       return <StackDollars spec={visual} />;
     case "rbar":
       return <RBar spec={visual} />;
+    case "unit-circle":
+      return <UnitCircleVisual spec={visual} />;
+    case "parabola":
+      return <ParabolaVisual spec={visual} />;
+    case "vector":
+      return <VectorVisual spec={visual} />;
+    case "integral-area":
+      return <IntegralAreaVisual spec={visual} />;
     default:
       return null;
   }

@@ -1618,6 +1618,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["factoring-quadratics", "exponents-roots"],
     idea: "Every quadratic $ax^2 + bx + c = 0$ with $a \\neq 0$ can be solved with the quadratic formula. The discriminant $b^2 - 4ac$ counts the real solutions: positive for two, zero for one repeated root, and negative for none.",
     formula: "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+    diagram: {
+      kind: "parabola",
+      a: 1,
+      b: -5,
+      c: 6,
+      roots: [2, 3],
+      vertexX: 2.5,
+      vertexY: -0.25,
+      showLabels: true,
+    },
     workedExamples: [
       {
         title: "Read the discriminant",
@@ -1628,6 +1638,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "A positive discriminant means two distinct real solutions.",
         ],
         answer: "1",
+        diagram: {
+          kind: "parabola",
+          a: 1,
+          b: -5,
+          c: 6,
+          roots: [2, 3],
+          vertexX: 2.5,
+          vertexY: -0.25,
+          showLabels: true,
+        },
       },
       {
         title: "A repeated root",
@@ -1637,6 +1657,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$x = \\frac{6}{2} = 3$.",
         ],
         answer: "3",
+        diagram: {
+          kind: "parabola",
+          a: 1,
+          b: -6,
+          c: 9,
+          roots: [3],
+          vertexX: 3,
+          vertexY: 0,
+          showLabels: true,
+        },
       },
     ],
   },
@@ -1785,6 +1815,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["right-triangle-trig", "circles"],
     idea: "A radian is the radius laid along the circle, so a half turn is $\\pi$. On the unit circle, cosine is the horizontal coordinate and sine is the vertical coordinate of that angle.",
     formula: "180^{\\circ}=\\pi,\\quad \\sin^2\\theta+\\cos^2\\theta=1",
+    diagram: {
+      kind: "unit-circle",
+      degrees: 30,
+      sineLabel: "1/2",
+      cosineLabel: "√3/2",
+      showLabels: true,
+    },
     workedExamples: [
       {
         title: "Degrees to radians",
@@ -1794,6 +1831,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$90 \\cdot \\pi / 180 = \\pi / 2$.",
         ],
         answer: "pi/2",
+        diagram: {
+          kind: "unit-circle",
+          degrees: 90,
+          sineLabel: "1",
+          cosineLabel: "0",
+          showLabels: true,
+        },
       },
       {
         title: "Sine on the unit circle",
@@ -1803,6 +1847,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "The vertical coordinate of $30^\\circ$ on the unit circle is $1/2$.",
         ],
         answer: "1/2",
+        diagram: {
+          kind: "unit-circle",
+          degrees: 30,
+          sineLabel: "1/2",
+          cosineLabel: "√3/2",
+          showLabels: true,
+        },
       },
     ],
   },
@@ -1817,6 +1868,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["unit-circle-radians", "two-step-equations"],
     idea: "The Pythagorean identity $\\sin^2\\theta + \\cos^2\\theta = 1$ ties the two coordinates together. Tangent is their ratio, and the double-angle formula builds $\\sin 2\\theta$ from a single angle.",
     formula: "\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta},\\quad \\sin 2\\theta=2\\sin\\theta\\cos\\theta",
+    diagram: {
+      kind: "unit-circle",
+      degrees: 37,
+      sineLabel: "3/5",
+      cosineLabel: "4/5",
+      showLabels: true,
+    },
     workedExamples: [
       {
         title: "Tangent from a 3-4-5 triangle",
@@ -1826,6 +1884,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$\\tan\\theta = \\dfrac{3/5}{4/5} = \\dfrac{3}{4}$.",
         ],
         answer: "3/4",
+        diagram: {
+          kind: "unit-circle",
+          degrees: 37,
+          sineLabel: "3/5",
+          cosineLabel: "4/5",
+          showLabels: true,
+        },
       },
       {
         title: "A double angle",
@@ -1835,6 +1900,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$2 \\cdot \\dfrac{3}{5} \\cdot \\dfrac{4}{5} = \\dfrac{24}{25}$.",
         ],
         answer: "24/25",
+        diagram: {
+          kind: "unit-circle",
+          degrees: 37,
+          sineLabel: "3/5",
+          cosineLabel: "4/5",
+          showLabels: true,
+        },
       },
     ],
   },
@@ -1881,6 +1953,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["distance-midpoint", "right-triangle-trig"],
     idea: "A $2$D vector $\\langle u, v \\rangle$ is a displacement. Vectors add component by component. Their dot product $u_1 u_2 + v_1 v_2$ is a single number, and the length of a vector is the Pythagorean distance $\\sqrt{u^2 + v^2}$.",
     formula: "\\langle u_1,v_1\\rangle\\cdot\\langle u_2,v_2\\rangle=u_1u_2+v_1v_2",
+    diagram: {
+      kind: "vector",
+      u: 3,
+      v: 4,
+      u2: 2,
+      v2: -1,
+      label: "⟨3, 4⟩",
+      label2: "⟨2, −1⟩",
+    },
     workedExamples: [
       {
         title: "Dot product",
@@ -1890,6 +1971,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "Add those products: $6 + (-4) = 2$.",
         ],
         answer: "2",
+        diagram: {
+          kind: "vector",
+          u: 3,
+          v: 4,
+          u2: 2,
+          v2: -1,
+          label: "⟨3, 4⟩",
+          label2: "⟨2, −1⟩",
+        },
       },
       {
         title: "Length of a vector",
@@ -1899,6 +1989,12 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$\\sqrt{25} = 5$.",
         ],
         answer: "5",
+        diagram: {
+          kind: "vector",
+          u: 3,
+          v: 4,
+          label: "length 5",
+        },
       },
     ],
   },
@@ -1982,6 +2078,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["derivatives-power-chain", "quadratic-formula"],
     idea: "A smooth function can change from rising to falling only where its derivative is zero or undefined. For $f(x) = ax^2 + bx + c$, that critical point is the vertex $x = -b/(2a)$. The sign of $a$ tells whether the vertex is a minimum or a maximum.",
     formula: "f'(x)=0,\\quad x=-\\frac{b}{2a}",
+    diagram: {
+      kind: "parabola",
+      a: 1,
+      b: -6,
+      c: 5,
+      roots: [1, 5],
+      vertexX: 3,
+      vertexY: -4,
+      showLabels: true,
+    },
     workedExamples: [
       {
         title: "Locate the vertex",
@@ -1991,6 +2097,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "Set the derivative equal to $0$: $2x - 6 = 0$, so $x = 3$.",
         ],
         answer: "3",
+        diagram: {
+          kind: "parabola",
+          a: 1,
+          b: -6,
+          c: 5,
+          roots: [1, 5],
+          vertexX: 3,
+          vertexY: -4,
+          showLabels: true,
+        },
       },
       {
         title: "A maximum value",
@@ -2000,6 +2116,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$f(3) = -9 + 18 = 9$.",
         ],
         answer: "9",
+        diagram: {
+          kind: "parabola",
+          a: -1,
+          b: 6,
+          c: 0,
+          roots: [0, 6],
+          vertexX: 3,
+          vertexY: 9,
+          showLabels: true,
+        },
       },
     ],
   },
@@ -2014,6 +2140,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["derivatives-power-chain", "sequences-series"],
     idea: "A definite integral totals signed area under a curve from $a$ to $b$. The power rule runs backwards: an antiderivative of $x^n$ is $x^{n+1}/(n+1)$. The Fundamental Theorem subtracts the lower evaluation from the upper one.",
     formula: "\\int_a^b x^n\\,dx=\\frac{b^{n+1}-a^{n+1}}{n+1}\\ (n\\neq -1)",
+    diagram: { kind: "integral-area", from: 0, to: 4, power: 1, coeff: 2 },
     workedExamples: [
       {
         title: "Area under a line",
@@ -2023,6 +2150,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$4^2 - 0^2 = 16$.",
         ],
         answer: "16",
+        diagram: { kind: "integral-area", from: 0, to: 4, power: 1, coeff: 2 },
       },
       {
         title: "Area under a parabola",
@@ -2032,6 +2160,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$\\dfrac{3^3}{3} - 0 = \\dfrac{27}{3} = 9$.",
         ],
         answer: "9",
+        diagram: { kind: "integral-area", from: 0, to: 3, power: 2, coeff: 1 },
       },
     ],
   },
@@ -2114,6 +2243,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["determinants-inverses", "quadratic-formula"],
     idea: "A linear transformation scales some special directions and leaves them on the same line. Those scale factors are the eigenvalues. For a triangular matrix they sit on the diagonal. Their sum is the trace, and their product is the determinant.",
     formula: "\\det(A-\\lambda I)=0,\\quad \\lambda_1+\\lambda_2=\\mathrm{tr}(A)",
+    diagram: {
+      kind: "vector",
+      u: 2,
+      v: 0,
+      u2: 0,
+      v2: 6,
+      label: "scale 2",
+      label2: "scale 6",
+    },
     workedExamples: [
       {
         title: "Diagonal entries of a triangular matrix",
@@ -2123,6 +2261,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "The diagonal entries are $2$ and $6$. The larger one is $6$.",
         ],
         answer: "6",
+        diagram: {
+          kind: "vector",
+          u: 2,
+          v: 0,
+          u2: 0,
+          v2: 6,
+          label: "scale 2",
+          label2: "scale 6",
+        },
       },
       {
         title: "Where a basis vector lands",
@@ -2132,6 +2279,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$(1, 1)$ lands at $(3, 2)$.",
         ],
         answer: "(3, 2)",
+        diagram: {
+          kind: "vector",
+          u: 1,
+          v: 1,
+          u2: 3,
+          v2: 2,
+          label: "(1, 1)",
+          label2: "(3, 2)",
+        },
       },
     ],
   },
