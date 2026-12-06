@@ -20,6 +20,11 @@ import {
   UnitCircleVisual,
   VectorVisual,
 } from "@/features/stem/UpperMathFigures";
+import {
+  FoundationalFractionBar,
+  FoundationalNumberLine,
+  TapeDiagram,
+} from "@/features/stem/FoundationalFigures";
 
 /**
  * TeachVisual — renders the right inline diagram for a teach beat's `visual`
@@ -32,6 +37,12 @@ export function TeachVisual({ visual }: { visual: TeachVisualSpec }) {
       return <NumberLine spec={visual} />;
     case "fractionbar":
       return <FractionBar spec={visual} />;
+    case "number-line":
+      return <FoundationalNumberLine spec={visual} />;
+    case "fraction-bar":
+      return <FoundationalFractionBar spec={visual} />;
+    case "tape-diagram":
+      return <TapeDiagram spec={visual} />;
     case "percentgrid":
       return <PercentGrid spec={visual} />;
     case "rectangle":

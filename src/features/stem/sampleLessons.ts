@@ -222,9 +222,40 @@ export interface IntegralAreaSpec {
   coeff?: number;
 }
 
+/** Foundational number line. Distinct from the legacy `numberline` spec. */
+export interface NumberLineFigureSpec {
+  kind: "number-line";
+  min: number;
+  max: number;
+  step?: number;
+  /** Mark the origin when it sits on the line. */
+  zero?: boolean;
+  points?: { at: number; label?: string }[];
+  hop?: { from: number; to: number; label?: string };
+}
+
+/**
+ * One or two equal-width bars. `parts` is the real partition count
+ * (supported through 36). Filled cells never widen the partition.
+ */
+export interface FractionBarFigureSpec {
+  kind: "fraction-bar";
+  bars: Array<{ parts: number; filled: number; label?: string }>;
+}
+
+export interface TapeDiagramSpec {
+  kind: "tape-diagram";
+  whole?: string;
+  segments: Array<{ size: number; label?: string }>;
+  compare?: string;
+}
+
 export type TeachVisualSpec =
   | NumberLineSpec
   | FractionBarSpec
+  | NumberLineFigureSpec
+  | FractionBarFigureSpec
+  | TapeDiagramSpec
   | PercentGridSpec
   | RectangleSpec
   | AngleSpec

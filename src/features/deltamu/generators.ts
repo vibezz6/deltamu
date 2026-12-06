@@ -443,6 +443,14 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `From $${start}$ to $0$ takes $${Math.abs(start)}$ units right.`,
           `Remaining move: $${move} - ${Math.abs(start)} = ${end}$ (so you land at $${end}$).`,
         ],
+        diagram: {
+          kind: "number-line",
+          min: Math.min(start, end, 0) - 1,
+          max: Math.max(start, end, 0) + 1,
+          zero: true,
+          points: [{ at: start, label: String(start) }],
+          hop: { from: start, to: end, label: `+${move}` },
+        },
       },
       [
         {
@@ -482,6 +490,10 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
           `$\\frac{${bigN} \\div ${k}}{${bigD} \\div ${k}} = \\frac{${n}}{${d}}$.`,
         ],
+        diagram: {
+          kind: "fraction-bar",
+          bars: [{ parts: bigD, filled: bigN }],
+        },
       },
       [
         {
@@ -516,6 +528,13 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `Rewrite: $\\frac{${n1 * (common / d1)}}{${common}} + \\frac{${n2 * (common / d2)}}{${common}} = \\frac{${num}}{${common}}$.`,
           `Simplified: $${ans}$.`,
         ],
+        diagram: {
+          kind: "fraction-bar",
+          bars: [
+            { parts: d1, filled: n1, label: `${n1}/${d1}` },
+            { parts: d2, filled: n2, label: `${n2}/${d2}` },
+          ],
+        },
       },
       [
         {
@@ -868,6 +887,14 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `$${pct}\\% = \\frac{${pct}}{100} = ${(pct / 100).toFixed(2)}$.`,
           `$${(pct / 100).toFixed(2)} \\times ${whole} = ${part}$.`,
         ],
+        diagram: {
+          kind: "tape-diagram",
+          whole: String(whole),
+          segments: [
+            { size: pct, label: `${pct}%` },
+            { size: 100 - pct, label: `${100 - pct}%` },
+          ],
+        },
       },
       [
         {

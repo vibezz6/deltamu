@@ -25,6 +25,8 @@ import {
 import { RBar } from "@/features/stem/RBar";
 import { StackDollars } from "@/features/stem/StackDollars";
 import { generateProblem } from "@/features/deltamu/generators";
+import { getNode } from "@/features/deltamu/graph";
+import { LessonDiagram } from "@/features/deltamu/LessonDiagram";
 
 afterEach(cleanup);
 
@@ -302,5 +304,205 @@ describe("teach visuals", () => {
     expect(container.querySelectorAll("rect").length).toBe(5);
     expect(screen.getByText(/4×\$6\.50=\$26/)).toBeTruthy();
     expect(screen.getByText(/\$65 micro/)).toBeTruthy();
+  });
+});
+
+const FOUNDATIONAL_FIGURES = [
+  ["integers-negatives", "number-line"],
+  ["fraction-meaning", "fraction-bar"],
+  ["fraction-add-sub", "fraction-bar"],
+  ["fraction-mul-div", "fraction-bar"],
+  ["decimal-place-ops", "number-line"],
+  ["fractions-decimals-conv", "fraction-bar"],
+  ["signed-arithmetic", "number-line"],
+  ["ratios-rates", "tape-diagram"],
+  ["proportions", "tape-diagram"],
+  ["percent-basics", "tape-diagram"],
+  ["percent-change", "tape-diagram"],
+  ["word-problem-modeling", "tape-diagram"],
+  ["exponents-roots", "tape-diagram"],
+] as const;
+
+function textNodes(container: HTMLElement): string[] {
+  return [...container.querySelectorAll("text")].map((node) => (node.textContent ?? "").trim());
+}
+
+describe("foundational figures", () => {
+  it("draws ticks, an unlabeled landing, and a labeled hop on a number line", () => {
+    const { container } = render(
+      <TeachVisual
+        visual={{
+          kind: "number-line",
+          min: -4,
+          max: 4,
+          zero: true,
+          points: [{ at: -4, label: "-4" }],
+          hop: { from: -4, to: 3, label: "+7" },
+        }}
+      />,
+    );
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("role")).toBe("img");
+    expect(svg?.getAttribute("viewBox")).toMatch(/^0 0 320 /);
+    expect(svg?.getAttribute("class")).toContain("block h-auto w-full max-w-full");
+    expect(svg?.getAttribute("aria-label")).toMatch(/Number line from -4 to 4/);
+    expect(svg?.getAttribute("aria-label")).toMatch(/hop labeled \+7/);
+    expect(svg?.getAttribute("aria-label")).not.toMatch(/hop labeled 3/);
+    // axis plus ticks at each integer from -4 through 4
+    expect(container.querySelectorAll("line").length).toBe(10);
+    expect(container.querySelectorAll("circle").length).toBe(2);
+    expect(container.querySelector("path")).toBeTruthy();
+    const texts = textNodes(container);
+    expect(texts).toContain("-4");
+    expect(texts).toContain("0");
+    expect(texts).toContain("+7");
+    expect(texts).not.toContain("3");
+  });
+
+  it("keeps a hop that lands on zero unlabeled", () => {
+    const { container } = render(
+      <TeachVisual
+        visual={{
+          kind: "number-line",
+          min: -5,
+          max: 1,
+          zero: true,
+          points: [{ at: -4, label: "-4" }],
+          hop: { from: -4, to: 0, label: "+4" },
+        }}
+      />,
+    );
+    const texts = textNodes(container);
+    expect(texts).toContain("-4");
+    expect(texts).toContain("+4");
+    expect(texts).not.toContain("0");
+    expect(container.querySelectorAll("circle").length).toBe(2);
+  });
+
+  it("draws 36 fraction cells and does not collapse 12/36 into 12/12", () => {
+    const { container } = render(
+      <TeachVisual
+        visual={{ kind: "fraction-bar", bars: [{ parts: 36, filled: 12, label: "12/36" }] }}
+      />,
+    );
+    const rects = [...container.querySelectorAll("rect")];
+    expect(rects).toHaveLength(36);
+    expect(rects.filter((rect) => rect.getAttribute("fill") === "var(--accent-bg-strong)")).toHaveLength(12);
+    expect(rects[0]?.getAttribute("stroke-width")).toBe("0.75");
+    const aria = container.querySelector("svg")?.getAttribute("aria-label") ?? "";
+    expect(aria).toMatch(/12 of 36/);
+    expect(aria).not.toMatch(/12 of 12/);
+    expect(textNodes(container)).toContain("12/36");
+  });
+
+  it("draws two fraction bars across the same outer width", () => {
+    const { container } = render(
+      <TeachVisual
+        visual={{
+          kind: "fraction-bar",
+          bars: [
+            { parts: 3, filled: 1, label: "1/3" },
+            { parts: 4, filled: 1, label: "1/4" },
+          ],
+        }}
+      />,
+    );
+    const rects = [...container.querySelectorAll("rect")];
+    expect(rects).toHaveLength(7);
+    const right = (rect: Element) =>
+      Number(rect.getAttribute("x")) + Number(rect.getAttribute("width"));
+    expect(right(rects[2]!)).toBeCloseTo(right(rects[6]!), 2);
+    expect(Number(rects[0]?.getAttribute("x"))).toBeCloseTo(Number(rects[3]?.getAttribute("x")), 2);
+    expect(container.querySelector("svg")?.getAttribute("aria-label")).toMatch(/1 of 3/);
+    expect(container.querySelector("svg")?.getAttribute("aria-label")).toMatch(/1 of 4/);
+  });
+
+  it("draws one rectangle per tape segment", () => {
+    const { container } = render(
+      <TeachVisual
+        visual={{
+          kind: "tape-diagram",
+          whole: "80",
+          segments: [
+            { size: 15, label: "15%" },
+            { size: 85, label: "85%" },
+          ],
+          compare: "part of the whole",
+        }}
+      />,
+    );
+    expect(container.querySelectorAll("rect")).toHaveLength(2);
+    const texts = textNodes(container);
+    expect(texts).toEqual(expect.arrayContaining(["80", "15%", "85%", "part of the whole"]));
+    expect(container.querySelector("svg")?.getAttribute("aria-label")).toMatch(/Tape diagram of 80/);
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(/^0 0 320 /);
+  });
+
+  it("renders every foundational learn card through TeachVisual", () => {
+    for (const [id, kind] of FOUNDATIONAL_FIGURES) {
+      const diagram = getNode(id)?.diagram;
+      expect(diagram?.kind, id).toBe(kind);
+      const view = render(<TeachVisual visual={diagram!} />);
+      const svg = view.container.querySelector("svg");
+      expect(svg?.getAttribute("role")).toBe("img");
+      expect(svg?.getAttribute("viewBox")).toMatch(/^0 0 320 /);
+      expect(svg?.getAttribute("class")).toContain("block h-auto w-full max-w-full");
+      expect(svg?.getAttribute("aria-label")?.length ?? 0).toBeGreaterThan(8);
+      const html = view.container.innerHTML;
+      expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+      expect(html).not.toContain("currentColor");
+      expect(html).not.toContain("$");
+      cleanup();
+    }
+  });
+
+  it("keeps practice answers off foundational drill figures", () => {
+    const nodes = ["integers-negatives", "fraction-meaning", "fraction-add-sub", "percent-basics"] as const;
+    for (const nodeId of nodes) {
+      for (let seed = 1; seed <= 15; seed += 1) {
+        const problem = generateProblem(nodeId, seed);
+        expect(problem.diagram, `${nodeId} ${seed}`).toBeTruthy();
+        const view = render(<TeachVisual visual={problem.diagram!} />);
+        expect(textNodes(view.container), `${nodeId} seed ${seed} answer ${problem.answer}`).not.toContain(
+          problem.answer,
+        );
+        const html = view.container.innerHTML;
+        expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+        expect(html).not.toContain("currentColor");
+        expect(html).not.toContain("$");
+        cleanup();
+      }
+    }
+
+    const dense = generateProblem("fraction-meaning", 30);
+    expect(dense.diagram?.kind).toBe("fraction-bar");
+    if (dense.diagram?.kind === "fraction-bar") {
+      expect(dense.diagram.bars[0]?.parts).toBe(36);
+      expect(dense.diagram.bars[0]?.filled).toBe(30);
+      const view = render(<TeachVisual visual={dense.diagram} />);
+      expect(view.container.querySelectorAll("rect")).toHaveLength(36);
+      expect(view.container.querySelector("rect")?.getAttribute("stroke-width")).toBe("0.75");
+      expect(textNodes(view.container)).not.toContain(dense.answer);
+      cleanup();
+    }
+  });
+
+  it("foundational figures stay free of client hooks and hardcoded colors", () => {
+    const source = readFileSync(join(process.cwd(), "src/features/stem/FoundationalFigures.tsx"), "utf8");
+    expect(source).not.toContain("use client");
+    expect(source).not.toMatch(/\buse[A-Z]/);
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(source).not.toContain("currentColor");
+  });
+
+  it("lets a lesson diagram shrink to its column", () => {
+    const { container } = render(
+      <LessonDiagram diagram={{ kind: "number-line", min: 0, max: 4, zero: true }} />,
+    );
+    const wrap = container.firstElementChild;
+    expect(wrap?.className).toContain("w-full");
+    expect(wrap?.className).toContain("min-w-0");
+    expect(wrap?.className).toContain("max-w-full");
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(/^0 0 320 /);
   });
 });

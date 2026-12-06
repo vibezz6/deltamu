@@ -198,6 +198,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "number-line-negatives",
     idea: "Numbers live on a line centered at $0$. Moving right adds value; moving left subtracts it — so $-2$ is warmer (greater) than $-8$.",
     formula: "a < b \\iff a \\text{ is to the left of } b",
+    diagram: {
+      kind: "number-line",
+      min: -8,
+      max: 2,
+      zero: true,
+      points: [
+        { at: -8, label: "-8" },
+        { at: -2, label: "-2" },
+      ],
+    },
     workedExamples: [
       {
         title: "Compare negative numbers",
@@ -237,6 +247,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "prep-fractions-parts-line",
     idea: "The bottom number (denominator) names the size of one equal piece; the top number (numerator) counts how many pieces you have. Scaling top and bottom by the same factor keeps the value identical.",
     formula: "\\frac{a}{b} = \\frac{a \\cdot k}{b \\cdot k}",
+    diagram: {
+      kind: "fraction-bar",
+      bars: [
+        { parts: 2, filled: 1, label: "1/2" },
+        { parts: 4, filled: 2, label: "2/4" },
+      ],
+    },
     workedExamples: [
       {
         title: "Simplify using the GCF",
@@ -270,6 +287,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "prep-equivalent-fractions",
     idea: "You can only add or subtract pieces of the same size. Convert to a common denominator first, then add or subtract the numerators.",
     formula: "\\frac{a}{c} + \\frac{b}{c} = \\frac{a + b}{c}",
+    diagram: {
+      kind: "fraction-bar",
+      bars: [
+        { parts: 12, filled: 4, label: "4/12" },
+        { parts: 12, filled: 3, label: "3/12" },
+      ],
+    },
     workedExamples: [
       {
         title: "Add with unlike denominators",
@@ -304,6 +328,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["fraction-meaning"],
     idea: "Multiply fractions straight across (top $\\times$ top, bottom $\\times$ bottom). To divide by a fraction, multiply by its reciprocal (flip top and bottom).",
     formula: "\\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\times \\frac{d}{c}",
+    diagram: {
+      kind: "fraction-bar",
+      bars: [
+        { parts: 3, filled: 2, label: "2/3" },
+        { parts: 4, filled: 3, label: "3/4" },
+      ],
+    },
     workedExamples: [
       {
         title: "Multiply and simplify",
@@ -336,6 +367,14 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["place-value", "fraction-meaning"],
     lessonSlug: "prep-decimals-fractions",
     idea: "Each place right of the decimal point divides by $10$: tenths ($0.1$), hundredths ($0.01$), thousandths ($0.001$). Line up decimal points to add/subtract; count total decimal digits when multiplying.",
+    diagram: {
+      kind: "number-line",
+      min: 0,
+      max: 1,
+      step: 0.1,
+      zero: true,
+      points: [{ at: 0.4, label: "0.4" }],
+    },
     workedExamples: [
       {
         title: "Add decimals by aligning places",
@@ -369,6 +408,13 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["fraction-mul-div", "decimal-place-ops"],
     idea: "A fraction is division: $\\frac{a}{b} = a \\div b$. Memorizing benchmarks ($\\frac{1}{4} = 0.25$, $\\frac{1}{5} = 0.2$, $\\frac{1}{8} = 0.125$) makes mental math effortless.",
     formula: "\\frac{a}{b} = a \\div b",
+    diagram: {
+      kind: "fraction-bar",
+      bars: [
+        { parts: 4, filled: 1, label: "1/4 = 0.25" },
+        { parts: 5, filled: 1, label: "1/5 = 0.2" },
+      ],
+    },
     workedExamples: [
       {
         title: "Fraction to decimal",
@@ -401,6 +447,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["integers-negatives", "order-of-ops"],
     idea: "Subtracting a negative adds: $a - (-b) = a + b$. For multiplication and division, two matching signs give positive; opposite signs give negative.",
     formula: "|x| = \\text{distance of } x \\text{ from } 0",
+    diagram: {
+      kind: "number-line",
+      min: -6,
+      max: 6,
+      zero: true,
+      points: [
+        { at: -5, label: "-5" },
+        { at: 5, label: "5" },
+      ],
+    },
     workedExamples: [
       {
         title: "Subtract a negative",
@@ -438,6 +494,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "prep-ratios-rates",
     idea: "A ratio compares two quantities; a unit rate scales the second quantity down to $1$ so you can compare speeds, wages, or prices fairly.",
     formula: "\\text{unit rate} = \\frac{\\text{total amount}}{\\text{number of units}}",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "5",
+      segments: [
+        { size: 2, label: "2" },
+        { size: 3, label: "3" },
+      ],
+      compare: "2 to 3",
+    },
     workedExamples: [
       {
         title: "Find a unit rate",
@@ -471,6 +536,17 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "prep-proportions",
     idea: "A proportion says two ratios are equal. Keep matching units in the same positions (top-to-top, bottom-to-bottom), then scale or cross-multiply.",
     formula: "\\frac{a}{b} = \\frac{c}{d} \\implies a \\cdot d = b \\cdot c",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "32",
+      segments: [
+        { size: 8, label: "8" },
+        { size: 8, label: "8" },
+        { size: 8, label: "8" },
+        { size: 8, label: "8" },
+      ],
+      compare: "4 equal groups",
+    },
     workedExamples: [
       {
         title: "Solve by scaling",
@@ -504,6 +580,14 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     lessonSlug: "prep-percents",
     idea: "Percent literally means 'per $100$'. Find $10\\%$ by dividing by $10$, or convert the percent to a decimal and multiply.",
     formula: "p\\% \\text{ of } W = \\frac{p}{100} \\times W",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "80",
+      segments: [
+        { size: 15, label: "15%" },
+        { size: 85, label: "85%" },
+      ],
+    },
     workedExamples: [
       {
         title: "Use benchmark percents",
@@ -537,6 +621,15 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["percent-basics"],
     idea: "Always measure percent change against the ORIGINAL amount, never the new amount. For a $p\\%$ discount, pay $(100 - p)\\%$; for a $p\\%$ markup/tax, multiply by $1 + \\frac{p}{100}$.",
     formula: "\\%\\text{ change} = \\frac{\\text{new} - \\text{old}}{\\text{old}} \\times 100\\%",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "original",
+      segments: [
+        { size: 80, label: "keep" },
+        { size: 20, label: "20% off" },
+      ],
+      compare: "from the original",
+    },
     workedExamples: [
       {
         title: "Compute a sale price",
@@ -568,6 +661,17 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["proportions", "percent-change"],
     idea: "Break multi-step word problems into two clear moves: first compute the unit rate or subtotal, then apply the tax, discount, or time multiplier.",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "distance",
+      segments: [
+        { size: 1, label: "hour" },
+        { size: 1, label: "hour" },
+        { size: 1, label: "hour" },
+        { size: 1, label: "hour" },
+      ],
+      compare: "steady speed",
+    },
     workedExamples: [
       {
         title: "Distance, rate, and time",
@@ -604,6 +708,17 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["signed-arithmetic"],
     idea: "An exponent counts repeated multiplication ($2^4 = 2 \\cdot 2 \\cdot 2 \\cdot 2$). A square root undoes squaring: $\\sqrt{49} = 7$ because $7^2 = 49$.",
     formula: "a^n = \\underbrace{a \\cdot a \\cdots a}_{n\\text{ times}}, \\quad \\sqrt{a^2} = a \\;(a \\ge 0)",
+    diagram: {
+      kind: "tape-diagram",
+      whole: "2^4",
+      segments: [
+        { size: 1, label: "2" },
+        { size: 1, label: "2" },
+        { size: 1, label: "2" },
+        { size: 1, label: "2" },
+      ],
+      compare: "four factors of 2",
+    },
     workedExamples: [
       {
         title: "Evaluate powers and roots together",

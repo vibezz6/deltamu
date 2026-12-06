@@ -137,6 +137,85 @@ describe("DeltaMu Dynamic Problem Generators", () => {
     expect(seenAngles.has("unit-circle-sine") || seenAngles.has("unit-circle-cosine")).toBe(true);
   });
 
+  it("draws foundational drill figures without dollar signs or the answer", () => {
+    for (let seed = 1; seed <= 15; seed += 1) {
+      const line = generateProblem("integers-negatives", seed);
+      expect(line.diagram?.kind, `integers ${seed}`).toBe("number-line");
+      if (line.diagram?.kind === "number-line") {
+        const moved = line.prompt.match(/Start at \$(-?\d+)\$ on a number line and move \$(\d+)\$/);
+        expect(moved, line.prompt).toBeTruthy();
+        const start = Number(moved?.[1]);
+        const move = Number(moved?.[2]);
+        expect(line.diagram.zero).toBe(true);
+        expect(line.diagram.points).toEqual([{ at: start, label: String(start) }]);
+        expect(line.diagram.hop).toEqual({ from: start, to: start + move, label: `+${move}` });
+        expect(line.diagram.hop?.label).not.toBe(line.answer);
+        expect(line.diagram.points?.some((point) => point.label === line.answer)).toBe(false);
+        expect(JSON.stringify(line.diagram)).not.toContain("$");
+      }
+
+      const meaning = generateProblem("fraction-meaning", seed);
+      expect(meaning.diagram?.kind).toBe("fraction-bar");
+      if (meaning.diagram?.kind === "fraction-bar") {
+        const fraction = meaning.prompt.match(/\\frac\{(\d+)\}\{(\d+)\}/);
+        expect(fraction, meaning.prompt).toBeTruthy();
+        const filled = Number(fraction?.[1]);
+        const parts = Number(fraction?.[2]);
+        expect(meaning.diagram.bars).toHaveLength(1);
+        expect(meaning.diagram.bars[0]).toEqual({ parts, filled });
+        expect(parts).toBeGreaterThan(0);
+        expect(parts).toBeLessThanOrEqual(36);
+        expect(meaning.diagram.bars[0]?.label).toBeUndefined();
+        expect(JSON.stringify(meaning.diagram)).not.toContain("$");
+        expect(JSON.stringify(meaning.diagram)).not.toContain(meaning.answer);
+      }
+
+      const sum = generateProblem("fraction-add-sub", seed);
+      expect(sum.diagram?.kind).toBe("fraction-bar");
+      if (sum.diagram?.kind === "fraction-bar") {
+        const addends = [...sum.prompt.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)];
+        expect(addends).toHaveLength(2);
+        expect(sum.diagram.bars).toHaveLength(2);
+        expect(sum.diagram.bars[0]?.parts).toBe(Number(addends[0]?.[2]));
+        expect(sum.diagram.bars[0]?.filled).toBe(Number(addends[0]?.[1]));
+        expect(sum.diagram.bars[1]?.parts).toBe(Number(addends[1]?.[2]));
+        expect(sum.diagram.bars[1]?.filled).toBe(Number(addends[1]?.[1]));
+        for (const bar of sum.diagram.bars) {
+          expect(bar.label).not.toBe(sum.answer);
+          expect(bar.label ?? "").not.toContain("$");
+        }
+      }
+
+      const percent = generateProblem("percent-basics", seed);
+      expect(percent.diagram?.kind).toBe("tape-diagram");
+      if (percent.diagram?.kind === "tape-diagram") {
+        const parsed = percent.prompt.match(/\$(\d+)\\%\$ of \$(\d+)\$/);
+        expect(parsed, percent.prompt).toBeTruthy();
+        const pct = Number(parsed?.[1]);
+        const whole = Number(parsed?.[2]);
+        expect(percent.diagram.whole).toBe(String(whole));
+        expect(percent.diagram.segments).toEqual([
+          { size: pct, label: `${pct}%` },
+          { size: 100 - pct, label: `${100 - pct}%` },
+        ]);
+        expect(percent.diagram.whole).not.toBe(percent.answer);
+        for (const segment of percent.diagram.segments) {
+          expect(segment.label?.endsWith("%")).toBe(true);
+          expect(segment.label).not.toBe(percent.answer);
+          expect(segment.label ?? "").not.toContain("$");
+        }
+        expect(JSON.stringify(percent.diagram).includes(`"${percent.answer}"`)).toBe(false);
+      }
+    }
+
+    const dense = generateProblem("fraction-meaning", 30);
+    expect(dense.diagram?.kind).toBe("fraction-bar");
+    if (dense.diagram?.kind === "fraction-bar") {
+      expect(dense.diagram.bars[0]?.parts).toBe(36);
+      expect(dense.diagram.bars[0]?.filled).toBe(30);
+    }
+  });
+
   it("draws an inline diagram for algebra and geometry problems", () => {
     for (const nodeId of DIAGRAM_NODES) {
       for (let seed = 1; seed <= 6; seed++) {

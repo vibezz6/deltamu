@@ -1444,4 +1444,30 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
+
+  test("foundational learn cards keep their figures inside the viewport", async ({ page }) => {
+    for (const nodeId of ["integers-negatives", "fraction-meaning", "percent-basics"]) {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/session/${nodeId}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      for (const size of [
+        { width: 375, height: 800 },
+        { width: 1280, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        const figure = page.getByRole("img", { name: /number line|fraction bar|tape diagram/i });
+        await expect(figure).toBeVisible();
+        await figure.scrollIntoViewIfNeeded();
+        const box = await figure.boundingBox();
+        expect(box, nodeId).toBeTruthy();
+        expect(box!.x).toBeGreaterThanOrEqual(-1);
+        expect(box!.y).toBeGreaterThanOrEqual(-1);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+        await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      }
+    }
+  });
 });
