@@ -373,11 +373,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           </span>
         </div>
 
-        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
           <p className="prep-meta">Step 1 · Learn the Concept</p>
           <h1 className="prep-display mt-2">{node.title}</h1>
 
-          <div className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+          <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
             <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
               Core Idea
             </p>
@@ -385,7 +385,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               <MathText text={node.idea} />
             </p>
             {node.formula ? (
-              <div className="mt-3 border-t border-[var(--hairline)] pt-3 text-base text-[var(--ink)]">
+              <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3 text-base text-[var(--ink)]">
                 <MathText text={`$$${node.formula}$$`} />
               </div>
             ) : null}
