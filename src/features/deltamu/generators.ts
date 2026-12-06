@@ -1,4 +1,5 @@
-import type { GeneratedProblem } from "./types";
+import { checkMathAnswer } from "./answerCheck";
+import type { GeneratedProblem, MistakePattern } from "./types";
 
 /** Seedable Mulberry32 PRNG for deterministic unit tests + fresh live problems. */
 export function createRng(seed: number): () => number {
@@ -59,6 +60,35 @@ function formatLinear(coeff: number, constant: number): string {
   return `${coeff}x ${constant > 0 ? "+" : "-"} ${Math.abs(constant)}`;
 }
 
+/** Integer quotient when it divides evenly, otherwise a simplified fraction. */
+function formatQuotient(num: number, den: number): string {
+  if (den === 0 || num === 0) return "0";
+  if (num % den === 0) return String(num / den);
+  return formatFrac(num, den);
+}
+
+type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
+
+/** Tag a problem with its pattern and drop slips that are actually correct. */
+function attachMentor(
+  patternId: string,
+  draft: ProblemDraft,
+  mistakes: MistakePattern[],
+): ProblemDraft {
+  const kept: MistakePattern[] = [];
+  for (const mistake of mistakes) {
+    if (!mistake.answer.trim()) continue;
+    if (checkMathAnswer(mistake.answer, draft.answer, draft.acceptableAnswers)) continue;
+    if (kept.some((existing) => checkMathAnswer(mistake.answer, existing.answer))) continue;
+    kept.push(mistake);
+  }
+  return {
+    ...draft,
+    patternId,
+    ...(kept.length > 0 ? { mistakePatterns: kept } : {}),
+  };
+}
+
 function makeChoices(rng: () => number, answer: string, distractors: string[]): string[] {
   const seen = new Set<string>([answer]);
   const pool: string[] = [answer];
@@ -104,8 +134,6 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
   }
   return shuffle(rng, pool);
 }
-
-type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
 
 const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   "place-value": 18,
@@ -373,32 +401,63 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const num = n1 * n2;
       const den = d1 * d2;
       const ans = formatFrac(num, den);
-      return {
-        prompt: `Multiply: $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$ (simplified).`,
-        answer: ans,
-        acceptableAnswers: [ans, `${num}/${den}`],
-        choices: makeChoices(rng, ans, [formatFrac(n1 * d2, d1 * n2), formatFrac(n1 + n2, d1 + d2), formatFrac(num + 1, den)]),
-        hint: "Multiply top times top and bottom times bottom, then simplify.",
-        steps: [
-          `Multiply across: $\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${num}}{${den}}$.`,
-          `In lowest terms: $${ans}$.`,
+      const added = formatFrac(n1 + n2, d1 + d2);
+      return attachMentor(
+        "fraction-multiply",
+        {
+          prompt: `Multiply: $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$ (simplified).`,
+          answer: ans,
+          acceptableAnswers: [ans, `${num}/${den}`],
+          choices: makeChoices(rng, ans, [added, formatFrac(n1 * d2, d1 * n2), formatFrac(num + 1, den)]),
+          hint: "Multiply top times top and bottom times bottom, then simplify.",
+          steps: [
+            `Multiply across: $\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${num}}{${den}}$.`,
+            `In lowest terms: $${ans}$.`,
+          ],
+        },
+        [
+          {
+            id: "added-numerators-and-denominators",
+            answer: added,
+            diagnosis:
+              "The numerators were added and the denominators were added. Multiplication does not combine fractions that way. Multiply the tops together and the bottoms together, then simplify.",
+          },
         ],
-      };
+      );
     }
     const num = n1 * d2;
     const den = d1 * n2;
     const ans = formatFrac(num, den);
-    return {
-      prompt: `Divide: $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ (simplified).`,
-      answer: ans,
-      acceptableAnswers: [ans, `${num}/${den}`],
-      choices: makeChoices(rng, ans, [formatFrac(n1 * n2, d1 * d2), formatFrac(den, num), formatFrac(num + 1, den)]),
-      hint: "Keep the first fraction, flip the second fraction, and multiply.",
-      steps: [
-        `Multiply by the reciprocal: $\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${num}}{${den}}$.`,
-        `Simplified: $${ans}$.`,
+    const forgotFlip = formatFrac(n1 * n2, d1 * d2);
+    const inverted = formatFrac(den, num);
+    return attachMentor(
+      "fraction-divide",
+      {
+        prompt: `Divide: $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ (simplified).`,
+        answer: ans,
+        acceptableAnswers: [ans, `${num}/${den}`],
+        choices: makeChoices(rng, ans, [inverted, forgotFlip, formatFrac(num + 1, den)]),
+        hint: "Keep the first fraction, flip the second fraction, and multiply.",
+        steps: [
+          `Multiply by the reciprocal: $\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${num}}{${den}}$.`,
+          `Simplified: $${ans}$.`,
+        ],
+      },
+      [
+        {
+          id: "inverted-fraction-division",
+          answer: inverted,
+          diagnosis:
+            "The first fraction was flipped instead of the second. Dividing by a fraction keeps the first fraction and multiplies by the reciprocal of the divisor. Flipping the dividend turns the quotient upside down.",
+        },
+        {
+          id: "forgot-reciprocal",
+          answer: forgotFlip,
+          diagnosis:
+            "The fractions were multiplied straight across. Division needs the reciprocal first: flip the second fraction, then multiply.",
+        },
       ],
-    };
+    );
   },
 
   "decimal-place-ops": (rng) => {
@@ -673,17 +732,28 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const val = add ? a * x + b : a * x - b;
     const sign = add ? "+" : "-";
     const ans = String(val);
-    return {
-      prompt: `Evaluate $${a}x ${sign} ${b}$ when $x = ${x}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(a + x + (add ? b : -b)), String(add ? a * x - b : a * x + b), String(val + a)]),
-      hint: `Plug $${x}$ in for $x$, multiply by $${a}$ first, then ${add ? "add" : "subtract"} $${b}$.`,
-      steps: [
-        `Substitute $x = ${x}$: $${a}(${x}) ${sign} ${b}$.`,
-        `Multiply: $${a * x} ${sign} ${b} = ${val}$.`,
+    const skipped = String(a + x + (add ? b : -b));
+    return attachMentor(
+      add ? "eval-add" : "eval-subtract",
+      {
+        prompt: `Evaluate $${a}x ${sign} ${b}$ when $x = ${x}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [skipped, String(add ? a * x - b : a * x + b), String(val + a)]),
+        hint: `Plug $${x}$ in for $x$, multiply by $${a}$ first, then ${add ? "add" : "subtract"} $${b}$.`,
+        steps: [
+          `Substitute $x = ${x}$: $${a}(${x}) ${sign} ${b}$.`,
+          `Multiply: $${a * x} ${sign} ${b} = ${val}$.`,
+        ],
+      },
+      [
+        {
+          id: "skipped-multiplication",
+          answer: skipped,
+          diagnosis: `Multiplication comes before addition or subtraction. The $${a}$ has to multiply $x$ first. Adding $${a}$ and $${x}$ skips that product.`,
+        },
       ],
-    };
+    );
   },
 
   "like-terms-distributive": (rng) => {
@@ -694,21 +764,32 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const coeff = k * a;
     const constant = c - k * b;
     const ans = formatLinear(coeff, constant);
-    return {
-      prompt: `Simplify $${k}(${a}x - ${b}) + ${c}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, ans.replace(/\s+/g, "")],
-      choices: makeChoices(rng, ans, [
-        formatLinear(coeff, c - b),
-        formatLinear(k + a, constant),
-        formatLinear(coeff, constant >= 0 ? -(constant + 2) : Math.abs(constant)),
-      ]),
-      hint: `Distribute $${k}$ to both terms inside the parentheses, then combine the constant numbers.`,
-      steps: [
-        `Distribute $${k}$: $${k * a}x - ${k * b} + ${c}$.`,
-        `Combine constants ($-${k * b} + ${c} = ${constant}$): $${ans}$.`,
+    const forgotSecond = formatLinear(coeff, c - b);
+    return attachMentor(
+      "distribute-linear",
+      {
+        prompt: `Simplify $${k}(${a}x - ${b}) + ${c}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, ans.replace(/\s+/g, "")],
+        choices: makeChoices(rng, ans, [
+          forgotSecond,
+          formatLinear(k + a, constant),
+          formatLinear(coeff, constant >= 0 ? -(constant + 2) : Math.abs(constant)),
+        ]),
+        hint: `Distribute $${k}$ to both terms inside the parentheses, then combine the constant numbers.`,
+        steps: [
+          `Distribute $${k}$: $${k * a}x - ${k * b} + ${c}$.`,
+          `Combine constants ($-${k * b} + ${c} = ${constant}$): $${ans}$.`,
+        ],
+      },
+      [
+        {
+          id: "forgot-distribute-second-term",
+          answer: forgotSecond,
+          diagnosis: `The $${k}$ outside the parentheses has to multiply every term inside, not only the first. It reached $${a}x$, but $${b}$ was left alone, so the constant missed a factor of $${k}$.`,
+        },
       ],
-    };
+    );
   },
 
   "integer-exponents": (rng) => {
@@ -717,17 +798,29 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const r = randInt(rng, 1, p + q - 1);
     const net = p + q - r;
     const ans = String(net);
-    return {
-      prompt: `Simplify $\\frac{x^{${p}} \\cdot x^{${q}}}{x^{${r}}}$ as $x^n$. What is $n$?`,
-      answer: ans,
-      acceptableAnswers: [ans, `n = ${ans}`, `x^${ans}`],
-      choices: makeChoices(rng, ans, [String(p * q - r), String(p + q + r), String(net + 1)]),
-      hint: "Multiplying matching bases adds exponents; dividing subtracts exponents.",
-      steps: [
-        `Numerator: $x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}} = x^{${p + q}}$.`,
-        `Divide by $x^{${r}}$: $x^{${p + q}-${r}} = x^{${net}}$, so $n = ${net}$.`,
+    const multiplied = String(p * q - r);
+    return attachMentor(
+      "exponent-laws",
+      {
+        prompt: `Simplify $\\frac{x^{${p}} \\cdot x^{${q}}}{x^{${r}}}$ as $x^n$. What is $n$?`,
+        answer: ans,
+        acceptableAnswers: [ans, `n = ${ans}`, `x^${ans}`],
+        choices: makeChoices(rng, ans, [multiplied, String(p + q + r), String(net + 1)]),
+        hint: "Multiplying matching bases adds exponents; dividing subtracts exponents.",
+        steps: [
+          `Numerator: $x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}} = x^{${p + q}}$.`,
+          `Divide by $x^{${r}}$: $x^{${p + q}-${r}} = x^{${net}}$, so $n = ${net}$.`,
+        ],
+      },
+      [
+        {
+          id: "multiplied-exponents",
+          answer: multiplied,
+          diagnosis:
+            "For a shared base, multiplying adds the exponents and dividing subtracts them. Multiplying the exponents treats the powers like factors and changes the degree.",
+        },
       ],
-    };
+    );
   },
 
   // TIER 5
@@ -737,33 +830,55 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const b = randInt(rng, 4, 15);
       const rhs = x + b;
       const ans = String(x);
-      return {
-        prompt: `Solve for $x$: $x + ${b} = ${rhs}$.`,
-        answer: ans,
-        acceptableAnswers: [ans, `x = ${ans}`],
-        choices: makeChoices(rng, ans, [String(rhs + b), String(x + 2), String(Math.abs(x - 2))]),
-        hint: `Subtract $${b}$ from both sides to isolate $x$.`,
-        steps: [
-          `$x = ${rhs} - ${b} = ${x}$.`,
-          `Check: $${x} + ${b} = ${rhs}$.`,
+      const signFlip = String(rhs + b);
+      return attachMentor(
+        "one-step-add",
+        {
+          prompt: `Solve for $x$: $x + ${b} = ${rhs}$.`,
+          answer: ans,
+          acceptableAnswers: [ans, `x = ${ans}`],
+          choices: makeChoices(rng, ans, [signFlip, String(x + 2), String(Math.abs(x - 2))]),
+          hint: `Subtract $${b}$ from both sides to isolate $x$.`,
+          steps: [
+            `$x = ${rhs} - ${b} = ${x}$.`,
+            `Check: $${x} + ${b} = ${rhs}$.`,
+          ],
+        },
+        [
+          {
+            id: "sign-flip-across-equals",
+            answer: signFlip,
+            diagnosis: `Moving $${b}$ across the equals sign has to flip its sign. Adding $${b}$ onto $${rhs}$ keeps the original operation, so $x$ comes out too large.`,
+          },
         ],
-      };
+      );
     }
     const a = randInt(rng, 3, 9);
     const x = randInt(rng, 2, 12);
     const rhs = a * x;
     const ans = String(x);
-    return {
-      prompt: `Solve for $x$: $${a}x = ${rhs}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `x = ${ans}`],
-      choices: makeChoices(rng, ans, [String(rhs - a), String(rhs * a), String(x + 1)]),
-      hint: `Divide both sides by $${a}$.`,
-      steps: [
-        `$x = ${rhs} \\div ${a} = ${x}$.`,
-        `Check: $${a}(${x}) = ${rhs}$.`,
+    const multiplied = String(rhs * a);
+    return attachMentor(
+      "one-step-multiply",
+      {
+        prompt: `Solve for $x$: $${a}x = ${rhs}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [multiplied, String(rhs - a), String(x + 1)]),
+        hint: `Divide both sides by $${a}$.`,
+        steps: [
+          `$x = ${rhs} \\div ${a} = ${x}$.`,
+          `Check: $${a}(${x}) = ${rhs}$.`,
+        ],
+      },
+      [
+        {
+          id: "multiplied-instead-of-divided",
+          answer: multiplied,
+          diagnosis: `Both sides should be divided by $${a}$. Multiplying by $${a}$ again repeats the original operation, so $x$ does not come out.`,
+        },
       ],
-    };
+    );
   },
 
   "two-step-equations": (rng) => {
@@ -774,17 +889,28 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const rhs = add ? a * x + b : a * x - b;
     const sign = add ? "+" : "-";
     const ans = String(x);
-    return {
-      prompt: `Solve for $x$: $${a}x ${sign} ${b} = ${rhs}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `x = ${ans}`],
-      choices: makeChoices(rng, ans, [String(x + 2), String(Math.max(1, Math.round((add ? rhs + b : rhs - b) / a))), String(x - 1 || x + 3)]),
-      hint: `First ${add ? "subtract" : "add"} $${b}$ on both sides, then divide by $${a}$.`,
-      steps: [
-        `${add ? "Subtract" : "Add"} $${b}$: $${a}x = ${a * x}$.`,
-        `Divide by $${a}$: $x = ${x}$.`,
+    const signFlip = formatQuotient(add ? rhs + b : rhs - b, a);
+    return attachMentor(
+      add ? "two-step-add" : "two-step-subtract",
+      {
+        prompt: `Solve for $x$: $${a}x ${sign} ${b} = ${rhs}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [signFlip, String(x + 2), String(x + 3)]),
+        hint: `First ${add ? "subtract" : "add"} $${b}$ on both sides, then divide by $${a}$.`,
+        steps: [
+          `${add ? "Subtract" : "Add"} $${b}$: $${a}x = ${a * x}$.`,
+          `Divide by $${a}$: $x = ${x}$.`,
+        ],
+      },
+      [
+        {
+          id: "sign-flip-across-equals",
+          answer: signFlip,
+          diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. This equation ${add ? "adds" : "subtracts"} $${b}$, so undo that by ${add ? "subtracting" : "adding"} $${b}$. Keeping the same sign leaves the equation unbalanced.`,
+        },
       ],
-    };
+    );
   },
 
   "multi-step-equations": (rng) => {
@@ -795,18 +921,29 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const d = (a - c) * x - b;
     const rhsExpr = formatLinear(c, d);
     const ans = String(x);
-    return {
-      prompt: `Solve for $x$: $${a}x - ${b} = ${rhsExpr}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `x = ${ans}`],
-      choices: makeChoices(rng, ans, [String(x + 2), String(x + 1), String(Math.max(1, x - 2))]),
-      hint: `Subtract $${c}x$ from both sides first so all $x$-terms sit on the left.`,
-      steps: [
-        `Subtract $${c}x$: $${a - c}x - ${b} = ${d}$.`,
-        `Add $${b}$: $${a - c}x = ${(a - c) * x}$.`,
-        `Divide by $${a - c}$: $x = ${x}$.`,
+    const signFlip = formatQuotient(d - b, a - c);
+    return attachMentor(
+      "multi-step-both-sides",
+      {
+        prompt: `Solve for $x$: $${a}x - ${b} = ${rhsExpr}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [signFlip, String(x + 2), String(x + 1)]),
+        hint: `Subtract $${c}x$ from both sides first so all $x$-terms sit on the left.`,
+        steps: [
+          `Subtract $${c}x$: $${a - c}x - ${b} = ${d}$.`,
+          `Add $${b}$: $${a - c}x = ${(a - c) * x}$.`,
+          `Divide by $${a - c}$: $x = ${x}$.`,
+        ],
+      },
+      [
+        {
+          id: "sign-flip-across-equals",
+          answer: signFlip,
+          diagnosis: `Once the $x$-terms are together, $-${b}$ still has to cross the equals sign, and crossing flips it to $+${b}$. Subtracting $${b}$ again keeps the minus and shifts $x$.`,
+        },
       ],
-    };
+    );
   },
 
   "linear-inequalities": (rng) => {
@@ -817,38 +954,60 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const c = randInt(rng, 1, 7);
       const rhs = a * bound + c;
       const ans = `x > ${bound}`;
-      return {
-        prompt: `Solve the inequality: $${a}x + ${c} > ${rhs}$.`,
-        answer: ans,
-        acceptableAnswers: [ans, `x>${bound}`],
-        choices: makeChoices(rng, ans, [`x < ${bound}`, `x > ${bound + 2}`, `x >= ${bound}`]),
-        hint: "Solve like an equation; dividing by a positive number keeps > pointing the same way.",
-        steps: [
-          `Subtract $${c}$: $${a}x > ${a * bound}$.`,
-          `Divide by $+${a}$: $x > ${bound}$.`,
+      const signFlip = `x > ${formatQuotient(rhs + c, a)}`;
+      return attachMentor(
+        "inequality-positive",
+        {
+          prompt: `Solve the inequality: $${a}x + ${c} > ${rhs}$.`,
+          answer: ans,
+          acceptableAnswers: [ans, `x>${bound}`],
+          choices: makeChoices(rng, ans, [signFlip, `x < ${bound}`, `x >= ${bound}`]),
+          hint: "Solve like an equation; dividing by a positive number keeps > pointing the same way.",
+          steps: [
+            `Subtract $${c}$: $${a}x > ${a * bound}$.`,
+            `Divide by $+${a}$: $x > ${bound}$.`,
+          ],
+        },
+        [
+          {
+            id: "sign-flip-across-equals",
+            answer: signFlip,
+            diagnosis: `The added $${c}$ has to flip its sign when it crosses the equals sign. Subtract $${c}$ before dividing. Adding it instead moves the boundary the wrong way.`,
+          },
         ],
-      };
+      );
     }
     const rhs = -a * bound;
     const ans = `x >= ${bound}`;
+    const forgotFlip = `x <= ${bound}`;
     const altBound1 = bound === 0 ? 1 : -bound;
     const altBound2 = bound === 0 ? -1 : -bound;
-    return {
-      prompt: `Solve the inequality: $-${a}x \\le ${rhs}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `x>=${bound}`, `x ≥ ${bound}`],
-      choices: makeChoices(rng, ans, [
-        `x <= ${bound}`,
-        `x >= ${altBound1}`,
-        `x <= ${altBound2}`,
-        `x > ${bound + 1}`,
-      ]),
-      hint: `Dividing both sides by negative $-${a}$ FLIPS $\\le$ to $\\ge$!`,
-      steps: [
-        `Divide both sides by $-${a}$ and flip the sign from $\\le$ to $\\ge$.`,
-        `$x \\ge ${rhs} \\div (-${a}) \\implies x \\ge ${bound}$.`,
+    return attachMentor(
+      "inequality-negative",
+      {
+        prompt: `Solve the inequality: $-${a}x \\le ${rhs}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x>=${bound}`, `x ≥ ${bound}`],
+        choices: makeChoices(rng, ans, [
+          forgotFlip,
+          `x >= ${altBound1}`,
+          `x <= ${altBound2}`,
+          `x > ${bound + 1}`,
+        ]),
+        hint: `Dividing both sides by negative $-${a}$ flips $\\le$ to $\\ge$.`,
+        steps: [
+          `Divide both sides by $-${a}$ and flip the sign from $\\le$ to $\\ge$.`,
+          `$x \\ge ${rhs} \\div (-${a}) \\implies x \\ge ${bound}$.`,
+        ],
+      },
+      [
+        {
+          id: "forgot-inequality-flip",
+          answer: forgotFlip,
+          diagnosis: `Dividing by $-${a}$ divides by a negative number, which flips the inequality. $\\le$ should become $\\ge$. The sign was left unchanged, so the solution points the wrong way.`,
+        },
       ],
-    };
+    );
   },
 
   "slope-intercept": (rng) => {
@@ -859,18 +1018,30 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const x2 = x1 + run;
     const y2 = y1 + m * run;
     const ans = String(m);
-    return {
-      prompt: `Find the slope $m$ of the line passing through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `m = ${ans}`],
-      choices: makeChoices(rng, ans, [String(m + 1), String(run), formatFrac(run, m * run)]),
-      hint: "Slope = (change in y) ÷ (change in x).",
-      steps: [
-        `Rise $= ${y2} - ${y1} = ${y2 - y1}$.`,
-        `Run $= ${x2} - ${x1} = ${run}$.`,
-        `Slope $m = \\frac{${y2 - y1}}{${run}} = ${m}$.`,
+    const rise = y2 - y1;
+    const swapped = formatFrac(run, rise);
+    return attachMentor(
+      "slope-two-points",
+      {
+        prompt: `Find the slope $m$ of the line passing through $(${x1}, ${y1})$ and $(${x2}, ${y2})$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `m = ${ans}`],
+        choices: makeChoices(rng, ans, [swapped, String(run), String(m + 1)]),
+        hint: "Slope = (change in y) ÷ (change in x).",
+        steps: [
+          `Rise $= ${y2} - ${y1} = ${rise}$.`,
+          `Run $= ${x2} - ${x1} = ${run}$.`,
+          `Slope $m = \\frac{${rise}}{${run}} = ${m}$.`,
+        ],
+      },
+      [
+        {
+          id: "swapped-rise-run",
+          answer: swapped,
+          diagnosis: `Slope is rise over run: change in $y$ divided by change in $x$. Rise is $${rise}$ and run is $${run}$. This answer divides run by rise, so the fraction is upside down.`,
+        },
       ],
-    };
+    );
   },
 
   "linear-systems": (rng) => {
@@ -879,17 +1050,28 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const sum = x + y;
     const diff = x - y;
     const ans = String(x);
-    return {
-      prompt: `Solve the system: $x + y = ${sum}$ and $x - y = ${diff}$. What is $x$?`,
-      answer: ans,
-      acceptableAnswers: [ans, `x = ${ans}`],
-      choices: makeChoices(rng, ans, [String(y), String(sum - diff), String(x + 1)]),
-      hint: "Add the two equations together so $+y$ and $-y$ cancel out!",
-      steps: [
-        `Add both equations: $(x + x) + (y - y) = ${sum} + (${diff})$.`,
-        `$2x = ${2 * x} \\implies x = ${x}$.`,
+    return attachMentor(
+      "system-add",
+      {
+        prompt: `Solve the system: $x + y = ${sum}$ and $x - y = ${diff}$. What is $x$?`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [String(y), String(sum - diff), String(x + 1)]),
+        hint: "Add the two equations together so $+y$ and $-y$ cancel.",
+        steps: [
+          `Add both equations: $(x + x) + (y - y) = ${sum} + (${diff})$.`,
+          `$2x = ${2 * x} \\implies x = ${x}$.`,
+        ],
+      },
+      [
+        {
+          id: "solved-for-the-other-variable",
+          answer: String(y),
+          diagnosis:
+            "Adding the two equations cancels $y$ and leaves $x$. This value is $y$, and the question asks for $x$.",
+        },
       ],
-    };
+    );
   },
 
   // TIER 6
@@ -900,33 +1082,57 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const w = randInt(rng, 3, 9);
       const area = l * w;
       const ans = String(area);
-      return {
-        prompt: `A rectangle is $${l}$ cm long and $${w}$ cm wide. What is its area in $\\text{cm}^2$?`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(2 * (l + w)), String(l + w), String(area + l)]),
-        hint: "Area of a rectangle = length × width.",
-        steps: [
-          `$A = l \\times w = ${l} \\times ${w}$.`,
-          `Area $= ${area}\\text{ cm}^2$.`,
+      const perimeter = String(2 * (l + w));
+      return attachMentor(
+        "rectangle-area",
+        {
+          prompt: `A rectangle is $${l}$ cm long and $${w}$ cm wide. What is its area in $\\text{cm}^2$?`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [perimeter, String(l + w), String(area + l)]),
+          hint: "Area of a rectangle = length × width.",
+          steps: [
+            `$A = l \\times w = ${l} \\times ${w}$.`,
+            `Area $= ${area}\\text{ cm}^2$.`,
+          ],
+        },
+        [
+          {
+            id: "perimeter-instead-of-area",
+            answer: perimeter,
+            diagnosis:
+              "That total is the perimeter, the distance around the outside. Area is length times width, the space inside the rectangle.",
+          },
         ],
-      };
+      );
     }
     const b = randInt(rng, 3, 9) * 2;
     const h = randInt(rng, 3, 11);
     const area = (b * h) / 2;
     const ans = String(area);
-    return {
-      prompt: `Find the area of a triangle with base $${b}$ and height $${h}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(b * h), String(b + h), String(area + b)]),
-      hint: "Triangle area is half of base × height.",
-      steps: [
-        `$A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h})$.`,
-        `$A = ${b / 2} \\times ${h} = ${area}$.`,
+    const fullRectangle = String(b * h);
+    return attachMentor(
+      "triangle-area",
+      {
+        prompt: `Find the area of a triangle with base $${b}$ and height $${h}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [fullRectangle, String(b + h), String(area + b)]),
+        hint: "Triangle area is half of base × height.",
+        steps: [
+          `$A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h})$.`,
+          `$A = ${b / 2} \\times ${h} = ${area}$.`,
+        ],
+      },
+      [
+        {
+          id: "forgot-triangle-half",
+          answer: fullRectangle,
+          diagnosis:
+            "This is the full base times height, which is the rectangle around the triangle. Triangle area is half of that.",
+        },
       ],
-    };
+    );
   },
 
   circles: (rng) => {
@@ -934,31 +1140,67 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     if (rng() < 0.5) {
       const area = Number((3.14 * r * r).toFixed(2));
       const ans = String(area);
-      return {
-        prompt: `Find the area of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(Number((2 * 3.14 * r).toFixed(2))), String(Number((3.14 * r).toFixed(2))), String(r * r)]),
-        hint: "Use $A = \\pi r^2$: square the radius FIRST, then multiply by $3.14$.",
-        steps: [
-          `$r^2 = ${r}^2 = ${r * r}$.`,
-          `$A = 3.14 \\times ${r * r} = ${area}$.`,
+      const usedDiameter = String(Number((3.14 * (2 * r) * (2 * r)).toFixed(2)));
+      return attachMentor(
+        "circle-area",
+        {
+          prompt: `Find the area of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [
+            usedDiameter,
+            String(Number((2 * 3.14 * r).toFixed(2))),
+            String(Number((3.14 * r).toFixed(2))),
+          ]),
+          hint: "Use $A = \\pi r^2$: square the radius FIRST, then multiply by $3.14$.",
+          steps: [
+            `$r^2 = ${r}^2 = ${r * r}$.`,
+            `$A = 3.14 \\times ${r * r} = ${area}$.`,
+          ],
+        },
+        [
+          {
+            id: "diameter-instead-of-radius",
+            answer: usedDiameter,
+            diagnosis: `Area squares the radius $${r}$, not the diameter $${2 * r}$. Squaring the diameter makes the area four times too large.`,
+          },
         ],
-      };
+      );
     }
     const circ = Number((2 * 3.14 * r).toFixed(2));
     const ans = String(circ);
-    return {
-      prompt: `Find the circumference of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(Number((3.14 * r * r).toFixed(2))), String(Number((3.14 * r).toFixed(2))), String(2 * r)]),
-      hint: "Circumference $C = 2\\pi r = 2 \\times 3.14 \\times r$.",
-      steps: [
-        `Diameter $= 2 \\times ${r} = ${2 * r}$.`,
-        `$C = 3.14 \\times ${2 * r} = ${circ}$.`,
-      ],
-    };
+    const usedDiameter = Number((2 * 3.14 * (2 * r)).toFixed(2));
+    const areaValue = Number((3.14 * r * r).toFixed(2));
+    const diameterAnswer = String(usedDiameter);
+    const diameterMistakes: MistakePattern[] =
+      usedDiameter === areaValue
+        ? []
+        : [
+            {
+              id: "diameter-instead-of-radius",
+              answer: diameterAnswer,
+              diagnosis: `Circumference uses the radius $${r}$ in $2\\pi r$. The diameter is $${2 * r}$. Using the diameter in place of the radius doubles the circumference.`,
+            },
+          ];
+    return attachMentor(
+      "circle-circumference",
+      {
+        prompt: `Find the circumference of a circle with radius $r = ${r}$ (use $\\pi \\approx 3.14$).`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [
+          diameterAnswer,
+          String(areaValue),
+          String(Number((3.14 * r).toFixed(2))),
+        ]),
+        hint: "Circumference $C = 2\\pi r = 2 \\times 3.14 \\times r$.",
+        steps: [
+          `Diameter $= 2 \\times ${r} = ${2 * r}$.`,
+          `$C = 3.14 \\times ${2 * r} = ${circ}$.`,
+        ],
+      },
+      diameterMistakes,
+    );
   },
 
   "angles-triangles": (rng) => {
@@ -966,17 +1208,29 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const a2 = randInt(rng, 30, 80);
     const a3 = 180 - a1 - a2;
     const ans = String(a3);
-    return {
-      prompt: `Two angles of a triangle measure $${a1}^\\circ$ and $${a2}^\\circ$. What is the third angle in degrees?`,
-      answer: ans,
-      acceptableAnswers: [ans, `${ans}°`],
-      choices: makeChoices(rng, ans, [String(90 - a1), String(a1 + a2), String(360 - a1 - a2)]),
-      hint: "All three angles of any triangle add up to $180^\\circ$.",
-      steps: [
-        `Known sum: $${a1} + ${a2} = ${a1 + a2}^\\circ$.`,
-        `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
+    const fullTurn = String(360 - a1 - a2);
+    return attachMentor(
+      "triangle-third-angle",
+      {
+        prompt: `Two angles of a triangle measure $${a1}^\\circ$ and $${a2}^\\circ$. What is the third angle in degrees?`,
+        answer: ans,
+        acceptableAnswers: [ans, `${ans}°`],
+        choices: makeChoices(rng, ans, [fullTurn, String(a1 + a2), String(90 - a1)]),
+        hint: "All three angles of any triangle add up to $180^\\circ$.",
+        steps: [
+          `Known sum: $${a1} + ${a2} = ${a1 + a2}^\\circ$.`,
+          `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
+        ],
+      },
+      [
+        {
+          id: "full-turn-instead-of-triangle",
+          answer: fullTurn,
+          diagnosis:
+            "The interior angles of a triangle add to $180^\\circ$. Subtracting the known angles from $360^\\circ$ uses a full turn, so the result is not the missing interior angle.",
+        },
       ],
-    };
+    );
   },
 
   "pythagorean-theorem": (rng) => {
@@ -990,30 +1244,54 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const [a, b, c] = pick(rng, triples);
     if (rng() < 0.6) {
       const ans = String(c);
-      return {
-        prompt: `A right triangle has legs $a = ${a}$ and $b = ${b}$. Find the hypotenuse $c$.`,
-        answer: ans,
-        acceptableAnswers: [ans, `c = ${ans}`],
-        choices: makeChoices(rng, ans, [String(a + b), String(c + 2), String(a * a + b * b)]),
-        hint: "Use $a^2 + b^2 = c^2$, then take the square root.",
-        steps: [
-          `$c^2 = ${a}^2 + ${b}^2 = ${a * a} + ${b * b} = ${c * c}$.`,
-          `$c = \\sqrt{${c * c}} = ${c}$.`,
+      const addedLegs = String(a + b);
+      return attachMentor(
+        "pythagorean-hypotenuse",
+        {
+          prompt: `A right triangle has legs $a = ${a}$ and $b = ${b}$. Find the hypotenuse $c$.`,
+          answer: ans,
+          acceptableAnswers: [ans, `c = ${ans}`],
+          choices: makeChoices(rng, ans, [addedLegs, String(c + 2), String(a * a + b * b)]),
+          hint: "Use $a^2 + b^2 = c^2$, then take the square root.",
+          steps: [
+            `$c^2 = ${a}^2 + ${b}^2 = ${a * a} + ${b * b} = ${c * c}$.`,
+            `$c = \\sqrt{${c * c}} = ${c}$.`,
+          ],
+        },
+        [
+          {
+            id: "added-legs",
+            answer: addedLegs,
+            diagnosis:
+              "The legs were added. The Pythagorean relation adds the squares of the legs, then takes the square root. The hypotenuse is not the sum of the two sides.",
+          },
         ],
-      };
+      );
     }
     const ans = String(b);
-    return {
-      prompt: `A right triangle has one leg $a = ${a}$ and hypotenuse $c = ${c}$. Find the other leg $b$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `b = ${ans}`],
-      choices: makeChoices(rng, ans, [String(c - a), String(b + 2), String(c + a)]),
-      hint: "Solve $b^2 = c^2 - a^2$, then take the square root.",
-      steps: [
-        `$b^2 = ${c}^2 - ${a}^2 = ${c * c} - ${a * a} = ${b * b}$.`,
-        `$b = \\sqrt{${b * b}} = ${b}$.`,
+    const subtracted = String(c - a);
+    return attachMentor(
+      "pythagorean-leg",
+      {
+        prompt: `A right triangle has one leg $a = ${a}$ and hypotenuse $c = ${c}$. Find the other leg $b$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `b = ${ans}`],
+        choices: makeChoices(rng, ans, [subtracted, String(b + 2), String(c + a)]),
+        hint: "Solve $b^2 = c^2 - a^2$, then take the square root.",
+        steps: [
+          `$b^2 = ${c}^2 - ${a}^2 = ${c * c} - ${a * a} = ${b * b}$.`,
+          `$b = \\sqrt{${b * b}} = ${b}$.`,
+        ],
+      },
+      [
+        {
+          id: "subtracted-lengths",
+          answer: subtracted,
+          diagnosis:
+            "The side lengths were subtracted. The missing leg comes from $c^2 - a^2$, the difference of the squares, then a square root — not from $c - a$.",
+        },
       ],
-    };
+    );
   },
 
   "stats-probability": (rng) => {

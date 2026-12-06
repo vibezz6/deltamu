@@ -1,0 +1,166 @@
+import katex from "katex";
+import { describe, expect, it } from "vitest";
+import { splitMath } from "../stem/desk/mathText";
+import { checkMathAnswer } from "./answerCheck";
+import { generateProblem } from "./generators";
+import { diagnoseMistake, generateFreshTwin } from "./mentor";
+import type { GeneratedProblem, MistakePattern } from "./types";
+
+const MENTOR_NODES = [
+  "fraction-mul-div",
+  "algebra-expressions",
+  "like-terms-distributive",
+  "integer-exponents",
+  "one-step-equations",
+  "two-step-equations",
+  "multi-step-equations",
+  "linear-inequalities",
+  "slope-intercept",
+  "linear-systems",
+  "perimeter-area",
+  "circles",
+  "angles-triangles",
+  "pythagorean-theorem",
+] as const;
+
+function expectCleanMath(text: string) {
+  for (const part of splitMath(text)) {
+    if (part.kind === "text") {
+      expect(part.value, text).not.toContain("$");
+      continue;
+    }
+    const html = katex.renderToString(part.latex, { throwOnError: false });
+    expect(html, `${text} :: ${part.latex}`).not.toContain("katex-error");
+  }
+}
+
+function findMistake(nodeId: string, mistakeId: string): {
+  problem: GeneratedProblem;
+  mistake: MistakePattern;
+} {
+  for (let seed = 1; seed <= 400; seed++) {
+    const problem = generateProblem(nodeId, seed);
+    const mistake = problem.mistakePatterns?.find((item) => item.id === mistakeId);
+    if (mistake) return { problem, mistake };
+  }
+  throw new Error(`No "${mistakeId}" pattern on ${nodeId} within 400 seeds`);
+}
+
+describe("mentor mistake diagnosis", () => {
+  it("explains an inverted fraction division", () => {
+    const { problem, mistake } = findMistake("fraction-mul-div", "inverted-fraction-division");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("inverted-fraction-division");
+    expect(diagnosis?.diagnosis).toMatch(/first fraction/i);
+    expect(diagnosis?.diagnosis).toMatch(/reciprocal/i);
+    expect(
+      checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers),
+    ).toBe(false);
+  });
+
+  it("explains a missed distribution to the second term", () => {
+    const { problem, mistake } = findMistake(
+      "like-terms-distributive",
+      "forgot-distribute-second-term",
+    );
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("forgot-distribute-second-term");
+    expect(diagnosis?.diagnosis).toMatch(/every term/i);
+    expect(diagnosis?.diagnosis).toMatch(/left alone/i);
+  });
+
+  it("explains a sign that did not flip when it crossed the equals sign", () => {
+    const { problem, mistake } = findMistake("two-step-equations", "sign-flip-across-equals");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("sign-flip-across-equals");
+    expect(diagnosis?.diagnosis).toMatch(/equals sign/i);
+    expect(diagnosis?.diagnosis).toMatch(/flip/i);
+    expect(diagnoseMistake(problem, `x = ${mistake.answer}`)?.patternId).toBe(
+      "sign-flip-across-equals",
+    );
+  });
+
+  it("explains rise and run swapped on a slope", () => {
+    const { problem, mistake } = findMistake("slope-intercept", "swapped-rise-run");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("swapped-rise-run");
+    expect(diagnosis?.diagnosis).toMatch(/rise/i);
+    expect(diagnosis?.diagnosis).toMatch(/run/i);
+
+    let decimalCase: GeneratedProblem | null = null;
+    for (let seed = 1; seed <= 80 && !decimalCase; seed++) {
+      const candidate = generateProblem("slope-intercept", seed);
+      if (candidate.mistakePatterns?.some((item) => item.answer === "1/2")) {
+        decimalCase = candidate;
+      }
+    }
+    expect(decimalCase).not.toBeNull();
+    expect(diagnoseMistake(decimalCase!, "0.5")?.patternId).toBe("swapped-rise-run");
+  });
+
+  it("explains using the diameter in place of the radius", () => {
+    const { problem, mistake } = findMistake("circles", "diameter-instead-of-radius");
+    const diagnosis = diagnoseMistake(problem, mistake.answer);
+    expect(diagnosis?.patternId).toBe("diameter-instead-of-radius");
+    expect(diagnosis?.diagnosis).toMatch(/diameter/i);
+    expect(diagnosis?.diagnosis).toMatch(/radius/i);
+  });
+
+  it("stays quiet on a correct answer and on an unrecognized miss", () => {
+    const problem = generateProblem("two-step-equations", 12);
+    expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+    expect(diagnoseMistake(problem, "x = " + problem.answer)).toBeNull();
+    expect(diagnoseMistake(problem, "not-a-value")).toBeNull();
+  });
+
+  it("keeps every tagged slip wrong, specific, and KaTeX-clean", () => {
+    for (const nodeId of MENTOR_NODES) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const problem = generateProblem(nodeId, seed * 13 + 5);
+        expect(problem.patternId, nodeId).toBeTruthy();
+        expectCleanMath(problem.prompt);
+        for (const step of problem.steps) expectCleanMath(step);
+        for (const mistake of problem.mistakePatterns ?? []) {
+          expect(
+            checkMathAnswer(
+              mistake.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${nodeId} ${mistake.id} ${mistake.answer} == ${problem.answer}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId).toBe(mistake.id);
+          expect(mistake.diagnosis.length).toBeGreaterThan(40);
+          expectCleanMath(mistake.diagnosis);
+        }
+      }
+    }
+  });
+});
+
+describe("fresh twin problems", () => {
+  it("repeats the same pattern with a new prompt", () => {
+    for (const nodeId of MENTOR_NODES) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const problem = generateProblem(nodeId, seed * 17);
+        const twin = generateFreshTwin(problem, 1000 + seed);
+        expect(twin.nodeId).toBe(problem.nodeId);
+        expect(twin.patternId).toBe(problem.patternId);
+        expect(twin.prompt).not.toBe(problem.prompt);
+        expect(checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers)).toBe(true);
+        expect(twin.choices).toContain(twin.answer);
+      }
+    }
+  });
+
+  it("is deterministic for a seed and still varies an untagged skill", () => {
+    const problem = generateProblem("slope-intercept", 5);
+    expect(generateFreshTwin(problem, 9)).toEqual(generateFreshTwin(problem, 9));
+
+    const place = generateProblem("place-value", 3);
+    const twin = generateFreshTwin(place, 8);
+    expect(twin.nodeId).toBe("place-value");
+    expect(twin.prompt).not.toBe(place.prompt);
+  });
+});

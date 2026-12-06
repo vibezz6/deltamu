@@ -18,6 +18,7 @@ import { checkMathAnswer } from "./answerCheck";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
+import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { getDueReviewNodes, pickMixedQuizNodeIds } from "./taskFeed";
@@ -66,8 +67,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const [sessionTotal, setSessionTotal] = useState(0);
   const [fireSummary, setFireSummary] = useState<string[]>([]);
   const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
+  const [twin, setTwin] = useState<GeneratedProblem | null>(null);
+  const [stepCursor, setStepCursor] = useState(1);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const twinSalt = useRef(0);
 
   const quizNodes = useMemo(
     () => (isQuiz ? pickMixedQuizNodeIds(state, 5) : []),
@@ -81,12 +85,13 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const activeNode = getNode(activeNodeId);
 
-  const problem: GeneratedProblem = useMemo(() => {
+  const baseProblem: GeneratedProblem = useMemo(() => {
     return generateProblem(
       activeNodeId,
       seedBase + questionIndex * 7919 + activeNodeId.length * 97,
     );
   }, [activeNodeId, questionIndex, seedBase]);
+  const problem = twin ?? baseProblem;
 
   useEffect(() => {
     if (phase === "drill" && !feedback) {
@@ -127,6 +132,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         );
       }
 
+      setStepCursor(1);
       setFeedback({
         correct,
         fluency: outcome.fluency,
@@ -153,11 +159,26 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       return;
     }
 
+    setTwin(null);
+    setStepCursor(1);
     setFeedback(null);
     setShowHint(false);
     setTyped("");
     setQuestionIndex((i) => i + 1);
   }, [activeNodeId, isQuiz, isReview, sessionCorrect, sessionTotal, state.mastery]);
+
+  const handleFreshTwin = useCallback(() => {
+    twinSalt.current += 1;
+    const next = generateFreshTwin(
+      problem,
+      (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0,
+    );
+    setTwin(next);
+    setStepCursor(1);
+    setFeedback(null);
+    setShowHint(false);
+    setTyped("");
+  }, [problem, questionIndex, seedBase]);
 
   useEffect(() => {
     if (phase !== "drill") return;
@@ -754,36 +775,91 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 </p>
               ) : null}
 
-              <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--ink)]">
-                {problem.steps.map((step, i) => (
+              {!feedback.correct ? (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+                  <span className="font-semibold">What likely happened. </span>
+                  <MathText
+                    text={
+                      diagnoseMistake(problem, feedback.userAnswer)?.diagnosis ??
+                      "This one doesn't match a single common slip. Walk the steps one at a time and check the operation that undoes the last move."
+                    }
+                  />
+                </p>
+              ) : null}
+
+              {!feedback.correct ? (
+                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                  Step {Math.min(stepCursor, problem.steps.length)} of {problem.steps.length}
+                </p>
+              ) : null}
+
+              <ol className="mt-2 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--ink)]">
+                {(feedback.correct
+                  ? problem.steps
+                  : problem.steps.slice(0, stepCursor)
+                ).map((step, i) => (
                   <li key={i}>
                     <MathText text={step} />
                   </li>
                 ))}
               </ol>
+
+              {!feedback.correct && stepCursor < problem.steps.length ? (
+                <button
+                  type="button"
+                  onClick={() => setStepCursor((n) => Math.min(problem.steps.length, n + 1))}
+                  className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
+                >
+                  <span>Next step</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              ) : null}
+
+              {!feedback.correct && stepCursor >= problem.steps.length ? (
+                <p className="text-xs text-[var(--muted)]">
+                  That&rsquo;s the full solution. A fresh twin locks it in.
+                </p>
+              ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[11px] text-[var(--muted)]">
-                Press Enter to continue
-              </span>
-              <button
-                type="button"
-                autoFocus
-                onClick={handleNextProblem}
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-              >
-                <span>
-                  {(!isQuiz &&
-                    !isReview &&
-                    (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD) ||
-                  (isQuiz && sessionTotal >= 5) ||
-                  (isReview && sessionCorrect >= 3)
-                    ? "Finish Session"
-                    : "Next Problem"}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {!feedback.correct ? (
+                <button
+                  type="button"
+                  onClick={handleFreshTwin}
+                  className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                >
+                  <span>Try a fresh twin</span>
+                </button>
+              ) : (
+                <span className="font-mono text-[11px] text-[var(--muted)]">
+                  Press Enter to continue
                 </span>
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </button>
+              )}
+              <div className="ml-auto flex items-center gap-3">
+                {!feedback.correct ? (
+                  <span className="font-mono text-[11px] text-[var(--muted)]">
+                    Press Enter to continue
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={handleNextProblem}
+                  className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                >
+                  <span>
+                    {(!isQuiz &&
+                      !isReview &&
+                      (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD) ||
+                    (isQuiz && sessionTotal >= 5) ||
+                    (isReview && sessionCorrect >= 3)
+                      ? "Finish Session"
+                      : "Next Problem"}
+                  </span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
             </div>
           </div>
         )}
