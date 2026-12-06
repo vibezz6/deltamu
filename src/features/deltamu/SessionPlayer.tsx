@@ -827,11 +827,12 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         <MathWorkbench
           paper={scratchpadPaper}
           onPaperChange={setScratchpadPaper}
-          problemKey={problem.id}
+          problemKey={`${problem.id}:d${questionDifficulty}`}
           tab={workbenchTab}
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
           reference={activeNode}
+          graphPreset={problem.graphPreset}
         />
       }
       header={

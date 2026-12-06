@@ -1750,4 +1750,43 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
     }
   });
+
+  test("graphing systems practice loads both graph presets and keeps an edit", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/graphing-systems");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await workbench.getByRole("tab", { name: "Tools" }).click();
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    const fx = workbench.getByRole("textbox", { name: "f(x)" });
+    const gx = workbench.getByRole("textbox", { name: "g(x)" });
+    await expect(fx).not.toHaveValue("");
+    await expect(gx).not.toHaveValue("");
+    const fValue = await fx.inputValue();
+    const gValue = await gx.inputValue();
+    expect(fValue).not.toMatch(/[\\#{}]/);
+    expect(gValue).not.toMatch(/[\\#{}]/);
+    await fx.fill(`${fValue}+0`);
+    await workbench.getByRole("tab", { name: "Calc" }).click();
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    await expect(fx).toHaveValue(`${fValue}+0`);
+    await expect(gx).toHaveValue(gValue);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("definite integral practice graphs the integrand only", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/definite-integrals");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await workbench.getByRole("tab", { name: "Tools" }).click();
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    await expect(workbench.getByRole("textbox", { name: "f(x)" })).toHaveValue(/^\d*x(\^\d+)?$/);
+    await expect(workbench.getByRole("textbox", { name: "g(x)" })).toHaveValue("");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
 });

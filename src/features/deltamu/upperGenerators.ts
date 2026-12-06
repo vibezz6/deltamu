@@ -353,6 +353,7 @@ export function createUpperGenerators(
           `Here $a = 1$, $b = ${b}$, and $c = ${c}$.`,
           `$b^2 - 4ac = ${b * b} - 4 \\cdot ${c} = ${disc}$.`,
         ],
+        graphPreset: { f: expr },
         diagram: {
           kind: "parabola",
           a: 1,
@@ -442,6 +443,7 @@ export function createUpperGenerators(
           `The exponent $${power}$ comes down as a coefficient.`,
           `$${coeff} \\cdot ${power} x^{${power - 1}} = ${answer}$.`,
         ],
+        graphPreset: { f: formatPoly([coeff, ...Array(power).fill(0)]) },
       },
       [
         {
@@ -496,6 +498,377 @@ export function createUpperGenerators(
           answer: String(forgotOuter),
           diagnosis:
             "The outside power is $3$, not $1$. The chain rule brings that exponent down before multiplying by the derivative of the inside.",
+        },
+      ],
+    );
+  }
+
+  function expWarmup(rng: Rng): ProblemDraft {
+    const coeff = randInt(rng, 2, 9);
+    const answer = coeff * 4;
+    return attachMentor(
+      "exp-evaluate",
+      {
+        prompt: `Evaluate $${coeff} \\cdot 2^{2}$.`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer)],
+        choices: makeChoices(rng, String(answer), numericDistractors(answer, [coeff * 2, 4, coeff + 4, 2])),
+        hint: "Evaluate the power of $2$ first, then multiply by the coefficient.",
+        steps: [
+          `$2^{2} = 4$.`,
+          `$${coeff} \\cdot 4 = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "exp-multiplied-exponent",
+          answer: String(coeff * 2),
+          diagnosis:
+            "The exponent says how many times to multiply the base by itself. It is not a factor you multiply by the coefficient directly.",
+        },
+      ],
+    );
+  }
+
+  function expMastery(rng: Rng): ProblemDraft {
+    const k = randInt(rng, 3, 9);
+    const answer = k - 1;
+    return attachMentor(
+      "exp-solve-shift",
+      {
+        prompt: `Solve $2^{x+1} = 2^{${k}}$.`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer), `x = ${answer}`],
+        choices: makeChoices(rng, String(answer), numericDistractors(answer, [k, k + 1, 1, answer + 2])),
+        hint: "Equal powers of the same base have equal exponents. The left exponent is $x + 1$, so subtract $1$.",
+        steps: [
+          `The exponents match: $x + 1 = ${k}$.`,
+          `$x = ${k} - 1 = ${answer}$.`,
+        ],
+        graphPreset: { f: "2^(x+1)" },
+      },
+      [
+        {
+          id: "exp-forgot-shift",
+          answer: String(k),
+          diagnosis:
+            "The exponents are equal, but the exponent on the left is $x + 1$, not $x$. Subtract $1$ to solve for $x$.",
+        },
+      ],
+    );
+  }
+
+  function tangentWarmup(rng: Rng): ProblemDraft {
+    const [opp, adj, hyp] = pick(rng, TRIPLES);
+    const circle: UnitCircleSpec = {
+      kind: "unit-circle",
+      degrees: Math.round((Math.atan2(opp, adj) * 180) / Math.PI),
+      sineLabel: formatFrac(opp, hyp),
+      cosineLabel: formatFrac(adj, hyp),
+      showLabels: true,
+    };
+    const answer = formatFrac(opp, adj);
+    return attachMentor(
+      "tangent-ratio",
+      {
+        prompt: `If $\\sin\\theta = ${formatFrac(opp, hyp)}$ and $\\cos\\theta = ${formatFrac(adj, hyp)}$, what is $\\tan\\theta$ as a simplified fraction?`,
+        answer,
+        acceptableAnswers: [answer, `${opp}/${adj}`],
+        choices: makeChoices(
+          rng,
+          answer,
+          fractionDistractors(formatFrac, opp, adj).concat([
+            formatFrac(adj, opp),
+            formatFrac(opp, hyp),
+            formatFrac(adj, hyp),
+          ]),
+        ),
+        hint: "Tangent is sine divided by cosine, which is opposite over adjacent.",
+        steps: [
+          `$\\tan\\theta = \\dfrac{\\sin\\theta}{\\cos\\theta}$.`,
+          `$\\dfrac{${opp}/${hyp}}{${adj}/${hyp}} = \\dfrac{${opp}}{${adj}}$.`,
+        ],
+        formatConstraint: "simplified-fraction",
+        diagram: circle,
+      },
+      [
+        {
+          id: "tangent-reciprocal",
+          answer: formatFrac(adj, opp),
+          diagnosis:
+            "That ratio is adjacent over opposite, which is cotangent. Tangent is opposite over adjacent.",
+        },
+      ],
+    );
+  }
+
+  function cosineMastery(rng: Rng): ProblemDraft {
+    const [opp, adj, hyp] = pick(rng, TRIPLES);
+    const circle: UnitCircleSpec = {
+      kind: "unit-circle",
+      degrees: Math.round((Math.atan2(opp, adj) * 180) / Math.PI),
+      sineLabel: formatFrac(opp, hyp),
+      cosineLabel: formatFrac(adj, hyp),
+      showLabels: true,
+    };
+    const num = adj * adj - opp * opp;
+    const den = hyp * hyp;
+    const answer = formatFrac(num, den);
+    const sineDouble = formatFrac(2 * opp * adj, den);
+    return attachMentor(
+      "double-angle-cosine",
+      {
+        prompt: `If $\\sin\\theta = ${formatFrac(opp, hyp)}$ and $\\cos\\theta = ${formatFrac(adj, hyp)}$, what is $\\cos 2\\theta$ as a simplified fraction?`,
+        answer,
+        acceptableAnswers: [answer],
+        choices: makeChoices(
+          rng,
+          answer,
+          fractionDistractors(formatFrac, num, den).concat([
+            sineDouble,
+            formatFrac(opp, adj),
+            formatFrac(adj * adj + opp * opp, den),
+          ]),
+        ),
+        hint: "Use $\\cos 2\\theta = \\cos^2\\theta - \\sin^2\\theta$, which is $(\\mathrm{adj}^2 - \\mathrm{opp}^2)/\\mathrm{hyp}^2$.",
+        steps: [
+          `$\\cos 2\\theta = \\left(\\dfrac{${adj}}{${hyp}}\\right)^2 - \\left(\\dfrac{${opp}}{${hyp}}\\right)^2$.`,
+          `$= \\dfrac{${adj * adj} - ${opp * opp}}{${den}} = ${answer}$.`,
+        ],
+        formatConstraint: "simplified-fraction",
+        diagram: circle,
+      },
+      [
+        {
+          id: "double-angle-used-sine",
+          answer: sineDouble,
+          diagnosis:
+            "That is $\\sin 2\\theta = 2\\sin\\theta\\cos\\theta$. Cosine of the double angle is $\\cos^2\\theta - \\sin^2\\theta$.",
+        },
+      ],
+    );
+  }
+
+  function limitWarmup(rng: Rng): ProblemDraft {
+    const m = randInt(rng, 1, 6);
+    const b = randInt(rng, 1, 8);
+    const a = randInt(rng, 1, 5);
+    const answer = m * a + b;
+    const dropped = m * a;
+    return attachMentor(
+      "limit-polynomial",
+      {
+        prompt: `Evaluate $\\lim_{x \\to ${a}} (${formatLinear(m, b)})$.`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer)],
+        choices: makeChoices(rng, String(answer), numericDistractors(answer, [dropped, m + b, a, b])),
+        hint: "A linear polynomial is continuous, so substitute the input.",
+        steps: [
+          `Substitute $x = ${a}$.`,
+          `$${m} \\cdot ${a} + ${b} = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "limit-dropped-constant",
+          answer: String(dropped),
+          diagnosis:
+            "The constant term still belongs in the value. Substituting into $mx + b$ adds $b$ after multiplying the slope by the input.",
+        },
+      ],
+    );
+  }
+
+  function limitMastery(rng: Rng): ProblemDraft {
+    const a = randInt(rng, 2, 6);
+    const cube = a * a * a;
+    const square = a * a;
+    const answer = 3 * square;
+    return attachMentor(
+      "limit-difference-of-cubes",
+      {
+        prompt: `Evaluate $\\lim_{x \\to ${a}} \\dfrac{x^3 - ${cube}}{x - ${a}}$.`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer)],
+        choices: makeChoices(rng, String(answer), ["0", String(square), String(cube), String(a)]),
+        hint: "Factor $x^3 - a^3$ as $(x - a)(x^2 + ax + a^2)$, cancel the shared factor, then substitute.",
+        steps: [
+          `$x^3 - ${cube} = (x - ${a})(x^2 + ${a}x + ${square})$.`,
+          `For $x \\neq ${a}$ the quotient equals $x^2 + ${a}x + ${square}$.`,
+          `The limit is $${square} + ${square} + ${square} = ${answer}$.`,
+        ],
+      },
+      [
+        {
+          id: "limit-plugged-hole",
+          answer: "0",
+          diagnosis:
+            "Substituting directly makes the denominator $0$. Cancel the shared factor first. The limit is $3a^2$, not $0$.",
+        },
+        {
+          id: "limit-one-square-term",
+          answer: String(square),
+          diagnosis:
+            "Canceling leaves three terms that each equal $a^2$. Keeping only one of them drops the factor of $3$.",
+        },
+      ],
+    );
+  }
+
+  function vertexWarmup(rng: Rng): ProblemDraft {
+    const s = pick(rng, [2, 4, 6, 8, 10]);
+    const vertex = s / 2;
+    const minimum: ParabolaSpec = {
+      kind: "parabola",
+      a: 1,
+      b: -s,
+      c: 0,
+      vertexX: vertex,
+      vertexY: -(s * s) / 4,
+      showLabels: false,
+    };
+    return attachMentor(
+      "vertex-x",
+      {
+        prompt: `Find the $x$-coordinate of the minimum of $f(x) = x^2 - ${s}x$.`,
+        answer: String(vertex),
+        acceptableAnswers: [String(vertex), `x = ${vertex}`],
+        choices: makeChoices(rng, String(vertex), numericDistractors(vertex, [s, -vertex, 0, s * s])),
+        hint: "Set $f'(x) = 0$. For $x^2 - sx$ the critical point is $s/2$.",
+        steps: [
+          `$f'(x) = 2x - ${s}$.`,
+          `$2x - ${s} = 0$ gives $x = ${vertex}$.`,
+        ],
+        diagram: minimum,
+      },
+      [
+        {
+          id: "vertex-used-linear-coeff",
+          answer: String(s),
+          diagnosis:
+            "The linear coefficient is not the vertex. Set the derivative $2x - s$ equal to $0$, which divides $s$ by $2$.",
+        },
+      ],
+    );
+  }
+
+  function vertexMastery(rng: Rng): ProblemDraft {
+    const s = pick(rng, [2, 4, 6, 8, 10]);
+    const c = randInt(rng, 1, 9);
+    const vertex = s / 2;
+    const bare = (s * s) / 4;
+    const value = bare + c;
+    const maximum: ParabolaSpec = {
+      kind: "parabola",
+      a: -1,
+      b: s,
+      c,
+      vertexX: vertex,
+      vertexY: value,
+      showLabels: false,
+    };
+    return attachMentor(
+      "vertex-max-value",
+      {
+        prompt: `Find the maximum value of $f(x) = -x^2 + ${s}x + ${c}$.`,
+        answer: String(value),
+        acceptableAnswers: [String(value)],
+        choices: makeChoices(rng, String(value), numericDistractors(value, [vertex, bare, s, 0])),
+        hint: "The maximum sits where $f'(x) = 0$. Evaluate $f$ there. The constant shifts that height.",
+        steps: [
+          `$f'(x) = -2x + ${s} = 0$ gives $x = ${vertex}$.`,
+          `$f(${vertex}) = ${bare} + ${c} = ${value}$.`,
+        ],
+        diagram: maximum,
+      },
+      [
+        {
+          id: "reported-critical-x",
+          answer: String(vertex),
+          diagnosis:
+            "That is where the maximum happens, not the maximum value. Substitute that input back into $f$.",
+        },
+        {
+          id: "vertex-forgot-constant",
+          answer: String(bare),
+          diagnosis:
+            "That is $s^2/4$, the maximum of $-x^2 + sx$ with no constant. The constant $c$ still adds to the height.",
+        },
+      ],
+    );
+  }
+
+  function integralWarmup(rng: Rng): ProblemDraft {
+    const b = pick(rng, [2, 4, 6, 8]);
+    const area = (b * b) / 2;
+    const region: IntegralAreaSpec = {
+      kind: "integral-area",
+      from: 0,
+      to: b,
+      power: 1,
+      coeff: 1,
+    };
+    return attachMentor(
+      "definite-power",
+      {
+        prompt: `Evaluate $\\int_{0}^{${b}} x\\,dx$.`,
+        answer: String(area),
+        acceptableAnswers: [String(area)],
+        choices: makeChoices(rng, String(area), numericDistractors(area, [b * b, b, area + b, 0])),
+        hint: "An antiderivative of $x$ is $x^2/2$. Evaluate from $0$ to the upper limit.",
+        steps: [
+          `An antiderivative is $\\dfrac{x^{2}}{2}$.`,
+          `At $x = ${b}$ that equals $${area}$. The lower limit contributes $0$.`,
+        ],
+        diagram: region,
+        graphPreset: { f: "x" },
+      },
+      [
+        {
+          id: "integral-forgot-divisor",
+          answer: String(b * b),
+          diagnosis:
+            "The power rule for integrals divides by the new exponent. Squaring the upper limit without dividing by $2$ leaves the antiderivative unfinished.",
+        },
+      ],
+    );
+  }
+
+  function integralMastery(rng: Rng): ProblemDraft {
+    const n = randInt(rng, 1, 3);
+    const b = randInt(rng, 2, 4);
+    const coeff = n + 1;
+    const upper = intPow(b, n + 1);
+    const answer = upper - 1;
+    const monomial = n === 1 ? `${coeff}x` : `${coeff}x^{${n}}`;
+    const region: IntegralAreaSpec = {
+      kind: "integral-area",
+      from: 1,
+      to: b,
+      power: n,
+      coeff,
+    };
+    return attachMentor(
+      "definite-power-bounds",
+      {
+        prompt: `Evaluate $\\int_{1}^{${b}} ${monomial}\\,dx$.`,
+        answer: String(answer),
+        acceptableAnswers: [String(answer)],
+        choices: makeChoices(rng, String(answer), numericDistractors(answer, [upper, 1, b, answer + b])),
+        hint: "With leading coefficient $n + 1$, an antiderivative is $x^{n+1}$. Subtract the value at the lower limit.",
+        steps: [
+          `An antiderivative is $x^{${n + 1}}$.`,
+          `$${b}^{${n + 1}} - 1^{${n + 1}} = ${upper} - 1 = ${answer}$.`,
+        ],
+        diagram: region,
+        graphPreset: { f: formatPoly([coeff, ...Array(n).fill(0)]) },
+      },
+      [
+        {
+          id: "integral-upper-only",
+          answer: String(upper),
+          diagnosis:
+            "That is the antiderivative at the upper limit only. A definite integral subtracts the value at the lower limit, which is $1$.",
         },
       ],
     );
@@ -639,6 +1012,7 @@ export function createUpperGenerators(
               `$b^2 - 4ac = ${b * b} - 4 \\cdot ${c} = ${disc}$.`,
             ],
             diagram: parabola,
+            graphPreset: { f: expr },
           },
           [
             {
@@ -792,7 +1166,9 @@ export function createUpperGenerators(
       );
     },
 
-    "exponentials-logarithms": (rng) => {
+    "exponentials-logarithms": (rng, difficulty) => {
+      if (difficulty === 1) return expWarmup(rng);
+      if (difficulty === 3) return expMastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const coeff = randInt(rng, 2, 5);
@@ -862,6 +1238,7 @@ export function createUpperGenerators(
             `$${value} = 2^{${exp}}$.`,
             `The exponents match, so $x = ${exp}$.`,
           ],
+          graphPreset: { f: "2^x" },
         },
         [
           {
@@ -1115,7 +1492,9 @@ export function createUpperGenerators(
       );
     },
 
-    "trig-identities-equations": (rng) => {
+    "trig-identities-equations": (rng, difficulty) => {
+      if (difficulty === 1) return tangentWarmup(rng);
+      if (difficulty === 3) return cosineMastery(rng);
       const [opp, adj, hyp] = pick(rng, TRIPLES);
       const circle: UnitCircleSpec = {
         kind: "unit-circle",
@@ -1373,7 +1752,9 @@ export function createUpperGenerators(
       );
     },
 
-    "limits-continuity": (rng) => {
+    "limits-continuity": (rng, difficulty) => {
+      if (difficulty === 1) return limitWarmup(rng);
+      if (difficulty === 3) return limitMastery(rng);
       if (rng() < 0.5) {
         const a = randInt(rng, 2, 7);
         const answer = 2 * a;
@@ -1460,6 +1841,7 @@ export function createUpperGenerators(
               `The exponent $${power}$ comes down as a coefficient.`,
               `$${coeff} \\cdot ${power} x^{${power - 1}} = ${answer}$.`,
             ],
+            graphPreset: { f: formatPoly([coeff, ...Array(power).fill(0)]) },
           },
           [
             {
@@ -1546,7 +1928,9 @@ export function createUpperGenerators(
       );
     },
 
-    "derivative-applications": (rng) => {
+    "derivative-applications": (rng, difficulty) => {
+      if (difficulty === 1) return vertexWarmup(rng);
+      if (difficulty === 3) return vertexMastery(rng);
       const s = pick(rng, [2, 4, 6, 8, 10]);
       const vertex = s / 2;
       if (rng() < 0.5) {
@@ -1626,7 +2010,9 @@ export function createUpperGenerators(
       );
     },
 
-    "definite-integrals": (rng) => {
+    "definite-integrals": (rng, difficulty) => {
+      if (difficulty === 1) return integralWarmup(rng);
+      if (difficulty === 3) return integralMastery(rng);
       const item = pick(rng, INTEGRALS);
       const area = (item.coeff * intPow(item.b, item.n + 1)) / (item.n + 1);
       const monomial = item.n === 1
@@ -1657,6 +2043,7 @@ export function createUpperGenerators(
             `At the upper limit that equals $${area}$. The lower limit contributes $0$.`,
           ],
           diagram: region,
+          graphPreset: { f: formatPoly([item.coeff, ...Array(item.n).fill(0)]) },
         },
         [
           {

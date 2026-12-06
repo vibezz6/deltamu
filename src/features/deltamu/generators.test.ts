@@ -11,6 +11,7 @@ import { describeExpectedFormat } from "./answerFormat";
 import { checkMathAnswer } from "./answerCheck";
 import { formatChoiceToMath } from "./MathFormat";
 import type { DifficultyLevel } from "./difficulty";
+import { evaluateNumeric, sampleFunction } from "./mathEval";
 import {
   generateProblem,
   generateProblemBatch,
@@ -369,7 +370,57 @@ const FLAGSHIP_NODES = [
   "polynomial-operations",
   "quadratic-formula",
   "derivatives-power-chain",
+  "limits-continuity",
+  "exponentials-logarithms",
+  "trig-identities-equations",
+  "derivative-applications",
+  "definite-integrals",
+  "graphing-lines",
+  "graphing-systems",
 ] as const;
+
+const GRAPH_PRESET_PATTERNS = new Set([
+  "graph-intersection",
+  "definite-power",
+  "definite-power-bounds",
+  "power-rule",
+  "exp-solve",
+  "exp-solve-shift",
+  "quadratic-discriminant",
+]);
+
+const GRAPH_PRESET_SYNTAX = /^[0-9x+\-*/^().\s]+$/;
+
+const GRAPH_SAMPLE = {
+  xMin: -10,
+  xMax: 10,
+  yMin: -10,
+  yMax: 10,
+  samples: 320,
+  angleUnit: "rad" as const,
+};
+
+function fractionValue(text: string): number {
+  const match = text.match(/^(-?\d+)(?:\/(\d+))?$/);
+  if (!match) throw new Error(`Not a fraction: ${text}`);
+  return match[2] ? Number(match[1]) / Number(match[2]) : Number(match[1]);
+}
+
+function presetRevealsAnswer(
+  expr: string,
+  answer: string,
+  acceptableAnswers: string[],
+): boolean {
+  if (expr === answer || acceptableAnswers.includes(expr)) return true;
+  const numeric = evaluateNumeric(expr, { angleUnit: "rad" });
+  if (!numeric.ok) return false;
+  if (String(numeric.value) === answer || acceptableAnswers.includes(String(numeric.value))) return true;
+  const targets = [answer, ...acceptableAnswers];
+  return targets.some((item) => {
+    const value = Number(item);
+    return Number.isFinite(value) && numeric.value === value;
+  });
+}
 
 function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(problem: T) {
   const copy = { ...problem };
@@ -515,9 +566,142 @@ describe("mastery difficulty ramps", () => {
           expect(hard.prompt).toContain("f'");
           expect(hard.prompt).toContain("^3");
         }
+        if (nodeId === "limits-continuity") {
+          expect(warm.patternId).toBe("limit-polynomial");
+          expect(warm.prompt).toContain("\\lim");
+          expect(warm.prompt).not.toContain("^");
+          expect(hard.patternId).toBe("limit-difference-of-cubes");
+          const target = hard.prompt.match(/\\lim_\{x \\to (\d+)\} \\dfrac\{x\^3 - (\d+)\}\{x - \1\}/);
+          expect(target, hard.prompt).toBeTruthy();
+          const a = Number(target?.[1]);
+          expect(Number(target?.[2])).toBe(a ** 3);
+          expect(hard.answer).toBe(String(3 * a * a));
+          expect(hard.mistakePatterns?.map((item) => item.answer).sort()).toEqual(
+            ["0", String(a * a)].sort(),
+          );
+        }
+        if (nodeId === "exponentials-logarithms") {
+          expect(warm.patternId).toBe("exp-evaluate");
+          expect(warm.prompt).toContain("\\cdot 2^{2}");
+          expect(hard.patternId).toBe("exp-solve-shift");
+          const shifted = hard.prompt.match(/2\^\{x\+1\} = 2\^\{(\d+)\}/);
+          expect(shifted, hard.prompt).toBeTruthy();
+          const k = Number(shifted?.[1]);
+          expect(hard.answer).toBe(String(k - 1));
+          expect(hard.mistakePatterns?.some((item) => item.answer === String(k))).toBe(true);
+        }
+        if (nodeId === "trig-identities-equations") {
+          expect(warm.patternId).toBe("tangent-ratio");
+          expect(warm.prompt).toContain("\\tan\\theta");
+          expect(hard.patternId).toBe("double-angle-cosine");
+          expect(hard.prompt).toContain("\\cos 2\\theta");
+          const sine = hard.prompt.match(/\\sin\\theta = (\d+)\/(\d+)/);
+          const cosine = hard.prompt.match(/\\cos\\theta = (\d+)\/(\d+)/);
+          expect(sine, hard.prompt).toBeTruthy();
+          expect(cosine, hard.prompt).toBeTruthy();
+          const opp = Number(sine?.[1]);
+          const hyp = Number(sine?.[2]);
+          const adj = Number(cosine?.[1]);
+          expect(Number(cosine?.[2])).toBe(hyp);
+          const cosineValue = (adj * adj - opp * opp) / (hyp * hyp);
+          const sineValue = (2 * opp * adj) / (hyp * hyp);
+          expect(fractionValue(hard.answer)).toBeCloseTo(cosineValue);
+          expect(
+            hard.mistakePatterns?.some((item) => Math.abs(fractionValue(item.answer) - sineValue) < 1e-9),
+          ).toBe(true);
+        }
+        if (nodeId === "derivative-applications") {
+          expect(warm.patternId).toBe("vertex-x");
+          expect(warm.prompt).toMatch(/x\^2 - \d+x/);
+          expect(warm.prompt).not.toMatch(/\+ \d+/);
+          expect(hard.patternId).toBe("vertex-max-value");
+          const parsed = hard.prompt.match(/-x\^2 \+ (\d+)x \+ (\d+)/);
+          expect(parsed, hard.prompt).toBeTruthy();
+          const s = Number(parsed?.[1]);
+          const c = Number(parsed?.[2]);
+          expect(c).not.toBe(0);
+          expect(hard.answer).toBe(String((s * s) / 4 + c));
+          expect(hard.mistakePatterns?.some((item) => item.answer === String(s / 2))).toBe(true);
+          expect(hard.mistakePatterns?.some((item) => item.answer === String((s * s) / 4))).toBe(true);
+        }
+        if (nodeId === "definite-integrals") {
+          expect(warm.patternId).toBe("definite-power");
+          expect(warm.prompt).toMatch(/\\int_\{0\}\^\{\d+\} x\\,dx/);
+          expect(hard.patternId).toBe("definite-power-bounds");
+          const integral = hard.prompt.match(/\\int_\{1\}\^\{(\d+)\} (\d+)x(?:\^\{(\d+)\})?\\,dx/);
+          expect(integral, hard.prompt).toBeTruthy();
+          const upperBound = Number(integral?.[1]);
+          const coeff = Number(integral?.[2]);
+          const power = integral?.[3] ? Number(integral[3]) : 1;
+          expect(coeff).toBe(power + 1);
+          const upper = upperBound ** (power + 1);
+          expect(hard.answer).toBe(String(upper - 1));
+          expect(hard.mistakePatterns?.map((item) => item.answer)).toEqual([String(upper)]);
+        }
+        if (nodeId === "graphing-lines") {
+          expect(warm.patternId).toBe("graph-equation");
+          expect(warm.answer).toMatch(/^[1-9]\d*x \+ [1-9]\d*$/);
+          expect(hard.patternId).toBe("graph-read-y");
+          expect(hard.prompt).toContain("$x = 3$");
+          const points = [...hard.prompt.matchAll(/\((\d+), (\d+)\)/g)];
+          expect(points.length).toBeGreaterThanOrEqual(2);
+          expect(Number(points[1]?.[2])).toBeLessThan(Number(points[0]?.[2]));
+        }
+        if (nodeId === "graphing-systems") {
+          expect(warm.patternId).toBe("graph-intersection");
+          expect(hard.patternId).toBe("graph-intersection");
+          expect(warm.prompt).toContain("2x");
+          expect(warm.prompt).not.toContain("-x");
+          expect(hard.prompt).toContain("2x");
+          expect(hard.prompt).toContain("-x");
+        }
       }
     }
   });
+
+  it("emits a non-spoiling graph preset only for allowlisted patterns", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of [1, 2, 3] as const) {
+        for (let s = 1; s <= 25; s++) {
+          const seed = s * 1013 + node.id.length * 37;
+          const problem = generateProblem(node.id, seed, level);
+          const label = `${node.id} d${level} ${problem.patternId}`;
+          if (!GRAPH_PRESET_PATTERNS.has(problem.patternId ?? "")) {
+            expect(problem.graphPreset, label).toBeUndefined();
+            continue;
+          }
+          const preset = problem.graphPreset;
+          expect(preset, label).toBeTruthy();
+          expect(preset?.f, label).toMatch(GRAPH_PRESET_SYNTAX);
+          expect(preset?.f.length, label).toBeGreaterThan(0);
+          expect(sampleFunction(preset?.f ?? "", GRAPH_SAMPLE).ok, label).toBe(true);
+          expect(presetRevealsAnswer(preset?.f ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+            false,
+          );
+          if (problem.patternId === "graph-intersection") {
+            expect(preset?.g, label).toMatch(GRAPH_PRESET_SYNTAX);
+            expect(sampleFunction(preset?.g ?? "", GRAPH_SAMPLE).ok, label).toBe(true);
+            expect(
+              presetRevealsAnswer(preset?.g ?? "", problem.answer, problem.acceptableAnswers),
+              label,
+            ).toBe(false);
+          } else {
+            expect(preset?.g, label).toBeUndefined();
+          }
+          if (problem.patternId === "exp-solve") expect(preset?.f).toBe("2^x");
+          if (problem.patternId === "exp-solve-shift") expect(preset?.f).toBe("2^(x+1)");
+          if (problem.patternId === "definite-power" || problem.patternId === "definite-power-bounds") {
+            expect(preset?.f, label).toMatch(/^\d*x(\^\d+)?$/);
+          }
+          if (problem.patternId === "power-rule" || problem.patternId === "quadratic-discriminant") {
+            expect(preset?.f, label).toMatch(/x/);
+            expect(preset?.f, label).not.toBe(problem.answer);
+          }
+        }
+      }
+    }
+  }, 20_000);
 
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
