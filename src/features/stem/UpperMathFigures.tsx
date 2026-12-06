@@ -72,6 +72,7 @@ export function UnitCircleVisual({ spec }: { spec: UnitCircleSpec }) {
   const ly = cy - (r + 18) * Math.sin(labelRad);
   const sine = showLabels ? spec.sineLabel?.trim() ?? "" : "";
   const cosine = showLabels ? spec.cosineLabel?.trim() ?? "" : "";
+  const cosineY = cy + (py >= cy ? -20 : 20);
 
   return (
     <svg
@@ -115,7 +116,7 @@ export function UnitCircleVisual({ spec }: { spec: UnitCircleSpec }) {
         {`${degrees}°`}
       </Label>
       {cosine ? (
-        <Label x={(cx + px) / 2} y={cy + (py >= cy ? 16 : -16)}>
+        <Label x={(cx + px) / 2} y={cosineY}>
           {cosine}
         </Label>
       ) : null}

@@ -448,6 +448,7 @@ test.describe("DeltaMu core UI", () => {
   test("anonymous today keeps local save copy and does not offer a retry", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     const sync = page.waitForResponse(
       (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
     );
@@ -456,5 +457,36 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText("Saved on this device")).toBeVisible();
     await expect(page.getByRole("button", { name: "Retry sync" })).toHaveCount(0);
     await expect(page.getByText("Sync paused")).toHaveCount(0);
+
+    const goals = page.getByRole("radiogroup", { name: "Daily XP goal" });
+    const goal30 = goals.getByRole("radio", { name: "30", exact: true });
+    await goal30.click();
+    await expect(page.getByText("/ 30", { exact: true })).toBeVisible();
+    await expect(goal30).toHaveAttribute("aria-checked", "true");
+
+    const reloadSync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.reload();
+    await reloadSync;
+    await expect(page.getByText("/ 30", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("radiogroup", { name: "Daily XP goal" }).getByRole("radio", { name: "30", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText("Saved on this device")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry sync" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(desktopOverflow).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow).toBeLessThanOrEqual(1);
   });
 });

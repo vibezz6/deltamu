@@ -199,6 +199,20 @@ describe("teach visuals", () => {
     expect(hidden.container.textContent).not.toContain("√3/2");
     cleanup();
 
+    const thirty = render(
+      <UnitCircleVisual
+        spec={{ kind: "unit-circle", degrees: 30, sineLabel: "1/2", cosineLabel: "√3/2" }}
+      />,
+    );
+    const cosineLabel = [...thirty.container.querySelectorAll("text")].find(
+      (node) => node.textContent === "√3/2",
+    );
+    expect(cosineLabel).toBeTruthy();
+    expect(Number(cosineLabel?.getAttribute("y"))).toBeGreaterThan(120);
+    expect(thirty.container.textContent).toContain("1/2");
+    expect(thirty.container.textContent).toContain("30°");
+    cleanup();
+
     const labeled = render(
       <ParabolaVisual
         spec={{ kind: "parabola", a: 1, b: -6, c: 9, roots: [3], vertexX: 3, vertexY: 0, showLabels: true }}

@@ -65,7 +65,7 @@ async function overlayLocalProgress(stats: DashboardStats): Promise<DashboardSta
  */
 export default function TodayPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-10 pt-2">
+    <div className="mx-auto max-w-4xl space-y-8 pt-2">
       <TodayFeedClient />
 
       <Suspense fallback={null}>

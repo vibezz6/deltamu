@@ -20,8 +20,10 @@ import { buildTaskFeed, getDailyStats, summarizeEventsAccuracy } from "./taskFee
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useDeltaMuState } from "./useDeltaMuState";
 
+const DAILY_XP_GOALS = [30, 50, 75, 100] as const;
+
 export function TodayFeedClient() {
-  const { state, ready, syncMode, retrySync } = useDeltaMuState();
+  const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
 
   const stats = getDailyStats(state);
   const tasks = buildTaskFeed(state);
@@ -31,7 +33,7 @@ export function TodayFeedClient() {
   const masteryPct = Math.round((stats.masteredCount / stats.totalNodes) * 100);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Top DeltaMu Telemetry Strip */}
       <section
         aria-label="Daily math progress"
@@ -45,7 +47,7 @@ export function TodayFeedClient() {
               {ready
                 ? stats.masteredCount === 0 && !state.diagnosticCompletedAt
                   ? "Start with the 5-minute diagnostic to unlock your exact starting frontier."
-                  : `You have mastered ${stats.masteredCount} of ${stats.totalNodes} math concepts. ${frontier.length} ready to learn.`
+                  : `${stats.masteredCount} of ${stats.totalNodes} mastered.`
                 : "Loading your math graph…"}
             </p>
           </div>
@@ -84,8 +86,8 @@ export function TodayFeedClient() {
         </div>
 
         {/* Metrics Grid */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-4">
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
+        <div className="mt-5 grid gap-3 sm:grid-cols-4">
+          <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
             <div className="flex items-center justify-between text-xs text-[var(--muted)]">
               <span>Daily XP</span>
               <Target className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
@@ -98,6 +100,36 @@ export function TodayFeedClient() {
                 className="h-full rounded-full bg-[var(--accent)] transition-all"
                 style={{ width: `${goalPct}%` }}
               />
+            </div>
+            <p className="mt-2.5 text-[11px] leading-tight text-[var(--muted)]">Daily goal (XP/day)</p>
+            <div
+              role="radiogroup"
+              aria-label="Daily XP goal"
+              className="mt-1.5 grid w-full min-w-0 grid-cols-4 gap-1.5"
+            >
+              {DAILY_XP_GOALS.map((goal) => {
+                const checked = state.dailyGoalXp === goal;
+                return (
+                  <button
+                    key={goal}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    disabled={!ready}
+                    onClick={() => {
+                      if (!ready || state.dailyGoalXp === goal) return;
+                      commitState({ ...state, dailyGoalXp: goal, updatedAt: Date.now() });
+                    }}
+                    className={
+                      checked
+                        ? "min-w-0 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-0 py-1 text-center font-mono text-[11px] font-semibold tabular-nums text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                        : "min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-0 py-1 text-center font-mono text-[11px] tabular-nums text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:opacity-50"
+                    }
+                  >
+                    {goal}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -197,7 +229,7 @@ export function TodayFeedClient() {
           </span>
         </div>
 
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-2.5">
           {tasks.map((task, idx) => {
             const isTop = idx === 0;
             const icon =
@@ -217,7 +249,7 @@ export function TodayFeedClient() {
                 href={task.href}
                 className={
                   isTop
-                    ? "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--accent)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--bg)] sm:flex-row sm:items-center"
+                    ? "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--accent)] bg-[var(--surface)] p-4 transition-colors hover:bg-[var(--bg)] sm:flex-row sm:items-center"
                     : "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink)]/30 sm:flex-row sm:items-center"
                 }
               >
@@ -256,17 +288,9 @@ export function TodayFeedClient() {
 
       {/* Knowledge Frontier Preview */}
       <section aria-labelledby="frontier-heading">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="frontier-heading" className="prep-title">
-            Knowledge Frontier ({frontier.length} unlocked)
-          </h2>
-          <Link
-            href="/map"
-            className="text-[13px] font-medium text-[var(--accent)] hover:underline"
-          >
-            Full Knowledge Map →
-          </Link>
-        </div>
+        <h2 id="frontier-heading" className="prep-title">
+          Knowledge Frontier ({frontier.length} unlocked)
+        </h2>
 
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {frontier.slice(0, 6).map((node) => {
