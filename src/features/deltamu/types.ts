@@ -112,6 +112,8 @@ export interface MistakeSlip {
   diagnosis: string;
   count: number;
   lastSeenAt: number;
+  /** Clears paid against this slip. Omitted when 0. Never exceeds `count`. */
+  repaired?: number;
 }
 
 export interface TaskItem {

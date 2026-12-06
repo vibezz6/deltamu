@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState, recordAttempt } from "./mastery";
 import {
+  activeMistakeSlips,
   composeDeltaMuCloudState,
+  decrementMistakeSlip,
   exportDeltaMuBackupJson,
+  listSlipRepairTargets,
   mergeDeltaMuStates,
+  mistakeHistoryNeedsUpload,
   parseDeltaMuBackupJson,
   recordMistakeSlip,
   sanitizeMistakeHistory,
@@ -274,6 +278,256 @@ describe("mistake history", () => {
       lastSeenAt: 4500,
       diagnosis: "Newer note.",
     });
+  });
+
+  it("round-trips repaired and omits a zero repair", () => {
+    const state = {
+      ...createInitialState(1000),
+      mistakeHistory: [slip({ count: 4, repaired: 2, lastSeenAt: 3000 })],
+      updatedAt: 3000,
+    };
+    const parsed = parseDeltaMuBackupJson(JSON.parse(exportDeltaMuBackupJson(state)));
+    expect(parsed?.version).toBe(1);
+    expect(parsed?.mistakeHistory).toEqual([
+      slip({ count: 4, repaired: 2, lastSeenAt: 3000 }),
+    ]);
+    expect(Object.keys(parsed ?? {})).not.toContain("repaired");
+
+    const zero = sanitizeMistakeHistory([slip({ count: 3, repaired: 0 })]);
+    expect(zero[0]).not.toHaveProperty("repaired");
+    expect(zero[0]?.count).toBe(3);
+
+    const clamped = sanitizeMistakeHistory([
+      slip({ count: 2, repaired: 9.2 }),
+      slip({ patternId: "neg", count: 2, repaired: -3 }),
+    ]);
+    expect(clamped.find((item) => item.patternId === "tens-ones")).toMatchObject({
+      count: 2,
+      repaired: 2,
+    });
+    expect(clamped.find((item) => item.patternId === "neg")).not.toHaveProperty("repaired");
+  });
+
+  it("sorts by active count, then raw count, then lastSeenAt", () => {
+    const sanitized = sanitizeMistakeHistory([
+      slip({ patternId: "repaired-heavy", count: 8, repaired: 7, lastSeenAt: 5000 }),
+      slip({ patternId: "active", count: 2, lastSeenAt: 1000 }),
+      slip({ patternId: "also-active", count: 2, lastSeenAt: 2000 }),
+      slip({ patternId: "raw", count: 5, repaired: 3, lastSeenAt: 1000 }),
+      slip({ patternId: "small", count: 2, lastSeenAt: 9000 }),
+    ]);
+    expect(sanitized.map((item) => item.patternId)).toEqual([
+      "raw",
+      "small",
+      "also-active",
+      "active",
+      "repaired-heavy",
+    ]);
+  });
+
+  it("keeps a new active slip when 24 repaired rows would otherwise fill the cap", () => {
+    const sanitized = sanitizeMistakeHistory([
+      ...Array.from({ length: 24 }, (_, index) =>
+        slip({
+          patternId: `old-${index}`,
+          count: 5,
+          repaired: 5,
+          lastSeenAt: 1000 + index,
+        }),
+      ),
+      slip({ patternId: "fresh", count: 1, lastSeenAt: 50 }),
+    ]);
+    expect(sanitized).toHaveLength(24);
+    expect(sanitized.some((item) => item.patternId === "fresh")).toBe(true);
+    expect(sanitized.some((item) => item.patternId === "old-0")).toBe(false);
+    expect(sanitized.filter((item) => (item.repaired ?? 0) >= item.count)).toHaveLength(23);
+  });
+
+  it("pays one repair, ignores an unknown node, and reactivates on the next miss", () => {
+    const once = recordMistakeSlip(createInitialState(1000), {
+      patternId: "tens-ones",
+      nodeId: "place-value",
+      diagnosis: "The tens digit was read as ones.",
+      lastSeenAt: 2000,
+    });
+    const twice = recordMistakeSlip(once, {
+      patternId: "tens-ones",
+      nodeId: "place-value",
+      diagnosis: "The tens digit was read as ones.",
+      lastSeenAt: 3000,
+    });
+    const half = decrementMistakeSlip(twice, "place-value", 4000);
+    expect(half).not.toBe(twice);
+    expect(half.mastery).toBe(twice.mastery);
+    expect(half.events).toBe(twice.events);
+    expect(half.updatedAt).toBe(4000);
+    expect(half.mistakeHistory).toEqual([slip({ count: 2, lastSeenAt: 3000, repaired: 1 })]);
+    expect(activeMistakeSlips(half)).toHaveLength(1);
+    expect(activeMistakeSlips(half)[0]?.count).toBe(2);
+
+    const cleared = decrementMistakeSlip(half, "place-value", 5000);
+    expect(cleared.mistakeHistory).toEqual([
+      slip({ count: 2, lastSeenAt: 3000, repaired: 2 }),
+    ]);
+    expect(activeMistakeSlips(cleared)).toEqual([]);
+    expect(decrementMistakeSlip(cleared, "place-value", 5500)).toBe(cleared);
+    expect(decrementMistakeSlip(twice, "missing-node", 6000)).toBe(twice);
+
+    const empty = createInitialState(1000);
+    expect(decrementMistakeSlip(empty, "place-value", 1000)).toBe(empty);
+
+    const reopened = recordMistakeSlip(cleared, {
+      patternId: "tens-ones",
+      nodeId: "place-value",
+      diagnosis: "The tens digit was read as ones.",
+      lastSeenAt: 7000,
+    });
+    expect(reopened.mistakeHistory[0]).toMatchObject({
+      count: 3,
+      repaired: 2,
+      lastSeenAt: 7000,
+    });
+    expect(activeMistakeSlips(reopened)).toHaveLength(1);
+    expect(
+      (reopened.mistakeHistory[0]?.count ?? 0) - (reopened.mistakeHistory[0]?.repaired ?? 0),
+    ).toBe(1);
+  });
+
+  it("picks one active pattern per node and caps the repair queue", () => {
+    const nodeIds = [
+      "place-value",
+      "multi-digit-ops",
+      "order-of-ops",
+      "factors-multiples",
+      "integers-negatives",
+      "fraction-meaning",
+      "fraction-add-sub",
+    ];
+    const history = [
+      slip({
+        patternId: "b-pattern",
+        nodeId: "place-value",
+        count: 3,
+        repaired: 1,
+        lastSeenAt: 1000,
+      }),
+      slip({
+        patternId: "a-pattern",
+        nodeId: "place-value",
+        count: 2,
+        lastSeenAt: 5000,
+      }),
+      slip({
+        patternId: "zeta",
+        nodeId: "multi-digit-ops",
+        count: 2,
+        lastSeenAt: 3000,
+      }),
+      slip({
+        patternId: "alpha",
+        nodeId: "multi-digit-ops",
+        count: 2,
+        lastSeenAt: 3000,
+      }),
+      slip({
+        patternId: "gone",
+        nodeId: "order-of-ops",
+        count: 4,
+        repaired: 4,
+        lastSeenAt: 9000,
+      }),
+      ...nodeIds.slice(2).map((nodeId, index) =>
+        slip({
+          patternId: "p",
+          nodeId,
+          count: 1,
+          lastSeenAt: 2000 + index,
+          diagnosis: "A repeated slip.",
+        }),
+      ),
+    ];
+    const state = { ...createInitialState(1000), mistakeHistory: sanitizeMistakeHistory(history) };
+    const targets = listSlipRepairTargets(state);
+    expect(targets.map((item) => item.nodeId)).toEqual([
+      "place-value",
+      "multi-digit-ops",
+      "fraction-add-sub",
+      "fraction-meaning",
+      "integers-negatives",
+      "factors-multiples",
+    ]);
+    expect(targets[0]).toMatchObject({ patternId: "a-pattern", nodeId: "place-value" });
+    expect(targets[1]).toMatchObject({ patternId: "alpha", nodeId: "multi-digit-ops" });
+    expect(targets.some((item) => item.nodeId === "order-of-ops")).toBe(false);
+    expect(listSlipRepairTargets(state, 1)).toEqual([targets[0]]);
+
+    const queued = listSlipRepairTargets({
+      ...createInitialState(1000),
+      mistakeHistory: nodeIds.map((nodeId, index) =>
+        slip({
+          patternId: "p",
+          nodeId,
+          count: 1,
+          lastSeenAt: 1000 + index,
+          diagnosis: "A repeated slip.",
+        }),
+      ),
+    });
+    expect(queued).toHaveLength(6);
+    expect(queued.map((item) => item.nodeId)).toEqual([...nodeIds].reverse().slice(0, 6));
+  });
+
+  it("unions repaired by max count and max repaired", () => {
+    const local = {
+      ...createInitialState(1000),
+      updatedAt: 4000,
+      mastery: { "place-value": mastery("place-value", "learning", 4000) },
+      mistakeHistory: [
+        slip({ count: 2, repaired: 1, lastSeenAt: 1000, diagnosis: "Older." }),
+      ],
+    };
+    const remote = {
+      ...createInitialState(1000),
+      updatedAt: 5000,
+      mastery: {},
+      mistakeHistory: [slip({ count: 4, lastSeenAt: 4500, diagnosis: "Newer note." })],
+    };
+    expect(mergeDeltaMuStates(local, remote).mistakeHistory[0]).toMatchObject({
+      count: 4,
+      repaired: 1,
+      lastSeenAt: 4500,
+      diagnosis: "Newer note.",
+    });
+
+    const otherWay = mergeDeltaMuStates(
+      {
+        ...local,
+        mistakeHistory: [slip({ count: 5, lastSeenAt: 1000, diagnosis: "Local." })],
+      },
+      {
+        ...remote,
+        mistakeHistory: [
+          slip({ count: 3, repaired: 2, lastSeenAt: 800, diagnosis: "Remote." }),
+        ],
+      },
+    );
+    expect(otherWay.mistakeHistory[0]).toMatchObject({
+      count: 5,
+      repaired: 2,
+      lastSeenAt: 1000,
+      diagnosis: "Local.",
+    });
+  });
+
+  it("asks to upload when repaired moved forward", () => {
+    const remote = [slip({ count: 2, lastSeenAt: 1000 })];
+    const repaired = [slip({ count: 2, lastSeenAt: 1000, repaired: 1 })];
+    expect(mistakeHistoryNeedsUpload(repaired, remote)).toBe(true);
+    expect(mistakeHistoryNeedsUpload(remote, repaired)).toBe(false);
+    expect(mistakeHistoryNeedsUpload(remote, remote)).toBe(false);
+    expect(mistakeHistoryNeedsUpload(repaired, repaired)).toBe(false);
+    expect(mistakeHistoryNeedsUpload([slip({ count: 3, lastSeenAt: 1000 })], remote)).toBe(true);
+    expect(mistakeHistoryNeedsUpload([slip({ count: 2, lastSeenAt: 2000 })], remote)).toBe(true);
   });
 });
 

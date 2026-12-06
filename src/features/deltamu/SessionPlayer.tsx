@@ -20,7 +20,7 @@ import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
-import { recordMistakeSlip } from "./storage";
+import { activeMistakeSlips, decrementMistakeSlip, listSlipRepairTargets, recordMistakeSlip } from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
 import { describeExpectedFormat } from "./answerFormat";
 import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
@@ -34,7 +34,7 @@ import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 interface SessionPlayerProps {
-  mode: "lesson" | "review" | "quiz";
+  mode: "lesson" | "review" | "quiz" | "slips";
   nodeId?: string;
 }
 
@@ -111,11 +111,13 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const isReview = mode === "review";
   const isQuiz = mode === "quiz";
+  const isSlips = mode === "slips";
   const isInterleaved = isReview && nodeId === undefined;
 
-  // Lessons start on the "learn" card unless already mastered/reviewing
+  // Lessons start on the "learn" card unless already mastered/reviewing.
+  // Slip repair starts in the drill so a cleared pattern is never a Learn card.
   const [phase, setPhase] = useState<"learn" | "drill" | "complete">(
-    isReview || isQuiz ? "drill" : "learn",
+    isReview || isQuiz || isSlips ? "drill" : "learn",
   );
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
@@ -149,11 +151,19 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     [isInterleaved, ready],
   );
 
-  const activeNodeId: string | undefined = isInterleaved
-    ? reviewNodes[questionIndex]
-    : isQuiz
-      ? quizNodes[questionIndex % Math.max(1, quizNodes.length)] ?? "place-value"
-      : nodeId ?? "place-value";
+  const slipTargets = useMemo(
+    () => (isSlips && ready ? listSlipRepairTargets(state) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isSlips, ready],
+  );
+
+  const activeNodeId: string | undefined = isSlips
+    ? slipTargets[questionIndex]?.nodeId
+    : isInterleaved
+      ? reviewNodes[questionIndex]
+      : isQuiz
+        ? quizNodes[questionIndex % Math.max(1, quizNodes.length)] ?? "place-value"
+        : nodeId ?? "place-value";
 
   const activeNode = activeNodeId ? getNode(activeNodeId) : undefined;
 
@@ -179,9 +189,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const goalReached =
     (isQuiz && sessionTotal >= 5) ||
     (isInterleaved && reviewNodes.length > 0 && sessionTotal >= reviewNodes.length) ||
+    (isSlips && slipTargets.length > 0 && sessionTotal >= slipTargets.length) ||
     (isReview && !isInterleaved && sessionCorrect >= 3) ||
     (!isQuiz &&
       !isReview &&
+      !isSlips &&
       (activeNodeId
         ? (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD
         : false));
@@ -217,6 +229,8 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             diagnosis: slip.diagnosis,
           });
         }
+      } else if (isSlips && correct && !assisted) {
+        persisted = decrementMistakeSlip(persisted, activeNodeId);
       }
 
       const latestEvent = persisted.events[0];
@@ -243,7 +257,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         assisted,
       });
     },
-    [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, problem, state],
+    [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, isSlips, problem, state],
   );
 
   const handleNextProblem = useCallback(() => {
@@ -347,7 +361,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
   };
 
-  if (isInterleaved && !ready) return null;
+  if ((isInterleaved || isSlips) && !ready) return null;
 
   if (isInterleaved && reviewNodes.length === 0) {
     return (
@@ -369,7 +383,35 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     );
   }
 
-  if (!isQuiz && !isInterleaved && !node) {
+  if (isSlips && slipTargets.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <p className="prep-meta">DeltaMu · Slip Repair</p>
+        <h1 className="prep-display mt-2">No recurring slips to repair</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          Recurring slips show up here after a miss. Keep practicing, and this
+          sprint will be ready when a pattern comes back.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href="/today"
+            className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+          >
+            <span>Today&rsquo;s Feed</span>
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+          <Link
+            href="/map"
+            className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+          >
+            <span>Knowledge Map</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isQuiz && !isInterleaved && !isSlips && !node) {
     return (
       <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
         <h1 className="text-lg font-semibold text-[var(--ink)]">Topic not found</h1>
@@ -505,6 +547,70 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   // =========================================================================
   // PHASE 3: COMPLETE / MASTERY CELEBRATION
   // =========================================================================
+  if (phase === "complete" && isSlips) {
+    const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
+    const remaining = activeMistakeSlips(state).length;
+    return (
+      <div className="mx-auto max-w-xl space-y-6">
+        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+          <div className="flex items-center gap-2 text-[var(--ok)]">
+            <CheckCircle2 className="h-5 w-5" aria-hidden />
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
+              Slip Repair
+            </span>
+          </div>
+          <h1 className="prep-display mt-2">Slip repair complete</h1>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {remaining === 0 ? "No recurring slips left" : `${remaining} still open`}
+          </p>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">XP Earned</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--accent)]">
+                +{sessionXp}
+              </div>
+            </div>
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">Accuracy</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
+                {acc}%
+              </div>
+            </div>
+            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-center">
+              <div className="text-[11px] text-[var(--muted)]">Problems</div>
+              <div className="mt-1 font-mono text-xl font-semibold text-[var(--ink)]">
+                {sessionTotal}
+              </div>
+            </div>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              href="/today"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              <span>Today&rsquo;s Feed</span>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <Link
+              href="/map"
+              className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            >
+              <span>Knowledge Map</span>
+            </Link>
+            {remaining > 0 ? (
+              <Link
+                href="/session/slips"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              >
+                <span>Repair slips</span>
+              </Link>
+            ) : null}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   if (phase === "complete") {
     const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
     const unlocked = node ? getDependents(node.id) : [];
@@ -645,13 +751,15 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   // =========================================================================
   // PHASE 2: MASTERY DRILL
   // =========================================================================
-  const progressValue = isQuiz
-    ? Math.min(100, Math.round((sessionTotal / 5) * 100))
-    : isInterleaved
-      ? Math.min(100, Math.round((sessionTotal / Math.max(1, reviewNodes.length)) * 100))
-      : isReview
-        ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
-        : masteryPct;
+  const progressValue = isSlips
+    ? Math.min(100, Math.round((sessionTotal / Math.max(1, slipTargets.length)) * 100))
+    : isQuiz
+      ? Math.min(100, Math.round((sessionTotal / 5) * 100))
+      : isInterleaved
+        ? Math.min(100, Math.round((sessionTotal / Math.max(1, reviewNodes.length)) * 100))
+        : isReview
+          ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
+          : masteryPct;
   const problemOrdinal = Math.min(
     reviewNodes.length,
     sessionTotal + (feedback ? 0 : 1),
@@ -732,13 +840,18 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-[var(--ink)]">
-            {isInterleaved
-              ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
-              : isQuiz
-                ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
-                : isReview
-                  ? `Spaced Review · ${activeNode?.title ?? ""}`
-                  : activeNode?.title}
+            {isSlips
+              ? `Slip Repair · Problem ${Math.min(
+                  slipTargets.length,
+                  sessionTotal + (feedback ? 0 : 1),
+                )} of ${slipTargets.length}`
+              : isInterleaved
+                ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
+                : isQuiz
+                  ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                  : isReview
+                    ? `Spaced Review · ${activeNode?.title ?? ""}`
+                    : activeNode?.title}
           </span>
           <span className="font-mono text-[var(--muted)]">{progressValue}%</span>
         </div>

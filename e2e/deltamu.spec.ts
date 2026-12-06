@@ -1210,4 +1210,194 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
+
+  test("an empty slip repair sprint stays calm", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/slips");
+    await expect(page.getByRole("heading", { name: "No recurring slips to repair" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Today.s Feed/ })).toHaveAttribute("href", "/today");
+    await expect(page.getByRole("link", { name: "Knowledge Map" })).toHaveAttribute("href", "/map");
+    await expect(page.getByText("Topic not found")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /start mastery practice/i })).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("an unassisted slip repair clears the slip from the map and review", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const now = Date.now();
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/map");
+    await sync;
+    const slips = page.getByRole("region", { name: "Watch these slips" });
+    await expect(slips).toBeVisible();
+    await expect(slips.getByText("Seen 1 time")).toBeVisible();
+    await expect(slips.getByRole("link", { name: "Practice" })).toHaveAttribute(
+      "href",
+      "/session/place-value",
+    );
+    await expect(slips.getByRole("link", { name: "Repair slips" })).toHaveAttribute(
+      "href",
+      "/session/slips",
+    );
+
+    const reviewSync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/review");
+    await reviewSync;
+    await expect(page.getByRole("link", { name: "Repair slips" })).toHaveAttribute(
+      "href",
+      "/session/slips",
+    );
+    await expect(page.getByRole("link", { name: /Review Next|Start Interleaved Review/ })).toHaveCount(0);
+
+    const sessionSync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/session/slips");
+    await sessionSync;
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText("Slip Repair · Problem 1 of 1")).toBeVisible();
+    await expect(page.getByRole("button", { name: /start mastery practice/i })).toHaveCount(0);
+    await expect(page.getByText("Topic not found")).toHaveCount(0);
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Finish Session", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Slip repair complete" })).toBeVisible();
+    await expect(page.getByText("No recurring slips left")).toBeVisible();
+    await expect(page.getByText("XP Earned")).toBeVisible();
+    await expect(page.getByText("Accuracy")).toBeVisible();
+    await expect(page.getByText("Problems")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
+
+    await page.goto("/map");
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
+
+    await page.goto("/review");
+    await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("a guided walk-through does not clear the slip", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const now = Date.now();
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/session/slips");
+    await sync;
+    await expect(page.getByText("Slip Repair · Problem 1 of 1")).toBeVisible();
+    await page.getByRole("button", { name: "Walk me through", exact: true }).click();
+    await expect(page.getByText(/Guided step 1 of/)).toBeVisible();
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Solved with guided steps — try a fresh twin on your own to build mastery"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Finish Session", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Slip repair complete" })).toBeVisible();
+    await expect(page.getByText("1 still open")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Repair slips" })).toHaveAttribute(
+      "href",
+      "/session/slips",
+    );
+
+    await page.goto("/map");
+    const slips = page.getByRole("region", { name: "Watch these slips" });
+    await expect(slips).toBeVisible();
+    await expect(slips.getByText("Seen 1 time")).toBeVisible();
+    await expect(slips.getByRole("link", { name: "Repair slips" })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("slip repair workbench stays inside a 375px viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    const now = Date.now();
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/session/slips");
+    await sync;
+    await expect(page.getByText("Slip Repair · Problem 1 of 1")).toBeVisible();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await expect(workbench).toBeVisible();
+    await workbench.getByRole("tab", { name: "Reference" }).click();
+    await expect(workbench.getByText("Core Idea", { exact: true })).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
 });

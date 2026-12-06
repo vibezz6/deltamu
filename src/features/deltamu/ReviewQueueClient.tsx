@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 import { DOMAIN_LABELS } from "./graph";
+import { activeMistakeSlips } from "./storage";
 import { getDueReviewNodes } from "./taskFeed";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -40,6 +41,14 @@ export function ReviewQueueClient() {
           </Link>
         ) : null}
       </div>
+
+      {activeMistakeSlips(state).length > 0 ? (
+        <p className="mt-3 text-sm text-[var(--muted)]">
+          <Link href="/session/slips" className="font-medium text-[var(--accent)] underline">
+            Repair slips
+          </Link>
+        </p>
+      ) : null}
 
       {due.length === 0 ? (
         <div className="mt-4 flex items-center gap-2.5 text-sm text-[var(--muted)]">
