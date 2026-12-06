@@ -6,7 +6,7 @@ import { isScratchPaper, type ScratchPaper } from "./scratchpad";
 /** Separate from mastery state (`deltamu_state_v1`). */
 export const DELTAMU_WORKBENCH_KEY = "deltamu_workbench_v1";
 
-export type WorkbenchTab = "draw" | "steps";
+export type WorkbenchTab = "draw" | "steps" | "reference";
 
 export interface WorkbenchPrefs {
   open: boolean;
@@ -40,18 +40,30 @@ function sanitizeWorkbenchPrefs(value: unknown): WorkbenchPrefs {
   return {
     open: record.open === true,
     paper: isScratchPaper(record.paper) ? record.paper : "blank",
-    tab: record.tab === "steps" ? "steps" : "draw",
+    tab: record.tab === "steps" || record.tab === "reference" ? record.tab : "draw",
   };
 }
 
 /** Draw stays `{ open, paper }` so older saves and the Draw tab keep the same JSON. */
 function workbenchPrefsJson(prefs: WorkbenchPrefs): string {
-  const stored: { open: boolean; paper: ScratchPaper; tab?: "steps" } = {
+  const stored: { open: boolean; paper: ScratchPaper; tab?: "steps" | "reference" } = {
     open: prefs.open === true,
     paper: isScratchPaper(prefs.paper) ? prefs.paper : "blank",
   };
-  if (prefs.tab === "steps") stored.tab = "steps";
+  if (prefs.tab === "steps" || prefs.tab === "reference") stored.tab = prefs.tab;
   return JSON.stringify(stored);
+}
+
+/**
+ * Reference is a visual fallback only. A saved `"reference"` tab stays in storage
+ * when the surface has no reference node (diagnostic); the drawer just shows Draw.
+ */
+export function resolveWorkbenchTab(
+  tab: WorkbenchTab,
+  referenceAvailable: boolean,
+): WorkbenchTab {
+  if (tab === "reference" && !referenceAvailable) return "draw";
+  return tab;
 }
 
 /** SSR and a missing/corrupt store both return the closed blank default. */

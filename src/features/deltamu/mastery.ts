@@ -101,9 +101,12 @@ export function recordAttempt(
     responseMs: number;
     kind: StudyEvent["kind"];
     now?: number;
+    /** Guided walkthrough. A correct assisted solve cannot reach mastery or extend a review. */
+    assisted?: boolean;
   },
 ): AttemptOutcome {
   const now = params.now ?? Date.now();
+  const assisted = params.assisted === true;
   const nodeDef = getNode(nodeId);
   const targetSec = nodeDef?.targetSeconds ?? 24;
   const fluency = classifyFluency(params.responseMs, targetSec);
@@ -130,7 +133,12 @@ export function recordAttempt(
 
   if (params.correct) {
     reps += 1;
-    if (wasMastered) {
+    if (assisted) {
+      // Guided practice: +10, hard cap 99. Stability is untouched, mastered or not.
+      if (!wasMastered) {
+        masteryScore = Math.min(MASTERY_THRESHOLD - 1, masteryScore + 10);
+      }
+    } else if (wasMastered) {
       // Review / reinforcement
       const mult = fluency === "fast" ? 2.4 : fluency === "steady" ? 1.8 : 1.35;
       stabilityDays = Number(Math.min(180, Math.max(1, stabilityDays) * mult).toFixed(2));
@@ -158,15 +166,20 @@ export function recordAttempt(
   const status: NodeMastery["status"] = nowMastered ? "mastered" : "learning";
   const newlyMastered = !wasMastered && nowMastered;
   const everMastered = Boolean(prev.everMastered || nowMastered);
+  // A guided correct review must not push the next due date forward.
+  const freezeSchedule = assisted && params.correct && wasMastered;
 
-  const avgResponseMs =
-    prev.avgResponseMs === null
+  const avgResponseMs = freezeSchedule
+    ? prev.avgResponseMs
+    : prev.avgResponseMs === null
       ? Math.round(params.responseMs)
       : Math.round(prev.avgResponseMs * 0.7 + params.responseMs * 0.3);
 
-  const dueAt = nowMastered
-    ? Math.round(now + stabilityDays * DAY_MS)
-    : Math.round(now + DAY_MS);
+  const dueAt = freezeSchedule
+    ? prev.dueAt
+    : nowMastered
+      ? Math.round(now + stabilityDays * DAY_MS)
+      : Math.round(now + DAY_MS);
 
   const updatedNode: NodeMastery = {
     nodeId,
@@ -175,7 +188,7 @@ export function recordAttempt(
     stabilityDays,
     reps,
     lapses,
-    lastReviewedAt: now,
+    lastReviewedAt: freezeSchedule ? prev.lastReviewedAt : now,
     dueAt,
     avgResponseMs,
     updatedAt: now,
@@ -188,7 +201,7 @@ export function recordAttempt(
   };
 
   let fireCreditedNodeIds: string[] = [];
-  if (params.correct && (newlyMastered || wasMastered)) {
+  if (params.correct && !assisted && (newlyMastered || wasMastered)) {
     const fire = applyFireCredit(nextMastery, nodeId, now);
     nextMastery = fire.mastery;
     fireCreditedNodeIds = fire.creditedNodeIds;
@@ -196,10 +209,14 @@ export function recordAttempt(
 
   let xpEarned = 0;
   if (params.correct) {
-    xpEarned = params.kind === "review" ? 6 : 4;
-    if (fluency === "fast") xpEarned += 1;
-    if (newlyMastered && !prev.everMastered) {
-      xpEarned += nodeDef?.xpValue ?? 15;
+    if (assisted) {
+      xpEarned = 2;
+    } else {
+      xpEarned = params.kind === "review" ? 6 : 4;
+      if (fluency === "fast") xpEarned += 1;
+      if (newlyMastered && !prev.everMastered) {
+        xpEarned += nodeDef?.xpValue ?? 15;
+      }
     }
   }
 

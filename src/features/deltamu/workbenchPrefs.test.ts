@@ -7,6 +7,7 @@ import {
   DEFAULT_WORKBENCH_PREFS,
   DELTAMU_WORKBENCH_KEY,
   readWorkbenchPrefs,
+  resolveWorkbenchTab,
   useWorkbenchPrefs,
   writeWorkbenchPrefs,
   type WorkbenchPrefs,
@@ -43,6 +44,7 @@ function Probe() {
     createElement("button", { type: "button", onClick: () => prefs.setPaper("dots") }, "dots"),
     createElement("button", { type: "button", onClick: () => prefs.setPaper("axes") }, "axes"),
     createElement("button", { type: "button", onClick: () => prefs.setTab("steps") }, "steps"),
+    createElement("button", { type: "button", onClick: () => prefs.setTab("reference") }, "reference"),
     createElement("button", { type: "button", onClick: () => prefs.setTab("draw") }, "draw"),
     createElement("button", { type: "button", onClick: prefs.toggleOpen }, "toggle"),
   );
@@ -147,6 +149,27 @@ describe("readWorkbenchPrefs / writeWorkbenchPrefs", () => {
     });
     expect(readWorkbenchPrefs(unknown)).toEqual({ open: true, paper: "axes", tab: "draw" });
   });
+
+  it("round-trips reference and resolves it to draw only when reference is unavailable", () => {
+    const store = memoryStorage({ [STATE_KEY]: "{\"version\":1}" });
+    writeWorkbenchPrefs({ open: true, paper: "dots", tab: "reference" }, store);
+    expect(store.snapshot()[DELTAMU_WORKBENCH_KEY]).toBe(
+      JSON.stringify({ open: true, paper: "dots", tab: "reference" }),
+    );
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "dots", tab: "reference" });
+    expect(store.snapshot()[STATE_KEY]).toBe("{\"version\":1}");
+
+    writeWorkbenchPrefs({ open: true, paper: "dots", tab: "draw" }, store);
+    expect(store.snapshot()[DELTAMU_WORKBENCH_KEY]).toBe(
+      JSON.stringify({ open: true, paper: "dots" }),
+    );
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "dots", tab: "draw" });
+
+    expect(resolveWorkbenchTab("reference", false)).toBe("draw");
+    expect(resolveWorkbenchTab("reference", true)).toBe("reference");
+    expect(resolveWorkbenchTab("steps", false)).toBe("steps");
+    expect(resolveWorkbenchTab("draw", false)).toBe("draw");
+  });
 });
 
 describe("useWorkbenchPrefs", () => {
@@ -225,6 +248,27 @@ describe("useWorkbenchPrefs", () => {
       open: false,
       paper: "blank",
       tab: "steps",
+    });
+    expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"version\":1}");
+
+    fireEvent.click(screen.getByRole("button", { name: "draw" }));
+    expect(screen.getByTestId("prefs").getAttribute("data-tab")).toBe("draw");
+    expect(JSON.parse(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY) ?? "{}")).toEqual({
+      open: false,
+      paper: "blank",
+    });
+    expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"version\":1}");
+  });
+
+  it("persists the reference tab and drops it again on Draw", () => {
+    window.localStorage.setItem(STATE_KEY, "{\"version\":1}");
+    render(createElement(Probe));
+    fireEvent.click(screen.getByRole("button", { name: "reference" }));
+    expect(screen.getByTestId("prefs").getAttribute("data-tab")).toBe("reference");
+    expect(JSON.parse(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY) ?? "{}")).toEqual({
+      open: false,
+      paper: "blank",
+      tab: "reference",
     });
     expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"version\":1}");
 
