@@ -17,6 +17,8 @@ import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
 import { LessonDiagram } from "./LessonDiagram";
 import { generateProblem } from "./generators";
+import { QuickCheck } from "./QuickCheck";
+import { drillProblemSeed } from "./quickCheckSeeds";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
@@ -171,7 +173,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     if (!activeNodeId) return EMPTY_PROBLEM;
     return generateProblem(
       activeNodeId,
-      seedBase + questionIndex * 7919 + activeNodeId.length * 97,
+      drillProblemSeed(seedBase, activeNodeId, questionIndex),
     );
   }, [activeNodeId, questionIndex, seedBase]);
   const problem = twin ?? baseProblem;
@@ -477,6 +479,16 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
               <MathText text={node.idea} />
             </p>
+            {node.calculusBridge ? (
+              <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3">
+                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                  Why Calculus needs this
+                </p>
+                <p className="mt-1.5 min-w-0 max-w-full text-sm leading-relaxed text-[var(--ink)]">
+                  <MathText text={node.calculusBridge} />
+                </p>
+              </div>
+            ) : null}
             {node.formula ? (
               <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3 text-base text-[var(--ink)]">
                 <MathText text={`$$${node.formula}$$`} />
@@ -514,6 +526,8 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               </div>
             ))}
           </div>
+
+          <QuickCheck key={node.id} nodeId={node.id} />
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
             {node.lessonSlug ? (

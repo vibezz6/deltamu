@@ -21,6 +21,16 @@ export function ReferencePad({ node }: { node: KnowledgeNode }) {
         <p className="mt-1.5 min-w-0 max-w-full text-sm leading-relaxed text-[var(--ink)]">
           <MathText text={node.idea} />
         </p>
+        {node.calculusBridge ? (
+          <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              Why Calculus needs this
+            </p>
+            <p className="mt-1.5 min-w-0 max-w-full text-sm leading-relaxed text-[var(--ink)]">
+              <MathText text={node.calculusBridge} />
+            </p>
+          </div>
+        ) : null}
         {node.formula ? (
           <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3 text-sm text-[var(--ink)]">
             <MathText text={`$$${node.formula}$$`} />
