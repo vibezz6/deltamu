@@ -1,4 +1,76 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function promptText(page: Page): Promise<string> {
+  return page.locator("section div.text-lg").first().evaluate((el) => {
+    const clone = el.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll(".katex-mathml").forEach((node) => node.remove());
+    return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  });
+}
+
+/** Place-value prompts ask for one digit's value inside a 4-digit number. */
+async function readPlaceValueAnswer(page: Page): Promise<string> {
+  const text = await promptText(page);
+  const match = text.match(/digit\s+(\d)\s+in\s+([0-9][0-9,\s]*[0-9]|[0-9])/i);
+  if (!match) throw new Error(`Unparsed place-value prompt: ${text}`);
+  const digit = match[1]!;
+  const num = match[2]!.replace(/[,\s]/g, "");
+  const index = num.indexOf(digit);
+  if (index < 0) throw new Error(`Digit ${digit} missing from ${text}`);
+  return String(Number(digit) * 10 ** (num.length - 1 - index));
+}
+
+/**
+ * multi-digit-ops is either `Compute a × b` or `Compute a − b`.
+ * Read the visible prompt so the answer matches whatever the generator drew.
+ */
+async function readMultiDigitAnswer(page: Page): Promise<string> {
+  const text = await promptText(page);
+  const product = text.match(/(\d[\d,]*)\s*[×x*]\s*(\d[\d,]*)/);
+  if (product) {
+    return String(Number(product[1]!.replace(/,/g, "")) * Number(product[2]!.replace(/,/g, "")));
+  }
+  const difference = text.match(/(\d[\d,]*)\s*[−–-]\s*(\d[\d,]*)/);
+  if (difference) {
+    return String(Number(difference[1]!.replace(/,/g, "")) - Number(difference[2]!.replace(/,/g, "")));
+  }
+  throw new Error(`Unparsed multi-digit-ops prompt: ${text}`);
+}
+
+async function openWithSavedMastery(page: Page, path: string) {
+  const now = Date.now();
+  const mastered = (nodeId: string) => ({
+    nodeId,
+    status: "mastered",
+    masteryScore: 100,
+    stabilityDays: 5,
+    reps: 4,
+    lapses: 0,
+    lastReviewedAt: now - 86_400_000,
+    dueAt: now - 60_000,
+    avgResponseMs: 3000,
+    updatedAt: now,
+    everMastered: true,
+  });
+  await page.addInitScript((saved) => {
+    localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+  }, {
+    version: 1,
+    dailyGoalXp: 50,
+    diagnosticCompletedAt: now,
+    mastery: {
+      "place-value": mastered("place-value"),
+      "multi-digit-ops": mastered("multi-digit-ops"),
+    },
+    events: [],
+    updatedAt: now,
+  });
+  const sync = page.waitForResponse(
+    (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+  );
+  await page.goto(path);
+  await sync;
+}
 
 test.describe("DeltaMu core UI", () => {
   test("header tabs update active state immediately across client navigation", async ({
@@ -99,6 +171,121 @@ test.describe("DeltaMu core UI", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(mobileOverflow).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("live answer preview stays blank on fragments and renders clean math", async ({
+    page,
+  }) => {
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    const preview = page.getByTestId("answer-preview");
+    await expect(preview).toBeVisible();
+
+    for (const fragment of ["3+", "sqrt", "(", "x^", "()", "3*sqrt"]) {
+      await answer.fill(fragment);
+      await expect(preview.locator(".katex")).toHaveCount(0);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
+
+    await answer.fill("3*sqrt(2)");
+    await expect(preview.locator(".katex")).not.toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+
+    await answer.fill("(x-2)(x+3)+sqrt(3)/2+x^12");
+    await expect(preview.locator(".katex")).not.toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/diagnostic");
+    const diagnostic = page.getByRole("textbox", { name: "Your answer" });
+    const diagnosticPreview = page.getByTestId("answer-preview");
+    await expect(diagnostic).toBeVisible();
+    await diagnostic.fill("sqrt");
+    await expect(diagnosticPreview.locator(".katex")).toHaveCount(0);
+    await diagnostic.fill("x^2 - 9");
+    await expect(diagnosticPreview.locator(".katex")).not.toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const diagnosticOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(diagnosticOverflow).toBeLessThanOrEqual(1);
+  });
+
+  test("keyboard shortcuts type into the field and fire once", async ({ page }) => {
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.click();
+    await answer.press("h");
+    await answer.press("1");
+    await expect(answer).toHaveValue("h1");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByText("+5 XP", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("+10 XP", { exact: true })).toHaveCount(0);
+
+    const next = page.getByRole("button", { name: /next problem/i });
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(answer).toBeVisible();
+    await expect(page.getByText("+10 XP", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/concept mastered/i)).toHaveCount(0);
+
+    const hint = page.getByRole("button", { name: "Need a hint?" });
+    await hint.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Hint:/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await page.keyboard.press("h");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+    await page.keyboard.press("H");
+    await expect(page.getByText(/^Hint:/)).toBeVisible();
+    await page.keyboard.press("1");
+    await expect(
+      page.getByText("Correct", { exact: true }).or(page.getByText(/not quite/i)),
+    ).toBeVisible();
+  });
+
+  test("review success names the refreshed memory and a miss does not", async ({ page }) => {
+    await openWithSavedMastery(page, "/session/multi-digit-ops?mode=review");
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    await expect(page.getByText(/spaced review/i)).toBeVisible();
+
+    await answer.fill("0");
+    await answer.press("Enter");
+    await expect(page.getByText(/not quite/i)).toBeVisible();
+    await expect(page.getByText(/Refreshed earlier memory/)).toHaveCount(0);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await page.getByRole("button", { name: /next problem/i }).click();
+      await expect(answer).toBeVisible();
+      await answer.fill(await readMultiDigitAnswer(page));
+      await answer.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await expect(page.getByText("Refreshed earlier memory: Place Value.")).toBeVisible();
+    }
+
+    await page.getByRole("button", { name: /finish session/i }).click();
+    await expect(page.getByText(/spaced review complete/i)).toBeVisible();
+    await expect(page.getByText("Refreshed earlier memory: Place Value.")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
   });
 });

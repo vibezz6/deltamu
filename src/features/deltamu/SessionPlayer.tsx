@@ -20,8 +20,10 @@ import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
+import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
+import { sessionKeyAction, type SessionKeyTarget } from "./sessionKeys";
 import { getDueReviewNodes, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -46,6 +48,32 @@ const PACE_LABELS: Record<FluencyBand, string> = {
   steady: "Steady pace",
   slow: "Slow pace",
 };
+
+function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null {
+  if (!(target instanceof HTMLElement)) return null;
+  const insideLinkOrButton = target.closest("a, button") !== null;
+  if (target instanceof HTMLInputElement) {
+    return {
+      tagName: target.tagName,
+      inputType: target.type,
+      isContentEditable: target.isContentEditable,
+      insideLinkOrButton,
+    };
+  }
+  return {
+    tagName: target.tagName,
+    isContentEditable: target.isContentEditable,
+    insideLinkOrButton,
+  };
+}
+
+function refreshedMemoryLine(nodeIds: string[]): string | null {
+  const titles = nodeIds
+    .map((id) => getNode(id)?.shortTitle)
+    .filter((title): title is string => Boolean(title));
+  if (titles.length === 0) return null;
+  return `Refreshed earlier memory: ${titles.join(", ")}.`;
+}
 
 export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
@@ -73,6 +101,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const twinSalt = useRef(0);
+  const attemptLock = useRef(false);
 
   const quizNodes = useMemo(
     () => (isQuiz ? pickMixedQuizNodeIds(state, 5) : []),
@@ -98,6 +127,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     if (phase === "drill" && !feedback) {
       startTimeRef.current = Date.now();
     }
+    if (!feedback) attemptLock.current = false;
   }, [phase, questionIndex, feedback]);
 
   const currentMastery = node ? state.mastery[node.id] : undefined;
@@ -105,7 +135,8 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const submitAnswer = useCallback(
     (rawInput: string) => {
-      if (feedback) return;
+      if (feedback || attemptLock.current) return;
+      attemptLock.current = true;
       const responseMs = Math.max(400, Date.now() - startTimeRef.current);
       const correct = checkMathAnswer(
         rawInput,
@@ -182,41 +213,49 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   }, [problem, questionIndex, seedBase]);
 
   useEffect(() => {
-    if (phase !== "drill") return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      const inTextInput =
-        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
-
-      if (feedback) {
-        if (e.key === "Enter") {
-          if (target?.closest("a, button")) return;
-          e.preventDefault();
-          handleNextProblem();
-        }
+      const action = sessionKeyAction({
+        key: e.key,
+        metaKey: e.metaKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        repeat: e.repeat,
+        isComposing: e.isComposing,
+        phase,
+        hasFeedback: feedback !== null,
+        answerMode,
+        choiceCount: problem.choices.length,
+        target: describeKeyTarget(e.target),
+      });
+      if (action === "ignore") return;
+      e.preventDefault();
+      if (action === "check") {
+        if (typed.trim()) submitAnswer(typed);
         return;
       }
-
-      if (answerMode === "choice" && ["1", "2", "3", "4"].includes(e.key)) {
-        const idx = Number(e.key) - 1;
-        const ch = problem.choices[idx];
-        if (ch !== undefined) {
-          e.preventDefault();
-          submitAnswer(ch);
-        }
+      if (action === "advance") {
+        handleNextProblem();
         return;
       }
-
-      if (!inTextInput && (e.key === "h" || e.key === "H")) {
-        e.preventDefault();
-        setShowHint((h) => !h);
+      if (action === "hint") {
+        setShowHint((open) => !open);
+        return;
       }
+      const choice = problem.choices[action.choice];
+      if (choice !== undefined) submitAnswer(choice);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [answerMode, feedback, handleNextProblem, phase, problem.choices, submitAnswer]);
+  }, [
+    answerMode,
+    feedback,
+    handleNextProblem,
+    phase,
+    problem.choices,
+    submitAnswer,
+    typed,
+  ]);
 
   const insertToken = (token: string) => {
     const el = inputRef.current;
@@ -357,6 +396,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
     const unlocked = node ? getDependents(node.id) : [];
     const stillMastered = node ? state.mastery[node.id]?.status === "mastered" : true;
+    const memoryLine = refreshedMemoryLine(fireSummary);
     const nextDueReviews = isReview
       ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
       : [];
@@ -409,15 +449,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             </div>
           </div>
 
-          {fireSummary.length > 0 ? (
+          {memoryLine ? (
             <div className="mt-5 rounded-[var(--radius)] border border-[var(--ok)]/30 bg-[var(--bg)] p-4">
-              <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--ok)]">
-                <Flame className="h-3.5 w-3.5" aria-hidden />
-                <span>FIRe Implicit Review Credit Applied</span>
-              </p>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Using this skill automatically refreshed your memory on:{" "}
-                {fireSummary.map((id) => getNode(id)?.shortTitle ?? id).join(", ")}.
+              <p className="flex items-start gap-1.5 text-sm text-[var(--ink)]">
+                <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
+                <span>{memoryLine}</span>
               </p>
             </div>
           ) : null}
@@ -503,6 +539,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             : feedback.correct
               ? `100% mastered · ${PACE_LABELS[feedback.fluency]}`
               : "Try another";
+
+  const attemptMemoryLine = feedback?.correct
+    ? refreshedMemoryLine(feedback.fireCredited)
+    : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -612,7 +652,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 e.preventDefault();
                 if (typed.trim()) submitAnswer(typed);
               }}
-              className="mt-6 space-y-3"
+              className="mt-6 min-w-0 space-y-3"
             >
               <input
                 ref={inputRef}
@@ -624,6 +664,8 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 aria-label="Answer input"
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
+
+              <AnswerPreview value={typed} />
 
               <MathKeypad onInsert={insertToken} />
 
@@ -666,18 +708,17 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <button
                   type="button"
                   onClick={() => setShowHint((h) => !h)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                  className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
                 >
-                  <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                  <span>{showHint ? "Hide hint (H)" : "Need a hint? (H)"}</span>
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                  <span>{showHint ? "Hide hint" : "Hint"}</span>
+                  <span className="font-mono text-[10px] text-[var(--muted)]">H</span>
                 </button>
-                <span className="font-mono text-[11px] text-[var(--muted)]">
-                  Keys 1–4 to pick
-                </span>
+                <span className="font-mono text-[10px] text-[var(--muted)]">1–4</span>
               </div>
             </div>
           )
@@ -773,6 +814,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 </div>
               </div>
 
+              {attemptMemoryLine ? (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{attemptMemoryLine}</p>
+              ) : null}
+
               {!feedback.correct && feedback.userAnswer.trim() ? (
                 <p className="mt-2 text-xs text-[var(--muted)]">
                   Your answer:{" "}
@@ -833,7 +878,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
               {!feedback.correct ? (
                 <button
                   type="button"
@@ -844,13 +889,13 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 </button>
               ) : (
                 <span className="font-mono text-[11px] text-[var(--muted)]">
-                  Press Enter to continue
+                  Enter continues
                 </span>
               )}
-              <div className="ml-auto flex items-center gap-3">
+              <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 {!feedback.correct ? (
                   <span className="font-mono text-[11px] text-[var(--muted)]">
-                    Press Enter to continue
+                    Enter continues
                   </span>
                 ) : null}
                 <button

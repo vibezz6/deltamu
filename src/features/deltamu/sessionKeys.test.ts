@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { sessionKeyAction, type SessionKeyInput } from "./sessionKeys";
+
+function key(overrides: Partial<SessionKeyInput> & Pick<SessionKeyInput, "key">): SessionKeyInput {
+  return {
+    phase: "drill",
+    hasFeedback: false,
+    answerMode: "choice",
+    choiceCount: 4,
+    ...overrides,
+  };
+}
+
+describe("sessionKeyAction", () => {
+  it("ignores modified, repeated, composing, and non-drill keys", () => {
+    for (const extra of [
+      { metaKey: true },
+      { ctrlKey: true },
+      { altKey: true },
+      { repeat: true },
+      { isComposing: true },
+    ]) {
+      expect(sessionKeyAction(key({ key: "1", ...extra }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "h", ...extra }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "Enter", ...extra }))).toBe("ignore");
+    }
+    expect(sessionKeyAction(key({ key: "Enter", phase: "learn" }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "h", phase: "complete" }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "1", phase: "learn" }))).toBe("ignore");
+  });
+
+  it("lets 1–4 and H fall through while a text field is focused", () => {
+    const textTargets = [
+      { tagName: "input", inputType: "text" },
+      { tagName: "INPUT" },
+      { tagName: "input", inputType: "search" },
+      { tagName: "textarea" },
+      { tagName: "div", isContentEditable: true },
+    ];
+    for (const target of textTargets) {
+      expect(sessionKeyAction(key({ key: "1", target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "4", target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "h", target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "H", target }))).toBe("ignore");
+    }
+  });
+
+  it("still honors 1–4 and H on non-text inputs", () => {
+    for (const inputType of ["button", "submit", "checkbox", "radio"]) {
+      const target = { tagName: "input", inputType };
+      expect(sessionKeyAction(key({ key: "1", target }))).toEqual({ choice: 0 });
+      expect(sessionKeyAction(key({ key: "H", target }))).toBe("hint");
+    }
+  });
+
+  it("picks a 0-based choice only in choice mode, and hints outside feedback", () => {
+    expect(sessionKeyAction(key({ key: "1" }))).toEqual({ choice: 0 });
+    expect(sessionKeyAction(key({ key: "2" }))).toEqual({ choice: 1 });
+    expect(sessionKeyAction(key({ key: "3" }))).toEqual({ choice: 2 });
+    expect(sessionKeyAction(key({ key: "4" }))).toEqual({ choice: 3 });
+    expect(sessionKeyAction(key({ key: "4", choiceCount: 3 }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "1", answerMode: "type" }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "1", hasFeedback: true }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "h" }))).toBe("hint");
+    expect(sessionKeyAction(key({ key: "H" }))).toBe("hint");
+    expect(sessionKeyAction(key({ key: "h", hasFeedback: true }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "h", answerMode: "type", target: null }))).toBe("hint");
+  });
+
+  it("checks or advances on Enter, and ignores Enter inside a link or button", () => {
+    expect(sessionKeyAction(key({ key: "Enter", answerMode: "type" }))).toBe("check");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          answerMode: "type",
+          target: { tagName: "input", inputType: "text" },
+        }),
+      ),
+    ).toBe("check");
+    expect(sessionKeyAction(key({ key: "Enter", hasFeedback: true }))).toBe("advance");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          hasFeedback: true,
+          target: { tagName: "button", insideLinkOrButton: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          target: { tagName: "span", insideLinkOrButton: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "x" }))).toBe("ignore");
+  });
+});
