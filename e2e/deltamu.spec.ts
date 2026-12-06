@@ -1400,4 +1400,48 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
+
+  test("a foundational slip shows its mentor diagnosis and the map repair", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/order-of-ops");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    const text = (await promptText(page)).replace(/\s+/g, "");
+    const plain = text.match(/Evaluate(\d+)\+(\d+)[×x*](\d+)/);
+    const grouped = text.match(/Evaluate\((\d+)\+(\d+)\)[×x*](\d+)[−–-](\d+)/);
+    let wrong = "";
+    let diagnosis: RegExp;
+    if (plain) {
+      const a = Number(plain[1]);
+      const b = Number(plain[2]);
+      const c = Number(plain[3]);
+      wrong = String((a + b) * c);
+      diagnosis = /Multiplication comes before addition/;
+    } else if (grouped) {
+      const a = Number(grouped[1]);
+      const b = Number(grouped[2]);
+      const d = Number(grouped[3]);
+      const c = Number(grouped[4]);
+      wrong = String(a + b * d - c);
+      diagnosis = /Parentheses come first/;
+    } else {
+      throw new Error(`Unparsed order-of-ops prompt: ${text}`);
+    }
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(wrong);
+    await answer.press("Enter");
+    await expect(page.getByText("What likely happened.")).toBeVisible();
+    await expect(page.getByText(diagnosis)).toBeVisible();
+    await expect(page.getByText(/doesn't match a single common slip/)).toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+    await page.goto("/map");
+    const slips = page.getByRole("region", { name: "Watch these slips" });
+    await expect(slips).toBeVisible();
+    await expect(slips.getByRole("link", { name: "Repair slips" })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
 });

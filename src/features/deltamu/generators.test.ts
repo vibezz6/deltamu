@@ -258,4 +258,22 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       }
     }
   });
+
+  it("gives every node a mentor pattern and a non-colliding slip across 25 seeds", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (let s = 1; s <= 25; s++) {
+        const p = generateProblem(node.id, s * 1013 + node.id.length * 37);
+        expect(Boolean(p.patternId && p.patternId.trim()), node.id).toBe(true);
+        expect(p.mistakePatterns?.length ?? 0, `${node.id} seed ${s}`).toBeGreaterThanOrEqual(1);
+        for (const mistake of p.mistakePatterns ?? []) {
+          expect(
+            checkMathAnswer(mistake.answer, p.answer, p.acceptableAnswers),
+            `${node.id} ${p.patternId} ${mistake.id} ${mistake.answer} ~ ${p.answer}`,
+          ).toBe(false);
+          expectCleanMath(mistake.diagnosis);
+        }
+      }
+    }
+  });
 });
