@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { formatChoiceToMath } from "./MathFormat";
+import katex from "katex";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { formatChoiceToMath, previewTypedAnswer } from "./MathFormat";
 
 describe("formatChoiceToMath", () => {
   it("wraps plain numbers and negatives in inline TeX", () => {
@@ -40,5 +41,87 @@ describe("formatChoiceToMath", () => {
   it("wraps algebraic expressions and leaves plain prose untouched", () => {
     expect(formatChoiceToMath("6x - 7")).toBe("$6x - 7$");
     expect(formatChoiceToMath("9 and -9")).toBe("9 and -9");
+  });
+});
+
+describe("previewTypedAnswer", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders the required atoms as one clean math string", () => {
+    expect(previewTypedAnswer("3*sqrt(2)")).toBe("$3\\sqrt{2}$");
+    expect(previewTypedAnswer("3√2")).toBe("$3\\sqrt{2}$");
+    expect(previewTypedAnswer("3 × sqrt(2)")).toBe("$3\\sqrt{2}$");
+    expect(previewTypedAnswer("9pi")).toBe("$9\\pi$");
+    expect(previewTypedAnswer("9π")).toBe("$9\\pi$");
+    expect(previewTypedAnswer("9·pi")).toBe("$9\\pi$");
+    expect(previewTypedAnswer("9⋅π")).toBe("$9\\pi$");
+    expect(previewTypedAnswer("x^2 - 9")).toBe("$x^{2} - 9$");
+    expect(previewTypedAnswer("x^12")).toBe("$x^{12}$");
+    expect(previewTypedAnswer("x^(12)")).toBe("$x^{12}$");
+    expect(previewTypedAnswer("(x-2)(x+3)")).toBe("$(x-2)(x+3)$");
+    expect(previewTypedAnswer("3/4")).toBe("$\\frac{3}{4}$");
+    expect(previewTypedAnswer("sqrt(3)/2")).toBe("$\\frac{\\sqrt{3}}{2}$");
+    expect(previewTypedAnswer("2pi/3")).toBe("$\\frac{2\\pi}{3}$");
+    expect(previewTypedAnswer("x >= -4")).toBe("$x \\ge -4$");
+    expect(previewTypedAnswer("x ≥ −4")).toBe("$x \\ge -4$");
+    expect(previewTypedAnswer("x <= 5")).toBe("$x \\le 5$");
+    expect(previewTypedAnswer("x≤5")).toBe("$x \\le 5$");
+    expect(previewTypedAnswer("−4")).toBe("$-4$");
+    expect(previewTypedAnswer("-2x")).toBe("$-2x$");
+  });
+
+  it("rejects empty, oversized, raw TeX, broken groups, and partial operators", () => {
+    expect(previewTypedAnswer("")).toBeNull();
+    expect(previewTypedAnswer("   ")).toBeNull();
+    expect(previewTypedAnswer("x".repeat(201))).toBeNull();
+    expect(previewTypedAnswer(`${" ".repeat(199)}3`)).toBe("$3$");
+    expect(previewTypedAnswer(`${" ".repeat(200)}3`)).toBeNull();
+    for (const raw of ["$3$", "3\\frac{1}{2}", "x^{2}", "x_{2}", "a$b"]) {
+      expect(previewTypedAnswer(raw)).toBeNull();
+    }
+    for (const raw of [
+      "(",
+      ")",
+      "()",
+      "( )",
+      "(x+1",
+      "x+1)",
+      "3+",
+      "3-",
+      "3*",
+      "3/",
+      "3^",
+      "x >=",
+      "x <=",
+      "x >",
+      "x <",
+      "x >= -",
+      "sqrt",
+      "√",
+      "3*sqrt",
+      "sqrt()",
+      "3++4",
+      "3**2",
+    ]) {
+      expect(previewTypedAnswer(raw), raw).toBeNull();
+    }
+  });
+
+  it("returns null when KaTeX flags the render", () => {
+    vi.spyOn(katex, "renderToString").mockReturnValue(
+      '<span class="katex-error">broken</span>',
+    );
+    expect(previewTypedAnswer("3")).toBeNull();
+  });
+
+  it("never emits a katex error for an accepted preview", () => {
+    for (const raw of ["3*sqrt(2)", "x^12", "sqrt(3)/2", "(x-2)(x+3)", "x >= -4"]) {
+      const preview = previewTypedAnswer(raw);
+      expect(preview, raw).toMatch(/^\$[^$]+\$$/);
+      const html = katex.renderToString(preview!.slice(1, -1), { throwOnError: false });
+      expect(html, raw).not.toContain("katex-error");
+    }
   });
 });

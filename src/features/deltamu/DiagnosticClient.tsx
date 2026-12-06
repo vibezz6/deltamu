@@ -22,6 +22,7 @@ import {
 } from "./diagnostic";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getNode } from "./graph";
+import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import type { DiagnosticResult } from "./types";
@@ -295,7 +296,7 @@ export function DiagnosticClient() {
                 e.preventDefault();
                 if (typed.trim()) handleStep({});
               }}
-              className="mt-6 space-y-3"
+              className="mt-6 min-w-0 space-y-3"
             >
               <input
                 ref={inputRef}
@@ -307,6 +308,8 @@ export function DiagnosticClient() {
                 aria-label="Your answer"
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
+
+              <AnswerPreview value={typed} />
 
               <MathKeypad onInsert={insertToken} />
 
