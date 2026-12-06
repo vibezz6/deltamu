@@ -6,7 +6,7 @@ import { AnswerPreview } from "./AnswerPreview";
 import { describeExpectedFormat } from "./answerFormat";
 import { generateProblem } from "./generators";
 import { formatChoiceToMath } from "./MathFormat";
-import { gradeQuickCheck, quickCheckSeed } from "./quickCheck.ts";
+import { gradeQuickCheck, quickCheckSeed } from "./quickCheckSeeds";
 
 /** One low-stakes problem on the learn card. It never writes mastery or XP. */
 export function QuickCheck({ nodeId }: { nodeId: string }) {

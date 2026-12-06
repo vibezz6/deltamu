@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KNOWLEDGE_GRAPH } from "./graph";
 import { generateProblem } from "./generators";
 import { formatChoiceToMath } from "./MathFormat";
-import { QuickCheck } from "./QuickCheck.tsx";
-import { drillProblemSeed, gradeQuickCheck, quickCheckSeed } from "./quickCheck.ts";
+import { QuickCheck } from "./QuickCheck";
+import { drillProblemSeed, gradeQuickCheck, quickCheckSeed } from "./quickCheckSeeds";
 
 const STATE_KEY = "deltamu_state_v1";
 
