@@ -22,6 +22,8 @@ import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import { recordMistakeSlip } from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
+import { describeExpectedFormat } from "./answerFormat";
+import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
@@ -116,6 +118,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     isReview || isQuiz ? "drill" : "learn",
   );
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
+  const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [typed, setTyped] = useState("");
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
@@ -162,6 +165,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     );
   }, [activeNodeId, questionIndex, seedBase]);
   const problem = twin ?? baseProblem;
+  const formatCue = describeExpectedFormat(problem);
 
   useEffect(() => {
     if (phase === "drill" && !feedback) {
@@ -333,21 +337,14 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     setTyped(value);
   };
 
-  const insertToken = (token: string) => {
-    const el = inputRef.current;
-    if (!el) {
-      setTyped((prev) => prev + token);
-      return;
-    }
-    const start = el.selectionStart ?? typed.length;
-    const end = el.selectionEnd ?? typed.length;
-    const next = typed.slice(0, start) + token + typed.slice(end);
-    setTyped(next);
-    requestAnimationFrame(() => {
-      el.focus();
-      const pos = start + token.length;
-      el.setSelectionRange(pos, pos);
-    });
+  const insertToken = (token: string, cursorOffset?: number) => {
+    applyInputFieldEdit(inputRef.current, typed, setTyped, (value, start, end) =>
+      insertIntoField(value, start, end, token, cursorOffset),
+    );
+  };
+
+  const backspaceToken = () => {
+    applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
   };
 
   if (isInterleaved && !ready) return null;
@@ -860,12 +857,24 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Type your answer (Enter to check)"
                 aria-label="Answer input"
+                aria-describedby={formatCue ? "answer-format-cue" : undefined}
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
+              {formatCue ? (
+                <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
+                  {formatCue}
+                </p>
+              ) : null}
 
               <AnswerPreview value={typed} />
 
-              <MathKeypad onInsert={insertToken} />
+              <MathKeypad
+                onInsert={insertToken}
+                onBackspace={backspaceToken}
+                tier={activeNode?.tier}
+                pinned={functionsPinned}
+                onPinnedChange={setFunctionsPinned}
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

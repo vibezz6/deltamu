@@ -7,6 +7,7 @@ import type {
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
+import { describeExpectedFormat } from "./answerFormat";
 import { checkMathAnswer } from "./answerCheck";
 import { formatChoiceToMath } from "./MathFormat";
 import {
@@ -205,6 +206,35 @@ describe("DeltaMu Dynamic Problem Generators", () => {
           }
           const rendered = formatChoiceToMath(choice);
           if (rendered.includes("$")) expectCleanMath(rendered);
+        }
+      }
+    }
+  });
+
+  it("describes a format cue without leaking the answer across every node and seed", () => {
+    const allowed = new Set<string | null>([
+      null,
+      "Format: simplified fraction",
+      "Format: decimal",
+      "Format: ordered pair (x, y)",
+      "Format: vector ⟨a, b⟩",
+      "Format: inequality",
+      "Format: equation",
+    ]);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (let s = 1; s <= 25; s++) {
+        const p = generateProblem(node.id, s * 1013 + node.id.length * 37);
+        const cue = describeExpectedFormat(p);
+        expect(allowed.has(cue), `${node.id} :: ${p.answer} -> ${cue}`).toBe(true);
+        if (!cue) continue;
+        expect(cue, p.answer).not.toMatch(/\d/);
+        for (const token of p.answer.match(/\d+(?:\.\d+)?/g) ?? []) {
+          expect(cue, `${node.id} leaked ${token} from ${p.answer}`).not.toContain(token);
+        }
+        if (p.answer.length >= 4) {
+          expect(cue.includes(p.answer), `${node.id} leaked ${p.answer}`).toBe(false);
+          expect(cue.includes(p.answer.replace(/\s+/g, "")), p.answer).toBe(false);
         }
       }
     }

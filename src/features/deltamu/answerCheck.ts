@@ -9,7 +9,12 @@ import type { GeneratedProblem } from "./types";
  *  - "x = 5" == "5", and equivalent equations ("y = 2x + 3" == "2x + 3 = y")
  *  - algebraic equivalence ("2(x + 3)" == "2x + 6", "(x+2)(x+3)" == "x^2 + 5x + 6",
  *    "3√2" == "sqrt(18)", "9π" == "9pi")
- *  - ordered pairs ("(2, 3)" == "2, 3"; "(3, 2)" is different)
+ *  - trig, logs, and Euler's number in radians ("sin(pi/2)" == "1", "ln(e)" == "1",
+ *    "log(100)" == "2", "e^x" == "exp(x)"); tan near odd multiples of pi/2 is skipped
+ *  - complex arithmetic once i appears ("i^2" == "-1", "(2+3i)(1+4i)" == "-10+11i",
+ *    "|3+4i|" == "5"); non-integer complex powers do not match
+ *  - ordered pairs and vectors ("(2, 3)" == "<2, 3>" == "⟨2, 3⟩"; "(3, 2)" is different)
+ *  - infinity matches only infinity; plus-minus is not graded numerically
  *  - inequalities ("x > 4" == "4 < x", "x >= -4" == "x ≥ -4" == "-4 <= x")
  *  - optional format constraints ("simplified-fraction" rejects unsimplified 6/12 or decimals;
  *    "decimal" rejects fraction inputs like 1/4)
@@ -196,8 +201,8 @@ function parseFactoredQuadratic(raw: string): [number, number] | null {
 }
 
 /**
- * (x, y) or x,y. Parentheses are optional, but a thousands group like "4,706"
- * is left for the numeric path. Order matters.
+ * (x, y), <x, y>, ⟨x, y⟩, or x,y. Brackets are optional, but a thousands group
+ * like "4,706" is left for the numeric path. Order matters.
  */
 function parseOrderedPair(raw: string): [number, number] | null {
   const s = raw
@@ -206,11 +211,21 @@ function parseOrderedPair(raw: string): [number, number] | null {
     .replaceAll("–", "-")
     .replace(/\s+/g, "");
   if (!s.includes(",")) return null;
-  if (!s.startsWith("(") && /^-?\d{1,3},\d{3}$/.test(s)) return null;
-  const match = s.match(
-    /^\(?(-?\d+(?:\/\d+|\.\d+)?),(-?\d+(?:\/\d+|\.\d+)?)\)?$/,
-  );
-  if (!match || Boolean(s.startsWith("(")) !== Boolean(s.endsWith(")"))) return null;
+
+  let body = s;
+  if (s.startsWith("(") || s.startsWith("<") || s.startsWith("⟨")) {
+    if (s.startsWith("<=")) return null;
+    const close = s.startsWith("(") ? ")" : s.startsWith("⟨") ? "⟩" : ">";
+    if (!s.endsWith(close) || s.length < 3) return null;
+    body = s.slice(1, -1);
+  } else if (s.endsWith(")") || s.endsWith(">") || s.endsWith("⟩")) {
+    return null;
+  } else if (/^-?\d{1,3},\d{3}$/.test(s)) {
+    return null;
+  }
+
+  const match = body.match(/^(-?\d+(?:\/\d+|\.\d+)?),(-?\d+(?:\/\d+|\.\d+)?)$/);
+  if (!match) return null;
   const x = parseFractionOrNumber(match[1]!);
   const y = parseFractionOrNumber(match[2]!);
   if (x === null || y === null) return null;
@@ -220,25 +235,29 @@ function parseOrderedPair(raw: string): [number, number] | null {
 /**
  * Symbolic equivalence.
  * Unary minus sits outside powers, so -x^2 is -(x^2) and (-x)^2 is x^2.
- * ^ is right-associative, so 2^3^2 is 512. Known words (sqrt, abs, pi) are
- * tokenized before single-letter variables, which keeps 9pi and 3sqrt(2) intact.
+ * ^ is right-associative, so 2^3^2 is 512. Known words are tokenized
+ * longest-first before single-letter variables, so sin(x) stays a call and
+ * 9pi / 3sqrt(2) stay intact. Bare e is Euler's number and bare i is imaginary.
  */
 
 const SYMBOLIC_TOLERANCE = 1e-5;
 const MIN_SAMPLE_HITS = 3;
 const MAX_PARSE_DEPTH = 64;
 const SAMPLE_POINTS = [0.73, 1.37, 2.41, 3.19, -0.83, -1.61, -2.29] as const;
-const KNOWN_WORDS = ["sqrt", "abs", "pi"] as const;
+const TAN_COS_FLOOR = 1e-6;
+const KNOWN_WORDS = ["sqrt", "abs", "sin", "cos", "tan", "log", "exp", "ln", "pi"] as const;
+const CALL_NAMES = new Set<string>(["sqrt", "abs", "sin", "cos", "tan", "ln", "log", "exp"]);
 
+type CallName = "sqrt" | "abs" | "sin" | "cos" | "tan" | "ln" | "log" | "exp";
 type BinOp = "+" | "-" | "*" | "/" | "^";
 
 type Expr =
   | { kind: "num"; value: number }
-  | { kind: "const"; name: "pi" }
+  | { kind: "const"; name: "pi" | "e" | "i" }
   | { kind: "var"; name: string }
   | { kind: "unary"; op: "-"; arg: Expr }
   | { kind: "binary"; op: BinOp; left: Expr; right: Expr }
-  | { kind: "call"; name: "sqrt" | "abs"; arg: Expr };
+  | { kind: "call"; name: CallName; arg: Expr };
 
 type Token =
   | { type: "num"; value: number }
@@ -246,7 +265,8 @@ type Token =
   | { type: "op"; op: BinOp }
   | { type: "lp" }
   | { type: "rp" }
-  | { type: "sqrt" };
+  | { type: "sqrt" }
+  | { type: "bar" };
 
 interface Scan {
   tokens: Token[];
@@ -425,6 +445,11 @@ function tokenize(input: string): Token[] {
       i += 1;
       continue;
     }
+    if (c === "|") {
+      tokens.push({ type: "bar" });
+      i += 1;
+      continue;
+    }
     if (c === "+" || c === "-" || c === "*" || c === "/" || c === "^") {
       tokens.push({ type: "op", op: c });
       i += 1;
@@ -465,6 +490,8 @@ function consumeOp(scan: Scan, op: BinOp): boolean {
 
 function startsAtom(scan: Scan): boolean {
   const tok = peek(scan);
+  // A bar starts an absolute value only when a value is required. Treating it
+  // as juxtaposition would swallow the closing bar of `|x|`.
   return tok?.type === "num" || tok?.type === "id" || tok?.type === "lp" || tok?.type === "sqrt";
 }
 
@@ -529,25 +556,33 @@ function parseAtom(scan: Scan, depth: number): Expr {
   const tok = peek(scan);
   if (!tok) throw new Error("Expected a value");
 
+  if (tok.type === "bar") {
+    scan.index += 1;
+    const inner = parseSum(scan, depth + 1);
+    if (peek(scan)?.type !== "bar") throw new Error("Expected closing absolute value");
+    scan.index += 1;
+    return { kind: "call", name: "abs", arg: inner };
+  }
+
   if (tok.type === "sqrt") {
     scan.index += 1;
     if (!startsAtom(scan)) throw new Error("Expected a radical");
     return { kind: "call", name: "sqrt", arg: parseAtom(scan, depth + 1) };
   }
 
-  if (tok.type === "id" && (tok.name === "sqrt" || tok.name === "abs")) {
+  if (tok.type === "id" && CALL_NAMES.has(tok.name)) {
     scan.index += 1;
     if (!startsAtom(scan)) throw new Error("Expected a function argument");
     return {
       kind: "call",
-      name: tok.name,
+      name: tok.name as CallName,
       arg: parseAtom(scan, depth + 1),
     };
   }
 
-  if (tok.type === "id" && tok.name === "pi") {
+  if (tok.type === "id" && (tok.name === "pi" || tok.name === "e" || tok.name === "i")) {
     scan.index += 1;
-    return { kind: "const", name: "pi" };
+    return { kind: "const", name: tok.name };
   }
 
   if (tok.type === "id") {
@@ -572,61 +607,142 @@ function parseAtom(scan: Scan, depth: number): Expr {
   throw new Error("Expected a value");
 }
 
-function evaluate(expr: Expr, env: Readonly<Record<string, number>>): number {
-  switch (expr.kind) {
-    case "num":
-      return expr.value;
-    case "const":
-      return Math.PI;
-    case "var": {
-      const value = env[expr.name];
-      return value === undefined ? Number.NaN : value;
-    }
-    case "unary": {
-      const value = evaluate(expr.arg, env);
-      return Number.isFinite(value) ? -value : Number.NaN;
-    }
-    case "binary": {
-      const left = evaluate(expr.left, env);
-      const right = evaluate(expr.right, env);
-      if (!Number.isFinite(left) || !Number.isFinite(right)) return Number.NaN;
-      return applyOp(expr.op, left, right);
-    }
-    case "call": {
-      const arg = evaluate(expr.arg, env);
-      if (!Number.isFinite(arg)) return Number.NaN;
-      if (expr.name === "sqrt") return arg < 0 ? Number.NaN : Math.sqrt(arg);
+type Complex = { re: number; im: number };
+
+function complexNaN(): Complex {
+  return { re: Number.NaN, im: Number.NaN };
+}
+
+function asReal(value: number): Complex {
+  return Number.isFinite(value) ? { re: value, im: 0 } : complexNaN();
+}
+
+function complexFinite(value: Complex): boolean {
+  return Number.isFinite(value.re) && Number.isFinite(value.im);
+}
+
+function isComplexReal(value: Complex): boolean {
+  return complexFinite(value) && Math.abs(value.im) <= 1e-8;
+}
+
+function complexAdd(left: Complex, right: Complex): Complex {
+  if (!complexFinite(left) || !complexFinite(right)) return complexNaN();
+  return { re: left.re + right.re, im: left.im + right.im };
+}
+
+function complexSub(left: Complex, right: Complex): Complex {
+  if (!complexFinite(left) || !complexFinite(right)) return complexNaN();
+  return { re: left.re - right.re, im: left.im - right.im };
+}
+
+function complexMul(left: Complex, right: Complex): Complex {
+  if (!complexFinite(left) || !complexFinite(right)) return complexNaN();
+  return {
+    re: left.re * right.re - left.im * right.im,
+    im: left.re * right.im + left.im * right.re,
+  };
+}
+
+function complexDiv(left: Complex, right: Complex): Complex {
+  if (!complexFinite(left) || !complexFinite(right)) return complexNaN();
+  const den = right.re * right.re + right.im * right.im;
+  if (den === 0) return complexNaN();
+  return {
+    re: (left.re * right.re + left.im * right.im) / den,
+    im: (left.im * right.re - left.re * right.im) / den,
+  };
+}
+
+function integerPower(base: Complex, exponent: number): Complex {
+  if (!complexFinite(base) || Math.abs(exponent) > 10000) return complexNaN();
+  if (exponent === 0) return { re: 1, im: 0 };
+  if (exponent < 0) return complexDiv({ re: 1, im: 0 }, integerPower(base, -exponent));
+  let result: Complex = { re: 1, im: 0 };
+  let factor = base;
+  let k = exponent;
+  while (k > 0) {
+    if (k % 2 >= 1) result = complexMul(result, factor);
+    if (k > 1) factor = complexMul(factor, factor);
+    k = Math.floor(k / 2);
+  }
+  return result;
+}
+
+function complexPow(base: Complex, exponent: Complex): Complex {
+  if (!complexFinite(base) || !isComplexReal(exponent)) return complexNaN();
+  const power = exponent.re;
+  if (isComplexReal(base)) {
+    if (base.re < 0 && !Number.isInteger(power)) return complexNaN();
+    return asReal(Math.pow(base.re, power));
+  }
+  if (!Number.isInteger(power)) return complexNaN();
+  return integerPower(base, power);
+}
+
+function realCall(name: CallName, arg: number): number {
+  if (!Number.isFinite(arg)) return Number.NaN;
+  switch (name) {
+    case "sqrt":
+      return arg < 0 ? Number.NaN : Math.sqrt(arg);
+    case "abs":
       return Math.abs(arg);
-    }
+    case "sin":
+      return Math.sin(arg);
+    case "cos":
+      return Math.cos(arg);
+    case "tan":
+      return Math.abs(Math.cos(arg)) < TAN_COS_FLOOR ? Number.NaN : Math.tan(arg);
+    case "ln":
+      return arg <= 0 ? Number.NaN : Math.log(arg);
+    case "log":
+      return arg <= 0 ? Number.NaN : Math.log10(arg);
+    case "exp":
+      return Math.exp(arg);
     default:
       return Number.NaN;
   }
 }
 
-function applyOp(op: BinOp, left: number, right: number): number {
-  let value: number;
-  switch (op) {
-    case "+":
-      value = left + right;
-      break;
-    case "-":
-      value = left - right;
-      break;
-    case "*":
-      value = left * right;
-      break;
-    case "/":
-      if (right === 0) return Number.NaN;
-      value = left / right;
-      break;
-    case "^":
-      if (left < 0 && !Number.isInteger(right)) return Number.NaN;
-      value = Math.pow(left, right);
-      break;
+function evaluateComplex(expr: Expr, env: Readonly<Record<string, number>>): Complex {
+  switch (expr.kind) {
+    case "num":
+      return asReal(expr.value);
+    case "const":
+      if (expr.name === "pi") return asReal(Math.PI);
+      if (expr.name === "e") return asReal(Math.E);
+      return { re: 0, im: 1 };
+    case "var": {
+      const value = env[expr.name];
+      return value === undefined ? complexNaN() : asReal(value);
+    }
+    case "unary": {
+      const value = evaluateComplex(expr.arg, env);
+      return complexFinite(value) ? { re: -value.re, im: -value.im } : complexNaN();
+    }
+    case "binary": {
+      const left = evaluateComplex(expr.left, env);
+      const right = evaluateComplex(expr.right, env);
+      if (expr.op === "+") return complexAdd(left, right);
+      if (expr.op === "-") return complexSub(left, right);
+      if (expr.op === "*") return complexMul(left, right);
+      if (expr.op === "/") return complexDiv(left, right);
+      return complexPow(left, right);
+    }
+    case "call": {
+      const arg = evaluateComplex(expr.arg, env);
+      if (!complexFinite(arg)) return complexNaN();
+      if (expr.name === "abs") return asReal(Math.hypot(arg.re, arg.im));
+      if (!isComplexReal(arg)) return complexNaN();
+      return asReal(realCall(expr.name, arg.re));
+    }
     default:
-      return Number.NaN;
+      return complexNaN();
   }
-  return Number.isFinite(value) ? value : Number.NaN;
+}
+
+function evaluate(expr: Expr, env: Readonly<Record<string, number>>): number {
+  const value = evaluateComplex(expr, env);
+  return isComplexReal(value) ? value.re : Number.NaN;
 }
 
 function collectVars(expr: Expr, into: Set<string>): void {
@@ -655,6 +771,10 @@ function nearlyEqual(a: number, b: number): boolean {
   const diff = Math.abs(a - b);
   if (diff <= SYMBOLIC_TOLERANCE) return true;
   return diff <= SYMBOLIC_TOLERANCE * Math.max(Math.abs(a), Math.abs(b));
+}
+
+function nearlyEqualComplex(left: Complex, right: Complex): boolean {
+  return nearlyEqual(left.re, right.re) && nearlyEqual(left.im, right.im);
 }
 
 function sampleEnv(vars: readonly string[], sampleIndex: number): Record<string, number> {
@@ -691,16 +811,16 @@ function treesEquivalent(left: Expr, right: Expr): boolean {
 
   const vars = [...leftVars, ...[...rightVars].filter((name) => !leftVars.has(name))].sort();
   if (vars.length === 0) {
-    return nearlyEqual(evaluate(left, {}), evaluate(right, {}));
+    return nearlyEqualComplex(evaluateComplex(left, {}), evaluateComplex(right, {}));
   }
 
   let valid = 0;
   for (let i = 0; i < SAMPLE_POINTS.length; i++) {
     const env = sampleEnv(vars, i);
-    const leftValue = evaluate(left, env);
-    const rightValue = evaluate(right, env);
-    if (!Number.isFinite(leftValue) || !Number.isFinite(rightValue)) continue;
-    if (!nearlyEqual(leftValue, rightValue)) return false;
+    const leftValue = evaluateComplex(left, env);
+    const rightValue = evaluateComplex(right, env);
+    if (!complexFinite(leftValue) || !complexFinite(rightValue)) continue;
+    if (!nearlyEqualComplex(leftValue, rightValue)) return false;
     valid += 1;
   }
   return valid >= MIN_SAMPLE_HITS;
@@ -846,6 +966,11 @@ function matchesSingle(user: string, target: string): boolean {
   const u = stripOuter(user);
   const t = stripOuter(target);
   if (!u || !t) return false;
+
+  if (u === "∞" || t === "∞") return u === "∞" && t === "∞";
+  if (u.includes("±") || t.includes("±")) {
+    return u.replace(/\s+/g, "").toLowerCase() === t.replace(/\s+/g, "").toLowerCase();
+  }
 
   if (u.toLowerCase() === t.toLowerCase()) return true;
 

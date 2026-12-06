@@ -146,8 +146,9 @@ test.describe("DeltaMu core UI", () => {
     const answer = page.getByRole("textbox", { name: "Answer input" });
     await expect(answer).toBeVisible();
     await page.getByRole("button", { name: "Insert square root" }).click();
+    await expect(answer).toHaveValue("√()");
     await page.getByRole("button", { name: "Insert pi" }).click();
-    await expect(answer).toHaveValue("√π");
+    await expect(answer).toHaveValue("√(π)");
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole("group", { name: "Math symbols" })).toBeVisible();
@@ -1143,6 +1144,69 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText(/Question 2 of/)).toHaveCount(0);
     expect(await promptText(page)).toBe(prompt);
     await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("smart keypad inserts inside templates and cues the answer format", async ({ page }) => {
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    const functions = page.getByRole("button", { name: "Functions" });
+
+    await expect(functions).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: "Insert sine" })).toHaveCount(0);
+    await expect(page.locator("#answer-format-cue")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Insert square root" }).click();
+    await expect(answer).toHaveValue("√()");
+    await page.getByRole("button", { name: "Insert pi" }).click();
+    await expect(answer).toHaveValue("√(π)");
+    await page.getByRole("button", { name: "Backspace" }).click();
+    await expect(answer).toHaveValue("√()");
+
+    await functions.click();
+    await expect(functions).toHaveAttribute("aria-expanded", "true");
+    await answer.fill("");
+    await page.getByRole("button", { name: "Insert sine" }).click();
+    await expect(answer).toHaveValue("sin()");
+    await page.getByRole("button", { name: "Insert variable x" }).click();
+    await expect(answer).toHaveValue("sin(x)");
+
+    const preview = page.getByTestId("answer-preview");
+    await answer.fill("1/2 x + 3");
+    await expect(preview.locator(".mfrac")).toBeVisible();
+    await answer.fill("sin(pi/2)");
+    await expect(preview.locator(".katex")).toBeVisible();
+    await answer.fill("sin(");
+    await expect(preview.locator(".katex")).toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/fraction-meaning");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.locator("#answer-format-cue")).toHaveText("Format: simplified fraction");
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toHaveAttribute(
+      "aria-describedby",
+      "answer-format-cue",
+    );
+
+    await page.goto("/session/complex-numbers");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByRole("button", { name: "Functions" })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("button", { name: "Insert sine" })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
