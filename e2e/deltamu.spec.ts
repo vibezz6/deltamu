@@ -64,4 +64,41 @@ test.describe("DeltaMu core UI", () => {
     ).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
   });
+
+  test("personal math vault shows frontier, branch depth, and upper math without overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map");
+
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Active mathematical frontier" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
+    await expect(page.getByText("Ready to build")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Algebra II branch/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Trigonometry & Precalculus branch/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Calculus branch/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(desktopOverflow).toBeLessThanOrEqual(1);
+
+    await page.getByRole("button", { name: /Algebra II branch/ }).click();
+    await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
+    await page.getByRole("button", { name: "All branches" }).click();
+    await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Active mathematical frontier" })).toBeVisible();
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
 });

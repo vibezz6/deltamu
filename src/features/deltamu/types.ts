@@ -1,6 +1,11 @@
 import type { TeachVisualSpec } from "@/features/stem/sampleLessons";
 
-export type MathTier = 1 | 2 | 3 | 4 | 5 | 6;
+export type MathTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+
+/** Every tier the knowledge graph, vault, and diagnostic share. */
+export const ALL_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const satisfies readonly MathTier[];
+
+export const MAX_TIER = 10 satisfies MathTier;
 
 export type MathDomain =
   | "foundations"
@@ -8,7 +13,11 @@ export type MathDomain =
   | "ratios-percents"
   | "pre-algebra"
   | "linear-algebra"
-  | "geometry-data";
+  | "geometry-data"
+  | "algebra-2"
+  | "trig-precalc"
+  | "calculus"
+  | "matrices-linear-algebra";
 
 export type MasteryStatus = "locked" | "available" | "learning" | "mastered";
 

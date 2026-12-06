@@ -14,7 +14,7 @@ const PILLARS = [
   {
     n: "02",
     title: `${NODE_COUNT}-Node Skill Graph`,
-    body: "Prerequisite-gated math from Place Value to Linear Systems & Geometry. Master foundations before moving up.",
+    body: "Prerequisite-gated math from Place Value through Calculus & Linear Algebra. Master foundations before moving up.",
     icon: Network,
   },
   {

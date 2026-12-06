@@ -15,7 +15,9 @@ import {
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
   DOMAIN_LABELS,
+  DOMAIN_ORDER,
   getDependents,
+  getFrontierNodes,
   getNode,
   getNodeStatus,
   getNodesByTier,
@@ -24,7 +26,7 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { retrievability } from "./mastery";
-import type { KnowledgeNode, MasteryStatus, MathTier } from "./types";
+import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 type FilterMode = "all" | "ready" | "mastered" | "due";
@@ -41,6 +43,7 @@ interface EdgeCoord {
 export function KnowledgeMapClient() {
   const { state } = useDeltaMuState();
   const [filter, setFilter] = useState<FilterMode>("all");
+  const [branch, setBranch] = useState<MathDomain | "all">("all");
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -53,7 +56,7 @@ export function KnowledgeMapClient() {
   const focusId = hoveredId ?? selectedId;
 
   const nodesByTier = useMemo(() => getNodesByTier(), []);
-  const tiers = [1, 2, 3, 4, 5, 6] as const satisfies readonly MathTier[];
+  const tiers = ALL_TIERS;
 
   const statusMap = useMemo(() => {
     const map = new Map<string, MasteryStatus>();
@@ -86,7 +89,39 @@ export function KnowledgeMapClient() {
     return new Set(getDependents(focusId).map((d) => d.id));
   }, [focusId]);
 
+  const frontier = useMemo(() => getFrontierNodes(state.mastery), [state.mastery]);
+
+  const vaultStats = useMemo(() => {
+    const now = Date.now();
+    const mastered = KNOWLEDGE_GRAPH.filter((node) => statusMap.get(node.id) === "mastered");
+    const retention =
+      mastered.length === 0
+        ? null
+        : mastered.reduce((sum, node) => sum + retrievability(state.mastery[node.id], now), 0) /
+          mastered.length;
+    const branches = DOMAIN_ORDER.map((domain) => {
+      const nodes = KNOWLEDGE_GRAPH.filter((node) => node.domain === domain);
+      const masteredNodes = nodes.filter((node) => statusMap.get(node.id) === "mastered");
+      const branchRetention =
+        masteredNodes.length === 0
+          ? null
+          : masteredNodes.reduce(
+              (sum, node) => sum + retrievability(state.mastery[node.id], now),
+              0,
+            ) / masteredNodes.length;
+      return {
+        domain,
+        label: DOMAIN_LABELS[domain],
+        total: nodes.length,
+        mastered: masteredNodes.length,
+        retention: branchRetention,
+      };
+    });
+    return { masteredCount: mastered.length, retention, branches };
+  }, [state.mastery, statusMap]);
+
   const matchesFilter = (node: KnowledgeNode): boolean => {
+    if (branch !== "all" && node.domain !== branch) return false;
     const st = statusMap.get(node.id) ?? "locked";
     if (filter === "all") return true;
     if (filter === "ready") return st === "available" || st === "learning";
@@ -125,7 +160,7 @@ export function KnowledgeMapClient() {
 
   useLayoutEffect(() => {
     recomputeEdges();
-  }, [filter, selectedId, state.mastery, recomputeEdges]);
+  }, [filter, branch, selectedId, state.mastery, recomputeEdges]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -212,6 +247,35 @@ export function KnowledgeMapClient() {
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
         <MathText text={selected.idea} />
       </p>
+
+      {selected.formula ? (
+        <div className="mt-3 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
+          <MathText text={`$${selected.formula}$`} />
+        </div>
+      ) : null}
+
+      <div className="mt-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+          Worked examples
+        </p>
+        <ol className="mt-2 space-y-3">
+          {selected.workedExamples.map((example) => (
+            <li key={example.title} className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--ink)]">{example.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                <MathText text={example.prompt} />
+              </p>
+              <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[var(--muted)]">
+                {example.steps.map((step, index) => (
+                  <li key={`${example.title}-${index}`} className="min-w-0">
+                    <MathText text={step} />
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
 
       {selectedRec ? (
         <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
@@ -331,10 +395,10 @@ export function KnowledgeMapClient() {
           >
             <span>
               {selectedStatus === "mastered"
-                ? "Run Spaced Review"
+                ? "Launch review"
                 : selectedStatus === "learning"
-                  ? "Continue Mastery"
-                  : "Learn & Master"}
+                  ? "Continue"
+                  : "Launch"}
             </span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
@@ -353,41 +417,190 @@ export function KnowledgeMapClient() {
     </>
   );
 
+  const retentionLabel =
+    vaultStats.retention === null ? "Ready to build" : `${Math.round(vaultStats.retention * 100)}%`;
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="prep-meta">Knowledge Graph · {KNOWLEDGE_GRAPH.length} Concepts</p>
-          <h1 className="prep-display mt-2">Math Prerequisite Map</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Master earlier skills to unlock the next tier. Hover or tap a topic to trace its connections.
+    <div className="min-w-0 space-y-5">
+      <header>
+        <p className="prep-meta">Personal Math Vault · {KNOWLEDGE_GRAPH.length} topics</p>
+        <h1 className="prep-display mt-2">Personal Math Vault</h1>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
+          Your depth, frontier, and memory — from place value through calculus and linear algebra.
+        </p>
+      </header>
+
+      <section
+        aria-label="Vault summary"
+        className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            Topics mastered
+          </p>
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
+            {vaultStats.masteredCount}
+            <span className="text-xs font-normal text-[var(--muted)]"> / {KNOWLEDGE_GRAPH.length}</span>
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-1 text-xs">
-          {(
-            [
-              ["all", `All (${KNOWLEDGE_GRAPH.length})`],
-              ["ready", `Ready (${readyCount})`],
-              ["mastered", `Mastered (${masteredCount})`],
-              ["due", `Due (${dueSet.size})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFilter(key)}
-              className={
-                filter === key
-                  ? "rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 font-medium text-[var(--accent-fg)]"
-                  : "rounded-[var(--radius)] px-3 py-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
-              }
-            >
-              {label}
-            </button>
-          ))}
+        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            Retention
+          </p>
+          <p className="mt-1 text-xl font-semibold text-[var(--ink)]">{retentionLabel}</p>
         </div>
-      </header>
+        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            Active frontier
+          </p>
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
+            {frontier.length}
+          </p>
+        </div>
+        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            Due reviews
+          </p>
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
+            {dueSet.size}
+          </p>
+        </div>
+      </section>
+
+      <section
+        aria-label="Active mathematical frontier"
+        className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-5"
+      >
+        <h2 className="text-sm font-semibold text-[var(--ink)]">Active mathematical frontier</h2>
+        <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+          Unlocked topics ready to learn or continue.
+        </p>
+        {frontier.length === 0 ? (
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            The frontier is clear. A review keeps the vault strong.
+          </p>
+        ) : (
+          <ul className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
+            {frontier.map((node) => {
+              const score = state.mastery[node.id]?.masteryScore ?? 0;
+              const learning = state.mastery[node.id]?.status === "learning";
+              return (
+                <li
+                  key={node.id}
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--ink)]">{node.shortTitle}</p>
+                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
+                      Tier {node.tier} · {DOMAIN_LABELS[node.domain]}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                      {score}% mastery
+                    </p>
+                  </div>
+                  <Link
+                    href={`/session/${node.id}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                  >
+                    <span>{learning ? "Practice" : "Start"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-label="Branch depth" className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Branch depth</h2>
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Mastery and memory strength in each branch. Select one to focus the map.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={branch === "all"}
+            onClick={() => setBranch("all")}
+            className={
+              branch === "all"
+                ? "rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]"
+                : "rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            }
+          >
+            All branches
+          </button>
+        </div>
+        <ul className="grid min-w-0 gap-2">
+          {vaultStats.branches.map((item) => {
+            const depthPct = item.total === 0 ? 0 : Math.round((item.mastered / item.total) * 100);
+            const selected = branch === item.domain;
+            const memory =
+              item.retention === null ? "—" : `${Math.round(item.retention * 100)}%`;
+            return (
+              <li key={item.domain} className="min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={`${item.label} branch, ${item.mastered} of ${item.total} mastered`}
+                  onClick={() =>
+                    setBranch((current) => (current === item.domain ? "all" : item.domain))
+                  }
+                  className={[
+                    "flex w-full min-w-0 flex-col gap-2 rounded-[var(--radius)] border px-3 py-3 text-left sm:flex-row sm:items-center sm:gap-4",
+                    selected
+                      ? "border-[var(--accent)] bg-[var(--surface)]"
+                      : "border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)]",
+                  ].join(" ")}
+                >
+                  <span className="min-w-0 sm:w-52 sm:shrink-0">
+                    <span className="block text-sm font-semibold text-[var(--ink)]">{item.label}</span>
+                    <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-[var(--muted)]">
+                      {item.mastered} / {item.total}
+                    </span>
+                  </span>
+                  <span className="block h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--hairline)]">
+                    <span
+                      className="block h-full rounded-full bg-[var(--ok)]"
+                      style={{ width: `${depthPct}%` }}
+                    />
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
+                    <span>{item.retention === null ? "Unstarted" : "Memory"}</span>
+                    <span className="text-[var(--ink)]">{memory}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-1 text-xs">
+        {(
+          [
+            ["all", `All (${KNOWLEDGE_GRAPH.length})`],
+            ["ready", `Ready (${readyCount})`],
+            ["mastered", `Mastered (${masteredCount})`],
+            ["due", `Due (${dueSet.size})`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter(key)}
+            className={
+              filter === key
+                ? "rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 font-medium text-[var(--accent-fg)]"
+                : "rounded-[var(--radius)] px-3 py-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Compact Status & Edge Legend */}
       <div
@@ -420,11 +633,11 @@ export function KnowledgeMapClient() {
         </span>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         {/* Tiered DAG Canvas */}
         <div
           ref={containerRef}
-          className="relative space-y-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-6"
+          className="relative min-w-0 space-y-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-6"
         >
           {/* SVG Dependency Edges */}
           {svgSize.w > 0 && svgSize.h > 0 ? (
@@ -594,7 +807,7 @@ export function KnowledgeMapClient() {
         {/* Desktop Sticky Node Inspector */}
         <aside
           aria-label="Selected topic details"
-          className="hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 lg:sticky lg:top-6 lg:block"
+          className="hidden min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
         >
           {renderInspectorBody(false)}
         </aside>
@@ -612,7 +825,7 @@ export function KnowledgeMapClient() {
             role="dialog"
             aria-modal="true"
             aria-label={`Details for ${selected.title}`}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-y-auto rounded-t-2xl border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 shadow-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 shadow-2xl"
           >
             {renderInspectorBody(true)}
           </aside>

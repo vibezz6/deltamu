@@ -27,6 +27,16 @@ describe("formatChoiceToMath", () => {
     expect(formatChoiceToMath("(x - 3)(x + 1)")).toBe("$(x-3)(x+1)$");
   });
 
+  it("formats radicals, multiples of pi, and complex numbers", () => {
+    expect(formatChoiceToMath("3√2")).toBe("$3\\sqrt{2}$");
+    expect(formatChoiceToMath("3sqrt(2)")).toBe("$3\\sqrt{2}$");
+    expect(formatChoiceToMath("sqrt(3)/2")).toBe("$\\frac{\\sqrt{3}}{2}$");
+    expect(formatChoiceToMath("pi/2")).toBe("$\\frac{\\pi}{2}$");
+    expect(formatChoiceToMath("2pi/3")).toBe("$\\frac{2\\pi}{3}$");
+    expect(formatChoiceToMath("3 + 4i")).toBe("$3 + 4i$");
+    expect(formatChoiceToMath("-10 + 11i")).toBe("$-10 + 11i$");
+  });
+
   it("wraps algebraic expressions and leaves plain prose untouched", () => {
     expect(formatChoiceToMath("6x - 7")).toBe("$6x - 7$");
     expect(formatChoiceToMath("9 and -9")).toBe("9 and -9");

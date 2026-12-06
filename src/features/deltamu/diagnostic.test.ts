@@ -43,4 +43,33 @@ describe("DeltaMu Adaptive Diagnostic", () => {
     expect(result.masteredNodeIds).not.toContain("algebra-expressions");
     expect(result.frontierNodeIds.length).toBeGreaterThan(0);
   });
+
+  it("climbs from the middle into Algebra II, calculus, and linear algebra", () => {
+    let eng = createDiagnosticSession();
+    const seen: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const id = pickNextDiagnosticNodeId(eng);
+      expect(id).toBeTruthy();
+      seen.push(id!);
+      eng = advanceDiagnostic(eng, id!, { correct: true, responseMs: 1500 });
+    }
+    expect(seen).toContain("quadratic-formula");
+    expect(seen).toContain("unit-circle-radians");
+    expect(seen).toContain("derivatives-power-chain");
+    expect(eng.currentTier).toBe(10);
+    expect(pickNextDiagnosticNodeId(eng)).toBe("determinants-inverses");
+  });
+
+  it("credits a calculus pass down through earlier tiers and stops above that pass", () => {
+    const state = createInitialState(1000);
+    const { result } = applyDiagnosticToState(
+      state,
+      [{ nodeId: "limits-continuity", tier: 9, outcome: "correct-fast", responseMs: 5000 }],
+      9000,
+    );
+    expect(result.masteredNodeIds).toContain("limits-continuity");
+    expect(result.masteredNodeIds).toContain("rational-radical-expressions");
+    expect(result.masteredNodeIds).toContain("place-value");
+    expect(result.masteredNodeIds).not.toContain("eigenvalues-transformations");
+  });
 });
