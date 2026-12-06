@@ -43,6 +43,16 @@ async function pageOverflow(page: Page): Promise<number> {
   );
 }
 
+async function phantomMapEdges(page: Page): Promise<number> {
+  return page.locator("svg.pointer-events-none.absolute path").evaluateAll((paths) => {
+    return paths.filter((path) => {
+      const d = path.getAttribute("d") ?? "";
+      const nums = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+      return nums.length === 0 || nums.some((n) => !Number.isFinite(n) || n < -1);
+    }).length;
+  });
+}
+
 async function scratchpadPixels(page: Page): Promise<number> {
   return page.getByLabel("Scratchpad drawing canvas").evaluate((node) => {
     const canvas = node as HTMLCanvasElement;
@@ -1657,6 +1667,87 @@ test.describe("DeltaMu core UI", () => {
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+    }
+  });
+
+  test("calculus readiness, bonus shelf, and tier checkpoints hold at both viewports", async ({
+    page,
+  }) => {
+    const readiness =
+      "0 → Calculus readiness · 0% · 0 / 54 topics · Next: Tier 1 · Foundations";
+    await page.addInitScript(() => {
+      localStorage.removeItem("deltamu_state_v1");
+    });
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/today");
+      await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+      await expect(page.getByText(readiness)).toBeVisible();
+      await expect(page.getByRole("link", { name: /start next/i })).toBeVisible();
+      await expect(page.getByText("0 / 57")).toBeVisible();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+      await page.goto("/map");
+      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      const summary = page.getByRole("region", { name: "Vault summary" });
+      await expect(summary.getByText(readiness)).toBeVisible();
+      await expect(summary.getByText("Topics mastered")).toBeVisible();
+      await expect(summary.getByText("0 / 57")).toBeVisible();
+      await expect(summary.getByText("Ready to build")).toBeVisible();
+      await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
+      for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+        await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
+          "href",
+          `/session/quiz?tier=${tier}`,
+        );
+      }
+      await expect(page.getByRole("link", { name: "Tier 10 Stage Checkpoint" })).toHaveCount(0);
+      const matrix = page.getByRole("button", { name: /Matrix Operations/ });
+      await expect(matrix).toBeHidden();
+      await expect(page.getByText("These topics sit past the Calculus track.")).toBeHidden();
+      await expect.poll(() => page.locator("svg.pointer-events-none.absolute path").count()).toBeGreaterThan(0);
+      expect(await phantomMapEdges(page)).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+      await page.getByRole("button", { name: /Linear Algebra branch/ }).click();
+      await expect(matrix).toBeVisible();
+      await expect(page.getByText("These topics sit past the Calculus track.")).toBeVisible();
+      expect(await phantomMapEdges(page)).toBe(0);
+      await page.getByRole("button", { name: "All branches" }).click();
+      await expect(matrix).toBeHidden();
+
+      await page.getByText("Bonus: Beyond Calculus").click();
+      await expect(matrix).toBeVisible();
+      await expect(page.getByText("These topics sit past the Calculus track.")).toBeVisible();
+      expect(await phantomMapEdges(page)).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+      await page.getByRole("link", { name: "Tier 5 Stage Checkpoint" }).click();
+      await expect(page).toHaveURL(/\/session\/quiz\?tier=5$/);
+      await expect(page.getByText("Tier 5 Checkpoint · Problem 1 of 5")).toBeVisible();
+      await expect(page.getByText(/Mixed Mastery Quiz/)).toHaveCount(0);
+      await expect(page.getByText("Topic not found")).toHaveCount(0);
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      await expect(answer).toBeVisible();
+      await answer.fill("0");
+      await answer.press("Enter");
+      await expect(
+        page.getByText("Correct", { exact: true }).or(page.getByText(/not quite/i)),
+      ).toBeVisible();
+      await page.getByRole("button", { name: /next problem/i }).click();
+      await expect(page.getByText("Tier 5 Checkpoint · Problem 2 of 5")).toBeVisible();
+      await expect(page.getByText("Topic not found")).toHaveCount(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
     }
   });
 });

@@ -39,6 +39,7 @@ import { useDeltaMuState } from "./useDeltaMuState";
 interface SessionPlayerProps {
   mode: "lesson" | "review" | "quiz" | "slips";
   nodeId?: string;
+  tier?: number;
 }
 
 interface FeedbackState {
@@ -99,7 +100,7 @@ function refreshedMemoryLine(nodeIds: string[]): string | null {
   return `Refreshed earlier memory: ${titles.join(", ")}.`;
 }
 
-export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
+export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
   const {
     open: scratchpadOpen,
@@ -116,6 +117,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const isQuiz = mode === "quiz";
   const isSlips = mode === "slips";
   const isInterleaved = isReview && nodeId === undefined;
+  const quizTier =
+    typeof tier === "number" && Number.isInteger(tier) && tier >= 1 && tier <= 10
+      ? tier
+      : undefined;
 
   // Lessons start on the "learn" card unless already mastered/reviewing.
   // Slip repair starts in the drill so a cleared pattern is never a Learn card.
@@ -143,9 +148,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const attemptLock = useRef(false);
 
   const quizNodes = useMemo(
-    () => (isQuiz ? pickMixedQuizNodeIds(state, 5) : []),
+    () => (isQuiz ? pickMixedQuizNodeIds(state, 5, quizTier) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isQuiz, ready],
+    [isQuiz, ready, quizTier],
   );
 
   const reviewNodes = useMemo(
@@ -878,7 +883,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               : isInterleaved
                 ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
                 : isQuiz
-                  ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                  ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Mastery Quiz"} · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
                   : isReview
                     ? `Spaced Review · ${activeNode?.title ?? ""}`
                     : activeNode?.title}

@@ -1,7 +1,10 @@
 import {
+  CALCULUS_TRACK_TIERS,
   DOMAIN_LABELS,
   getFrontierNodes,
+  getNodeStatus,
   KNOWLEDGE_GRAPH,
+  TIER_LABELS,
 } from "./graph";
 import { DEFAULT_DAILY_GOAL_XP, retrievability } from "./mastery";
 import type { DeltaMuState, KnowledgeNode, StudyEvent, TaskItem } from "./types";
@@ -248,22 +251,123 @@ export function getDailyStats(
   };
 }
 
+export interface CalculusTierStat {
+  tier: (typeof CALCULUS_TRACK_TIERS)[number];
+  title: string;
+  total: number;
+  mastered: number;
+}
+
+export interface CalculusTrackStats {
+  tiers: CalculusTierStat[];
+  total: 54;
+  mastered: number;
+  readinessPct: number;
+  bottleneck: CalculusTierStat | null;
+}
+
+/** Mastery across Tiers 1–9. Tier 10 does not move the readiness percentage. */
+export function calculusTrackStats(state: DeltaMuState): CalculusTrackStats {
+  const tiers: CalculusTierStat[] = CALCULUS_TRACK_TIERS.map((tier) => {
+    const nodes = KNOWLEDGE_GRAPH.filter((node) => node.tier === tier);
+    const mastered = nodes.filter((node) => state.mastery[node.id]?.status === "mastered").length;
+    return {
+      tier,
+      title: TIER_LABELS[tier].title,
+      total: nodes.length,
+      mastered,
+    };
+  });
+  const mastered = tiers.reduce((sum, tier) => sum + tier.mastered, 0);
+  return {
+    tiers,
+    total: 54,
+    mastered,
+    readinessPct: Math.round((mastered / 54) * 100),
+    bottleneck: tiers.find((tier) => tier.mastered < tier.total) ?? null,
+  };
+}
+
+export function formatCalculusReadiness(stats: CalculusTrackStats): string {
+  const next = stats.bottleneck ? `Next: ${stats.bottleneck.title}` : "Next: Calculus ready";
+  return `0 → Calculus readiness · ${stats.readinessPct}% · ${stats.mastered} / ${stats.total} topics · ${next}`;
+}
+
+function isQuizTierFilter(value: number | undefined): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
+}
+
+/**
+ * Mixed quiz ids.
+ * An omitted or invalid tier keeps today's behavior: weakest mastered topics,
+ * or the three-node fallback when nothing is mastered.
+ * A tier 1–10 filter orders due mastered (weakest retrievability), learning,
+ * available, other mastered, then locked, and round-robins up to `count`.
+ */
 export function pickMixedQuizNodeIds(
   state: DeltaMuState,
   count = 5,
+  tierFilter?: number,
   now = Date.now(),
 ): string[] {
-  const mastered = KNOWLEDGE_GRAPH.filter(
-    (n) => state.mastery[n.id]?.status === "mastered",
-  ).map((n) => ({
-    id: n.id,
-    r: retrievability(state.mastery[n.id], now),
-  }));
+  if (!isQuizTierFilter(tierFilter)) {
+    const mastered = KNOWLEDGE_GRAPH.filter(
+      (n) => state.mastery[n.id]?.status === "mastered",
+    ).map((n) => ({
+      id: n.id,
+      r: retrievability(state.mastery[n.id], now),
+    }));
 
-  mastered.sort((a, b) => a.r - b.r);
-  const chosen = mastered.slice(0, count).map((m) => m.id);
-  if (chosen.length === 0) return ["place-value", "multi-digit-ops", "order-of-ops"];
-  return chosen;
+    mastered.sort((a, b) => a.r - b.r);
+    const chosen = mastered.slice(0, count).map((m) => m.id);
+    if (chosen.length === 0) return ["place-value", "multi-digit-ops", "order-of-ops"];
+    return chosen;
+  }
+
+  const nodes = KNOWLEDGE_GRAPH.filter((node) => node.tier === tierFilter);
+  const dueIds = new Set(
+    getDueReviewNodes(state, now)
+      .filter((item) => item.node.tier === tierFilter)
+      .map((item) => item.node.id),
+  );
+  const dueMastered: Array<{ id: string; r: number }> = [];
+  const learning: string[] = [];
+  const available: string[] = [];
+  const otherMastered: Array<{ id: string; r: number }> = [];
+  const locked: string[] = [];
+
+  for (const node of nodes) {
+    const status = getNodeStatus(node.id, state.mastery);
+    if (status === "mastered" && dueIds.has(node.id)) {
+      dueMastered.push({ id: node.id, r: retrievability(state.mastery[node.id], now) });
+    } else if (status === "learning") {
+      learning.push(node.id);
+    } else if (status === "available") {
+      available.push(node.id);
+    } else if (status === "mastered") {
+      otherMastered.push({ id: node.id, r: retrievability(state.mastery[node.id], now) });
+    } else {
+      locked.push(node.id);
+    }
+  }
+
+  dueMastered.sort((a, b) => a.r - b.r);
+  otherMastered.sort((a, b) => a.r - b.r);
+  const ordered = [
+    ...dueMastered.map((item) => item.id),
+    ...learning,
+    ...available,
+    ...otherMastered.map((item) => item.id),
+    ...locked,
+  ];
+  if (ordered.length === 0) return ordered;
+  if (ordered.length >= count) return ordered.slice(0, count);
+
+  const queue: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    queue.push(ordered[index % ordered.length]!);
+  }
+  return queue;
 }
 
 export function summarizeEventsAccuracy(events: StudyEvent[]): {

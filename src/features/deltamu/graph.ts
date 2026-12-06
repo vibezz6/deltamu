@@ -20,6 +20,9 @@ export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> 
   10: { title: "Tier 10 · Linear Algebra", subtitle: "Matrices, determinants, inverses, eigenvalues" },
 };
 
+/** Tiers on the 0 → Calculus track. Tier 10 is bonus depth past calculus. */
+export const CALCULUS_TRACK_TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
 export const DOMAIN_LABELS: Record<MathDomain, string> = {
   foundations: "Foundations",
   "fractions-decimals": "Fractions & Decimals",

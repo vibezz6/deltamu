@@ -26,6 +26,7 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { retrievability } from "./mastery";
+import { calculusTrackStats, formatCalculusReadiness } from "./taskFeed";
 import { activeMistakeSlips } from "./storage";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -45,6 +46,9 @@ export function KnowledgeMapClient() {
   const { state } = useDeltaMuState();
   const [filter, setFilter] = useState<FilterMode>("all");
   const [branch, setBranch] = useState<MathDomain | "all">("all");
+  const [bonusOpen, setBonusOpen] = useState(false);
+  const linearAlgebraFocused = branch === "matrices-linear-algebra";
+  const bonusShelfOpen = linearAlgebraFocused || bonusOpen;
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -141,6 +145,7 @@ export function KnowledgeMapClient() {
       const toEl = nodeRefs.current[node.id];
       if (!toEl) continue;
       const toRect = toEl.getBoundingClientRect();
+      if (toRect.width === 0 || toRect.height === 0) continue;
       const x2 = toRect.left - cRect.left + toRect.width / 2;
       const y2 = toRect.top - cRect.top;
 
@@ -148,6 +153,7 @@ export function KnowledgeMapClient() {
         const fromEl = nodeRefs.current[pid];
         if (!fromEl) continue;
         const fromRect = fromEl.getBoundingClientRect();
+        if (fromRect.width === 0 || fromRect.height === 0) continue;
         const x1 = fromRect.left - cRect.left + fromRect.width / 2;
         const y1 = fromRect.top - cRect.top + fromRect.height;
 
@@ -161,7 +167,7 @@ export function KnowledgeMapClient() {
 
   useLayoutEffect(() => {
     recomputeEdges();
-  }, [filter, branch, selectedId, state.mastery, recomputeEdges]);
+  }, [filter, branch, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -436,6 +442,9 @@ export function KnowledgeMapClient() {
         aria-label="Vault summary"
         className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
+        <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--muted)] sm:col-span-2 lg:col-span-4">
+          {formatCalculusReadiness(calculusTrackStats(state))}
+        </p>
         <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
             Topics mastered
@@ -761,10 +770,10 @@ export function KnowledgeMapClient() {
             ).length;
             const tierPct = Math.round((tierMastered / allInTier.length) * 100);
 
-            return (
-              <div key={tier} className="relative z-10 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-2">
-                  <div>
+            const tierSection = (
+              <div key={tier} className="relative z-10 min-w-0 space-y-2.5">
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-2">
+                  <div className="min-w-0">
                     <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]">
                       {TIER_LABELS[tier].title}
                     </h2>
@@ -773,7 +782,16 @@ export function KnowledgeMapClient() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                    {tier <= 9 ? (
+                      <Link
+                        href={`/session/quiz?tier=${tier}`}
+                        aria-label={`Tier ${tier} Stage Checkpoint`}
+                        className="text-xs font-medium text-[var(--accent)] hover:underline"
+                      >
+                        Stage Checkpoint
+                      </Link>
+                    ) : null}
                     <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--hairline)]">
                       <div
                         className="h-full rounded-full bg-[var(--ok)] transition-all"
@@ -856,6 +874,32 @@ export function KnowledgeMapClient() {
                   })}
                 </div>
               </div>
+            );
+
+            if (tier !== 10) return tierSection;
+            return (
+              <details
+                key={tier}
+                open={bonusShelfOpen}
+                onToggle={(event) => {
+                  if (linearAlgebraFocused) return;
+                  setBonusOpen(event.currentTarget.open);
+                }}
+                className="relative z-10 min-w-0"
+              >
+                <summary
+                  className="cursor-pointer font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]"
+                  onClick={(event) => {
+                    if (linearAlgebraFocused) event.preventDefault();
+                  }}
+                >
+                  Bonus: Beyond Calculus
+                </summary>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
+                  These topics sit past the Calculus track.
+                </p>
+                <div className="mt-3">{tierSection}</div>
+              </details>
             );
           })}
         </div>
