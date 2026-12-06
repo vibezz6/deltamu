@@ -34,6 +34,15 @@ export interface KnowledgeNode {
   workedExamples: [WorkedExample, WorkedExample];
 }
 
+/** A recognizable wrong answer, with a calm note on what slipped and why. */
+export interface MistakePattern {
+  id: string;
+  /** Wrong answer this slip produces. */
+  answer: string;
+  /** Plain-English diagnosis. May include $-delimited math. */
+  diagnosis: string;
+}
+
 export interface GeneratedProblem {
   id: string;
   nodeId: string;
@@ -45,6 +54,10 @@ export interface GeneratedProblem {
   steps: string[];
   targetSeconds: number;
   formatConstraint?: "simplified-fraction" | "decimal";
+  /** Same-move family so a fresh twin keeps the identical pattern. */
+  patternId?: string;
+  /** Known slips for this exact problem, most specific first. */
+  mistakePatterns?: MistakePattern[];
 }
 
 export interface NodeMastery {
