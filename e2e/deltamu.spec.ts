@@ -551,7 +551,11 @@ test.describe("DeltaMu core UI", () => {
     await expect(workbench.getByRole("tab", { name: "Steps" })).toBeEnabled();
     await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "false");
     await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
-    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
 
     await expect.poll(() => scratchpadPixels(page)).toBe(0);
     await dragScratchpad(page);
@@ -653,7 +657,11 @@ test.describe("DeltaMu core UI", () => {
     await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "true");
     await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "false");
     await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
-    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
 
     const step1 = workbench.getByRole("textbox", { name: "Step 1" });
     await step1.fill("3x - 7 = 2x + 5");
@@ -725,6 +733,7 @@ test.describe("DeltaMu core UI", () => {
 
     await page.goto("/diagnostic");
     await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
     const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
     await expect.poll(async () => scratchpad.getAttribute("aria-pressed")).toBe("true");
     await page.getByRole("tab", { name: "Steps" }).click();
@@ -744,6 +753,8 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText(/Question 1 of/)).toBeVisible();
     await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
     await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Tools" })).toBeDisabled();
 
     await page.getByRole("button", { name: "Choices", exact: true }).click();
     const prompt = await promptText(page);
@@ -755,6 +766,163 @@ test.describe("DeltaMu core UI", () => {
 
     await page.setViewportSize({ width: 375, height: 800 });
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("diagnostic shows Draw when a reference tab was saved", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "deltamu_workbench_v1",
+        JSON.stringify({ open: true, paper: "dots", tab: "reference" }),
+      );
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/diagnostic");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await expect(workbench).toBeVisible();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    const stored = await page.evaluate(() => localStorage.getItem("deltamu_workbench_v1"));
+    expect(JSON.parse(stored ?? "null")).toEqual({ open: true, paper: "dots", tab: "reference" });
+  });
+
+  test("view examples opens reference in place and keeps the attempt", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await dragScratchpad(page);
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(20);
+
+    await workbench.getByRole("tab", { name: "Steps" }).click();
+    await workbench.getByRole("textbox", { name: "Step 1" }).fill("3 tens");
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill("70");
+    await page.getByRole("button", { name: "View Examples", exact: true }).click();
+
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(workbench.getByText("Core Idea", { exact: true })).toBeVisible();
+    await expect(workbench.getByText("Worked Examples", { exact: true })).toBeVisible();
+    await expect(answer).toHaveValue("70");
+    await expect(page.getByRole("button", { name: /start mastery practice/i })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+    const notes = workbench.getByRole("region", { name: "Reference notes" });
+    await notes.focus();
+    await page.keyboard.press("h");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await notes.focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Choices", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Type", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toHaveValue("70");
+
+    await workbench.getByRole("tab", { name: "Steps" }).click();
+    await expect(workbench.getByRole("textbox", { name: "Step 1" })).toHaveValue("3 tens");
+    await workbench.getByRole("tab", { name: "Draw" }).click();
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(20);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("walk me through awards guided XP and a fresh twin still scores unassisted", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    await expect(page.getByRole("button", { name: "Walk me through", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Walk me through", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Walk me through", exact: true }).click();
+    await expect(page.getByText(/Guided step 1 of/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Guided steps" }).getByRole("listitem")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Type", exact: true }).click();
+    await expect(page.getByText(/Guided step 1 of/)).toBeVisible();
+
+    for (let i = 0; i < 6; i++) {
+      const reveal = page.getByRole("button", { name: "Reveal next step", exact: true });
+      if ((await reveal.count()) === 0) break;
+      await reveal.click();
+    }
+    await expect(page.getByText(/Guided step 2 of/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Guided steps" }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText(/99% cap/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Reveal next step", exact: true })).toHaveCount(0);
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Solved with guided steps — try a fresh twin on your own to build mastery"),
+    ).toBeVisible();
+    await expect(page.getByText(/· \+2 XP/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try a fresh twin", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next Problem", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Walk me through", exact: true })).toBeVisible();
+    await expect(page.getByText(/Guided step/)).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toHaveValue("");
+
+    const twin = page.getByRole("textbox", { name: "Answer input" });
+    await twin.fill(await readPlaceValueAnswer(page));
+    await twin.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByText(/· \+5 XP/)).toBeVisible();
+    await expect(
+      page.getByText("Solved with guided steps — try a fresh twin on your own to build mastery"),
+    ).toHaveCount(0);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("factoring reference stays inside desktop and mobile viewports", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/factoring-quadratics");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await workbench.getByRole("tab", { name: "Reference" }).click();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(workbench.getByText("Core Idea", { exact: true })).toBeVisible();
+    await expect(workbench.getByText("Both factors positive")).toBeVisible();
+    await expect(workbench.getByText("A negative constant")).toBeVisible();
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
 });

@@ -44,6 +44,7 @@ interface FeedbackState {
   responseSec: number;
   userAnswer: string;
   fireCredited: string[];
+  assisted: boolean;
 }
 
 const PACE_LABELS: Record<FluencyBand, string> = {
@@ -99,6 +100,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     open: scratchpadOpen,
     paper: scratchpadPaper,
     tab: workbenchTab,
+    setOpen: setScratchpadOpen,
     setPaper: setScratchpadPaper,
     setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
@@ -125,6 +127,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
   const [twin, setTwin] = useState<GeneratedProblem | null>(null);
   const [stepCursor, setStepCursor] = useState(1);
+  const [guideCursor, setGuideCursor] = useState(0);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const focusAnswerRef = useRef(false);
@@ -192,10 +195,12 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       );
 
       const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
+      const assisted = guideCursor > 0;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
         kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
+        assisted,
       });
 
       let persisted = outcome.state;
@@ -231,12 +236,14 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         responseSec: Number((responseMs / 1000).toFixed(1)),
         userAnswer: rawInput,
         fireCredited: outcome.fireCreditedNodeIds,
+        assisted,
       });
     },
-    [activeNodeId, commitState, feedback, isQuiz, isReview, problem, state],
+    [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, problem, state],
   );
 
   const handleNextProblem = useCallback(() => {
+    setGuideCursor(0);
     if (goalReached) {
       setPhase("complete");
       return;
@@ -257,6 +264,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       (seedBase + questionIndex * 7919 + twinSalt.current * 104729) >>> 0,
     );
     setTwin(next);
+    setGuideCursor(0);
     setStepCursor(1);
     setFeedback(null);
     setShowHint(false);
@@ -398,6 +406,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             tab={workbenchTab}
             onTabChange={setWorkbenchTab}
             onUseAnswer={applyStepAnswer}
+            reference={node}
           />
         }
         header={
@@ -682,6 +691,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           tab={workbenchTab}
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
+          reference={activeNode}
         />
       }
       header={
@@ -698,7 +708,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           {!isQuiz && !isReview && node && !feedback ? (
             <button
               type="button"
-              onClick={() => setPhase("learn")}
+              onClick={() => {
+                setScratchpadOpen(true);
+                setWorkbenchTab("reference");
+              }}
               className="text-xs text-[var(--accent)] hover:underline"
             >
               View Examples
@@ -796,6 +809,40 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           </div>
         ) : null}
 
+        {guideCursor > 0 && !feedback ? (
+          <div className="mt-4 min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              Guided step {guideCursor} of {problem.steps.length}
+            </p>
+            <ol
+              aria-label="Guided steps"
+              className="mt-2 min-w-0 max-w-full list-decimal space-y-1.5 pl-5 text-sm text-[var(--ink)]"
+            >
+              {problem.steps.slice(0, guideCursor).map((step, i) => (
+                <li key={i} className="min-w-0 max-w-full overflow-x-auto">
+                  <MathText text={step} />
+                </li>
+              ))}
+            </ol>
+            {guideCursor < problem.steps.length ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setGuideCursor((n) => Math.min(problem.steps.length, n + 1))
+                }
+                className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
+              >
+                <span>Reveal next step</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            ) : (
+              <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
+                Guided solves stay below mastery (99% cap). A fresh twin on your own is what reaches 100%.
+              </p>
+            )}
+          </div>
+        ) : null}
+
         {!feedback ? (
           answerMode === "type" ? (
             <form
@@ -821,14 +868,25 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               <MathKeypad onInsert={insertToken} />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowHint((h) => !h)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                  <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
-                </button>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((h) => !h)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                    <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
+                  </button>
+                  {problem.steps.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      <span>Walk me through</span>
+                    </button>
+                  ) : null}
+                </div>
                 <button
                   type="submit"
                   disabled={!typed.trim()}
@@ -860,15 +918,26 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 ))}
               </div>
               <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => setShowHint((h) => !h)}
-                  className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                >
-                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                  <span>{showHint ? "Hide hint" : "Hint"}</span>
-                  <span className="font-mono text-[10px] text-[var(--muted)]">H</span>
-                </button>
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((h) => !h)}
+                    className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                  >
+                    <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                    <span>{showHint ? "Hide hint" : "Hint"}</span>
+                    <span className="font-mono text-[10px] text-[var(--muted)]">H</span>
+                  </button>
+                  {problem.steps.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      <span>Walk me through</span>
+                    </button>
+                  ) : null}
+                </div>
                 <span className="font-mono text-[10px] text-[var(--muted)]">1–4</span>
               </div>
             </div>
@@ -969,6 +1038,12 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{attemptMemoryLine}</p>
               ) : null}
 
+              {feedback.correct && feedback.assisted ? (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+                  Solved with guided steps — try a fresh twin on your own to build mastery
+                </p>
+              ) : null}
+
               {!feedback.correct && feedback.userAnswer.trim() ? (
                 <p className="mt-2 text-xs text-[var(--muted)]">
                   Your answer:{" "}
@@ -1030,11 +1105,15 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             </div>
 
             <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              {!feedback.correct ? (
+              {!feedback.correct || feedback.assisted ? (
                 <button
                   type="button"
                   onClick={handleFreshTwin}
-                  className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  className={
+                    feedback.correct && feedback.assisted
+                      ? "inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                      : "inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  }
                 >
                   <span>Try a fresh twin</span>
                 </button>
@@ -1044,7 +1123,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 </span>
               )}
               <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {!feedback.correct ? (
+                {!feedback.correct || feedback.assisted ? (
                   <span className="font-mono text-[11px] text-[var(--muted)]">
                     Enter continues
                   </span>
