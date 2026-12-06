@@ -307,11 +307,41 @@ describe("DeltaMu Knowledge Graph", () => {
         const html = katex.renderToString(node.formula, { throwOnError: false, displayMode: true });
         expect(html, node.id).not.toContain("katex-error");
       }
+      if (node.calculusBridge) expectCleanMath(node.calculusBridge);
       for (const example of node.workedExamples) {
         expectCleanMath(example.prompt);
         for (const step of example.steps) expectCleanMath(step);
       }
     }
+  });
+
+  it("adds a calculus bridge on eight tier 1–8 nodes and nowhere else", () => {
+    expect(KNOWLEDGE_GRAPH.length).toBe(57);
+    const bridgedIds = [
+      "fraction-meaning",
+      "fraction-mul-div",
+      "integer-exponents",
+      "slope-intercept",
+      "factoring-quadratics",
+      "rational-radical-expressions",
+      "exponentials-logarithms",
+      "unit-circle-radians",
+    ] as const;
+    for (const id of bridgedIds) {
+      const node = getNode(id);
+      expect(node?.tier, id).toBeLessThanOrEqual(8);
+      expect(node?.calculusBridge, id).toEqual(expect.any(String));
+      expect(node?.calculusBridge, id).toContain("\\frac");
+      expect(node?.calculusBridge, id).not.toContain("\\dfrac");
+      expect(node?.calculusBridge, id).not.toMatch(/\bGED\b/i);
+      expectCleanMath(node?.calculusBridge ?? "");
+    }
+    for (const node of KNOWLEDGE_GRAPH) {
+      if (!(bridgedIds as readonly string[]).includes(node.id)) {
+        expect(node.calculusBridge, node.id).toBeUndefined();
+      }
+    }
+    expect(JSON.stringify(KNOWLEDGE_GRAPH)).not.toMatch(/\bGED\b/i);
   });
 
   it("gates downstream nodes behind prerequisites", () => {

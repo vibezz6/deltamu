@@ -25,6 +25,14 @@ describe("sessionKeyAction", () => {
       expect(sessionKeyAction(key({ key: "Enter", ...extra }))).toBe("ignore");
     }
     expect(sessionKeyAction(key({ key: "Enter", phase: "learn" }))).toBe("ignore");
+    expect(
+      sessionKeyAction({
+        key: "Enter",
+        phase: "learn",
+        hasFeedback: false,
+        answerMode: "type",
+      }),
+    ).toBe("ignore");
     expect(sessionKeyAction(key({ key: "h", phase: "complete" }))).toBe("ignore");
     expect(sessionKeyAction(key({ key: "1", phase: "learn" }))).toBe("ignore");
   });

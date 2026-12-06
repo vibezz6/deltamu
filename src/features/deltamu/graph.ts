@@ -246,6 +246,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["factors-multiples"],
     lessonSlug: "prep-fractions-parts-line",
     idea: "The bottom number (denominator) names the size of one equal piece; the top number (numerator) counts how many pieces you have. Scaling top and bottom by the same factor keeps the value identical.",
+    calculusBridge:
+      "Calculus cancels a shared factor in the difference quotient $\\frac{f(x+h)-f(x)}{h}$ before the limit is taken.",
     formula: "\\frac{a}{b} = \\frac{a \\cdot k}{b \\cdot k}",
     diagram: {
       kind: "fraction-bar",
@@ -327,6 +329,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 20,
     prerequisites: ["fraction-meaning"],
     idea: "Multiply fractions straight across (top $\\times$ top, bottom $\\times$ bottom). To divide by a fraction, multiply by its reciprocal (flip top and bottom).",
+    calculusBridge:
+      "The quotient rule multiplies by a reciprocal: $\\frac{d}{dx}\\left(\\frac{u}{v}\\right)=\\frac{v u' - u v'}{v^{2}}$.",
     formula: "\\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\times \\frac{d}{c}",
     diagram: {
       kind: "fraction-bar",
@@ -849,6 +853,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["exponents-roots", "algebra-expressions"],
     idea: "When bases match: multiplying adds exponents ($x^a \\cdot x^b = x^{a+b}$), dividing subtracts them ($x^a / x^b = x^{a-b}$), and raising a power to a power multiplies them.",
+    calculusBridge:
+      "The power rule turns an exponent into a coefficient, $\\frac{d}{dx}x^{n}=nx^{n-1}$.",
     formula: "x^a \\cdot x^b = x^{a+b}, \\quad (x^a)^b = x^{ab}, \\quad x^0 = 1",
     workedExamples: [
       {
@@ -1013,6 +1019,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 26,
     prerequisites: ["two-step-equations", "ratios-rates"],
     idea: "Slope $m$ measures steepness (rise over run); $b$ is the $y$-intercept where the line crosses the vertical axis at $x = 0$.",
+    calculusBridge:
+      "A derivative is the slope of the tangent, so $f'(a)=\\frac{dy}{dx}$ is the $m$ in $y=f(a)+m(x-a)$.",
     formula: "m = \\frac{y_2 - y_1}{x_2 - x_1}, \\quad y = mx + b",
     diagram: {
       kind: "coordinate",
@@ -1273,6 +1281,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["like-terms-distributive", "multi-step-equations"],
     idea: "A monic trinomial $x^2 + bx + c$ factors as $(x + p)(x + q)$ when $p$ and $q$ multiply to $c$ and add to $b$. The area model shows those two side lengths.",
+    calculusBridge:
+      "Critical points are the roots of a derivative, and factoring $x^{2}+bx+c=(x-r)(x-s)$ finds where the tangent slope $\\frac{dy}{dx}$ is $0$.",
     formula: "x^2 + bx + c = (x+p)(x+q),\\quad p+q = b,\\quad pq = c",
     diagram: {
       kind: "rectangle",
@@ -1795,6 +1805,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["polynomial-operations", "exponents-roots"],
     idea: "A square root is simplest when no perfect-square factor remains inside. A rational expression is simplest when shared factors are canceled, and the canceled factor still restricts the domain.",
+    calculusBridge:
+      "Derivative limits cancel a factor in $\\frac{x^{2}-a^{2}}{x-a}$, and roots enter the power rule as $\\sqrt{x}=x^{1/2}$.",
     formula: "\\sqrt{a^2 b}=a\\sqrt{b}\\ (a\\ge 0),\\quad \\frac{x^2-n^2}{x-n}=x+n\\ (x\\neq n)",
     workedExamples: [
       {
@@ -1827,6 +1839,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["integer-exponents", "graphing-lines"],
     idea: "An exponential $b^x$ multiplies by the base $b$ each time the exponent grows by $1$. A logarithm asks the inverse question: $\\log_b y$ is the exponent that turns $b$ into $y$.",
+    calculusBridge:
+      "The natural exponential is its own derivative, $\\frac{d}{dx}e^{x}=e^{x}$, and $\\ln x$ undoes it via $\\frac{d}{dx}\\ln x=\\frac{1}{x}$.",
     formula: "\\log_b(b^x)=x,\\quad b^{\\log_b y}=y",
     workedExamples: [
       {
@@ -1929,6 +1943,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 32,
     prerequisites: ["right-triangle-trig", "circles"],
     idea: "A radian is the radius laid along the circle, so a half turn is $\\pi$. On the unit circle, cosine is the horizontal coordinate and sine is the vertical coordinate of that angle.",
+    calculusBridge:
+      "Sine and cosine are differentiated in radians, where the unit circle gives $\\frac{d}{dx}\\sin x=\\cos x$.",
     formula: "180^{\\circ}=\\pi,\\quad \\sin^2\\theta+\\cos^2\\theta=1",
     diagram: {
       kind: "unit-circle",

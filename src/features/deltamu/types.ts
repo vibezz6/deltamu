@@ -43,6 +43,8 @@ export interface KnowledgeNode {
   prerequisites: string[];
   lessonSlug?: string;
   idea: string;
+  /** One-sentence Calculus I link. Inline `$...$` only. Omitted when there is no bridge. */
+  calculusBridge?: string;
   formula?: string;
   /** Figure shown with the core idea on the learn card. */
   diagram?: TeachVisualSpec;

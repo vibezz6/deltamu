@@ -1445,6 +1445,122 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
 
+  test("quick check and the calculus bridge stay optional on the learn card", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    const saved = {
+      version: 1,
+      dailyGoalXp: 40,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [],
+      updatedAt: 1,
+    };
+    await page.addInitScript((state) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(state));
+    }, saved);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/fraction-meaning");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Why Calculus needs this").first()).toBeVisible();
+
+    const start = page.getByRole("button", { name: /start mastery practice/i });
+    await expect(start).toBeEnabled();
+    const beforePractice = await page.evaluate(() => localStorage.getItem("deltamu_state_v1"));
+    await start.click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Quick check" })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("deltamu_state_v1"))).toBe(beforePractice);
+
+    await page.goto("/session/fraction-meaning");
+    await expect(page.getByText("Why Calculus needs this").first()).toBeVisible();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await workbench.getByRole("tab", { name: "Reference" }).click();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(workbench.getByText("Why Calculus needs this")).toBeVisible();
+    await expect(workbench.getByText("Core Idea", { exact: true })).toBeVisible();
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    }
+
+    const quick = page.getByRole("region", { name: "Quick check" });
+    await expect(quick.getByRole("button", { name: "Check" })).toBeDisabled();
+    const promptTex =
+      (await quick.locator(".katex-mathml annotation").first().textContent()) ?? "";
+    const fraction = promptTex.match(/\\frac\{(\d+)\}\{(\d+)\}/);
+    if (!fraction) throw new Error(`Unparsed quick check prompt: ${promptTex}`);
+    const numerator = Number(fraction[1]);
+    const denominator = Number(fraction[2]);
+    let x = numerator;
+    let y = denominator;
+    while (y !== 0) {
+      const next = x % y;
+      x = y;
+      y = next;
+    }
+    const divisor = x || 1;
+    const simplified = `${numerator / divisor}/${denominator / divisor}`;
+
+    const beforeCheck = await page.evaluate(() => localStorage.getItem("deltamu_state_v1"));
+    const answer = quick.getByRole("textbox", { name: "Quick check answer" });
+    await answer.fill("0");
+    await quick.getByRole("button", { name: "Check" }).click();
+    await expect(quick.getByText("Not quite — see why")).toBeVisible();
+    await expect(quick.getByRole("listitem").first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("deltamu_state_v1"))).toBe(beforeCheck);
+    await expect(page.getByRole("button", { name: /start mastery practice/i })).toBeEnabled();
+    for (const size of [
+      { width: 375, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+
+    await page.goto("/session/fraction-meaning");
+    const retry = page.getByRole("region", { name: "Quick check" });
+    const retryInput = retry.getByRole("textbox", { name: "Quick check answer" });
+    const retryCheck = retry.getByRole("button", { name: "Check" });
+    await expect(async () => {
+      await retryInput.fill(simplified);
+      await expect(retryInput).toHaveValue(simplified);
+      await expect(retryCheck).toBeEnabled();
+    }).toPass();
+    await retryCheck.click();
+    await expect(retry.getByText("Spot on — ready for mastery practice")).toBeVisible();
+    await expect(retry.getByText("Not quite — see why")).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("deltamu_state_v1"))).toBe(beforeCheck);
+    await expect(page.getByRole("button", { name: /start mastery practice/i })).toBeEnabled();
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    }
+    expect(errors).toEqual([]);
+  });
+
   test("foundational learn cards keep their figures inside the viewport", async ({ page }) => {
     for (const nodeId of ["integers-negatives", "fraction-meaning", "percent-basics"]) {
       await page.setViewportSize({ width: 375, height: 800 });
