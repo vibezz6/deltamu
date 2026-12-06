@@ -24,7 +24,7 @@ import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { sessionKeyAction, type SessionKeyTarget } from "./sessionKeys";
-import { getDueReviewNodes, pickMixedQuizNodeIds } from "./taskFeed";
+import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -67,6 +67,18 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
   };
 }
 
+const EMPTY_PROBLEM: GeneratedProblem = {
+  id: "empty",
+  nodeId: "",
+  prompt: "",
+  answer: "",
+  acceptableAnswers: [],
+  choices: [],
+  hint: "",
+  steps: [],
+  targetSeconds: 30,
+};
+
 function refreshedMemoryLine(nodeIds: string[]): string | null {
   const titles = nodeIds
     .map((id) => getNode(id)?.shortTitle)
@@ -81,6 +93,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const isReview = mode === "review";
   const isQuiz = mode === "quiz";
+  const isInterleaved = isReview && nodeId === undefined;
 
   // Lessons start on the "learn" card unless already mastered/reviewing
   const [phase, setPhase] = useState<"learn" | "drill" | "complete">(
@@ -109,13 +122,22 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     [isQuiz, ready],
   );
 
-  const activeNodeId = isQuiz
-    ? quizNodes[questionIndex % Math.max(1, quizNodes.length)] ?? "place-value"
-    : nodeId ?? "place-value";
+  const reviewNodes = useMemo(
+    () => (isInterleaved ? pickInterleavedReviewNodeIds(state) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isInterleaved, ready],
+  );
 
-  const activeNode = getNode(activeNodeId);
+  const activeNodeId: string | undefined = isInterleaved
+    ? reviewNodes[questionIndex]
+    : isQuiz
+      ? quizNodes[questionIndex % Math.max(1, quizNodes.length)] ?? "place-value"
+      : nodeId ?? "place-value";
+
+  const activeNode = activeNodeId ? getNode(activeNodeId) : undefined;
 
   const baseProblem: GeneratedProblem = useMemo(() => {
+    if (!activeNodeId) return EMPTY_PROBLEM;
     return generateProblem(
       activeNodeId,
       seedBase + questionIndex * 7919 + activeNodeId.length * 97,
@@ -132,10 +154,19 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
 
   const currentMastery = node ? state.mastery[node.id] : undefined;
   const masteryPct = currentMastery?.masteryScore ?? 0;
+  const goalReached =
+    (isQuiz && sessionTotal >= 5) ||
+    (isInterleaved && reviewNodes.length > 0 && sessionTotal >= reviewNodes.length) ||
+    (isReview && !isInterleaved && sessionCorrect >= 3) ||
+    (!isQuiz &&
+      !isReview &&
+      (activeNodeId
+        ? (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD
+        : false));
 
   const submitAnswer = useCallback(
     (rawInput: string) => {
-      if (feedback || attemptLock.current) return;
+      if (!activeNodeId || feedback || attemptLock.current) return;
       attemptLock.current = true;
       const responseMs = Math.max(400, Date.now() - startTimeRef.current);
       const correct = checkMathAnswer(
@@ -179,14 +210,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   );
 
   const handleNextProblem = useCallback(() => {
-    const targetReached =
-      (isQuiz && sessionTotal >= 5) ||
-      (isReview && sessionCorrect >= 3) ||
-      (!isQuiz &&
-        !isReview &&
-        (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD);
-
-    if (targetReached) {
+    if (goalReached) {
       setPhase("complete");
       return;
     }
@@ -197,7 +221,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     setShowHint(false);
     setTyped("");
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, isQuiz, isReview, sessionCorrect, sessionTotal, state.mastery]);
+  }, [goalReached]);
 
   const handleFreshTwin = useCallback(() => {
     twinSalt.current += 1;
@@ -213,6 +237,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   }, [problem, questionIndex, seedBase]);
 
   useEffect(() => {
+    if (isInterleaved && reviewNodes.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const action = sessionKeyAction({
         key: e.key,
@@ -251,8 +276,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     answerMode,
     feedback,
     handleNextProblem,
+    isInterleaved,
     phase,
     problem.choices,
+    reviewNodes.length,
     submitAnswer,
     typed,
   ]);
@@ -274,7 +301,29 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     });
   };
 
-  if (!isQuiz && !node) {
+  if (isInterleaved && !ready) return null;
+
+  if (isInterleaved && reviewNodes.length === 0) {
+    return (
+      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <p className="prep-meta">DeltaMu · Interleaved Review</p>
+        <h1 className="prep-display mt-2">Nothing is ready to mix yet</h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          Interleaved review mixes mastered topics in one sitting. Continue on
+          Today&rsquo;s Feed, and this queue will be here once a topic is mastered.
+        </p>
+        <Link
+          href="/today"
+          className="mt-6 inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+        >
+          <span>Back to Today&rsquo;s Feed</span>
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      </div>
+    );
+  }
+
+  if (!isQuiz && !isInterleaved && !node) {
     return (
       <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
         <h1 className="text-lg font-semibold text-[var(--ink)]">Topic not found</h1>
@@ -397,9 +446,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     const unlocked = node ? getDependents(node.id) : [];
     const stillMastered = node ? state.mastery[node.id]?.status === "mastered" : true;
     const memoryLine = refreshedMemoryLine(fireSummary);
-    const nextDueReviews = isReview
-      ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
-      : [];
+    const nextDueReviews =
+      isReview && !isInterleaved
+        ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
+        : [];
 
     return (
       <div className="mx-auto max-w-xl space-y-6">
@@ -409,23 +459,27 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
               {isQuiz
                 ? "Mastery Quiz Complete"
-                : isReview
-                  ? "Spaced Review Complete"
-                  : "Concept Mastered"}
+                : isInterleaved
+                  ? "Interleaved Review Complete"
+                  : isReview
+                    ? "Spaced Review Complete"
+                    : "Concept Mastered"}
             </span>
           </div>
 
           <h1 className="prep-display mt-2">
-            {isQuiz ? "Mixed Check Done" : node?.title}
+            {isQuiz ? "Mixed Check Done" : isInterleaved ? "Review queue updated" : node?.title}
           </h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
             {isQuiz
               ? "Your FSRS retention intervals have been updated across the tested topics."
-              : isReview
-                ? stillMastered
-                  ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
-                  : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
-                : "You proved speed and accuracy on fresh problems."}
+              : isInterleaved
+                ? "Stability and due dates were updated for each topic in this sitting."
+                : isReview
+                  ? stillMastered
+                    ? "Memory stability extended — this concept won't interrupt you until it starts to fade."
+                    : "Review finished — give this one another quick pass soon to lock it back into mastered memory."
+                  : "You proved speed and accuracy on fresh problems."}
           </p>
 
           <div className="mt-6 grid grid-cols-3 gap-3">
@@ -479,7 +533,15 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           ) : null}
 
           <div className="mt-8 flex flex-wrap gap-3">
-            {nextDueReviews.length > 0 ? (
+            {isInterleaved ? (
+              <Link
+                href="/review"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                <span>Back to Review</span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            ) : nextDueReviews.length > 0 ? (
               <Link
                 href={`/session/${nextDueReviews[0].node.id}?mode=review`}
                 className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
@@ -496,7 +558,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             )}
-            {nextDueReviews.length > 0 ? (
+            {isInterleaved || nextDueReviews.length > 0 ? (
               <Link
                 href="/today"
                 className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
@@ -521,9 +583,15 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   // =========================================================================
   const progressValue = isQuiz
     ? Math.min(100, Math.round((sessionTotal / 5) * 100))
-    : isReview
-      ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
-      : masteryPct;
+    : isInterleaved
+      ? Math.min(100, Math.round((sessionTotal / Math.max(1, reviewNodes.length)) * 100))
+      : isReview
+        ? Math.min(100, Math.round((sessionCorrect / 3) * 100))
+        : masteryPct;
+  const problemOrdinal = Math.min(
+    reviewNodes.length,
+    sessionTotal + (feedback ? 0 : 1),
+  );
 
   const deltaLabel =
     feedback === null
@@ -569,7 +637,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         <div className="flex items-center gap-3 font-mono text-xs text-[var(--muted)]">
           <span className="inline-flex items-center gap-1">
             <Timer className="h-3.5 w-3.5" aria-hidden />
-            <span>Target {problem.targetSeconds}s</span>
+            <span>
+              Target {(isInterleaved ? activeNode?.targetSeconds : problem.targetSeconds) ?? problem.targetSeconds}s
+            </span>
           </span>
           <span>+{sessionXp} XP</span>
         </div>
@@ -579,11 +649,13 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-[var(--ink)]">
-            {isQuiz
-              ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
-              : isReview
-                ? `Spaced Review · ${activeNode?.title ?? ""}`
-                : activeNode?.title}
+            {isInterleaved
+              ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
+              : isQuiz
+                ? `Mixed Mastery Quiz · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                : isReview
+                  ? `Spaced Review · ${activeNode?.title ?? ""}`
+                  : activeNode?.title}
           </span>
           <span className="font-mono text-[var(--muted)]">{progressValue}%</span>
         </div>
@@ -599,7 +671,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
       <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-            {activeNode ? `Tier ${activeNode.tier} · ${activeNode.shortTitle}` : "Problem"}
+            {isInterleaved && activeNode
+              ? `${activeNode.title} · ${DOMAIN_LABELS[activeNode.domain]}`
+              : activeNode
+                ? `Tier ${activeNode.tier} · ${activeNode.shortTitle}`
+                : "Problem"}
           </span>
 
           {!feedback ? (
@@ -904,15 +980,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                   onClick={handleNextProblem}
                   className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
-                  <span>
-                    {(!isQuiz &&
-                      !isReview &&
-                      (state.mastery[activeNodeId]?.masteryScore ?? 0) >= MASTERY_THRESHOLD) ||
-                    (isQuiz && sessionTotal >= 5) ||
-                    (isReview && sessionCorrect >= 3)
-                      ? "Finish Session"
-                      : "Next Problem"}
-                  </span>
+                  <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </button>
               </div>

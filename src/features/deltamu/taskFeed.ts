@@ -32,6 +32,56 @@ export function getDueReviewNodes(
   return due.sort((a, b) => a.retrievability - b.retrievability);
 }
 
+/**
+ * Queue for /session/review.
+ * Due mastered nodes come first, weakest retrievability first. Remaining
+ * mastered nodes pad the queue to 5. One to four distinct topics repeat
+ * round-robin. Six or more due topics are returned in full, weakest first.
+ */
+export function pickInterleavedReviewNodeIds(
+  state: DeltaMuState,
+  now = Date.now(),
+): string[] {
+  const mastered = KNOWLEDGE_GRAPH.filter(
+    (node) => state.mastery[node.id]?.status === "mastered",
+  );
+  if (mastered.length === 0) return [];
+
+  const due = getDueReviewNodes(state, now);
+  if (due.length >= 6) return due.map((item) => item.node.id);
+
+  const dueIds = due.map((item) => item.node.id);
+  const dueSet = new Set(dueIds);
+  const fillers = mastered
+    .filter((node) => !dueSet.has(node.id))
+    .map((node) => {
+      const record = state.mastery[node.id]!;
+      return {
+        id: node.id,
+        retrievability: retrievability(record, now),
+        lastReviewedAt: record.lastReviewedAt ?? 0,
+      };
+    })
+    .sort((a, b) => {
+      if (a.retrievability !== b.retrievability) return a.retrievability - b.retrievability;
+      return b.lastReviewedAt - a.lastReviewedAt;
+    });
+
+  const distinct = dueIds.slice(0, 5);
+  for (const filler of fillers) {
+    if (distinct.length >= 5) break;
+    distinct.push(filler.id);
+  }
+  if (distinct.length === 0) return [];
+  if (distinct.length >= 5) return distinct;
+
+  const queue: string[] = [];
+  for (let index = 0; index < 5; index += 1) {
+    queue.push(distinct[index % distinct.length]!);
+  }
+  return queue;
+}
+
 export function buildTaskFeed(
   state: DeltaMuState,
   now = Date.now(),
@@ -56,8 +106,21 @@ export function buildTaskFeed(
     });
   }
 
-  // 2. Spaced review tasks (up to 2 highest-urgency)
+  // 2. Spaced review tasks (up to 2 highest-urgency), plus one mixed sitting
   const dueNodes = getDueReviewNodes(state, now);
+  if (dueNodes.length >= 2) {
+    tasks.push({
+      id: "task-interleaved-review",
+      kind: "review",
+      title: "Start Interleaved Review",
+      subtitle: "Mix the topics that are due, weakest memory first.",
+      href: "/session/review",
+      estMinutes: 5,
+      xpReward: 30,
+      priorityScore: 98,
+      badge: "Interleaved",
+    });
+  }
   for (const item of dueNodes.slice(0, 2)) {
     const pct = Math.round(item.retrievability * 100);
     tasks.push({

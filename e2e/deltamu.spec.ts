@@ -288,4 +288,85 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText("Refreshed earlier memory: Place Value.")).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
   });
+
+  test("interleaved review stays quiet until a topic is mastered", async ({ page }) => {
+    await page.goto("/session/review");
+    await expect(page).toHaveTitle(/Interleaved Review/);
+    await expect(page.getByRole("heading", { name: /nothing is ready to mix yet/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /back to today/i })).toHaveAttribute("href", "/today");
+    await expect(page.getByText("Topic not found")).toHaveCount(0);
+    await expect(page.getByText(/mixed mastery quiz/i)).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("interleaved review mixes two due topics and today offers the sitting", async ({ page }) => {
+    const now = Date.now();
+    const mastered = (nodeId: string, daysAgo: number) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 4,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now - daysAgo * 86_400_000,
+      dueAt: now - 60_000,
+      avgResponseMs: 3000,
+      updatedAt: now,
+      everMastered: true,
+    });
+    await page.addInitScript((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": mastered("place-value", 6),
+        "multi-digit-ops": mastered("multi-digit-ops", 2),
+      },
+      events: [],
+      updatedAt: now,
+    });
+
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/today");
+    await sync;
+    const task = page.getByRole("link", { name: /Start Interleaved Review/ });
+    await expect(task).toBeVisible();
+    await expect(task).toHaveAttribute("href", "/session/review");
+    await expect(page.getByText("Interleaved", { exact: true })).toBeVisible();
+    await task.click();
+    await expect(page).toHaveURL(/\/session\/review$/);
+    await expect(page.getByText("Interleaved Review · Problem 1 of 5")).toBeVisible();
+    await expect(page.getByText("Place Value & Expanded Form · Foundations")).toBeVisible();
+    await expect(page.getByText("Topic not found")).toHaveCount(0);
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /next problem/i }).click();
+    await expect(page.getByText("Interleaved Review · Problem 2 of 5")).toBeVisible();
+    await expect(page.getByText("Multi-Digit Arithmetic · Foundations")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("quadratic formula lesson draws a parabola", async ({ page }) => {
+    await page.goto("/session/quadratic-formula");
+    const figures = page.getByRole("img", { name: /parabola/i });
+    await expect(figures.first()).toBeVisible();
+    expect(await figures.count()).toBeGreaterThanOrEqual(3);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByRole("img", { name: /parabola/i })).toBeVisible();
+    const practiceText = await page.getByRole("img", { name: /parabola/i }).textContent();
+    expect(practiceText ?? "").not.toMatch(/\(\d/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
 });

@@ -213,6 +213,35 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(DOMAIN_LABELS["matrices-linear-algebra"]).toBe("Linear Algebra");
   });
 
+  it("attaches an upper-math figure to the core idea and both worked examples", () => {
+    const figures = [
+      ["quadratic-formula", "parabola"],
+      ["unit-circle-radians", "unit-circle"],
+      ["trig-identities-equations", "unit-circle"],
+      ["vectors-polar-intro", "vector"],
+      ["derivative-applications", "parabola"],
+      ["definite-integrals", "integral-area"],
+      ["eigenvalues-transformations", "vector"],
+    ] as const;
+    for (const [id, kind] of figures) {
+      const node = getNode(id);
+      expect(node?.diagram?.kind, id).toBe(kind);
+      expect(node?.workedExamples).toHaveLength(2);
+      for (const example of node?.workedExamples ?? []) {
+        expect(example.diagram?.kind, `${id} ${example.title}`).toBe(kind);
+      }
+    }
+    expect(getNode("quadratic-formula")?.diagram).toMatchObject({ showLabels: true });
+    expect(getNode("quadratic-formula")?.workedExamples[0]?.diagram).toMatchObject({
+      showLabels: true,
+    });
+    expect(getNode("unit-circle-radians")?.diagram).toMatchObject({
+      kind: "unit-circle",
+      sineLabel: "1/2",
+      cosineLabel: "√3/2",
+    });
+  });
+
   it("links the new nodes to real prerequisites and gives each a figure", () => {
     expect(getNode("factoring-quadratics")?.prerequisites).toEqual([
       "like-terms-distributive",
