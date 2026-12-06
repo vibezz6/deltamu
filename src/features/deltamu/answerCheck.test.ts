@@ -66,4 +66,108 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer(".25", "0.25", [], "decimal")).toBe(true);
     expect(checkMathAnswer("1/4", "0.25", [], "decimal")).toBe(false);
   });
+
+  it("grades equivalent algebraic expressions", () => {
+    expect(checkMathAnswer("2x + 6", "2(x + 3)")).toBe(true);
+    expect(checkMathAnswer("2(x+3)", "2x+6")).toBe(true);
+    expect(checkMathAnswer("3(x - 2) + 4", "3x - 2")).toBe(true);
+    expect(checkMathAnswer("(x+1)2", "2x + 2")).toBe(true);
+    expect(checkMathAnswer("xy", "x*y")).toBe(true);
+    expect(checkMathAnswer("yx", "x*y")).toBe(true);
+    expect(checkMathAnswer("2x", "x + x")).toBe(true);
+    expect(checkMathAnswer("y = 2(x + 3)", "2x + 6")).toBe(true);
+    expect(checkMathAnswer("2x + 1", "2x + 2")).toBe(false);
+  });
+
+  it("grades factored quadratics in either order, including expanded form", () => {
+    expect(checkMathAnswer("(x-2)(x+3)", "(x+3)(x-2)")).toBe(true);
+    expect(checkMathAnswer("(2x-1)(x+4)", "(x+4)(2x-1)")).toBe(true);
+    expect(checkMathAnswer("(2x - 1)(x + 4)", "2x^2 + 7x - 4")).toBe(true);
+    expect(checkMathAnswer("(x+2)(x+3)", "x^2 + 5x + 6")).toBe(true);
+    expect(checkMathAnswer("(x+3)^2", "(x+3)(x+3)")).toBe(true);
+    expect(checkMathAnswer("(x+1)(x+6)", "x^2 + 5x + 6")).toBe(false);
+    expect(checkMathAnswer("(2x-1)(x+4)", "(2x+1)(x+4)")).toBe(false);
+  });
+
+  it("grades polynomials, right-associative exponents, and unary minus", () => {
+    expect(checkMathAnswer("x^3 * x^2", "x^5")).toBe(true);
+    expect(checkMathAnswer("2^3^2", "512")).toBe(true);
+    expect(checkMathAnswer("2^3^2", "64")).toBe(false);
+    expect(checkMathAnswer("(2^3)^2", "64")).toBe(true);
+    expect(checkMathAnswer("2^-3", "1/8")).toBe(true);
+    expect(checkMathAnswer("-x^2", "-(x^2)")).toBe(true);
+    expect(checkMathAnswer("-x^2", "-1 * x^2")).toBe(true);
+    expect(checkMathAnswer("-2^2", "-4")).toBe(true);
+    expect(checkMathAnswer("(-2)^2", "4")).toBe(true);
+    expect(checkMathAnswer("-x^2", "(-x)^2")).toBe(false);
+    expect(checkMathAnswer("(-x)^2", "x^2")).toBe(true);
+    expect(checkMathAnswer("x² - 9", "(x-3)(x+3)")).toBe(true);
+    expect(checkMathAnswer("x^{2}", "x^2")).toBe(true);
+    expect(checkMathAnswer("(x+1)^5", "x^5 + 5x^4 + 10x^3 + 10x^2 + 5x + 1")).toBe(true);
+    expect(checkMathAnswer("x^5 + 1", "x^5")).toBe(false);
+    expect(checkMathAnswer("x^5 - x^5 + 3", "3")).toBe(true);
+  });
+
+  it("grades simplified radicals and exact pi forms", () => {
+    expect(checkMathAnswer("3*sqrt(2)", "3√2")).toBe(true);
+    expect(checkMathAnswer("3√2", "3√(2)")).toBe(true);
+    expect(checkMathAnswer("3√(2)", "sqrt(18)")).toBe(true);
+    expect(checkMathAnswer("\\sqrt{18}", "3*sqrt(2)")).toBe(true);
+    expect(checkMathAnswer("sqrt(x^2)", "abs(x)")).toBe(true);
+    expect(checkMathAnswer("abs(-5)", "5")).toBe(true);
+    expect(checkMathAnswer("abs(x)", "abs(-x)")).toBe(true);
+    expect(checkMathAnswer("3*sqrt(3)", "3*sqrt(2)")).toBe(false);
+    expect(checkMathAnswer("sqrt(x)", "x")).toBe(false);
+    expect(checkMathAnswer("9pi", "9π")).toBe(true);
+    expect(checkMathAnswer("9π", "9 * pi")).toBe(true);
+    expect(checkMathAnswer("9\\pi", "9pi")).toBe(true);
+    expect(checkMathAnswer("2πr", "2*pi*r")).toBe(true);
+    expect(checkMathAnswer("2\\cdot\\pi\\cdot r", "2πr")).toBe(true);
+    expect(checkMathAnswer("\\frac{1}{2}", "0.5")).toBe(true);
+    expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3")).toBe(true);
+    expect(checkMathAnswer("28.27", "9pi")).toBe(false);
+    expect(checkMathAnswer("3.14", "pi")).toBe(false);
+    expect(checkMathAnswer("22/7", "pi")).toBe(false);
+  });
+
+  it("keeps equations, mixed numbers, pairs, inequalities, and format constraints distinct", () => {
+    expect(checkMathAnswer("x = 5", "5")).toBe(true);
+    expect(checkMathAnswer("x", "5")).toBe(false);
+    expect(checkMathAnswer("x^5", "5")).toBe(false);
+    expect(checkMathAnswer("x - x + 5", "5")).toBe(true);
+    expect(checkMathAnswer("2x - 2x", "0")).toBe(true);
+    expect(checkMathAnswer("2x", "2y")).toBe(false);
+    expect(checkMathAnswer("y = 2x + 3", "y = 3 + 2x")).toBe(true);
+    expect(checkMathAnswer("y = 2x + 3", "2x + 3")).toBe(true);
+    expect(checkMathAnswer("2x + 3 = y", "y = 3 + 2x")).toBe(true);
+    expect(checkMathAnswer("y - (2x + 3) = 0", "y = 2x + 3")).toBe(true);
+    expect(checkMathAnswer("y = 2x + 3", "y = 2x + 4")).toBe(false);
+    expect(checkMathAnswer("1 1/2", "3/2")).toBe(true);
+    expect(checkMathAnswer("1 1/2", "1 + 1/2")).toBe(true);
+    expect(checkMathAnswer("1 1/2", "1/2")).toBe(false);
+    expect(checkMathAnswer("1 1/2", "1 * 1/2")).toBe(false);
+    expect(checkMathAnswer("-1 1/2", "-3/2")).toBe(true);
+    expect(checkMathAnswer("(2, 3)", "2, 3")).toBe(true);
+    expect(checkMathAnswer("(3/2, 4)", "(1.5, 4)")).toBe(true);
+    expect(checkMathAnswer("(3, 2)", "(2, 3)")).toBe(false);
+    expect(checkMathAnswer("4,706", "4706")).toBe(true);
+    expect(checkMathAnswer("4,706", "(4, 706)")).toBe(false);
+    expect(checkMathAnswer("x > 4", "4 < x")).toBe(true);
+    expect(checkMathAnswer("x >= -4", "-4 <= x")).toBe(true);
+    expect(checkMathAnswer("x < 4", "x > 4")).toBe(false);
+    expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("1/4", "0.25", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("0.25", "0.25", [], "decimal")).toBe(true);
+  });
+
+  it("rejects malformed expressions instead of guessing", () => {
+    expect(checkMathAnswer("(x+1", "x+1")).toBe(false);
+    expect(checkMathAnswer("()", "0")).toBe(false);
+    expect(checkMathAnswer("2x+", "2x")).toBe(false);
+    expect(checkMathAnswer("((", "1")).toBe(false);
+    expect(checkMathAnswer("sqrt", "0")).toBe(false);
+    expect(() => checkMathAnswer("((", "1")).not.toThrow();
+    expect(() => checkMathAnswer("2x+", "2x")).not.toThrow();
+  });
 });

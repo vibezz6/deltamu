@@ -9,7 +9,12 @@ const KEYS: ReadonlyArray<{ label: string; token: string; ariaLabel: string }> =
   { label: "−", token: "-", ariaLabel: "Insert minus sign" },
   { label: "/", token: "/", ariaLabel: "Insert fraction slash" },
   { label: ".", token: ".", ariaLabel: "Insert decimal point" },
+  { label: "(", token: "(", ariaLabel: "Insert opening parenthesis" },
+  { label: ")", token: ")", ariaLabel: "Insert closing parenthesis" },
   { label: "x", token: "x", ariaLabel: "Insert variable x" },
+  { label: "^", token: "^", ariaLabel: "Insert exponent" },
+  { label: "√", token: "√", ariaLabel: "Insert square root" },
+  { label: "π", token: "π", ariaLabel: "Insert pi" },
   { label: ">", token: " > ", ariaLabel: "Insert greater than" },
   { label: "<", token: " < ", ariaLabel: "Insert less than" },
   { label: "≥", token: " >= ", ariaLabel: "Insert greater than or equal" },
@@ -17,8 +22,8 @@ const KEYS: ReadonlyArray<{ label: string; token: string; ariaLabel: string }> =
 ];
 
 /**
- * Slim helper bar for typing fractions, negatives, variables, and inequalities
- * cleanly on desktop or mobile without fighting symbol keys.
+ * Slim helper bar for fractions, exponents, roots, pi, variables, and inequalities.
+ * Keys wrap instead of squeezing, so the bar stays tappable on a phone.
  */
 export function MathKeypad({ onInsert }: MathKeypadProps) {
   return (
