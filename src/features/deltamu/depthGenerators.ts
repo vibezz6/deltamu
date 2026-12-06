@@ -93,6 +93,13 @@ function texLinear(m: number, b: number): string {
   return `${slope} ${b > 0 ? "+" : "-"} ${Math.abs(b)}`;
 }
 
+/** Right-hand side in mathEval ASCII: `x+2`, `2x-1`, `-x+4`. */
+function asciiLinear(m: number, b: number): string {
+  const slope = m === 1 ? "x" : m === -1 ? "-x" : `${m}x`;
+  if (b === 0) return slope;
+  return b > 0 ? `${slope}+${b}` : `${slope}-${-b}`;
+}
+
 function pair(x: number, y: number): string {
   return `(${x}, ${y})`;
 }
@@ -196,6 +203,201 @@ export function createDepthGenerators(
     );
   }
 
+  function graphLineWarmup(rng: Rng): ProblemDraft {
+    const m = randInt(rng, 1, 4);
+    let b = randInt(rng, 1, 6);
+    if (b === m) b = m === 6 ? 1 : m + 1;
+    const y2 = b + 2 * m;
+    const answer = formatLinear(m, b);
+    return attachMentor(
+      "graph-equation",
+      {
+        prompt: `The graphed line passes through $(0, ${b})$ and $(2, ${y2})$. Write its slope-intercept expression, $mx + b$.`,
+        answer,
+        acceptableAnswers: [answer, `y = ${answer}`],
+        choices: makeChoices(rng, answer, [
+          formatLinear(m, -b),
+          formatLinear(m + 1, b),
+          formatLinear(b, m),
+        ]),
+        hint: "The y-intercept is the height at $x = 0$. Slope is rise over run.",
+        steps: [
+          `The line crosses the y-axis at $(0, ${b})$, so $b = ${b}$.`,
+          `From $x = 0$ to $x = 2$, the rise is $${y2 - b}$ and the run is $2$, so $m = ${m}$.`,
+          `The expression is $${answer}$.`,
+        ],
+        diagram: coordinateFigure(
+          [
+            { x: 0, y: b, label: `(0, ${b})` },
+            { x: 2, y: y2, label: `(2, ${y2})` },
+          ],
+          [{ x1: 0, y1: b, x2: 2, y2: y2 }],
+        ),
+      },
+      [
+        {
+          id: "graph-intercept-sign",
+          answer: formatLinear(m, -b),
+          diagnosis: `The intercept was given the wrong sign. The graphed line crosses the y-axis at $(0, ${b})$, so the constant term is $${b}$, not $${-b}$.`,
+        },
+        {
+          id: "graph-swapped-slope-intercept",
+          answer: formatLinear(b, m),
+          diagnosis: `The slope and the y-intercept traded places. The constant is the y-value at $x = 0$, which is $${b}$. The slope is rise $${y2 - b}$ over run $2$, which is $${m}$.`,
+        },
+      ],
+    );
+  }
+
+  function graphLineMastery(rng: Rng): ProblemDraft {
+    const slope = randInt(rng, 1, 3);
+    const m = -slope;
+    const b = randInt(rng, 10, 16);
+    const y2 = b + 2 * m;
+    const y3 = b + 3 * m;
+    const answer = String(y3);
+    return attachMentor(
+      "graph-read-y",
+      {
+        prompt: `The graphed line passes through $(0, ${b})$ and $(2, ${y2})$. What is the y-coordinate when $x = 3$?`,
+        answer,
+        acceptableAnswers: [answer],
+        choices: makeChoices(rng, answer, [String(b), String(y2), String(b + m), String(y3 - 1)]),
+        hint: "The line falls as $x$ increases. From the y-intercept, move three units right and change height by three times the slope.",
+        steps: [
+          `Slope $m = \\frac{${y2 - b}}{2} = ${m}$.`,
+          `At $x = 3$, $y = ${b} + 3 \\cdot (${m}) = ${y3}$.`,
+        ],
+        diagram: coordinateFigure(
+          [
+            { x: 0, y: b, label: `(0, ${b})` },
+            { x: 2, y: y2, label: `(2, ${y2})` },
+          ],
+          [{ x1: 0, y1: b, x2: 3, y2: y3 }],
+        ),
+      },
+      [
+        {
+          id: "graph-read-intercept",
+          answer: String(b),
+          diagnosis: `That is the y-intercept, the height at $x = 0$. Three units to the right, the line changes by $3 \\cdot (${m}) = ${3 * m}$, so the height is $${y3}$.`,
+        },
+        {
+          id: "graph-read-far-point",
+          answer: String(y2),
+          diagnosis: `That is the height at $x = 2$. The question asks for $x = 3$, one unit farther, where $y = ${y3}$.`,
+        },
+      ],
+    );
+  }
+
+  function systemPoint(rng: Rng): { x: number; y: number } {
+    const x = randInt(rng, 1, 3);
+    let y = randInt(rng, 1, 4);
+    if (y === x) y = x + 1;
+    return { x, y };
+  }
+
+  function graphSystemWarmup(rng: Rng): ProblemDraft {
+    const { x, y } = systemPoint(rng);
+    const b1 = y - x;
+    const b2 = y - 2 * x;
+    const answer = pair(x, y);
+    const xL = x - 2;
+    const xR = x + 2;
+    return attachMentor(
+      "graph-intersection",
+      {
+        prompt: `The lines $y = ${texLinear(1, b1)}$ and $y = ${texLinear(2, b2)}$ are graphed. What is their intersection point?`,
+        answer,
+        acceptableAnswers: [answer, `${x}, ${y}`],
+        choices: makeChoices(rng, answer, [
+          pair(y, x),
+          pair(0, b2),
+          pair(x + 1, y),
+          pair(x, y + 1),
+        ]),
+        hint: "The solution is the point that sits on both lines. Set the right-hand sides equal.",
+        steps: [
+          `Set $${texLinear(1, b1)} = ${texLinear(2, b2)}$.`,
+          `$x = ${b1 - b2}$, so $x = ${x}$.`,
+          `Then $y = ${x} + (${b1}) = ${y}$. The point is $${answer}$.`,
+        ],
+        diagram: coordinateFigure(
+          [{ x, y }],
+          [
+            { x1: xL, y1: xL + b1, x2: xR, y2: xR + b1, tone: "accent" },
+            { x1: xL, y1: 2 * xL + b2, x2: xR, y2: 2 * xR + b2, tone: "ink" },
+          ],
+          "intersection",
+        ),
+        graphPreset: { f: asciiLinear(1, b1), g: asciiLinear(2, b2) },
+      },
+      [
+        {
+          id: "graph-swapped-coordinates",
+          answer: pair(y, x),
+          diagnosis: `The coordinates are reversed. On the plane, $x$ comes first. These lines meet at $${answer}$.`,
+        },
+        {
+          id: "graph-axis-intercept",
+          answer: pair(0, b2),
+          diagnosis: `That point is where one line meets the y-axis. The solution is where the two lines meet each other, at $${answer}$.`,
+        },
+      ],
+    );
+  }
+
+  function graphSystemMastery(rng: Rng): ProblemDraft {
+    const { x, y } = systemPoint(rng);
+    const b1 = y - 2 * x;
+    const b2 = y + x;
+    const answer = pair(x, y);
+    const xL = x - 2;
+    const xR = x + 2;
+    return attachMentor(
+      "graph-intersection",
+      {
+        prompt: `The lines $y = ${texLinear(2, b1)}$ and $y = ${texLinear(-1, b2)}$ are graphed. What is their intersection point?`,
+        answer,
+        acceptableAnswers: [answer, `${x}, ${y}`],
+        choices: makeChoices(rng, answer, [
+          pair(y, x),
+          pair(0, b2),
+          pair(x + 1, y),
+          pair(x, y + 1),
+        ]),
+        hint: "The solution is the point that sits on both lines. Set the right-hand sides equal.",
+        steps: [
+          `Set $${texLinear(2, b1)} = ${texLinear(-1, b2)}$.`,
+          `$3x = ${b2 - b1}$, so $x = ${x}$.`,
+          `Then $y = 2 \\cdot ${x} + (${b1}) = ${y}$. The point is $${answer}$.`,
+        ],
+        diagram: coordinateFigure(
+          [{ x, y }],
+          [
+            { x1: xL, y1: 2 * xL + b1, x2: xR, y2: 2 * xR + b1, tone: "accent" },
+            { x1: xL, y1: -xL + b2, x2: xR, y2: -xR + b2, tone: "ink" },
+          ],
+          "intersection",
+        ),
+        graphPreset: { f: asciiLinear(2, b1), g: asciiLinear(-1, b2) },
+      },
+      [
+        {
+          id: "graph-swapped-coordinates",
+          answer: pair(y, x),
+          diagnosis: `The coordinates are reversed. On the plane, $x$ comes first. These lines meet at $${answer}$.`,
+        },
+        {
+          id: "graph-axis-intercept",
+          answer: pair(0, b2),
+          diagnosis: `That point is where one line meets the y-axis. The solution is where the two lines meet each other, at $${answer}$.`,
+        },
+      ],
+    );
+  }
+
   return {
     "factoring-quadratics": (rng, difficulty) => {
       if (difficulty === 1) return factoringWarmup(rng);
@@ -264,7 +466,9 @@ export function createDepthGenerators(
       );
     },
 
-    "graphing-lines": (rng) => {
+    "graphing-lines": (rng, difficulty) => {
+      if (difficulty === 1) return graphLineWarmup(rng);
+      if (difficulty === 3) return graphLineMastery(rng);
       const m = randInt(rng, 2, 4);
       const bChoices = [1, 2, 3, 4].filter((n) => n !== m);
       const b = pick(rng, bChoices);
@@ -342,7 +546,9 @@ export function createDepthGenerators(
       );
     },
 
-    "graphing-systems": (rng) => {
+    "graphing-systems": (rng, difficulty) => {
+      if (difficulty === 1) return graphSystemWarmup(rng);
+      if (difficulty === 3) return graphSystemMastery(rng);
       const x = randInt(rng, 1, 3);
       const y = randInt(rng, 0, 3);
       const b1 = y - x;
@@ -377,6 +583,7 @@ export function createDepthGenerators(
             ],
             "intersection",
           ),
+          graphPreset: { f: asciiLinear(1, b1), g: asciiLinear(-1, b2) },
         },
         [
           {

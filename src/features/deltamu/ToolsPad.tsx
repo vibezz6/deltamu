@@ -9,6 +9,7 @@ import {
   type AngleUnit,
   type PlotPoint,
 } from "./mathEval";
+import type { GeneratedProblem } from "./types";
 
 const controlClass =
   "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45";
@@ -80,7 +81,13 @@ function tabClass(selected: boolean): string {
     : "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--muted)] outline-none focus-visible:shadow-[var(--focus-ring)]";
 }
 
-export function ToolsPad({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
+export function ToolsPad({
+  onUseAnswer,
+  graphPreset,
+}: {
+  onUseAnswer?: (value: string) => void;
+  graphPreset?: GeneratedProblem["graphPreset"];
+}) {
   const [pane, setPane] = useState<"calc" | "graph">("calc");
 
   return (
@@ -109,7 +116,7 @@ export function ToolsPad({ onUseAnswer }: { onUseAnswer?: (value: string) => voi
         <CalcPane onUseAnswer={onUseAnswer} />
       </div>
       <div hidden={pane !== "graph"} className="mt-3 min-w-0 max-w-full">
-        <GraphPane />
+        <GraphPane graphPreset={graphPreset} />
       </div>
     </div>
   );
@@ -245,12 +252,12 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
   );
 }
 
-function GraphPane() {
+function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPreset"] }) {
   const rawId = useId();
   const clipId = `plotclip${rawId.replace(/:/g, "")}`;
   const [view, setView] = useState<PlotWindow>(() => squareWindow(10));
-  const [fx, setFx] = useState("");
-  const [gx, setGx] = useState("");
+  const [fx, setFx] = useState(graphPreset?.f ?? "");
+  const [gx, setGx] = useState(graphPreset?.g ?? "");
   const [traceX, setTraceX] = useState(0);
 
   useEffect(() => {

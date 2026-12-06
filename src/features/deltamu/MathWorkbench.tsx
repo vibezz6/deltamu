@@ -6,7 +6,7 @@ import { ScratchpadCanvas } from "./ScratchpadCanvas";
 import { StepsPad } from "./StepsPad";
 import { ToolsPad } from "./ToolsPad";
 import type { ScratchPaper } from "./scratchpad";
-import type { KnowledgeNode } from "./types";
+import type { GeneratedProblem, KnowledgeNode } from "./types";
 import { resolveWorkbenchTab, type WorkbenchTab } from "./workbenchPrefs";
 
 export function ScratchpadToggle({
@@ -86,6 +86,7 @@ export function MathWorkbench({
   onTabChange,
   onUseAnswer,
   reference = null,
+  graphPreset,
 }: {
   paper: ScratchPaper;
   onPaperChange: (paper: ScratchPaper) => void;
@@ -94,6 +95,7 @@ export function MathWorkbench({
   onTabChange: (tab: WorkbenchTab) => void;
   onUseAnswer?: (value: string) => void;
   reference?: KnowledgeNode | null;
+  graphPreset?: GeneratedProblem["graphPreset"];
 }) {
   const referenceAvailable = Boolean(reference);
   const displayedTab = resolveWorkbenchTab(tab, referenceAvailable);
@@ -140,7 +142,7 @@ export function MathWorkbench({
         <StepsPad key={problemKey} active={displayedTab === "steps"} onUseAnswer={onUseAnswer} />
       </div>
       <div hidden={displayedTab !== "tools"} className="mt-3 min-w-0 max-w-full overflow-x-hidden">
-        <ToolsPad key={problemKey} onUseAnswer={onUseAnswer} />
+        <ToolsPad key={problemKey} onUseAnswer={onUseAnswer} graphPreset={graphPreset} />
       </div>
       <div
         hidden={displayedTab !== "reference"}

@@ -78,6 +78,11 @@ export interface GeneratedProblem {
   mistakePatterns?: MistakePattern[];
   /** Figure for the prompt and the wrong-answer breakdown. */
   diagram?: TeachVisualSpec;
+  /**
+   * ASCII `mathEval` expressions for the graph tool.
+   * Omitted outside the allowlisted patterns. Never an empty `f`.
+   */
+  graphPreset?: { f: string; g?: string };
   /** Present only when the caller asked for a mastery ramp. */
   difficulty?: DifficultyLevel;
 }
