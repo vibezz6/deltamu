@@ -25,11 +25,19 @@ import { DOMAIN_LABELS, getNode } from "./graph";
 import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
+import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
+import { useWorkbenchPrefs } from "./workbenchPrefs";
 
 export function DiagnosticClient() {
   const { state, commitState } = useDeltaMuState();
+  const {
+    open: scratchpadOpen,
+    paper: scratchpadPaper,
+    setPaper: setScratchpadPaper,
+    toggleOpen: toggleScratchpad,
+  } = useWorkbenchPrefs();
   const [engine, setEngine] = useState<DiagnosticEngineState>(() =>
     createDiagnosticSession(),
   );
@@ -101,6 +109,7 @@ export function DiagnosticClient() {
     if (result || answerMode !== "choice" || !problem) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest("[data-workbench]")) return;
       if (["1", "2", "3", "4"].includes(e.key)) {
         const idx = Number(e.key) - 1;
         const ch = problem.choices[idx];
@@ -230,32 +239,47 @@ export function DiagnosticClient() {
   const pct = Math.round(((stepNum - 1) / DIAGNOSTIC_MAX_QUESTIONS) * 100);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="prep-meta">Adaptive Placement Diagnostic</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
-            Find your starting level
-          </h1>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)]">
-          <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>
-            Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
-          </span>
-        </span>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
-        <div
-          className="h-full rounded-full bg-[var(--accent)] transition-all"
-          style={{ width: `${Math.max(6, pct)}%` }}
+    <WorkbenchLayout
+      open={scratchpadOpen}
+      spacing="space-y-6"
+      workbench={
+        <MathWorkbench
+          paper={scratchpadPaper}
+          onPaperChange={setScratchpadPaper}
+          problemKey={problem?.id ?? "diagnostic"}
         />
-      </div>
+      }
+      header={
+        <>
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="prep-meta">Adaptive Placement Diagnostic</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+                Find your starting level
+              </h1>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)]">
+                <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                <span>
+                  Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
+                </span>
+              </span>
+            </div>
+          </div>
 
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all"
+              style={{ width: `${Math.max(6, pct)}%` }}
+            />
+          </div>
+        </>
+      }
+    >
       {problem && currentNode ? (
-        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
               Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}
@@ -373,6 +397,6 @@ export function DiagnosticClient() {
           </p>
         </section>
       ) : null}
-    </div>
+    </WorkbenchLayout>
   );
 }

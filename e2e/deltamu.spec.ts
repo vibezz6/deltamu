@@ -37,6 +37,43 @@ async function readMultiDigitAnswer(page: Page): Promise<string> {
   throw new Error(`Unparsed multi-digit-ops prompt: ${text}`);
 }
 
+async function pageOverflow(page: Page): Promise<number> {
+  return page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+}
+
+async function scratchpadPixels(page: Page): Promise<number> {
+  return page.getByLabel("Scratchpad drawing canvas").evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || canvas.width === 0 || canvas.height === 0) return -1;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i] ?? 0;
+      const g = data[i + 1] ?? 0;
+      const b = data[i + 2] ?? 0;
+      const a = data[i + 3] ?? 0;
+      if (r !== 0 || g !== 0 || b !== 0 || a !== 0) count += 1;
+    }
+    return count;
+  });
+}
+
+async function dragScratchpad(page: Page): Promise<void> {
+  const canvas = page.getByLabel("Scratchpad drawing canvas");
+  await expect
+    .poll(() => canvas.evaluate((node) => (node as HTMLCanvasElement).width))
+    .toBeGreaterThan(20);
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("Scratchpad canvas has no box");
+  await page.mouse.move(box.x + 28, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width - 28, box.y + box.height - 36, { steps: 16 });
+  await page.mouse.up();
+}
+
 async function openWithSavedMastery(page: Page, path: string) {
   const now = Date.now();
   const mastered = (nodeId: string) => ({
@@ -499,5 +536,124 @@ test.describe("DeltaMu core UI", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(mobileOverflow).toBeLessThanOrEqual(1);
+  });
+
+  test("scratchpad draws beside a lesson, persists paper, and ignores shortcuts", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await expect(workbench).toBeVisible();
+    await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
+    await expect(workbench.getByRole("tab", { name: "Steps" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-disabled", "true");
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
+
+    await expect.poll(() => scratchpadPixels(page)).toBe(0);
+    await dragScratchpad(page);
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(0);
+    await workbench.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(() => scratchpadPixels(page)).toBe(0);
+
+    await workbench.getByRole("button", { name: "Dot grid", exact: true }).click();
+    await expect(workbench.getByRole("button", { name: "Dot grid", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.reload();
+    await sync;
+    await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Dot grid", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: "Scratchpad", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    const stored = await page.evaluate(() => ({
+      state: localStorage.getItem("deltamu_state_v1"),
+      workbench: localStorage.getItem("deltamu_workbench_v1"),
+    }));
+    expect(JSON.parse(stored.workbench ?? "null")).toEqual({ open: true, paper: "dots" });
+    if (stored.state) {
+      expect(stored.state).not.toContain("deltamu_workbench");
+      expect(stored.state).not.toContain("scratchpad");
+      const parsed = JSON.parse(stored.state) as Record<string, unknown>;
+      expect(parsed.paper).toBeUndefined();
+      expect(parsed.open).toBeUndefined();
+    }
+
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    const practice = page.getByRole("region", { name: "Workbench" });
+    await expect(practice).toBeVisible();
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(0);
+    const paperPixels = await scratchpadPixels(page);
+
+    await dragScratchpad(page);
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(paperPixels + 20);
+    const drawn = await scratchpadPixels(page);
+
+    await practice.getByRole("button", { name: "Undo", exact: true }).focus();
+    await page.keyboard.press("h");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+    expect(await scratchpadPixels(page)).toBeGreaterThan(paperPixels + 20);
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await practice.getByRole("button", { name: "Pen", exact: true }).focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+    expect(await scratchpadPixels(page)).toBeGreaterThan(paperPixels + 20);
+
+    await page.getByRole("button", { name: "Type", exact: true }).click();
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /next problem/i }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect.poll(() => scratchpadPixels(page)).toBeLessThan(drawn);
+    const cleared = await scratchpadPixels(page);
+    expect(Math.abs(cleared - paperPixels)).toBeLessThanOrEqual(12);
+    await page.getByRole("region", { name: "Workbench" }).getByRole("button", { name: "Undo", exact: true }).click();
+    expect(Math.abs((await scratchpadPixels(page)) - cleared)).toBeLessThanOrEqual(12);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("diagnostic scratchpad ignores choice keys and stays within 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/diagnostic");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    const prompt = await promptText(page);
+    await page.getByRole("region", { name: "Workbench" }).getByRole("button", { name: "Clear", exact: true }).focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByText(/Question 2 of/)).toHaveCount(0);
+    expect(await promptText(page)).toBe(prompt);
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
 });

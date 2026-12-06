@@ -24,7 +24,9 @@ import { recordMistakeSlip } from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
+import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import { sessionKeyAction, type SessionKeyTarget } from "./sessionKeys";
+import { useWorkbenchPrefs } from "./workbenchPrefs";
 import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -53,18 +55,21 @@ const PACE_LABELS: Record<FluencyBand, string> = {
 function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null {
   if (!(target instanceof HTMLElement)) return null;
   const insideLinkOrButton = target.closest("a, button") !== null;
+  const insideWorkbench = target.closest("[data-workbench]") !== null;
   if (target instanceof HTMLInputElement) {
     return {
       tagName: target.tagName,
       inputType: target.type,
       isContentEditable: target.isContentEditable,
       insideLinkOrButton,
+      insideWorkbench,
     };
   }
   return {
     tagName: target.tagName,
     isContentEditable: target.isContentEditable,
     insideLinkOrButton,
+    insideWorkbench,
   };
 }
 
@@ -90,6 +95,12 @@ function refreshedMemoryLine(nodeIds: string[]): string | null {
 
 export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
+  const {
+    open: scratchpadOpen,
+    paper: scratchpadPaper,
+    setPaper: setScratchpadPaper,
+    toggleOpen: toggleScratchpad,
+  } = useWorkbenchPrefs();
   const node = nodeId ? getNode(nodeId) : undefined;
 
   const isReview = mode === "review";
@@ -359,20 +370,34 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   // =========================================================================
   if (phase === "learn" && node) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/today"
-            className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            <span>Today</span>
-          </Link>
-          <span className="font-mono text-xs text-[var(--muted)]">
-            Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
-          </span>
-        </div>
-
+      <WorkbenchLayout
+        open={scratchpadOpen}
+        spacing="space-y-6"
+        workbench={
+          <MathWorkbench
+            paper={scratchpadPaper}
+            onPaperChange={setScratchpadPaper}
+            problemKey={`learn:${node.id}`}
+          />
+        }
+        header={
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/today"
+              className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              <span>Today</span>
+            </Link>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              <span className="font-mono text-xs text-[var(--muted)]">
+                Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
+              </span>
+            </div>
+          </div>
+        }
+      >
         <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
           <p className="prep-meta">Step 1 · Learn the Concept</p>
           <h1 className="prep-display mt-2">{node.title}</h1>
@@ -447,7 +472,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             </button>
           </div>
         </section>
-      </div>
+      </WorkbenchLayout>
     );
   }
 
@@ -626,9 +651,20 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     : null;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+    <WorkbenchLayout
+      open={scratchpadOpen}
+      spacing="space-y-5"
+      workbench={
+        <MathWorkbench
+          paper={scratchpadPaper}
+          onPaperChange={setScratchpadPaper}
+          problemKey={problem.id}
+        />
+      }
+      header={
+        <>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link
             href="/today"
             className="inline-flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
@@ -645,9 +681,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
               View Examples
             </button>
           ) : null}
+          <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-xs text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--muted)]">
           <span className="inline-flex items-center gap-1">
             <Timer className="h-3.5 w-3.5" aria-hidden />
             <span>
@@ -679,9 +716,11 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           />
         </div>
       </div>
-
+        </>
+      }
+    >
       {/* Problem Card */}
-      <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+      <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
             {isInterleaved && activeNode
@@ -1001,6 +1040,6 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           </div>
         )}
       </section>
-    </div>
+    </WorkbenchLayout>
   );
 }
