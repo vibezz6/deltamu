@@ -19,6 +19,8 @@ export interface SessionKeyTarget {
   isContentEditable?: boolean;
   /** The event target is an `<a>` or `<button>`, or sits inside one. */
   insideLinkOrButton?: boolean;
+  /** The event target sits inside `[data-workbench]`. */
+  insideWorkbench?: boolean;
 }
 
 export interface SessionKeyInput {
@@ -62,6 +64,13 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (input.metaKey || input.ctrlKey || input.altKey) return "ignore";
   if (input.repeat || input.isComposing) return "ignore";
   if (input.phase !== "drill") return "ignore";
+
+  if (
+    input.target?.insideWorkbench &&
+    (input.key === "Enter" || isChoiceKey(input.key) || isHintKey(input.key))
+  ) {
+    return "ignore";
+  }
 
   if (input.key === "Enter") {
     if (input.target?.insideLinkOrButton) return "ignore";

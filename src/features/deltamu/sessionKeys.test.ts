@@ -98,4 +98,37 @@ describe("sessionKeyAction", () => {
     ).toBe("ignore");
     expect(sessionKeyAction(key({ key: "x" }))).toBe("ignore");
   });
+
+  it("ignores H, 1–4, and Enter while focus is inside the workbench", () => {
+    const target = { tagName: "canvas", insideWorkbench: true };
+    for (const keyName of ["h", "H", "1", "2", "3", "4", "Enter"]) {
+      expect(sessionKeyAction(key({ key: keyName, target }))).toBe("ignore");
+      expect(
+        sessionKeyAction(key({ key: keyName, target, hasFeedback: true })),
+      ).toBe("ignore");
+    }
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          hasFeedback: true,
+          answerMode: "type",
+          target: { tagName: "canvas", insideWorkbench: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(key({ key: "1", target: { tagName: "button", insideWorkbench: false } })),
+    ).toEqual({ choice: 0 });
+    expect(sessionKeyAction(key({ key: "h", target: { tagName: "div" } }))).toBe("hint");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          answerMode: "type",
+          target: { tagName: "canvas", insideWorkbench: false },
+        }),
+      ),
+    ).toBe("check");
+  });
 });
