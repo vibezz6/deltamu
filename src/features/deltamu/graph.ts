@@ -12,7 +12,7 @@ export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> 
   2: { title: "Tier 2 · Fractions & Decimals", subtitle: "Fraction arithmetic, decimals, signed operations" },
   3: { title: "Tier 3 · Ratios & Percents", subtitle: "Rates, proportions, percents, real-world modeling" },
   4: { title: "Tier 4 · Pre-Algebra", subtitle: "Exponents, roots, expressions, distributive property" },
-  5: { title: "Tier 5 · Linear Algebra & Graphs", subtitle: "Equations, inequalities, slope, systems, factoring, graphing" },
+  5: { title: "Tier 5 · Linear Equations & Graphs", subtitle: "Equations, inequalities, slope, systems, factoring, graphing" },
   6: { title: "Tier 6 · Geometry & Data", subtitle: "Area, volume, circles, angles, coordinates, trig, statistics" },
   7: { title: "Tier 7 · Algebra II", subtitle: "Polynomials, quadratics, radicals, exponentials, complex numbers" },
   8: { title: "Tier 8 · Trigonometry & Precalculus", subtitle: "Unit circle, identities, composition, inverses, vectors" },

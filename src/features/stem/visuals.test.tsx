@@ -58,9 +58,19 @@ describe("teach visuals", () => {
   });
 
   it("AreaRect labels both dimensions", () => {
-    render(<AreaRect spec={{ kind: "rectangle", w: 5, h: 3 }} />);
+    const { container } = render(<AreaRect spec={{ kind: "rectangle", w: 5, h: 3 }} />);
     expect(screen.getByText("5")).toBeTruthy();
     expect(screen.getByText("3")).toBeTruthy();
+    expect(container.querySelector("svg")?.getAttribute("aria-label")).toBe("Rectangle 5 by 3");
+    cleanup();
+    const areaModel = render(
+      <AreaRect
+        spec={{ kind: "rectangle", w: 8, h: 5, wLabel: "x+2", hLabel: "x+3", areaLabel: "x² + 5x + 6" }}
+      />,
+    );
+    expect(areaModel.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Rectangle x+2 by x+3, area x² + 5x + 6",
+    );
   });
 
   it("CoordinateVisual draws a segment between two points on a window", () => {
