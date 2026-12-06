@@ -70,6 +70,10 @@ describe("previewTypedAnswer", () => {
     expect(previewTypedAnswer("x≤5")).toBe("$x \\le 5$");
     expect(previewTypedAnswer("−4")).toBe("$-4$");
     expect(previewTypedAnswer("-2x")).toBe("$-2x$");
+    expect(previewTypedAnswer("x = 12")).toBe("$x = 12$");
+    expect(previewTypedAnswer("x=12")).toBe("$x = 12$");
+    expect(previewTypedAnswer("2x + 6 = 10")).toBe("$2x + 6 = 10$");
+    expect(previewTypedAnswer("5 = x")).toBe("$5 = x$");
   });
 
   it("rejects empty, oversized, raw TeX, broken groups, and partial operators", () => {
@@ -98,6 +102,12 @@ describe("previewTypedAnswer", () => {
       "x >",
       "x <",
       "x >= -",
+      "x =",
+      "x = ",
+      "x=",
+      "= 12",
+      "x = 12 = 13",
+      "x == 12",
       "sqrt",
       "√",
       "3*sqrt",
@@ -117,7 +127,7 @@ describe("previewTypedAnswer", () => {
   });
 
   it("never emits a katex error for an accepted preview", () => {
-    for (const raw of ["3*sqrt(2)", "x^12", "sqrt(3)/2", "(x-2)(x+3)", "x >= -4"]) {
+    for (const raw of ["3*sqrt(2)", "x^12", "sqrt(3)/2", "(x-2)(x+3)", "x >= -4", "x = 12", "2x + 6 = 10"]) {
       const preview = previewTypedAnswer(raw);
       expect(preview, raw).toMatch(/^\$[^$]+\$$/);
       const html = katex.renderToString(preview!.slice(1, -1), { throwOnError: false });

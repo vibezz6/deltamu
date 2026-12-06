@@ -37,10 +37,13 @@ function Probe() {
       "data-hydrated": String(prefs.hydrated),
       "data-open": String(prefs.open),
       "data-paper": prefs.paper,
+      "data-tab": prefs.tab,
     },
     createElement("button", { type: "button", onClick: () => prefs.setOpen(true) }, "open"),
     createElement("button", { type: "button", onClick: () => prefs.setPaper("dots") }, "dots"),
     createElement("button", { type: "button", onClick: () => prefs.setPaper("axes") }, "axes"),
+    createElement("button", { type: "button", onClick: () => prefs.setTab("steps") }, "steps"),
+    createElement("button", { type: "button", onClick: () => prefs.setTab("draw") }, "draw"),
     createElement("button", { type: "button", onClick: prefs.toggleOpen }, "toggle"),
   );
 }
@@ -105,7 +108,7 @@ describe("readWorkbenchPrefs / writeWorkbenchPrefs", () => {
       },
     };
     expect(readWorkbenchPrefs(throwing)).toEqual(DEFAULT_WORKBENCH_PREFS);
-    expect(() => writeWorkbenchPrefs({ open: true, paper: "axes" }, throwing)).not.toThrow();
+    expect(() => writeWorkbenchPrefs({ open: true, paper: "axes", tab: "draw" }, throwing)).not.toThrow();
   });
 
   it("keeps a valid open flag when paper is unrecognized, and round-trips a save", () => {
@@ -113,15 +116,36 @@ describe("readWorkbenchPrefs / writeWorkbenchPrefs", () => {
       [DELTAMU_WORKBENCH_KEY]: JSON.stringify({ open: true, paper: "graph" }),
       [STATE_KEY]: "{\"version\":1}",
     });
-    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "blank" });
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "blank", tab: "draw" });
 
-    const saved: WorkbenchPrefs = { open: true, paper: "dots" };
+    const saved: WorkbenchPrefs = { open: true, paper: "dots", tab: "draw" };
     writeWorkbenchPrefs(saved, store);
     expect(readWorkbenchPrefs(store)).toEqual(saved);
     expect(store.snapshot()[STATE_KEY]).toBe("{\"version\":1}");
     expect(store.snapshot()[DELTAMU_WORKBENCH_KEY]).toBe(
       JSON.stringify({ open: true, paper: "dots" }),
     );
+  });
+
+  it("stores steps and omits the draw tab so the Draw JSON shape stays put", () => {
+    const store = memoryStorage({ [STATE_KEY]: "{\"version\":1}" });
+    writeWorkbenchPrefs({ open: true, paper: "dots", tab: "steps" }, store);
+    expect(store.snapshot()[DELTAMU_WORKBENCH_KEY]).toBe(
+      JSON.stringify({ open: true, paper: "dots", tab: "steps" }),
+    );
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "dots", tab: "steps" });
+
+    writeWorkbenchPrefs({ open: true, paper: "dots", tab: "draw" }, store);
+    expect(store.snapshot()[DELTAMU_WORKBENCH_KEY]).toBe(
+      JSON.stringify({ open: true, paper: "dots" }),
+    );
+    expect(readWorkbenchPrefs(store)).toEqual({ open: true, paper: "dots", tab: "draw" });
+    expect(store.snapshot()[STATE_KEY]).toBe("{\"version\":1}");
+
+    const unknown = memoryStorage({
+      [DELTAMU_WORKBENCH_KEY]: JSON.stringify({ open: true, paper: "axes", tab: "tools" }),
+    });
+    expect(readWorkbenchPrefs(unknown)).toEqual({ open: true, paper: "axes", tab: "draw" });
   });
 });
 
@@ -132,6 +156,7 @@ describe("useWorkbenchPrefs", () => {
     expect(html).toContain('data-hydrated="false"');
     expect(html).toContain('data-open="false"');
     expect(html).toContain('data-paper="blank"');
+    expect(html).toContain('data-tab="draw"');
     expect(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY)).toBe(
       JSON.stringify({ open: true, paper: "dots" }),
     );
@@ -147,6 +172,7 @@ describe("useWorkbenchPrefs", () => {
     expect(prefs.getAttribute("data-hydrated")).toBe("true");
     expect(prefs.getAttribute("data-open")).toBe("true");
     expect(prefs.getAttribute("data-paper")).toBe("axes");
+    expect(prefs.getAttribute("data-tab")).toBe("draw");
     expect(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY)).toBe(
       JSON.stringify({ open: true, paper: "axes" }),
     );
@@ -188,5 +214,26 @@ describe("useWorkbenchPrefs", () => {
       paper: "blank",
     });
     expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"mastery\":{}}");
+  });
+
+  it("persists the steps tab and drops it again on Draw", () => {
+    window.localStorage.setItem(STATE_KEY, "{\"version\":1}");
+    render(createElement(Probe));
+    fireEvent.click(screen.getByRole("button", { name: "steps" }));
+    expect(screen.getByTestId("prefs").getAttribute("data-tab")).toBe("steps");
+    expect(JSON.parse(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY) ?? "{}")).toEqual({
+      open: false,
+      paper: "blank",
+      tab: "steps",
+    });
+    expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"version\":1}");
+
+    fireEvent.click(screen.getByRole("button", { name: "draw" }));
+    expect(screen.getByTestId("prefs").getAttribute("data-tab")).toBe("draw");
+    expect(JSON.parse(window.localStorage.getItem(DELTAMU_WORKBENCH_KEY) ?? "{}")).toEqual({
+      open: false,
+      paper: "blank",
+    });
+    expect(window.localStorage.getItem(STATE_KEY)).toBe("{\"version\":1}");
   });
 });

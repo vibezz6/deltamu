@@ -101,7 +101,7 @@ export function formatChoiceToMath(choice: string): string {
 }
 
 type BinOp = "+" | "-";
-type CmpOp = ">" | "<" | ">=" | "<=";
+type CmpOp = ">" | "<" | ">=" | "<=" | "=";
 
 type Expr =
   | { k: "num"; v: string }
@@ -179,6 +179,12 @@ function tokenize(src: string): Tok[] | null {
       }
       continue;
     }
+    if (ch === "=") {
+      if (src[i + 1] === "=") return null;
+      out.push({ t: "op", v: "=" });
+      i += 1;
+      continue;
+    }
     if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "^") {
       out.push({ t: "op", v: ch });
       i += 1;
@@ -231,7 +237,7 @@ function parsePreview(tokens: Tok[]): Expr {
     const op = peek();
     if (
       op?.t === "op" &&
-      (op.v === ">" || op.v === "<" || op.v === ">=" || op.v === "<=")
+      (op.v === ">" || op.v === "<" || op.v === ">=" || op.v === "<=" || op.v === "=")
     ) {
       consume();
       return { k: "cmp", op: op.v, left, right: parseSum() };
@@ -396,7 +402,7 @@ export function previewTypedAnswer(raw: string): string | null {
   if (!normalized.trim()) return null;
   if (/\(\s*\)/.test(normalized)) return null;
   if (!parensAreBalanced(normalized)) return null;
-  if (/(?:>=|<=|[+\-*/^<>])\s*$/.test(normalized)) return null;
+  if (/(?:>=|<=|=|[+\-*/^<>])\s*$/.test(normalized)) return null;
 
   try {
     const tokens = tokenize(normalized);

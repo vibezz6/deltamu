@@ -16,6 +16,8 @@ import type { GeneratedProblem } from "./types";
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
+ * Step checking reuses this parser: expression identity, and equation residuals
+ * `(lhs)-(rhs)` up to one nonzero constant scale.
  */
 
 const UNIT_SUFFIX_RE =
@@ -712,7 +714,8 @@ function expressionsEquivalent(left: string, right: string): boolean {
   }
 }
 
-function splitEquation(raw: string): [string, string] | null {
+/** One `=` with both sides present. Inequalities stay on their own path. */
+export function trySplitMathEquation(raw: string): [string, string] | null {
   if (raw.includes(">") || raw.includes("<")) return null;
   const parts = raw.split("=");
   if (parts.length !== 2) return null;
@@ -720,6 +723,93 @@ function splitEquation(raw: string): [string, string] | null {
   const right = parts[1]?.trim() ?? "";
   if (!left || !right) return null;
   return [left, right];
+}
+
+/** null when the side does not parse. Names are the variables the tree still mentions. */
+export function mathExpressionVariableNames(raw: string): string[] | null {
+  try {
+    if (!raw.trim()) return null;
+    const names = new Set<string>();
+    collectVars(parseExpression(raw), names);
+    return [...names].sort();
+  } catch {
+    return null;
+  }
+}
+
+export type MathRelation = "equivalent" | "mismatch" | "unparsed";
+
+export function classifyMathExpressions(a: string, b: string): MathRelation {
+  try {
+    if (!a.trim() || !b.trim()) return "unparsed";
+    return treesEquivalent(parseExpression(a), parseExpression(b)) ? "equivalent" : "mismatch";
+  } catch {
+    return "unparsed";
+  }
+}
+
+/** Largest-|r2| pivot must sit clearly off zero so a near-root cannot set the scale. */
+const RESIDUAL_PIVOT_MIN = 1e-4;
+
+function residualSamples(left: Expr, right: Expr): { r1: number; r2: number }[] {
+  const names = new Set<string>();
+  collectVars(left, names);
+  collectVars(right, names);
+  const vars = [...names].sort();
+  const samples: { r1: number; r2: number }[] = [];
+  for (let i = 0; i < SAMPLE_POINTS.length; i++) {
+    const env = vars.length === 0 ? {} : sampleEnv(vars, i);
+    const r1 = evaluate(left, env);
+    const r2 = evaluate(right, env);
+    if (!Number.isFinite(r1) || !Number.isFinite(r2)) continue;
+    samples.push({ r1, r2 });
+  }
+  return samples;
+}
+
+/**
+ * Equation steps may scale both sides by a nonzero constant.
+ * `r1 ≈ c · r2` on the shared finite samples. A residual that is ~0 everywhere
+ * is an identity; only one identity means a side was multiplied by zero.
+ */
+export function classifyMathResiduals(
+  a: [string, string],
+  b: [string, string],
+): MathRelation {
+  let left: Expr;
+  let right: Expr;
+  try {
+    left = parseExpression(`(${a[0]})-(${a[1]})`);
+    right = parseExpression(`(${b[0]})-(${b[1]})`);
+  } catch {
+    return "unparsed";
+  }
+
+  const samples = residualSamples(left, right);
+  if (samples.length === 0) return "mismatch";
+
+  const leftZero = samples.every((sample) => nearlyEqual(sample.r1, 0));
+  const rightZero = samples.every((sample) => nearlyEqual(sample.r2, 0));
+  if (leftZero && rightZero) {
+    return samples.length >= MIN_SAMPLE_HITS ? "equivalent" : "mismatch";
+  }
+  if (leftZero || rightZero) return "mismatch";
+
+  let pivot = samples[0]!;
+  for (const sample of samples) {
+    if (Math.abs(sample.r2) > Math.abs(pivot.r2)) pivot = sample;
+  }
+  if (Math.abs(pivot.r2) < RESIDUAL_PIVOT_MIN) return "mismatch";
+  const scale = pivot.r1 / pivot.r2;
+  if (!Number.isFinite(scale)) return "mismatch";
+
+  let hits = 0;
+  for (const sample of samples) {
+    if (nearlyEqual(sample.r1, 0) && nearlyEqual(sample.r2, 0)) continue;
+    if (!nearlyEqual(sample.r1, scale * sample.r2)) return "mismatch";
+    hits += 1;
+  }
+  return hits >= MIN_SAMPLE_HITS ? "equivalent" : "mismatch";
 }
 
 function equationsEquivalent(left: [string, string], right: [string, string]): boolean {
@@ -740,8 +830,8 @@ function equationsEquivalent(left: [string, string], right: [string, string]): b
 function symbolicMatch(left: string, right: string): boolean {
   try {
     if (left.length > 1000 || right.length > 1000) return false;
-    const leftEq = splitEquation(left);
-    const rightEq = splitEquation(right);
+    const leftEq = trySplitMathEquation(left);
+    const rightEq = trySplitMathEquation(right);
     if (leftEq && rightEq) return equationsEquivalent(leftEq, rightEq);
     const leftExpr = left.replace(/^[a-zA-Z]\s*=\s*/, "");
     const rightExpr = right.replace(/^[a-zA-Z]\s*=\s*/, "");

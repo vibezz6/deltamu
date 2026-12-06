@@ -35,7 +35,9 @@ export function DiagnosticClient() {
   const {
     open: scratchpadOpen,
     paper: scratchpadPaper,
+    tab: workbenchTab,
     setPaper: setScratchpadPaper,
+    setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
   } = useWorkbenchPrefs();
   const [engine, setEngine] = useState<DiagnosticEngineState>(() =>
@@ -48,6 +50,7 @@ export function DiagnosticClient() {
   const questionStartRef = useRef<number>(Date.now());
   const lastSubmitAtRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const stepAnswerRef = useRef<string | null>(null);
 
   const currentNodeId = useMemo(
     () => (result ? null : pickNextDiagnosticNodeId(engine)),
@@ -64,7 +67,24 @@ export function DiagnosticClient() {
 
   const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
 
+  const applyStepAnswer = useCallback((value: string) => {
+    setTyped(value);
+    setAnswerMode("type");
+    if (answerMode === "type") {
+      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
+    }
+    stepAnswerRef.current = value;
+  }, [answerMode]);
+
   useEffect(() => {
+    const carried = stepAnswerRef.current;
+    stepAnswerRef.current = null;
+    if (carried !== null) {
+      setTyped(carried);
+      requestAnimationFrame(() => inputRef.current?.focus());
+      return;
+    }
     questionStartRef.current = Date.now();
     setTyped("");
     if (answerMode === "type") {
@@ -247,6 +267,9 @@ export function DiagnosticClient() {
           paper={scratchpadPaper}
           onPaperChange={setScratchpadPaper}
           problemKey={problem?.id ?? "diagnostic"}
+          tab={workbenchTab}
+          onTabChange={setWorkbenchTab}
+          onUseAnswer={applyStepAnswer}
         />
       }
       header={
