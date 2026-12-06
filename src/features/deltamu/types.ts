@@ -1,4 +1,5 @@
 import type { TeachVisualSpec } from "@/features/stem/sampleLessons";
+import type { DifficultyLevel } from "./difficulty";
 
 export type MathTier = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
@@ -77,6 +78,8 @@ export interface GeneratedProblem {
   mistakePatterns?: MistakePattern[];
   /** Figure for the prompt and the wrong-answer breakdown. */
   diagram?: TeachVisualSpec;
+  /** Present only when the caller asked for a mastery ramp. */
+  difficulty?: DifficultyLevel;
 }
 
 export interface NodeMastery {

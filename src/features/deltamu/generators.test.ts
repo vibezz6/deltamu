@@ -10,6 +10,7 @@ import { splitMath } from "../stem/desk/mathText";
 import { describeExpectedFormat } from "./answerFormat";
 import { checkMathAnswer } from "./answerCheck";
 import { formatChoiceToMath } from "./MathFormat";
+import type { DifficultyLevel } from "./difficulty";
 import {
   generateProblem,
   generateProblemBatch,
@@ -353,6 +354,179 @@ describe("DeltaMu Dynamic Problem Generators", () => {
           expectCleanMath(mistake.diagnosis);
         }
       }
+    }
+  });
+});
+
+const FLAGSHIP_NODES = [
+  "order-of-ops",
+  "fraction-add-sub",
+  "signed-arithmetic",
+  "two-step-equations",
+  "multi-step-equations",
+  "linear-inequalities",
+  "factoring-quadratics",
+  "polynomial-operations",
+  "quadratic-formula",
+  "derivatives-power-chain",
+] as const;
+
+function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(problem: T) {
+  const copy = { ...problem };
+  delete copy.id;
+  delete copy.difficulty;
+  return copy;
+}
+
+describe("mastery difficulty ramps", () => {
+  it("keeps an omitted difficulty on the legacy id and body", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (let s = 1; s <= 25; s++) {
+        const seed = s * 1013 + node.id.length * 37;
+        const omitted = generateProblem(node.id, seed);
+        expect(omitted).toEqual(generateProblem(node.id, seed));
+        expect(omitted).not.toHaveProperty("difficulty");
+        expect(omitted.id).toBe(`${node.id}-${seed.toString(36)}`);
+
+        const core = generateProblem(node.id, seed, 2);
+        expect(core.difficulty).toBe(2);
+        expect(core.id).toBe(`${node.id}-d2-${seed.toString(36)}`);
+        expect(withoutRamp(core)).toEqual(withoutRamp(omitted));
+      }
+    }
+  });
+
+  it("keeps a clean non-colliding slip for every node, level, and seed", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of [1, 2, 3] as const) {
+        for (let s = 1; s <= 25; s++) {
+          const seed = s * 1013 + node.id.length * 37;
+          const problem = generateProblem(node.id, seed, level);
+          expect(problem.difficulty, node.id).toBe(level);
+          expect(problem.id).toBe(`${node.id}-d${level}-${seed.toString(36)}`);
+          expect(problem.patternId, `${node.id} d${level}`).toBeTruthy();
+          expect(problem.mistakePatterns?.length ?? 0, `${node.id} d${level} seed ${s}`).toBeGreaterThanOrEqual(1);
+          expect(problem.choices).toHaveLength(4);
+          expect(new Set(problem.choices).size).toBe(4);
+          expect(problem.choices).toContain(problem.answer);
+          expectCleanMath(problem.prompt);
+          expectCleanMath(problem.hint);
+          for (const step of problem.steps) expectCleanMath(step);
+          for (const mistake of problem.mistakePatterns ?? []) {
+            expect(
+              checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers),
+              `${node.id} d${level} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+            ).toBe(false);
+            expectCleanMath(mistake.diagnosis);
+          }
+        }
+      }
+    }
+  }, 20_000);
+
+  it("leaves non-flagship problems unchanged across the three levels", () => {
+    const flagship = new Set<string>(FLAGSHIP_NODES);
+    for (const node of KNOWLEDGE_GRAPH) {
+      if (flagship.has(node.id)) continue;
+      const seed = 1013 + node.id.length * 37;
+      const warm = generateProblem(node.id, seed, 1);
+      const hard = generateProblem(node.id, seed, 3);
+      expect(withoutRamp(warm), node.id).toEqual(withoutRamp(hard));
+    }
+  });
+
+  it("separates warm-up from the mastery check on every flagship node", () => {
+    for (const nodeId of FLAGSHIP_NODES) {
+      for (let s = 1; s <= 25; s++) {
+        const seed = s * 1013 + nodeId.length * 37;
+        const warm = generateProblem(nodeId, seed, 1);
+        const hard = generateProblem(nodeId, seed, 3);
+        expect(warm.prompt, nodeId).not.toBe(hard.prompt);
+
+        if (nodeId === "order-of-ops") {
+          expect(warm.prompt).toMatch(/\d \+ \d \\times \d/);
+          expect(warm.prompt).not.toContain("(");
+          expect(hard.prompt).toContain("(");
+          expect(hard.prompt).toContain("^2");
+        }
+        if (nodeId === "fraction-add-sub") {
+          const warmParts = [...warm.prompt.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)];
+          const hardParts = [...hard.prompt.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)];
+          expect(warmParts).toHaveLength(2);
+          expect(warmParts[0]?.[2]).toBe(warmParts[1]?.[2]);
+          expect(warm.prompt).toContain("+");
+          expect(hardParts).toHaveLength(2);
+          expect(hardParts[0]?.[2]).not.toBe(hardParts[1]?.[2]);
+          expect(hard.prompt).toContain("-");
+          const answer = hard.answer.match(/^(-?\d+)(?:\/(\d+))?$/);
+          expect(answer, hard.answer).toBeTruthy();
+          const value = answer?.[2] ? Number(answer[1]) / Number(answer[2]) : Number(answer?.[1]);
+          expect(value).toBeGreaterThan(0);
+        }
+        if (nodeId === "signed-arithmetic") {
+          expect(warm.prompt).toMatch(/\+ \(-/);
+          expect(warm.prompt).not.toContain("\\times");
+          expect(hard.prompt).toContain("\\times");
+          expect(hard.prompt).toContain("- (-");
+        }
+        if (nodeId === "two-step-equations") {
+          expect(warm.prompt).toMatch(/\$2x \+ /);
+          expect(hard.prompt).toMatch(/-\d+x \+ /);
+        }
+        if (nodeId === "multi-step-equations") {
+          expect(warm.prompt).toMatch(/\d+x \+ \d+ = \d+x \+ /);
+          expect(warm.prompt).not.toContain("(");
+          expect(hard.prompt).toContain("(x +");
+        }
+        if (nodeId === "linear-inequalities") {
+          expect(warm.prompt).not.toMatch(/-\d+x/);
+          expect(warm.prompt).toContain("<");
+          expect(warm.answer.startsWith("x <")).toBe(true);
+          expect(hard.prompt).toMatch(/-\d+x/);
+          expect(hard.prompt).toContain("\\le");
+          expect(hard.answer).toMatch(/^x >= /);
+          expect(hard.mistakePatterns?.some((item) => item.id === "forgot-inequality-flip")).toBe(true);
+        }
+        if (nodeId === "factoring-quadratics") {
+          expect(warm.answer).toMatch(/^\(x\+\d+\)\(x\+\d+\)$/);
+          expect(hard.answer).toMatch(/^\(2x\+\d+\)\(x\+\d+\)$/);
+        }
+        if (nodeId === "polynomial-operations") {
+          expect(warm.prompt.startsWith("Add")).toBe(true);
+          expect(warm.prompt).not.toContain("x^2");
+          expect(hard.prompt.startsWith("Expand")).toBe(true);
+          expect(hard.prompt).toContain("2x");
+        }
+        if (nodeId === "quadratic-formula") {
+          expect(warm.prompt).toContain("discriminant");
+          expect(warm.prompt).not.toContain("2x^2");
+          expect(warm.patternId).toBe("quadratic-discriminant");
+          expect(hard.prompt).toContain("larger");
+          expect(hard.prompt).toContain("2x^2");
+          expect(hard.patternId).toBe("quadratic-larger-root");
+        }
+        if (nodeId === "derivatives-power-chain") {
+          expect(warm.patternId).toBe("power-rule");
+          expect(warm.prompt).toContain("\\dfrac{d}{dx}");
+          expect(warm.prompt).not.toContain("f'");
+          expect(hard.patternId).toBe("chain-rule-point");
+          expect(hard.prompt).toContain("f'");
+          expect(hard.prompt).toContain("^3");
+        }
+      }
+    }
+  });
+
+  it("stamps a requested difficulty onto a batch", () => {
+    const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
+    expect(batch).toHaveLength(4);
+    expect(new Set(batch.map((problem) => problem.prompt)).size).toBe(4);
+    for (const problem of batch) {
+      expect(problem.difficulty).toBe(1);
+      expect(problem.id).toContain("-d1-");
+      expect(problem.prompt).not.toContain("(");
     }
   });
 });

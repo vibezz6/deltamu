@@ -55,11 +55,11 @@ export function generateFreshTwin(
   let differentPrompt: GeneratedProblem | null = null;
 
   for (let i = 1; i <= 80; i++) {
-    const next = generateProblem(problem.nodeId, (base + i * 7919) >>> 0);
+    const next = generateProblem(problem.nodeId, (base + i * 7919) >>> 0, problem.difficulty);
     if (next.prompt === problem.prompt) continue;
     if (!problem.patternId || next.patternId === problem.patternId) return next;
     if (!differentPrompt) differentPrompt = next;
   }
 
-  return differentPrompt ?? generateProblem(problem.nodeId, (base + 104729) >>> 0);
+  return differentPrompt ?? generateProblem(problem.nodeId, (base + 104729) >>> 0, problem.difficulty);
 }

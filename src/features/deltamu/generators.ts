@@ -5,6 +5,7 @@ import {
   DEPTH_TARGET_SECONDS,
 } from "./depthGenerators";
 import { createUpperGenerators, UPPER_TARGET_SECONDS } from "./upperGenerators";
+import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 /** Seedable Mulberry32 PRNG for deterministic unit tests + fresh live problems. */
@@ -141,6 +142,442 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
   return shuffle(rng, pool);
 }
 
+function orderOfOpsWarmup(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 9);
+  const b = randInt(rng, 2, 6);
+  const c = randInt(rng, 2, 7);
+  const val = a + b * c;
+  const wrong = (a + b) * c;
+  const ans = String(val);
+  return attachMentor(
+    "order-ops-add-mul",
+    {
+      prompt: `Evaluate $${a} + ${b} \\times ${c}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(wrong), String(a * b + c), String(val + b)]),
+      hint: "Multiplication comes before addition (PEMDAS).",
+      steps: [
+        `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
+        `Then add: $${a} + ${b * c} = ${val}$.`,
+      ],
+    },
+    [
+      {
+        id: "added-before-multiplying",
+        answer: String(wrong),
+        diagnosis: `Addition was done first: $(${a} + ${b}) \\times ${c}$. Multiplication comes before addition, so $${b} \\times ${c}$ happens before adding $${a}$.`,
+      },
+    ],
+  );
+}
+
+function orderOfOpsMastery(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 6);
+  const b = randInt(rng, 1, 4);
+  const c = randInt(rng, 1, 6);
+  const sum = a + b;
+  const val = sum * sum - c;
+  const ans = String(val);
+  const squaredSeparately = a * a + b - c;
+  return attachMentor(
+    "order-ops-power-parens",
+    {
+      prompt: `Evaluate $(${a} + ${b})^2 - ${c}$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [
+        String(squaredSeparately),
+        String(a + b * b - c),
+        String(val + c),
+      ]),
+      hint: "Parentheses first, then the exponent, then subtract.",
+      steps: [
+        `Parentheses first: $${a} + ${b} = ${sum}$.`,
+        `Square that sum: $${sum}^2 = ${sum * sum}$.`,
+        `Subtract: $${sum * sum} - ${c} = ${val}$.`,
+      ],
+    },
+    [
+      {
+        id: "ignored-parentheses",
+        answer: String(squaredSeparately),
+        diagnosis: `Only $${a}$ was squared, and $${b}$ was added afterward. The parentheses group $${a} + ${b}$ first, and that whole sum of $${sum}$ is what gets squared.`,
+      },
+    ],
+  );
+}
+
+function fractionAddSame(rng: () => number): ProblemDraft {
+  const d = pick(rng, [2, 3, 4, 5, 6, 8]);
+  const n1 = randInt(rng, 1, d - 1);
+  const n2 = randInt(rng, 1, d - 1);
+  const sum = n1 + n2;
+  const ans = formatFrac(sum, d);
+  const addedDens = formatFrac(sum, d + d);
+  const subtracted = formatFrac(Math.abs(n1 - n2), d);
+  return attachMentor(
+    "fraction-add-same",
+    {
+      prompt: `Compute $\\frac{${n1}}{${d}} + \\frac{${n2}}{${d}}$ (give a simplified fraction).`,
+      answer: ans,
+      acceptableAnswers: [ans, `${sum}/${d}`],
+      choices: makeChoices(rng, ans, [addedDens, subtracted === ans ? formatFrac(sum, d + 1) : subtracted, formatFrac(sum + 1, d)]),
+      formatConstraint: "simplified-fraction",
+      hint: "The denominators already match. Add the numerators and keep the denominator.",
+      steps: [
+        `The denominator is already $${d}$.`,
+        `Add the numerators: $${n1} + ${n2} = ${sum}$.`,
+        `Simplified: $${ans}$.`,
+      ],
+      diagram: {
+        kind: "fraction-bar",
+        bars: [
+          { parts: d, filled: n1, label: `${n1}/${d}` },
+          { parts: d, filled: n2, label: `${n2}/${d}` },
+        ],
+      },
+    },
+    [
+      {
+        id: "added-denominators",
+        answer: addedDens,
+        diagnosis: `The denominators were added too. These fractions already share $${d}$, so only the numerators $${n1}$ and $${n2}$ are added. The sum is $${ans}$.`,
+      },
+    ],
+  );
+}
+
+function fractionSubUnlike(rng: () => number): ProblemDraft {
+  const pairs: [number, number][] = [
+    [2, 3],
+    [3, 4],
+    [2, 5],
+    [3, 5],
+    [4, 5],
+    [3, 8],
+    [5, 6],
+    [4, 6],
+    [5, 8],
+  ];
+  let [d1, d2] = pick(rng, pairs);
+  let n1 = randInt(rng, 1, d1 - 1);
+  let n2 = randInt(rng, 1, d2 - 1);
+  if (n1 * d2 < n2 * d1) {
+    const swapN = n1;
+    const swapD = d1;
+    n1 = n2;
+    d1 = d2;
+    n2 = swapN;
+    d2 = swapD;
+  } else if (n1 * d2 === n2 * d1) {
+    if (n1 + 1 < d1) n1 += 1;
+    else if (n2 > 1) n2 -= 1;
+    else {
+      n1 = 3;
+      d1 = 4;
+      n2 = 1;
+      d2 = 3;
+    }
+  }
+  if (!(n1 * d2 > n2 * d1) || d1 === d2) {
+    n1 = 3;
+    d1 = 4;
+    n2 = 1;
+    d2 = 3;
+  }
+  const common = lcm(d1, d2);
+  const left = n1 * (common / d1);
+  const right = n2 * (common / d2);
+  const num = left - right;
+  const ans = formatFrac(num, common);
+  const added = formatFrac(left + right, common);
+  return attachMentor(
+    "fraction-sub-unlike",
+    {
+      prompt: `Compute $\\frac{${n1}}{${d1}} - \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
+      answer: ans,
+      acceptableAnswers: [ans, `${num}/${common}`],
+      choices: makeChoices(rng, ans, [added, formatFrac(num + 1, common), formatFrac(left, common)]),
+      formatConstraint: "simplified-fraction",
+      hint: `Rewrite both fractions with denominator $${common}$, then subtract the numerators.`,
+      steps: [
+        `Common denominator: $\\text{LCM}(${d1}, ${d2}) = ${common}$.`,
+        `Rewrite: $\\frac{${left}}{${common}} - \\frac{${right}}{${common}} = \\frac{${num}}{${common}}$.`,
+        `Simplified: $${ans}$.`,
+      ],
+      diagram: {
+        kind: "fraction-bar",
+        bars: [
+          { parts: d1, filled: n1, label: `${n1}/${d1}` },
+          { parts: d2, filled: n2, label: `${n2}/${d2}` },
+        ],
+      },
+    },
+    [
+      {
+        id: "added-instead-of-subtracted",
+        answer: added,
+        diagnosis: `The fractions were added. This is a subtraction, so after the common denominator $${common}$ the numerators $${left}$ and $${right}$ are subtracted. The difference is $${ans}$.`,
+      },
+      {
+        id: "subtracted-denominators",
+        answer: formatFrac(n1 - n2, d1 - d2),
+        diagnosis: `The numerators were subtracted and the denominators were subtracted. Unlike denominators need a common denominator first. $\\text{LCM}(${d1}, ${d2}) = ${common}$, and the difference is $${ans}$.`,
+      },
+    ],
+  );
+}
+
+function signedWarmup(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 12);
+  const b = randInt(rng, 1, 9);
+  const val = a - b;
+  const ans = String(val);
+  return attachMentor(
+    "add-a-negative",
+    {
+      prompt: `Evaluate $${a} + (-${b})$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(a + b), String(-(a + b)), String(val + 2)]),
+      hint: "Adding a negative is the same as subtracting that positive.",
+      steps: [
+        `Rewrite $${a} + (-${b})$ as $${a} - ${b}$.`,
+        `$${a} - ${b} = ${val}$.`,
+      ],
+    },
+    [
+      {
+        id: "added-the-absolute-value",
+        answer: String(a + b),
+        diagnosis: `The negative on $${b}$ was dropped, so the numbers were added. Adding a negative subtracts: $${a} - ${b} = ${val}$.`,
+      },
+    ],
+  );
+}
+
+function signedMastery(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 6);
+  const b = randInt(rng, 2, 6);
+  const c = randInt(rng, 1, 8);
+  const product = a * b;
+  const val = product + c;
+  const ans = String(val);
+  const missedNegative = product - c;
+  return attachMentor(
+    "negative-product-minus-negative",
+    {
+      prompt: `Evaluate $(-${a}) \\times (-${b}) - (-${c})$.`,
+      answer: ans,
+      acceptableAnswers: [ans],
+      choices: makeChoices(rng, ans, [String(missedNegative), String(-product + c), String(val + 2)]),
+      hint: "A negative times a negative is positive, and subtracting a negative adds.",
+      steps: [
+        `Multiply first: $(-${a}) \\times (-${b}) = ${product}$.`,
+        `Subtracting a negative adds: $${product} - (-${c}) = ${product} + ${c} = ${val}$.`,
+      ],
+    },
+    [
+      {
+        id: "subtracted-instead-of-adding-negative",
+        answer: String(missedNegative),
+        diagnosis: `$- (-${c})$ was treated as subtracting $${c}$. Subtracting a negative adds that number, so $${product} - (-${c}) = ${val}$.`,
+      },
+      {
+        id: "same-signs-as-negative",
+        answer: String(-product + c),
+        diagnosis: `A negative times a negative was treated as negative. $(-${a}) \\times (-${b})$ is $${product}$, and then subtracting $(-${c})$ adds $${c}$.`,
+      },
+    ],
+  );
+}
+
+function twoStepWarmup(rng: () => number): ProblemDraft {
+  const x = randInt(rng, 1, 8);
+  const b = randInt(rng, 1, 6);
+  const rhs = 2 * x + b;
+  const ans = String(x);
+  const signFlip = formatQuotient(rhs + b, 2);
+  return attachMentor(
+    "two-step-add",
+    {
+      prompt: `Solve for $x$: $2x + ${b} = ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [signFlip, String(x + 2), String(x + b)]),
+      hint: `First subtract $${b}$ on both sides, then divide by $2$.`,
+      steps: [
+        `Subtract $${b}$: $2x = ${2 * x}$.`,
+        `Divide by $2$: $x = ${x}$.`,
+      ],
+    },
+    [
+      {
+        id: "sign-flip-across-equals",
+        answer: signFlip,
+        diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. This equation adds $${b}$, so undo that by subtracting $${b}$. Keeping the same sign leaves the equation unbalanced.`,
+      },
+    ],
+  );
+}
+
+function twoStepMastery(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 6);
+  const x = randInt(rng, 2, 9);
+  const b = randInt(rng, 2, 8);
+  const rhs = -a * x + b;
+  const ans = String(x);
+  return attachMentor(
+    "two-step-negative-coeff",
+    {
+      prompt: `Solve for $x$: $-${a}x + ${b} = ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [String(-x), String(x + a), String(b - x)]),
+      hint: `Subtract $${b}$, then divide by $-${a}$. Dividing by a negative flips the sign of $x$.`,
+      steps: [
+        `Subtract $${b}$: $-${a}x = ${-a * x}$.`,
+        `Divide by $-${a}$: $x = ${x}$.`,
+      ],
+    },
+    [
+      {
+        id: "dropped-negative-coefficient",
+        answer: String(-x),
+        diagnosis: `The coefficient of $x$ is $-${a}$, not $${a}$. Dividing $-${a}x = ${-a * x}$ by the negative coefficient $${-a}$ gives $${x}$, not $${-x}$.`,
+      },
+    ],
+  );
+}
+
+function multiStepWarmup(rng: () => number): ProblemDraft {
+  const c = randInt(rng, 2, 4);
+  const gap = randInt(rng, 2, 4);
+  const a = c + gap;
+  const k = randInt(rng, 1, 3);
+  const b = gap * k;
+  const x = randInt(rng, 2, 8);
+  const d = gap * x + b;
+  const ans = String(x);
+  const signFlip = String(x + 2 * k);
+  return attachMentor(
+    "multi-step-both-sides",
+    {
+      prompt: `Solve for $x$: $${a}x + ${b} = ${c}x + ${d}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [signFlip, String(x + 2), String(x + k)]),
+      hint: `Subtract $${c}x$ from both sides, then subtract $${b}$.`,
+      steps: [
+        `Subtract $${c}x$: $${gap}x + ${b} = ${d}$.`,
+        `Subtract $${b}$: $${gap}x = ${gap * x}$.`,
+        `Divide by $${gap}$: $x = ${x}$.`,
+      ],
+    },
+    [
+      {
+        id: "sign-flip-across-equals",
+        answer: signFlip,
+        diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. Subtract $${b}$ from $${d}$. Adding it instead shifts $x$ by $${2 * k}$.`,
+      },
+    ],
+  );
+}
+
+function multiStepMastery(rng: () => number): ProblemDraft {
+  const c = randInt(rng, 2, 4);
+  const gap = randInt(rng, 2, 3);
+  const a = c + gap;
+  const bMul = randInt(rng, 1, 3);
+  const b = gap * bMul;
+  const x = randInt(rng, 2, 7);
+  const d = gap * x + a * b;
+  const ans = String(x);
+  const forgotDistribute = String(x + bMul * (a - 1));
+  return attachMentor(
+    "multi-step-distribute",
+    {
+      prompt: `Solve for $x$: $${a}(x + ${b}) = ${c}x + ${d}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x = ${ans}`],
+      choices: makeChoices(rng, ans, [forgotDistribute, String(x + a), String(x + b)]),
+      hint: `Distribute $${a}$ to both terms in the parentheses, then gather the $x$-terms.`,
+      steps: [
+        `Distribute: $${a}x + ${a * b} = ${c}x + ${d}$.`,
+        `Subtract $${c}x$: $${gap}x + ${a * b} = ${d}$.`,
+        `Subtract $${a * b}$: $${gap}x = ${gap * x}$, so $x = ${x}$.`,
+      ],
+    },
+    [
+      {
+        id: "forgot-distribute-second-term",
+        answer: forgotDistribute,
+        diagnosis: `$${a}$ was multiplied only by $x$. Distribution has to reach every term inside the parentheses, including $${b}$, which contributes $${a * b}$.`,
+      },
+    ],
+  );
+}
+
+function inequalityWarmup(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 8);
+  const bound = randInt(rng, 0, 9);
+  const rhs = a * bound;
+  const ans = `x < ${bound}`;
+  const flipped = `x > ${bound}`;
+  return attachMentor(
+    "inequality-positive",
+    {
+      prompt: `Solve the inequality: $${a}x < ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x<${bound}`],
+      choices: makeChoices(rng, ans, [flipped, `x <= ${bound}`, `x < ${bound + 1}`]),
+      hint: "Divide by the positive coefficient. The $<$ sign stays pointing the same way.",
+      steps: [
+        `Divide both sides by $+${a}$.`,
+        `$x < ${rhs} \\div ${a}$, so $x < ${bound}$.`,
+      ],
+    },
+    [
+      {
+        id: "flipped-a-positive-division",
+        answer: flipped,
+        diagnosis: `The inequality was flipped while dividing by $${a}$. A positive divisor keeps the inequality pointing the same way, so the solution is $x < ${bound}$.`,
+      },
+    ],
+  );
+}
+
+function inequalityMastery(rng: () => number): ProblemDraft {
+  const a = randInt(rng, 2, 6);
+  const bound = randInt(rng, -4, 8);
+  const c = randInt(rng, 1, 6);
+  const rhs = -a * bound + c;
+  const ans = `x >= ${bound}`;
+  const forgotFlip = `x <= ${bound}`;
+  return attachMentor(
+    "inequality-negative",
+    {
+      prompt: `Solve the inequality: $-${a}x + ${c} \\le ${rhs}$.`,
+      answer: ans,
+      acceptableAnswers: [ans, `x>=${bound}`, `x ≥ ${bound}`],
+      choices: makeChoices(rng, ans, [forgotFlip, `x > ${bound}`, `x >= ${bound + 1}`, `x < ${bound}`]),
+      hint: `Subtract $${c}$, then divide by $-${a}$. Dividing by a negative number flips $\\le$ to $\\ge$.`,
+      steps: [
+        `Subtract $${c}$: $-${a}x \\le ${-a * bound}$.`,
+        `Divide by $-${a}$ and flip $\\le$ to $\\ge$: $x \\ge ${bound}$.`,
+      ],
+    },
+    [
+      {
+        id: "forgot-inequality-flip",
+        answer: forgotFlip,
+        diagnosis: `Dividing by $-${a}$ divides by a negative number, which flips the inequality. $\\le$ should become $\\ge$. The sign was left unchanged, so the solution points the wrong way.`,
+      },
+    ],
+  );
+}
+
 const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   "place-value": 18,
   "multi-digit-ops": 25,
@@ -178,7 +615,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   ...UPPER_TARGET_SECONDS,
 };
 
-const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
+const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLevel) => ProblemDraft> = {
   // TIER 1
   "place-value": (rng) => {
     const digits = shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -302,7 +739,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "order-of-ops": (rng) => {
+  "order-of-ops": (rng, difficulty) => {
+    if (difficulty === 1) return orderOfOpsWarmup(rng);
+    if (difficulty === 3) return orderOfOpsMastery(rng);
     const a = randInt(rng, 2, 9);
     const b = randInt(rng, 2, 6);
     const c = randInt(rng, 2, 7);
@@ -505,7 +944,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "fraction-add-sub": (rng) => {
+  "fraction-add-sub": (rng, difficulty) => {
+    if (difficulty === 1) return fractionAddSame(rng);
+    if (difficulty === 3) return fractionSubUnlike(rng);
     const dens: [number, number][] = [[2, 3], [3, 4], [2, 5], [3, 5], [4, 6], [3, 8]];
     const [d1, d2] = pick(rng, dens);
     const n1 = randInt(rng, 1, d1 - 1);
@@ -753,7 +1194,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "signed-arithmetic": (rng) => {
+  "signed-arithmetic": (rng, difficulty) => {
+    if (difficulty === 1) return signedWarmup(rng);
+    if (difficulty === 3) return signedMastery(rng);
     if (rng() < 0.5) {
       const a = randInt(rng, -9, 9) || 4;
       const b = randInt(rng, 2, 12);
@@ -1213,7 +1656,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "two-step-equations": (rng) => {
+  "two-step-equations": (rng, difficulty) => {
+    if (difficulty === 1) return twoStepWarmup(rng);
+    if (difficulty === 3) return twoStepMastery(rng);
     const a = randInt(rng, 2, 6);
     const x = randInt(rng, 2, 10);
     const b = randInt(rng, 2, 11);
@@ -1245,7 +1690,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "multi-step-equations": (rng) => {
+  "multi-step-equations": (rng, difficulty) => {
+    if (difficulty === 1) return multiStepWarmup(rng);
+    if (difficulty === 3) return multiStepMastery(rng);
     const a = randInt(rng, 4, 8);
     const c = randInt(rng, 1, a - 2);
     const x = randInt(rng, 2, 9);
@@ -1278,7 +1725,9 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     );
   },
 
-  "linear-inequalities": (rng) => {
+  "linear-inequalities": (rng, difficulty) => {
+    if (difficulty === 1) return inequalityWarmup(rng);
+    if (difficulty === 3) return inequalityMastery(rng);
     const neg = rng() < 0.55;
     const a = randInt(rng, 2, 5);
     const bound = randInt(rng, -5, 6);
@@ -1752,19 +2201,27 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
   }),
 };
 
-export function generateProblem(nodeId: string, seed?: number): GeneratedProblem {
+export function generateProblem(
+  nodeId: string,
+  seed?: number,
+  difficulty?: DifficultyLevel,
+): GeneratedProblem {
   const fn = GENERATORS[nodeId];
   if (!fn) {
     throw new Error(`No generator registered for node "${nodeId}"`);
   }
   const actualSeed = seed ?? Math.floor(Math.random() * 0xffffffff);
   const rng = createRng(actualSeed);
-  const draft = fn(rng);
+  const draft = fn(rng, difficulty);
   return {
     ...draft,
-    id: `${nodeId}-${actualSeed.toString(36)}`,
+    id:
+      difficulty === undefined
+        ? `${nodeId}-${actualSeed.toString(36)}`
+        : `${nodeId}-d${difficulty}-${actualSeed.toString(36)}`,
     nodeId,
     targetSeconds: TARGET_SECONDS_BY_NODE[nodeId] ?? 24,
+    ...(difficulty === undefined ? {} : { difficulty }),
   };
 }
 
@@ -1772,6 +2229,7 @@ export function generateProblemBatch(
   nodeId: string,
   count: number,
   seed?: number,
+  difficulty?: DifficultyLevel,
 ): GeneratedProblem[] {
   const baseSeed = seed ?? Math.floor(Math.random() * 0xffffffff);
   const results: GeneratedProblem[] = [];
@@ -1779,7 +2237,7 @@ export function generateProblemBatch(
   let offset = 0;
 
   while (results.length < count && offset < count * 8) {
-    const p = generateProblem(nodeId, (baseSeed + offset * 7919) >>> 0);
+    const p = generateProblem(nodeId, (baseSeed + offset * 7919) >>> 0, difficulty);
     offset++;
     if (!seenPrompts.has(p.prompt)) {
       seenPrompts.add(p.prompt);
@@ -1787,7 +2245,7 @@ export function generateProblemBatch(
     }
   }
   while (results.length < count) {
-    results.push(generateProblem(nodeId, (baseSeed + offset * 104729) >>> 0));
+    results.push(generateProblem(nodeId, (baseSeed + offset * 104729) >>> 0, difficulty));
     offset++;
   }
   return results;
