@@ -489,4 +489,15 @@ test.describe("DeltaMu core UI", () => {
     );
     expect(mobileOverflow).toBeLessThanOrEqual(1);
   });
+
+  test("wide display formulas stay within mobile viewport width", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/session/factoring-quadratics");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow).toBeLessThanOrEqual(1);
+  });
 });

@@ -20,7 +20,11 @@ export function MathText({ text, className }: { text: string; className?: string
           return (
             <span
               key={i}
-              className={part.display ? "block my-2" : "inline"}
+              className={
+                part.display
+                  ? "block my-2 max-w-full overflow-x-auto overflow-y-hidden"
+                  : "inline"
+              }
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );
