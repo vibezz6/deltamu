@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { checkMathAnswer } from "./answerCheck";
+import {
+  checkMathAnswer,
+  classifyMathExpressions,
+  classifyMathResiduals,
+  trySplitMathEquation,
+} from "./answerCheck";
 
 describe("checkMathAnswer", () => {
   it("normalizes commas, dollar signs, percent signs, and trailing unit words", () => {
@@ -161,6 +167,12 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("0.25", "0.25", [], "decimal")).toBe(true);
   });
 
+  it("keeps solved equations distinct from the unsolved line when grading", () => {
+    expect(checkMathAnswer("2x = 6", "x = 3")).toBe(false);
+    expect(checkMathAnswer("x = 1/2", "1/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("x = 5", "5")).toBe(true);
+  });
+
   it("rejects malformed expressions instead of guessing", () => {
     expect(checkMathAnswer("(x+1", "x+1")).toBe(false);
     expect(checkMathAnswer("()", "0")).toBe(false);
@@ -169,5 +181,54 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("sqrt", "0")).toBe(false);
     expect(() => checkMathAnswer("((", "1")).not.toThrow();
     expect(() => checkMathAnswer("2x+", "2x")).not.toThrow();
+  });
+});
+
+describe("step engine exports", () => {
+  it("splits one equation and leaves partials, chains, and inequalities alone", () => {
+    expect(trySplitMathEquation("x = 12")).toEqual(["x", "12"]);
+    expect(trySplitMathEquation("  2x + 6 = 10  ")).toEqual(["2x + 6", "10"]);
+    expect(trySplitMathEquation("x =")).toBeNull();
+    expect(trySplitMathEquation("= 5")).toBeNull();
+    expect(trySplitMathEquation("a = b = c")).toBeNull();
+    expect(trySplitMathEquation("x > 4")).toBeNull();
+    expect(trySplitMathEquation("x >= -4")).toBeNull();
+  });
+
+  it("classifies expressions without a second parser", () => {
+    expect(classifyMathExpressions("2(x + 3)", "2x + 6")).toBe("equivalent");
+    expect(classifyMathExpressions("2x + 6", "2x + 7")).toBe("mismatch");
+    expect(classifyMathExpressions("x + y", "y + x")).toBe("equivalent");
+    expect(classifyMathExpressions("2x+", "2x")).toBe("unparsed");
+    expect(classifyMathExpressions("(x+1", "x+1")).toBe("unparsed");
+    expect(classifyMathExpressions("", "1")).toBe("unparsed");
+  });
+
+  it("accepts scaled, swapped, and multi-variable equation residuals", () => {
+    expect(classifyMathResiduals(["3x - 7", "2x + 5"], ["x - 7", "5"])).toBe("equivalent");
+    expect(classifyMathResiduals(["x - 7", "5"], ["x", "12"])).toBe("equivalent");
+    expect(classifyMathResiduals(["2x + 6", "10"], ["x + 3", "5"])).toBe("equivalent");
+    expect(classifyMathResiduals(["x + 3", "5"], ["x", "2"])).toBe("equivalent");
+    expect(classifyMathResiduals(["2x", "6"], ["x", "3"])).toBe("equivalent");
+    expect(classifyMathResiduals(["5", "x"], ["x", "5"])).toBe("equivalent");
+    expect(classifyMathResiduals(["x + y", "5"], ["2x + 2y", "10"])).toBe("equivalent");
+    expect(classifyMathResiduals(["2x + 6", "10"], ["-2x - 6", "-10"])).toBe("equivalent");
+    expect(classifyMathResiduals(["y", "2x + 3"], ["2x + 3", "y"])).toBe("equivalent");
+  });
+
+  it("rejects sign flips, squaring, zero multiplication, and lost roots", () => {
+    expect(classifyMathResiduals(["x", "5"], ["-x", "5"])).toBe("mismatch");
+    expect(classifyMathResiduals(["x", "2"], ["x^2", "4"])).toBe("mismatch");
+    expect(classifyMathResiduals(["2x", "6"], ["0", "0"])).toBe("mismatch");
+    expect(classifyMathResiduals(["x(x-1)", "0"], ["x-1", "0"])).toBe("mismatch");
+    expect(classifyMathResiduals(["x", "12"], ["x", "11"])).toBe("mismatch");
+    expect(classifyMathResiduals(["2x+", "5"], ["x", "1"])).toBe("unparsed");
+  });
+
+  it("never evaluates learner input", () => {
+    const source = readFileSync(new URL("./answerCheck.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/\beval\s*\(/);
+    expect(source).not.toMatch(/\bnew\s+Function\b/);
+    expect(source).not.toMatch(/\bFunction\s*\(/);
   });
 });

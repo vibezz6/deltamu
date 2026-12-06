@@ -548,8 +548,8 @@ test.describe("DeltaMu core UI", () => {
     const workbench = page.getByRole("region", { name: "Workbench" });
     await expect(workbench).toBeVisible();
     await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
-    await expect(workbench.getByRole("tab", { name: "Steps" })).toBeDisabled();
-    await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-disabled", "true");
+    await expect(workbench.getByRole("tab", { name: "Steps" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "false");
     await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
     await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
 
@@ -634,6 +634,107 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("steps check each line, send the answer, and ignore shortcuts", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => scratchpadPixels(page)).toBe(0);
+    await dragScratchpad(page);
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(20);
+
+    await workbench.getByRole("tab", { name: "Steps" }).click();
+    await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "true");
+    await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "false");
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Reference" })).toBeDisabled();
+
+    const step1 = workbench.getByRole("textbox", { name: "Step 1" });
+    await step1.fill("3x - 7 = 2x + 5");
+    await workbench.getByRole("tab", { name: "Draw" }).click();
+    await expect.poll(() => scratchpadPixels(page)).toBeGreaterThan(20);
+    await workbench.getByRole("tab", { name: "Steps" }).click();
+    await expect(step1).toHaveValue("3x - 7 = 2x + 5");
+
+    await step1.press("Enter");
+    const step2 = workbench.getByRole("textbox", { name: "Step 2" });
+    await expect(step2).toBeFocused();
+    await step2.fill("x - 7 = 5");
+    await expect(workbench.getByText("Equivalent", { exact: true })).toHaveCount(1);
+
+    await step2.press("Enter");
+    const step3 = workbench.getByRole("textbox", { name: "Step 3" });
+    await expect(step3).toBeFocused();
+    await step3.fill("x = 12");
+    await expect(workbench.getByText("Equivalent", { exact: true })).toHaveCount(2);
+
+    await step3.press("Enter");
+    const step4 = workbench.getByRole("textbox", { name: "Step 4" });
+    await step4.fill("x = 11");
+    await expect(workbench.getByText("Check this step", { exact: true })).toBeVisible();
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+
+    await step3.focus();
+    await workbench.getByRole("button", { name: "Use as answer", exact: true }).click();
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    await expect(answer).toHaveValue("12");
+    await expect(answer).toBeFocused();
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+
+    await step4.focus();
+    await page.keyboard.press("h");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(workbench.getByRole("textbox", { name: "Step 5" })).toBeFocused();
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await step4.focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("button", { name: "Type", exact: true }).click();
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /next problem/i }).click();
+    await expect(workbench.getByRole("textbox", { name: "Step 1" })).toHaveValue("");
+    await expect(workbench.getByRole("textbox", { name: "Step 2" })).toHaveCount(0);
+
+    await page.goto("/diagnostic");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
+    await expect.poll(async () => scratchpad.getAttribute("aria-pressed")).toBe("true");
+    await page.getByRole("tab", { name: "Steps" }).click();
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    const prompt = await promptText(page);
+    await page.getByRole("textbox", { name: "Step 1" }).focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByText(/Question 2 of/)).toHaveCount(0);
+    expect(await promptText(page)).toBe(prompt);
     await expect(page.locator(".katex-error")).toHaveCount(0);
   });
 

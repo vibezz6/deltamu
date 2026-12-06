@@ -98,7 +98,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const {
     open: scratchpadOpen,
     paper: scratchpadPaper,
+    tab: workbenchTab,
     setPaper: setScratchpadPaper,
+    setTab: setWorkbenchTab,
     toggleOpen: toggleScratchpad,
   } = useWorkbenchPrefs();
   const node = nodeId ? getNode(nodeId) : undefined;
@@ -125,6 +127,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
   const [stepCursor, setStepCursor] = useState(1);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const focusAnswerRef = useRef(false);
   const twinSalt = useRef(0);
   const attemptLock = useRef(false);
 
@@ -308,6 +311,20 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
     typed,
   ]);
 
+  useEffect(() => {
+    if (!focusAnswerRef.current || answerMode !== "type") return;
+    const el = inputRef.current;
+    if (!el) return;
+    focusAnswerRef.current = false;
+    el.focus();
+  }, [answerMode, phase, typed]);
+
+  const applyStepAnswer = (value: string) => {
+    focusAnswerRef.current = true;
+    setAnswerMode("type");
+    setTyped(value);
+  };
+
   const insertToken = (token: string) => {
     const el = inputRef.current;
     if (!el) {
@@ -378,6 +395,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
             paper={scratchpadPaper}
             onPaperChange={setScratchpadPaper}
             problemKey={`learn:${node.id}`}
+            tab={workbenchTab}
+            onTabChange={setWorkbenchTab}
+            onUseAnswer={applyStepAnswer}
           />
         }
         header={
@@ -659,6 +679,9 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           paper={scratchpadPaper}
           onPaperChange={setScratchpadPaper}
           problemKey={problem.id}
+          tab={workbenchTab}
+          onTabChange={setWorkbenchTab}
+          onUseAnswer={applyStepAnswer}
         />
       }
       header={

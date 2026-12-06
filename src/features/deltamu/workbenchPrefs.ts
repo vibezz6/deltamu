@@ -6,14 +6,18 @@ import { isScratchPaper, type ScratchPaper } from "./scratchpad";
 /** Separate from mastery state (`deltamu_state_v1`). */
 export const DELTAMU_WORKBENCH_KEY = "deltamu_workbench_v1";
 
+export type WorkbenchTab = "draw" | "steps";
+
 export interface WorkbenchPrefs {
   open: boolean;
   paper: ScratchPaper;
+  tab: WorkbenchTab;
 }
 
 export const DEFAULT_WORKBENCH_PREFS: WorkbenchPrefs = {
   open: false,
   paper: "blank",
+  tab: "draw",
 };
 
 export interface WorkbenchStorage {
@@ -36,7 +40,18 @@ function sanitizeWorkbenchPrefs(value: unknown): WorkbenchPrefs {
   return {
     open: record.open === true,
     paper: isScratchPaper(record.paper) ? record.paper : "blank",
+    tab: record.tab === "steps" ? "steps" : "draw",
   };
+}
+
+/** Draw stays `{ open, paper }` so older saves and the Draw tab keep the same JSON. */
+function workbenchPrefsJson(prefs: WorkbenchPrefs): string {
+  const stored: { open: boolean; paper: ScratchPaper; tab?: "steps" } = {
+    open: prefs.open === true,
+    paper: isScratchPaper(prefs.paper) ? prefs.paper : "blank",
+  };
+  if (prefs.tab === "steps") stored.tab = "steps";
+  return JSON.stringify(stored);
 }
 
 /** SSR and a missing/corrupt store both return the closed blank default. */
@@ -59,13 +74,7 @@ export function writeWorkbenchPrefs(
 ): void {
   if (!storage) return;
   try {
-    storage.setItem(
-      DELTAMU_WORKBENCH_KEY,
-      JSON.stringify({
-        open: prefs.open === true,
-        paper: isScratchPaper(prefs.paper) ? prefs.paper : "blank",
-      }),
-    );
+    storage.setItem(DELTAMU_WORKBENCH_KEY, workbenchPrefsJson(prefs));
   } catch {
     // Private mode, quota, or blocked storage should not take the page down.
   }
@@ -74,9 +83,11 @@ export function writeWorkbenchPrefs(
 export interface WorkbenchPrefsApi {
   open: boolean;
   paper: ScratchPaper;
+  tab: WorkbenchTab;
   hydrated: boolean;
   setOpen: (open: boolean) => void;
   setPaper: (paper: ScratchPaper) => void;
+  setTab: (tab: WorkbenchTab) => void;
   toggleOpen: () => void;
 }
 
@@ -109,8 +120,15 @@ export function useWorkbenchPrefs(): WorkbenchPrefsApi {
       const next: WorkbenchPrefs = {
         open: patch.open ?? current.open,
         paper: patch.paper ?? current.paper,
+        tab: patch.tab ?? current.tab,
       };
-      if (next.open === current.open && next.paper === current.paper) return current;
+      if (
+        next.open === current.open &&
+        next.paper === current.paper &&
+        next.tab === current.tab
+      ) {
+        return current;
+      }
       if (hydratedRef.current) writeWorkbenchPrefs(next);
       return next;
     });
@@ -118,6 +136,7 @@ export function useWorkbenchPrefs(): WorkbenchPrefsApi {
 
   const setOpen = useCallback((open: boolean) => update({ open }), [update]);
   const setPaper = useCallback((paper: ScratchPaper) => update({ paper }), [update]);
+  const setTab = useCallback((tab: WorkbenchTab) => update({ tab }), [update]);
   const toggleOpen = useCallback(() => {
     dirtyRef.current = true;
     setPrefs((current) => {
@@ -130,9 +149,11 @@ export function useWorkbenchPrefs(): WorkbenchPrefsApi {
   return {
     open: prefs.open,
     paper: prefs.paper,
+    tab: prefs.tab,
     hydrated,
     setOpen,
     setPaper,
+    setTab,
     toggleOpen,
   };
 }

@@ -131,4 +131,16 @@ describe("sessionKeyAction", () => {
       ),
     ).toBe("check");
   });
+
+  it("ignores H, 1–4, and Enter from a step field inside the workbench", () => {
+    const target = { tagName: "input", inputType: "text", insideWorkbench: true };
+    expect(sessionKeyAction(key({ key: "h", target }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "H", target }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "1", answerMode: "choice", target }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "4", answerMode: "choice", target }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "Enter", answerMode: "type", target }))).toBe("ignore");
+    expect(
+      sessionKeyAction(key({ key: "Enter", answerMode: "type", hasFeedback: true, target })),
+    ).toBe("ignore");
+  });
 });
