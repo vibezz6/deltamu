@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ReferencePad } from "./ReferencePad";
 import { ScratchpadCanvas } from "./ScratchpadCanvas";
 import { StepsPad } from "./StepsPad";
+import { ToolsPad } from "./ToolsPad";
 import type { ScratchPaper } from "./scratchpad";
 import type { KnowledgeNode } from "./types";
 import { resolveWorkbenchTab, type WorkbenchTab } from "./workbenchPrefs";
@@ -96,10 +97,10 @@ export function MathWorkbench({
 }) {
   const referenceAvailable = Boolean(reference);
   const displayedTab = resolveWorkbenchTab(tab, referenceAvailable);
-  const tabs: { id: WorkbenchTab | "tools"; label: string; disabled: boolean }[] = [
+  const tabs: { id: WorkbenchTab; label: string; disabled: boolean }[] = [
     { id: "draw", label: "Draw", disabled: false },
     { id: "steps", label: "Steps", disabled: false },
-    { id: "tools", label: "Tools", disabled: true },
+    { id: "tools", label: "Tools", disabled: false },
     { id: "reference", label: "Reference", disabled: !referenceAvailable },
   ];
 
@@ -123,9 +124,7 @@ export function MathWorkbench({
               aria-disabled={item.disabled ? "true" : undefined}
               onClick={() => {
                 if (item.disabled) return;
-                if (item.id === "draw" || item.id === "steps" || item.id === "reference") {
-                  onTabChange(item.id);
-                }
+                onTabChange(item.id);
               }}
               className={tabClass(selected, item.disabled)}
             >
@@ -139,6 +138,9 @@ export function MathWorkbench({
       </div>
       <div hidden={displayedTab !== "steps"} className="mt-3 min-w-0 max-w-full">
         <StepsPad key={problemKey} active={displayedTab === "steps"} onUseAnswer={onUseAnswer} />
+      </div>
+      <div hidden={displayedTab !== "tools"} className="mt-3 min-w-0 max-w-full overflow-x-hidden">
+        <ToolsPad key={problemKey} onUseAnswer={onUseAnswer} />
       </div>
       <div
         hidden={displayedTab !== "reference"}
