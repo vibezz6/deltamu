@@ -209,6 +209,100 @@ export function sanitizeStudyEvents(raw: unknown): StudyEvent[] {
   return out;
 }
 
+function activeSlipCount(slip: MistakeSlip): number {
+  return slip.count - (slip.repaired ?? 0);
+}
+
+function clampRepaired(raw: unknown, count: number): number {
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return 0;
+  return clamp(Math.round(raw), 0, count);
+}
+
+function mistakeSlip(fields: {
+  patternId: string;
+  nodeId: string;
+  diagnosis: string;
+  count: number;
+  lastSeenAt: number;
+  repaired: number;
+}): MistakeSlip {
+  const slip: MistakeSlip = {
+    patternId: fields.patternId,
+    nodeId: fields.nodeId,
+    diagnosis: fields.diagnosis,
+    count: fields.count,
+    lastSeenAt: fields.lastSeenAt,
+  };
+  if (fields.repaired > 0) slip.repaired = fields.repaired;
+  return slip;
+}
+
+/** Higher active count, then a newer sighting, then patternId. */
+function compareSlipRepairPriority(a: MistakeSlip, b: MistakeSlip): number {
+  const byActive = activeSlipCount(b) - activeSlipCount(a);
+  if (byActive !== 0) return byActive;
+  const bySeen = b.lastSeenAt - a.lastSeenAt;
+  if (bySeen !== 0) return bySeen;
+  if (a.patternId < b.patternId) return -1;
+  if (a.patternId > b.patternId) return 1;
+  return 0;
+}
+
+export function activeMistakeSlips(state: DeltaMuState): MistakeSlip[] {
+  return (state.mistakeHistory ?? [])
+    .filter((slip) => activeSlipCount(slip) > 0)
+    .sort((a, b) => activeSlipCount(b) - activeSlipCount(a) || b.lastSeenAt - a.lastSeenAt);
+}
+
+export function listSlipRepairTargets(state: DeltaMuState, limit = 6): MistakeSlip[] {
+  const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 6;
+  const bestByNode = new Map<string, MistakeSlip>();
+  for (const slip of state.mistakeHistory ?? []) {
+    if (activeSlipCount(slip) <= 0) continue;
+    const prev = bestByNode.get(slip.nodeId);
+    if (!prev || compareSlipRepairPriority(slip, prev) < 0) {
+      bestByNode.set(slip.nodeId, slip);
+    }
+  }
+  return Array.from(bestByNode.values()).sort(compareSlipRepairPriority).slice(0, cap);
+}
+
+export function decrementMistakeSlip(
+  state: DeltaMuState,
+  nodeId: string,
+  nowMs?: number,
+): DeltaMuState {
+  const history = state.mistakeHistory ?? [];
+  let target: MistakeSlip | null = null;
+  for (const slip of history) {
+    if (slip.nodeId !== nodeId || activeSlipCount(slip) <= 0) continue;
+    if (!target || compareSlipRepairPriority(slip, target) < 0) target = slip;
+  }
+  if (!target) return state;
+  const chosen = target;
+
+  const repaired = Math.min(chosen.count, (chosen.repaired ?? 0) + 1);
+  const nextHistory = history.map((slip) => {
+    if (slip.nodeId !== chosen.nodeId || slip.patternId !== chosen.patternId) return slip;
+    return mistakeSlip({
+      patternId: slip.patternId,
+      nodeId: slip.nodeId,
+      diagnosis: slip.diagnosis,
+      count: slip.count,
+      lastSeenAt: slip.lastSeenAt,
+      repaired,
+    });
+  });
+  const stamp =
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? Math.round(nowMs) : Date.now();
+
+  return {
+    ...state,
+    mistakeHistory: sanitizeMistakeHistory(nextHistory),
+    updatedAt: Math.max(state.updatedAt || 0, stamp),
+  };
+}
+
 export function sanitizeMistakeHistory(raw: unknown): MistakeSlip[] {
   if (!Array.isArray(raw)) return [];
   const byKey = new Map<string, MistakeSlip>();
@@ -233,30 +327,33 @@ export function sanitizeMistakeHistory(raw: unknown): MistakeSlip[] {
     }
 
     const count = clamp(Math.round(slip.count), 1, 99);
+    const repaired = clampRepaired(slip.repaired, count);
     const lastSeenAt = Math.round(slip.lastSeenAt);
     const key = `${slip.nodeId}:${patternId}`;
     const prev = byKey.get(key);
     if (!prev) {
-      byKey.set(key, {
-        patternId,
-        nodeId: slip.nodeId,
-        diagnosis,
-        count,
-        lastSeenAt,
-      });
+      byKey.set(key, mistakeSlip({ patternId, nodeId: slip.nodeId, diagnosis, count, lastSeenAt, repaired }));
       continue;
     }
-    byKey.set(key, {
+    const nextCount = Math.max(prev.count, count);
+    const nextRepaired = Math.min(nextCount, Math.max(prev.repaired ?? 0, repaired));
+    byKey.set(key, mistakeSlip({
       patternId,
       nodeId: slip.nodeId,
       diagnosis: lastSeenAt >= prev.lastSeenAt ? diagnosis : prev.diagnosis,
-      count: Math.max(prev.count, count),
+      count: nextCount,
       lastSeenAt: Math.max(prev.lastSeenAt, lastSeenAt),
-    });
+      repaired: nextRepaired,
+    }));
   }
 
   return Array.from(byKey.values())
-    .sort((a, b) => b.count - a.count || b.lastSeenAt - a.lastSeenAt)
+    .sort(
+      (a, b) =>
+        activeSlipCount(b) - activeSlipCount(a) ||
+        b.count - a.count ||
+        b.lastSeenAt - a.lastSeenAt,
+    )
     .slice(0, MAX_MISTAKE_SLIPS);
 }
 
@@ -285,13 +382,14 @@ export function recordMistakeSlip(
   );
   const mistakeHistory = sanitizeMistakeHistory([
     ...without,
-    {
+    mistakeSlip({
       patternId,
       nodeId: slip.nodeId,
       diagnosis: slip.diagnosis,
       count: (existing?.count ?? 0) + 1,
       lastSeenAt,
-    },
+      repaired: existing?.repaired ?? 0,
+    }),
   ]);
   const saved = mistakeHistory.some(
     (item) => item.nodeId === slip.nodeId && item.patternId === patternId,
@@ -510,13 +608,15 @@ function mergeMistakeHistory(
       merged.set(key, { ...slip });
       continue;
     }
-    merged.set(key, {
+    const nextCount = Math.max(prev.count, slip.count);
+    merged.set(key, mistakeSlip({
       patternId: slip.patternId,
       nodeId: slip.nodeId,
       diagnosis: slip.lastSeenAt >= prev.lastSeenAt ? slip.diagnosis : prev.diagnosis,
-      count: Math.max(prev.count, slip.count),
+      count: nextCount,
       lastSeenAt: Math.max(prev.lastSeenAt, slip.lastSeenAt),
-    });
+      repaired: Math.min(nextCount, Math.max(prev.repaired ?? 0, slip.repaired ?? 0)),
+    }));
   }
   return sanitizeMistakeHistory(Array.from(merged.values()));
 }
@@ -530,7 +630,7 @@ function hasAnyProgress(s: DeltaMuState): boolean {
   );
 }
 
-function mistakeHistoryNeedsUpload(
+export function mistakeHistoryNeedsUpload(
   merged: MistakeSlip[] | undefined,
   remote: MistakeSlip[] | undefined,
 ): boolean {
@@ -544,6 +644,7 @@ function mistakeHistoryNeedsUpload(
     const other = remoteByKey.get(`${slip.nodeId}:${slip.patternId}`);
     if (!other) return true;
     if (slip.count > other.count || slip.lastSeenAt > other.lastSeenAt) return true;
+    if ((slip.repaired ?? 0) > (other.repaired ?? 0)) return true;
   }
   return false;
 }

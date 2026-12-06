@@ -26,6 +26,7 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { retrievability } from "./mastery";
+import { activeMistakeSlips } from "./storage";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -419,6 +420,7 @@ export function KnowledgeMapClient() {
 
   const retentionLabel =
     vaultStats.retention === null ? "Ready to build" : `${Math.round(vaultStats.retention * 100)}%`;
+  const activeSlips = activeMistakeSlips(state);
 
   return (
     <div className="min-w-0 space-y-5">
@@ -512,21 +514,30 @@ export function KnowledgeMapClient() {
         )}
       </section>
 
-      {(state.mistakeHistory?.length ?? 0) > 0 ? (
+      {activeSlips.length > 0 ? (
         <section
           aria-labelledby="watch-slips-heading"
           className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5"
         >
-          <h2 id="watch-slips-heading" className="text-sm font-semibold text-[var(--ink)]">
-            Watch these slips
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="watch-slips-heading" className="text-sm font-semibold text-[var(--ink)]">
+              Watch these slips
+            </h2>
+            <Link
+              href="/session/slips"
+              className="text-xs font-semibold text-[var(--accent)] hover:underline"
+            >
+              Repair slips
+            </Link>
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
             Patterns from recent misses. A short practice locks the fix in.
           </p>
           <ul className="mt-3 grid min-w-0 gap-2">
-            {state.mistakeHistory.slice(0, 3).map((slip) => {
+            {activeSlips.slice(0, 3).map((slip) => {
               const node = getNode(slip.nodeId);
-              const times = slip.count === 1 ? "time" : "times";
+              const activeCount = slip.count - (slip.repaired ?? 0);
+              const times = activeCount === 1 ? "time" : "times";
               return (
                 <li
                   key={`${slip.nodeId}:${slip.patternId}`}
@@ -537,7 +548,7 @@ export function KnowledgeMapClient() {
                       {node?.shortTitle ?? slip.nodeId}
                     </p>
                     <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                      Seen {slip.count} {times}
+                      Seen {activeCount} {times}
                     </p>
                     <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[var(--ink)]">
                       <MathText text={slip.diagnosis} />

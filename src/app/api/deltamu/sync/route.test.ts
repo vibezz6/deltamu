@@ -444,6 +444,43 @@ describe("POST /api/deltamu/sync", () => {
     expect(body.state.version).toBe(1);
   });
 
+  it("merges repaired onto a stored count without dropping the repair", async () => {
+    mocks.isSupabaseConfigured.mockReturnValue(true);
+    const from = vi.fn((table: string) => {
+      if (table === "dm_node_mastery" || table === "dm_study_events") {
+        return queryOf({ data: null, error: { message: "missing" }, status: 404 });
+      }
+      return queryOf({
+        data: { id: "snap-1", result: snapshotState() },
+        error: null,
+        status: 200,
+      });
+    });
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from,
+    });
+    const incoming = snapshotState({
+      updatedAt: 2000,
+      mistakeHistory: [{ ...savedSlip, count: 1, repaired: 1, lastSeenAt: 1600 }],
+    });
+    const { POST } = await loadRoute();
+    const response = await POST(
+      postRequest(JSON.stringify({ state: incoming, replace: false })),
+    );
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.state.version).toBe(1);
+    expect(body.state.mistakeHistory).toHaveLength(1);
+    expect(body.state.mistakeHistory[0]).toMatchObject({
+      count: 2,
+      repaired: 1,
+      lastSeenAt: 1600,
+      patternId: "tens-ones",
+      nodeId: "place-value",
+    });
+  });
+
   it("honors replace by keeping the incoming snapshot instead of merging", async () => {
     mocks.isSupabaseConfigured.mockReturnValue(true);
     const from = vi.fn((table: string) => {

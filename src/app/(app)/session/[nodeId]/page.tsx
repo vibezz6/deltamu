@@ -13,6 +13,7 @@ export async function generateMetadata({
   const { nodeId } = await params;
   if (nodeId === "quiz") return { title: "Mastery Quiz" };
   if (nodeId === "review") return { title: "Interleaved Review" };
+  if (nodeId === "slips") return { title: "Slip Repair" };
   const node = getNode(nodeId);
   return { title: node?.title ?? "Study Session" };
 }
@@ -30,6 +31,10 @@ export default async function SessionPage({
 
   if (nodeId === "review") {
     return <SessionPlayer mode="review" />;
+  }
+
+  if (nodeId === "slips") {
+    return <SessionPlayer mode="slips" />;
   }
 
   return (
