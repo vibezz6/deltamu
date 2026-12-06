@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { createInitialState } from "@/features/deltamu/mastery";
 import {
+  composeDeltaMuCloudState,
   mergeDeltaMuStates,
   parseDeltaMuBackupJson,
   sanitizeStudyEvents,
+  type DeltaMuCloudTables,
 } from "@/features/deltamu/storage";
 import type {
   DeltaMuState,
@@ -50,6 +52,7 @@ function toIncomingState(body: {
   events?: StudyEvent[];
   diagnosticCompletedAt?: number | null;
   dailyGoalXp?: number;
+  mistakeHistory?: DeltaMuState["mistakeHistory"];
 }): DeltaMuState {
   if (body.state) {
     const parsed = parseDeltaMuBackupJson(body.state);
@@ -70,6 +73,7 @@ function toIncomingState(body: {
     diagnosticCompletedAt: body.diagnosticCompletedAt ?? null,
     mastery: rawMastery,
     events: sanitizeStudyEvents(body.events),
+    mistakeHistory: body.mistakeHistory ?? [],
     updatedAt: Date.now(),
   });
 
@@ -90,7 +94,7 @@ export async function GET() {
       return NextResponse.json({ authenticated: false, configured: true });
     }
 
-    // 1. Prefer dedicated dm_node_mastery / dm_study_events tables if migrated.
+    let dm: DeltaMuCloudTables | null = null;
     if (dmTablesAvailable !== false) {
       const {
         data: masteryRows,
@@ -115,7 +119,7 @@ export async function GET() {
           .limit(250);
 
         const mastery: Record<string, NodeMastery> = {};
-        for (const r of ((masteryRows ?? []) as unknown as DbMasteryRow[])) {
+        for (const r of (masteryRows ?? []) as unknown as DbMasteryRow[]) {
           mastery[r.node_id] = {
             nodeId: r.node_id,
             status: r.status,
@@ -146,30 +150,12 @@ export async function GET() {
           createdAt: Date.parse(r.created_at),
         }));
 
-        const hasMastery = Object.keys(mastery).length > 0;
-        return NextResponse.json({
-          authenticated: true,
-          configured: true,
-          userId: user.id,
-          storage: "deltamu_tables",
-          state:
-            hasMastery || events.length > 0
-              ? {
-                  version: 1,
-                  dailyGoalXp: 50,
-                  diagnosticCompletedAt: hasMastery ? Date.now() : null,
-                  mastery,
-                  events,
-                  updatedAt: Date.now(),
-                }
-              : null,
-        });
+        dm = { mastery, events };
+      } else {
+        dmTablesAvailable = false;
       }
-
-      dmTablesAvailable = false;
     }
 
-    // 2. Live fallback: RLS-protected JSON snapshot in public.placement_sessions
     const { data: snapshotRow, error: snapErr } = await supabase
       .from("placement_sessions")
       .select("id, result")
@@ -179,7 +165,11 @@ export async function GET() {
       .limit(1)
       .maybeSingle();
 
-    if (snapErr) {
+    const dmHasRows =
+      dm !== null &&
+      (Object.keys(dm.mastery).length > 0 || dm.events.length > 0);
+
+    if (snapErr && !dmHasRows) {
       return NextResponse.json({
         authenticated: true,
         configured: true,
@@ -189,20 +179,34 @@ export async function GET() {
       });
     }
 
-    const parsed = snapshotRow?.result
-      ? parseDeltaMuBackupJson(snapshotRow.result)
-      : null;
+    const parsed =
+      !snapErr && snapshotRow?.result
+        ? parseDeltaMuBackupJson(snapshotRow.result)
+        : null;
+    const state = composeDeltaMuCloudState(parsed, dm);
 
     return NextResponse.json({
       authenticated: true,
       configured: true,
       userId: user.id,
-      storage: "placement_sessions",
-      state: parsed,
+      storage: dmHasRows ? "deltamu_tables" : "placement_sessions",
+      state,
     });
   } catch {
     return NextResponse.json({ authenticated: false, configured: true });
   }
+}
+
+function isSyncBody(value: unknown): value is {
+  state?: Partial<DeltaMuState>;
+  mastery?: NodeMastery[];
+  events?: StudyEvent[];
+  diagnosticCompletedAt?: number | null;
+  dailyGoalXp?: number;
+  mistakeHistory?: DeltaMuState["mistakeHistory"];
+  replace?: boolean;
+} {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
 export async function POST(req: Request) {
@@ -210,15 +214,43 @@ export async function POST(req: Request) {
     return NextResponse.json({ authenticated: false, synced: false });
   }
 
+  let rawBody = "";
   try {
-    const rawBody = await req.text();
-    if (rawBody.length > MAX_SYNC_BODY_BYTES) {
-      return NextResponse.json(
-        { authenticated: false, synced: false, error: "Payload too large." },
-        { status: 413 },
-      );
-    }
+    rawBody = await req.text();
+  } catch {
+    return NextResponse.json(
+      { authenticated: false, synced: false, error: "Invalid sync payload." },
+      { status: 400 },
+    );
+  }
 
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_SYNC_BODY_BYTES) {
+    return NextResponse.json(
+      { authenticated: false, synced: false, error: "Payload too large." },
+      { status: 413 },
+    );
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    return NextResponse.json(
+      { authenticated: false, synced: false, error: "Invalid sync payload." },
+      { status: 400 },
+    );
+  }
+
+  if (!isSyncBody(parsed)) {
+    return NextResponse.json(
+      { authenticated: false, synced: false, error: "Invalid sync payload." },
+      { status: 400 },
+    );
+  }
+
+  const body = parsed;
+
+  try {
     const supabase = await createClient();
     const {
       data: { user },
@@ -226,15 +258,6 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ authenticated: false, synced: false });
     }
-
-    const body = JSON.parse(rawBody) as {
-      state?: Partial<DeltaMuState>;
-      mastery?: NodeMastery[];
-      events?: StudyEvent[];
-      diagnosticCompletedAt?: number | null;
-      dailyGoalXp?: number;
-      replace?: boolean;
-    };
 
     const incoming = toIncomingState(body);
 
@@ -369,8 +392,8 @@ export async function POST(req: Request) {
     });
   } catch {
     return NextResponse.json(
-      { authenticated: true, synced: false, error: "Invalid sync payload." },
-      { status: 400 },
+      { authenticated: false, synced: false, error: "Unable to sync study state." },
+      { status: 500 },
     );
   }
 }

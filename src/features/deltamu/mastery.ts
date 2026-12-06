@@ -18,6 +18,7 @@ export function createInitialState(now = Date.now()): DeltaMuState {
     diagnosticCompletedAt: null,
     mastery: {},
     events: [],
+    mistakeHistory: [],
     updatedAt: now,
   };
 }

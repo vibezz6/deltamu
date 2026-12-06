@@ -512,6 +512,51 @@ export function KnowledgeMapClient() {
         )}
       </section>
 
+      {(state.mistakeHistory?.length ?? 0) > 0 ? (
+        <section
+          aria-labelledby="watch-slips-heading"
+          className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-5"
+        >
+          <h2 id="watch-slips-heading" className="text-sm font-semibold text-[var(--ink)]">
+            Watch these slips
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+            Patterns from recent misses. A short practice locks the fix in.
+          </p>
+          <ul className="mt-3 grid min-w-0 gap-2">
+            {state.mistakeHistory.slice(0, 3).map((slip) => {
+              const node = getNode(slip.nodeId);
+              const times = slip.count === 1 ? "time" : "times";
+              return (
+                <li
+                  key={`${slip.nodeId}:${slip.patternId}`}
+                  className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--ink)]">
+                      {node?.shortTitle ?? slip.nodeId}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
+                      Seen {slip.count} {times}
+                    </p>
+                    <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[var(--ink)]">
+                      <MathText text={slip.diagnosis} />
+                    </p>
+                  </div>
+                  <Link
+                    href={`/session/${slip.nodeId}`}
+                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:self-center"
+                  >
+                    <span>Practice</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <section aria-label="Branch depth" className="min-w-0 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">

@@ -2297,8 +2297,11 @@ const NODE_MAP = new Map<string, KnowledgeNode>(
   KNOWLEDGE_GRAPH.map((node) => [node.id, node]),
 );
 
+/** Stable lookup of every knowledge node. Ids are never renamed. */
+export const NODE_BY_ID: ReadonlyMap<string, KnowledgeNode> = NODE_MAP;
+
 export function getNode(id: string): KnowledgeNode | undefined {
-  return NODE_MAP.get(id);
+  return NODE_BY_ID.get(id);
 }
 
 export function getNodesByTier(): Record<MathTier, KnowledgeNode[]> {

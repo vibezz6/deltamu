@@ -20,6 +20,7 @@ import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
+import { recordMistakeSlip } from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
@@ -183,8 +184,20 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
         kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
       });
 
-      const latestEvent = outcome.state.events[0];
-      commitState(outcome.state, latestEvent ? [latestEvent] : []);
+      let persisted = outcome.state;
+      if (!correct && rawInput.trim()) {
+        const slip = diagnoseMistake(problem, rawInput);
+        if (slip) {
+          persisted = recordMistakeSlip(persisted, {
+            patternId: slip.patternId,
+            nodeId: activeNodeId,
+            diagnosis: slip.diagnosis,
+          });
+        }
+      }
+
+      const latestEvent = persisted.events[0];
+      commitState(persisted, latestEvent ? [latestEvent] : []);
 
       setSessionXp((x) => x + outcome.xpEarned);
       setSessionTotal((t) => t + 1);

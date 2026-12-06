@@ -1,6 +1,6 @@
-import { KNOWLEDGE_GRAPH } from "./graph";
+import { KNOWLEDGE_GRAPH, NODE_BY_ID } from "./graph";
 import { createInitialState } from "./mastery";
-import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
+import type { DeltaMuState, MistakeSlip, NodeMastery, StudyEvent } from "./types";
 
 const VALID_NODE_IDS = new Set<string>(KNOWLEDGE_GRAPH.map((n) => n.id));
 const VALID_EVENT_KINDS = new Set<StudyEvent["kind"]>([
@@ -16,6 +16,9 @@ const VALID_FLUENCY_BANDS = new Set<StudyEvent["fluency"]>([
 ]);
 const MAX_EVENTS = 500;
 const MAX_XP_PER_EVENT = 60;
+const MAX_MISTAKE_SLIPS = 24;
+const MAX_PATTERN_ID_LENGTH = 80;
+const MAX_DIAGNOSIS_LENGTH = 280;
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
@@ -65,6 +68,7 @@ export function readLocalDeltaMuState(): DeltaMuState {
           : null,
       mastery: (parsed.mastery ?? {}) as Record<string, NodeMastery>,
       events: Array.isArray(parsed.events) ? (parsed.events as StudyEvent[]) : [],
+      mistakeHistory: sanitizeMistakeHistory(parsed.mistakeHistory),
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     };
   } catch {
@@ -205,6 +209,174 @@ export function sanitizeStudyEvents(raw: unknown): StudyEvent[] {
   return out;
 }
 
+export function sanitizeMistakeHistory(raw: unknown): MistakeSlip[] {
+  if (!Array.isArray(raw)) return [];
+  const byKey = new Map<string, MistakeSlip>();
+
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const slip = item as Record<string, unknown>;
+    if (typeof slip.nodeId !== "string" || !NODE_BY_ID.has(slip.nodeId)) continue;
+    if (typeof slip.patternId !== "string") continue;
+    const patternId = slip.patternId.trim();
+    if (patternId.length < 1 || patternId.length > MAX_PATTERN_ID_LENGTH) continue;
+    if (typeof slip.diagnosis !== "string") continue;
+    const diagnosis = slip.diagnosis.trim();
+    if (!diagnosis || diagnosis.length > MAX_DIAGNOSIS_LENGTH) continue;
+    if (typeof slip.count !== "number" || !Number.isFinite(slip.count)) continue;
+    if (
+      typeof slip.lastSeenAt !== "number" ||
+      !Number.isFinite(slip.lastSeenAt) ||
+      slip.lastSeenAt <= 0
+    ) {
+      continue;
+    }
+
+    const count = clamp(Math.round(slip.count), 1, 99);
+    const lastSeenAt = Math.round(slip.lastSeenAt);
+    const key = `${slip.nodeId}:${patternId}`;
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, {
+        patternId,
+        nodeId: slip.nodeId,
+        diagnosis,
+        count,
+        lastSeenAt,
+      });
+      continue;
+    }
+    byKey.set(key, {
+      patternId,
+      nodeId: slip.nodeId,
+      diagnosis: lastSeenAt >= prev.lastSeenAt ? diagnosis : prev.diagnosis,
+      count: Math.max(prev.count, count),
+      lastSeenAt: Math.max(prev.lastSeenAt, lastSeenAt),
+    });
+  }
+
+  return Array.from(byKey.values())
+    .sort((a, b) => b.count - a.count || b.lastSeenAt - a.lastSeenAt)
+    .slice(0, MAX_MISTAKE_SLIPS);
+}
+
+export function recordMistakeSlip(
+  state: DeltaMuState,
+  slip: {
+    patternId: string;
+    nodeId: string;
+    diagnosis: string;
+    lastSeenAt?: number;
+  },
+): DeltaMuState {
+  const lastSeenAt =
+    typeof slip.lastSeenAt === "number" &&
+    Number.isFinite(slip.lastSeenAt) &&
+    slip.lastSeenAt > 0
+      ? Math.round(slip.lastSeenAt)
+      : Date.now();
+  const history = state.mistakeHistory ?? [];
+  const patternId = slip.patternId.trim();
+  const existing = history.find(
+    (item) => item.nodeId === slip.nodeId && item.patternId === patternId,
+  );
+  const without = history.filter(
+    (item) => !(item.nodeId === slip.nodeId && item.patternId === patternId),
+  );
+  const mistakeHistory = sanitizeMistakeHistory([
+    ...without,
+    {
+      patternId,
+      nodeId: slip.nodeId,
+      diagnosis: slip.diagnosis,
+      count: (existing?.count ?? 0) + 1,
+      lastSeenAt,
+    },
+  ]);
+  const saved = mistakeHistory.some(
+    (item) => item.nodeId === slip.nodeId && item.patternId === patternId,
+  );
+  if (!saved) return state;
+  return {
+    ...state,
+    mistakeHistory,
+    updatedAt: Math.max(state.updatedAt || 0, lastSeenAt),
+  };
+}
+
+export interface DeltaMuCloudTables {
+  mastery: Record<string, NodeMastery>;
+  events: StudyEvent[];
+}
+
+/**
+ * Join a placement_sessions snapshot with live dm_* rows.
+ * `dm === null` means the tables are unavailable, so the snapshot stands alone.
+ * Empty dm rows must not hide a snapshot, including a missing snapshot (`null`).
+ */
+export function composeDeltaMuCloudState(
+  snapshot: DeltaMuState | null,
+  dm: DeltaMuCloudTables | null,
+): DeltaMuState | null {
+  if (dm === null) return snapshot;
+  const masteryCount = Object.keys(dm.mastery).length;
+  if (masteryCount === 0 && dm.events.length === 0) return snapshot;
+
+  const base: DeltaMuState = snapshot ?? {
+    version: 1,
+    dailyGoalXp: 50,
+    diagnosticCompletedAt: null,
+    mistakeHistory: [],
+    mastery: {},
+    events: [],
+    updatedAt: 0,
+  };
+
+  const mastery: Record<string, NodeMastery> = { ...base.mastery };
+  for (const [nodeId, live] of Object.entries(dm.mastery)) {
+    if (!live) continue;
+    const prior = mastery[nodeId];
+    const everMastered =
+      live.status === "mastered" ||
+      Boolean(live.everMastered) ||
+      Boolean(prior?.everMastered) ||
+      prior?.status === "mastered";
+    mastery[nodeId] = { ...live, nodeId: live.nodeId || nodeId, everMastered };
+  }
+
+  const eventMap = new Map<string, StudyEvent>();
+  for (const ev of base.events) eventMap.set(ev.id, ev);
+  for (const ev of dm.events) {
+    const prev = eventMap.get(ev.id);
+    if (!prev || ev.createdAt >= prev.createdAt) eventMap.set(ev.id, ev);
+  }
+  const events = sanitizeStudyEvents(
+    Array.from(eventMap.values()).sort((a, b) => b.createdAt - a.createdAt),
+  );
+
+  const stamps = [
+    base.updatedAt,
+    ...Object.values(mastery).map((node) => node.updatedAt),
+    ...events.map((ev) => ev.createdAt),
+  ];
+  let updatedAt = 0;
+  for (const stamp of stamps) {
+    if (typeof stamp === "number" && Number.isFinite(stamp) && stamp > updatedAt) {
+      updatedAt = stamp;
+    }
+  }
+
+  return {
+    version: 1,
+    dailyGoalXp: snapshot?.dailyGoalXp ?? 50,
+    diagnosticCompletedAt: snapshot?.diagnosticCompletedAt ?? null,
+    mistakeHistory: snapshot?.mistakeHistory ?? [],
+    mastery,
+    events,
+    updatedAt,
+  };
+}
+
 export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
@@ -245,6 +417,7 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
         : null,
     mastery,
     events,
+    mistakeHistory: sanitizeMistakeHistory(candidate.mistakeHistory),
     updatedAt:
       typeof candidate.updatedAt === "number" &&
       Number.isFinite(candidate.updatedAt) &&
@@ -287,20 +460,92 @@ export function mergeDeltaMuStates(
 
   return {
     version: 1,
-    dailyGoalXp: Math.max(local.dailyGoalXp || 50, remote.dailyGoalXp || 50),
+    dailyGoalXp: pickDailyGoalXp(local, remote),
     diagnosticCompletedAt: diagTimes.length > 0 ? Math.max(...diagTimes) : null,
     mastery: mergedMastery,
     events: mergedEvents,
+    mistakeHistory: mergeMistakeHistory(local.mistakeHistory, remote.mistakeHistory),
     updatedAt: Math.max(local.updatedAt, remote.updatedAt ?? 0),
   };
+}
+
+function positiveGoal(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return undefined;
+  return value;
+}
+
+function pickDailyGoalXp(local: DeltaMuState, remote: Partial<DeltaMuState>): number {
+  const localGoal = positiveGoal(local.dailyGoalXp) ?? 50;
+  const remoteGoal = positiveGoal(remote.dailyGoalXp);
+
+  if (!hasAnyProgress(local)) {
+    return remoteGoal ?? localGoal;
+  }
+
+  const localUpdated =
+    typeof local.updatedAt === "number" && Number.isFinite(local.updatedAt)
+      ? local.updatedAt
+      : 0;
+  const remoteUpdated =
+    typeof remote.updatedAt === "number" && Number.isFinite(remote.updatedAt)
+      ? remote.updatedAt
+      : 0;
+
+  if (remoteGoal !== undefined && remoteUpdated !== localUpdated) {
+    return remoteUpdated > localUpdated ? remoteGoal : localGoal;
+  }
+
+  return Math.max(localGoal, remoteGoal ?? 50);
+}
+
+function mergeMistakeHistory(
+  local: MistakeSlip[] | undefined,
+  remote: MistakeSlip[] | undefined,
+): MistakeSlip[] {
+  const merged = new Map<string, MistakeSlip>();
+  for (const slip of [...(remote ?? []), ...(local ?? [])]) {
+    const key = `${slip.nodeId}:${slip.patternId}`;
+    const prev = merged.get(key);
+    if (!prev) {
+      merged.set(key, { ...slip });
+      continue;
+    }
+    merged.set(key, {
+      patternId: slip.patternId,
+      nodeId: slip.nodeId,
+      diagnosis: slip.lastSeenAt >= prev.lastSeenAt ? slip.diagnosis : prev.diagnosis,
+      count: Math.max(prev.count, slip.count),
+      lastSeenAt: Math.max(prev.lastSeenAt, slip.lastSeenAt),
+    });
+  }
+  return sanitizeMistakeHistory(Array.from(merged.values()));
 }
 
 function hasAnyProgress(s: DeltaMuState): boolean {
   return (
     Object.keys(s.mastery).length > 0 ||
     s.events.length > 0 ||
-    s.diagnosticCompletedAt !== null
+    s.diagnosticCompletedAt !== null ||
+    (s.mistakeHistory?.length ?? 0) > 0
   );
+}
+
+function mistakeHistoryNeedsUpload(
+  merged: MistakeSlip[] | undefined,
+  remote: MistakeSlip[] | undefined,
+): boolean {
+  const localSlips = merged ?? [];
+  const remoteSlips = remote ?? [];
+  if (localSlips.length > remoteSlips.length) return true;
+  const remoteByKey = new Map(
+    remoteSlips.map((slip) => [`${slip.nodeId}:${slip.patternId}`, slip]),
+  );
+  for (const slip of localSlips) {
+    const other = remoteByKey.get(`${slip.nodeId}:${slip.patternId}`);
+    if (!other) return true;
+    if (slip.count > other.count || slip.lastSeenAt > other.lastSeenAt) return true;
+  }
+  return false;
 }
 
 function needsCloudUpload(
@@ -316,17 +561,22 @@ function needsCloudUpload(
   if ((merged.diagnosticCompletedAt ?? 0) > (remote.diagnosticCompletedAt ?? 0)) {
     return true;
   }
+  if (mistakeHistoryNeedsUpload(merged.mistakeHistory, remote.mistakeHistory)) return true;
+  if (
+    typeof remote.dailyGoalXp === "number" &&
+    merged.dailyGoalXp !== remote.dailyGoalXp
+  ) {
+    return true;
+  }
   return merged.updatedAt > (remote.updatedAt ?? 0);
 }
 
-export interface SyncStatusResult {
-  authenticated: boolean;
-  synced: boolean;
-}
+export type PushSyncResult = "synced" | "anonymous" | "unavailable" | "rejected";
 
 export async function pullDeltaMuFromCloud(): Promise<{
   authenticated: boolean;
   state: DeltaMuState;
+  pushResult?: PushSyncResult;
 }> {
   const local = readLocalDeltaMuState();
   if (!isBrowser()) return { authenticated: false, state: local };
@@ -365,11 +615,12 @@ export async function pullDeltaMuFromCloud(): Promise<{
     writeStoredOwner(data.userId);
     writeLocalDeltaMuState(merged);
 
+    let pushResult: PushSyncResult | undefined;
     if (needsCloudUpload(merged, remoteState)) {
-      await pushDeltaMuToCloud(merged, merged.events);
+      pushResult = await pushDeltaMuToCloud(merged, merged.events);
     }
 
-    return { authenticated: true, state: merged };
+    return { authenticated: true, state: merged, pushResult };
   } catch {
     return { authenticated: false, state: local };
   }
@@ -379,8 +630,8 @@ export async function pushDeltaMuToCloud(
   state: DeltaMuState,
   newEvents: StudyEvent[] = [],
   options: { replace?: boolean } = {},
-): Promise<SyncStatusResult> {
-  if (!isBrowser()) return { authenticated: false, synced: false };
+): Promise<PushSyncResult> {
+  if (!isBrowser()) return "anonymous";
   try {
     const res = await fetch("/api/deltamu/sync", {
       method: "POST",
@@ -389,18 +640,24 @@ export async function pushDeltaMuToCloud(
         state,
         diagnosticCompletedAt: state.diagnosticCompletedAt,
         dailyGoalXp: state.dailyGoalXp,
+        mistakeHistory: state.mistakeHistory ?? [],
         mastery: Object.values(state.mastery),
         events: newEvents,
         replace: Boolean(options.replace),
       }),
     });
-    if (!res.ok) return { authenticated: false, synced: false };
-    const data = (await res.json()) as { authenticated?: boolean; synced?: boolean };
-    return {
-      authenticated: Boolean(data.authenticated),
-      synced: Boolean(data.synced),
-    };
+    if (res.status === 400 || res.status === 413) return "rejected";
+    if (!res.ok) return "unavailable";
+    let data: { authenticated?: boolean; synced?: boolean };
+    try {
+      data = (await res.json()) as { authenticated?: boolean; synced?: boolean };
+    } catch {
+      return "unavailable";
+    }
+    if (!data.authenticated) return "anonymous";
+    if (data.synced) return "synced";
+    return "unavailable";
   } catch {
-    return { authenticated: false, synced: false };
+    return "unavailable";
   }
 }
