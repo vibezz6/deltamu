@@ -146,6 +146,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Active mathematical frontier" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
     await expect(page.getByText("Ready to build")).toBeVisible();
     await expect(page.getByRole("button", { name: /Algebra II branch/ })).toBeVisible();
@@ -368,5 +369,92 @@ test.describe("DeltaMu core UI", () => {
     const practiceText = await page.getByRole("img", { name: /parabola/i }).textContent();
     expect(practiceText ?? "").not.toMatch(/\(\d/);
     await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("a clean vault hides slips and a seeded history shows the top slips", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map");
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
+
+    const now = Date.now();
+    await page.addInitScript((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The digit $4$ was read from the wrong place.",
+          count: 2,
+          lastSeenAt: now,
+        },
+        {
+          patternId: "sign-flip",
+          nodeId: "integers-negatives",
+          diagnosis: "The sign flipped before the subtraction.",
+          count: 1,
+          lastSeenAt: now - 1000,
+        },
+      ],
+      updatedAt: now,
+    });
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/map");
+    await sync;
+
+    const slips = page.getByRole("region", { name: "Watch these slips" });
+    await expect(slips).toBeVisible();
+    await expect(slips.getByText("Place Value")).toBeVisible();
+    await expect(slips.getByText("Negatives")).toBeVisible();
+    await expect(slips.getByText("Seen 2 times")).toBeVisible();
+    await expect(slips.getByText("Seen 1 time")).toBeVisible();
+    const practice = slips.getByRole("link", { name: "Practice" });
+    await expect(practice).toHaveCount(2);
+    await expect(practice.nth(0)).toHaveAttribute("href", "/session/place-value");
+    await expect(practice.nth(1)).toHaveAttribute("href", "/session/integers-negatives");
+    await expect(slips.locator(".katex-error")).toHaveCount(0);
+    const rawDollars = await slips.evaluate((root) => {
+      const clone = root.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll(".katex").forEach((node) => node.remove());
+      return (clone.textContent ?? "").split("$").length - 1;
+    });
+    expect(rawDollars).toBe(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+    const desktopOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(desktopOverflow).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(slips).toBeVisible();
+    const mobileOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(mobileOverflow).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("anonymous today keeps local save copy and does not offer a retry", async ({
+    page,
+  }) => {
+    const sync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/today");
+    await sync;
+    await expect(page.getByText("Saved on this device")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry sync" })).toHaveCount(0);
+    await expect(page.getByText("Sync paused")).toHaveCount(0);
   });
 });

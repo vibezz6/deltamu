@@ -115,7 +115,7 @@ export function ScoreboardCard({
       scoreboardCache = null;
       return;
     }
-    if (syncMode !== "cloud") return;
+    if (syncMode !== "cloud" && syncMode !== "error") return;
     if (
       manualTick === 0 &&
       scoreboardCache &&

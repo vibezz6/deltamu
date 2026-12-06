@@ -21,7 +21,7 @@ import { ScoreboardCard } from "./ScoreboardCard";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 export function TodayFeedClient() {
-  const { state, ready, syncMode } = useDeltaMuState();
+  const { state, ready, syncMode, retrySync } = useDeltaMuState();
 
   const stats = getDailyStats(state);
   const tasks = buildTaskFeed(state);
@@ -51,19 +51,35 @@ export function TodayFeedClient() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]">
-              {syncMode === "cloud" || syncMode === "syncing" ? (
-                <>
-                  <Cloud className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
-                  <span>{syncMode === "syncing" ? "Syncing…" : "Cloud synced"}</span>
-                </>
-              ) : (
-                <>
-                  <HardDrive className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                  <span>Saved on this device</span>
-                </>
-              )}
-            </span>
+            {syncMode === "error" ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]">
+                  <Cloud className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                  <span>Sync paused</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void retrySync()}
+                  className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                >
+                  Retry sync
+                </button>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]">
+                {syncMode === "cloud" || syncMode === "syncing" ? (
+                  <>
+                    <Cloud className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
+                    <span>{syncMode === "syncing" ? "Syncing…" : "Cloud synced"}</span>
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                    <span>Saved on this device</span>
+                  </>
+                )}
+              </span>
+            )}
           </div>
         </div>
 

@@ -105,6 +105,15 @@ export interface StudyEvent {
   createdAt: number;
 }
 
+/** One repeated slip Mentor Mode has already named. */
+export interface MistakeSlip {
+  patternId: string;
+  nodeId: string;
+  diagnosis: string;
+  count: number;
+  lastSeenAt: number;
+}
+
 export interface TaskItem {
   id: string;
   kind: "diagnostic" | "review" | "lesson" | "quiz";
@@ -138,5 +147,7 @@ export interface DeltaMuState {
   diagnosticCompletedAt: number | null;
   mastery: Record<string, NodeMastery>;
   events: StudyEvent[];
+  /** Known slips. Absent on older backups; readers default it to []. */
+  mistakeHistory: MistakeSlip[];
   updatedAt: number;
 }
