@@ -550,7 +550,11 @@ test.describe("DeltaMu core UI", () => {
     await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
     await expect(workbench.getByRole("tab", { name: "Steps" })).toBeEnabled();
     await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "false");
-    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     await expect(workbench.getByRole("tab", { name: "Reference" })).toBeEnabled();
     await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
       "aria-selected",
@@ -656,7 +660,11 @@ test.describe("DeltaMu core UI", () => {
     await workbench.getByRole("tab", { name: "Steps" }).click();
     await expect(workbench.getByRole("tab", { name: "Steps" })).toHaveAttribute("aria-selected", "true");
     await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "false");
-    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     await expect(workbench.getByRole("tab", { name: "Reference" })).toBeEnabled();
     await expect(workbench.getByRole("tab", { name: "Reference" })).toHaveAttribute(
       "aria-selected",
@@ -754,7 +762,8 @@ test.describe("DeltaMu core UI", () => {
     await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
     await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
-    await expect(page.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    await expect(page.getByRole("tab", { name: "Tools" })).toHaveAttribute("aria-selected", "false");
 
     await page.getByRole("button", { name: "Choices", exact: true }).click();
     const prompt = await promptText(page);
@@ -787,7 +796,11 @@ test.describe("DeltaMu core UI", () => {
       "false",
     );
     await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute("aria-selected", "true");
-    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeDisabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     const stored = await page.evaluate(() => localStorage.getItem("deltamu_workbench_v1"));
     expect(JSON.parse(stored ?? "null")).toEqual({ open: true, paper: "dots", tab: "reference" });
   });
@@ -923,6 +936,214 @@ test.describe("DeltaMu core UI", () => {
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
     }
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("tools calculator and graph stay inside the workbench", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+
+    const workbench = page.getByRole("region", { name: "Workbench" });
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    await workbench.getByRole("tab", { name: "Tools" }).click();
+    await expect(workbench.getByRole("tab", { name: "Tools" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(workbench.getByRole("tab", { name: "Calc" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    const expr = workbench.getByRole("textbox", { name: "Expression" });
+    await expr.fill("1.25");
+    await workbench.getByRole("button", { name: "Evaluate", exact: true }).click();
+    await expect(workbench.getByText("1.25 = 1.25", { exact: true })).toBeVisible();
+    await expect(workbench.getByRole("button", { name: "Dec", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(workbench.getByRole("button", { name: "Frac", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await workbench.getByRole("button", { name: "Frac", exact: true }).click();
+    await expect(workbench.getByRole("button", { name: "Frac", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(workbench.getByRole("button", { name: "Dec", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(workbench.getByText("1.25 = 5/4", { exact: true })).toBeVisible();
+
+    await workbench.getByRole("button", { name: "Use as answer", exact: true }).click();
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    await expect(answer).toHaveValue("5/4");
+    await expect(answer).toBeFocused();
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+
+    await expr.focus();
+    await expr.fill("");
+    await expr.press("x");
+    await expect(expr).toHaveValue("x");
+    await page.keyboard.press("h");
+    await expect(page.getByText(/^Hint:/)).toHaveCount(0);
+    await expr.press("Enter");
+    await expect(workbench.getByText("Check expression", { exact: true })).toBeVisible();
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    await expr.focus();
+    await page.keyboard.press("1");
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+
+    await expr.fill("(");
+    await expr.press("Enter");
+    await expect(workbench.getByText("Check expression", { exact: true })).toBeVisible();
+    await expect(page.getByText(/not quite/i)).toHaveCount(0);
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+
+    await expect(workbench.getByRole("button", { name: "Deg", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expr.fill("sin(90)");
+    await expr.press("Enter");
+    await expect(workbench.getByText("sin(90) = 1", { exact: true })).toBeVisible();
+    await workbench.getByRole("button", { name: "Rad", exact: true }).click();
+    await expect(workbench.getByRole("button", { name: "Rad", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(workbench.getByRole("button", { name: "Deg", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expr.fill("sin(90)");
+    await expr.press("Enter");
+    await expect(workbench.getByText("sin(90) = 0.8939966636", { exact: true })).toBeVisible();
+    await expect(workbench.getByText("sin(90) = 1", { exact: true })).toBeVisible();
+
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    await expect(workbench.getByRole("tab", { name: "Graph" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const fx = workbench.getByRole("textbox", { name: "f(x)" });
+    const gx = workbench.getByRole("textbox", { name: "g(x)" });
+    await fx.fill("1/x");
+    await gx.fill("x");
+    const svg = workbench.getByRole("img", { name: "Function graph" });
+    await expect(svg).toBeVisible();
+    await expect(svg).toHaveAttribute("viewBox", "0 0 320 240");
+    await expect(svg.locator("clipPath rect")).toHaveAttribute("width", "320");
+    await expect(svg.locator("clipPath rect")).toHaveAttribute("height", "240");
+    await expect(svg.locator("path")).toHaveCount(3);
+    const strokes = await svg.locator("path").evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("stroke")),
+    );
+    expect(strokes).toContain("var(--accent)");
+    expect(strokes).toContain("var(--ok)");
+    const paint = await svg.locator("[stroke], [fill]").evaluateAll((nodes) =>
+      nodes.flatMap((node) => [node.getAttribute("stroke"), node.getAttribute("fill")]),
+    );
+    for (const value of paint) {
+      if (!value || value === "none") continue;
+      expect(value).toMatch(/^var\(--/);
+      expect(value).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+    }
+
+    const slider = workbench.getByRole("slider", { name: "Trace x" });
+    await expect(slider).toHaveAttribute("min", "-10");
+    await expect(slider).toHaveAttribute("max", "10");
+    await slider.fill("2");
+    await expect(workbench.getByText("(2, 0.5)", { exact: true })).toBeVisible();
+    await expect(workbench.getByText("slope ≈ -0.25", { exact: true })).toBeVisible();
+    await workbench.getByRole("button", { name: "Zoom in", exact: true }).click();
+    await expect(slider).toHaveAttribute("min", "-5");
+    await expect(slider).toHaveAttribute("max", "5");
+    await workbench.getByRole("button", { name: "Zoom out", exact: true }).click();
+    await expect(slider).toHaveAttribute("min", "-20");
+    await expect(slider).toHaveAttribute("max", "20");
+    await workbench.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(slider).toHaveAttribute("min", "-10");
+    await expect(slider).toHaveAttribute("max", "10");
+    await expect(fx).toHaveValue("1/x");
+
+    await workbench.getByRole("tab", { name: "Calc" }).click();
+    await expect(workbench.getByText("1.25 = 5/4", { exact: true })).toBeVisible();
+    await expect(expr).toHaveValue("sin(90)");
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    await expect(fx).toHaveValue("1/x");
+    await expect(gx).toHaveValue("x");
+
+    await workbench.getByRole("tab", { name: "Draw" }).click();
+    await expect(workbench.getByRole("tab", { name: "Draw" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await workbench.getByRole("tab", { name: "Tools" }).click();
+    await expect(workbench.getByRole("textbox", { name: "f(x)" })).toHaveValue("1/x");
+    await workbench.getByRole("tab", { name: "Calc" }).click();
+    await expect(workbench.getByText("sin(90) = 1", { exact: true })).toBeVisible();
+    await expect(workbench.getByRole("textbox", { name: "Expression" })).toHaveValue("sin(90)");
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await workbench.getByRole("tab", { name: "Calc" }).click();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await workbench.getByRole("tab", { name: "Graph" }).click();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/diagnostic");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(page.getByRole("tab", { name: "Tools" })).toBeEnabled();
+    const diagnosticTools = page.getByRole("tab", { name: "Tools" });
+    if ((await diagnosticTools.getAttribute("aria-selected")) !== "true") {
+      await diagnosticTools.click();
+    }
+    const diagnosticExpr = page.getByRole("textbox", { name: "Expression" });
+    await diagnosticExpr.fill("2+2");
+    await diagnosticExpr.press("Enter");
+    await expect(page.getByText("2+2 = 4", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByText(/Question 2 of/)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    const prompt = await promptText(page);
+    await diagnosticExpr.focus();
+    await diagnosticExpr.press("x");
+    await page.keyboard.press("h");
+    await page.keyboard.press("1");
+    await diagnosticExpr.press("Enter");
+    await expect(page.getByText(/Question 1 of/)).toBeVisible();
+    await expect(page.getByText(/Question 2 of/)).toHaveCount(0);
+    expect(await promptText(page)).toBe(prompt);
+    await expect(page.getByRole("tab", { name: "Reference" })).toBeDisabled();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
 });

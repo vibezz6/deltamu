@@ -6,7 +6,7 @@ import { isScratchPaper, type ScratchPaper } from "./scratchpad";
 /** Separate from mastery state (`deltamu_state_v1`). */
 export const DELTAMU_WORKBENCH_KEY = "deltamu_workbench_v1";
 
-export type WorkbenchTab = "draw" | "steps" | "reference";
+export type WorkbenchTab = "draw" | "steps" | "tools" | "reference";
 
 export interface WorkbenchPrefs {
   open: boolean;
@@ -40,17 +40,20 @@ function sanitizeWorkbenchPrefs(value: unknown): WorkbenchPrefs {
   return {
     open: record.open === true,
     paper: isScratchPaper(record.paper) ? record.paper : "blank",
-    tab: record.tab === "steps" || record.tab === "reference" ? record.tab : "draw",
+    tab:
+      record.tab === "steps" || record.tab === "tools" || record.tab === "reference"
+        ? record.tab
+        : "draw",
   };
 }
 
 /** Draw stays `{ open, paper }` so older saves and the Draw tab keep the same JSON. */
 function workbenchPrefsJson(prefs: WorkbenchPrefs): string {
-  const stored: { open: boolean; paper: ScratchPaper; tab?: "steps" | "reference" } = {
+  const stored: { open: boolean; paper: ScratchPaper; tab?: Exclude<WorkbenchTab, "draw"> } = {
     open: prefs.open === true,
     paper: isScratchPaper(prefs.paper) ? prefs.paper : "blank",
   };
-  if (prefs.tab === "steps" || prefs.tab === "reference") stored.tab = prefs.tab;
+  if (prefs.tab !== "draw") stored.tab = prefs.tab;
   return JSON.stringify(stored);
 }
 
