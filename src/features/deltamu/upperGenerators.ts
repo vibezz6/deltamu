@@ -697,6 +697,12 @@ export function createUpperGenerators(
             diagnosis:
               "Real parts add only to real parts, and imaginary parts add only to imaginary parts. Crossing them mixes the two kinds of term.",
           },
+          {
+            id: "complex-subtracted-imaginary",
+            answer: complexText(real, b - d),
+            diagnosis:
+              "Imaginary parts add, just like real parts. Subtracting the second imaginary part flips its sign and changes the sum.",
+          },
         ],
       );
     },
@@ -851,6 +857,11 @@ export function createUpperGenerators(
             diagnosis: askSin
               ? "That is the cosine, the horizontal coordinate. Sine reads the vertical coordinate."
               : "That is the sine, the vertical coordinate. Cosine reads the horizontal coordinate.",
+          },
+          {
+            id: "answered-with-degrees",
+            answer: String(angle.deg),
+            diagnosis: `That number is the angle in degrees. ${askSin ? "Sine" : "Cosine"} is a unit-circle coordinate between $-1$ and $1$, not the degree measure $${angle.deg}$.`,
           },
         ],
       );
@@ -1104,6 +1115,12 @@ export function createUpperGenerators(
             diagnosis:
               "Each component stays in its own place. The first slot of the sum is the sum of the first slots, not the second.",
           },
+          {
+            id: "vector-added-extra-one",
+            answer: pairText(x + 1, y),
+            diagnosis:
+              "The components were added, and then $1$ was added to the first component. Vector addition stops once matching components are combined.",
+          },
         ],
       );
     },
@@ -1164,6 +1181,11 @@ export function createUpperGenerators(
             diagnosis:
               "The $x^2$ term is the input squared, then multiplied by its coefficient. Dropping the square changes the value.",
           },
+          {
+            id: "limit-dropped-linear",
+            answer: String(coeff * x0 * x0),
+            diagnosis: `The linear term still contributes $${linear} \\times ${x0} = ${linear * x0}$. A polynomial limit includes every term, so dropping $${linear}x$ changes the value.`,
+          },
         ],
       );
     },
@@ -1195,6 +1217,12 @@ export function createUpperGenerators(
               answer: formatPoly([power, ...Array(power - 1).fill(0)]),
               diagnosis:
                 "The power rule multiplies by both the original coefficient and the exponent. Using only the exponent drops the coefficient.",
+            },
+            {
+              id: "power-kept-the-original",
+              answer: formatPoly([coeff, ...Array(power).fill(0)]),
+              diagnosis:
+                "This is the original power, not its derivative. The power rule multiplies by the exponent and then lowers that exponent by $1$.",
             },
           ],
         );
@@ -1228,6 +1256,11 @@ export function createUpperGenerators(
               answer: String(coeff * intPow(at, power)),
               diagnosis:
                 "That is $f$ at the point, not $f'$. Differentiate first, then substitute.",
+            },
+            {
+              id: "power-forgot-exponent-factor",
+              answer: String(coeff * intPow(at, power - 1)),
+              diagnosis: `The power rule multiplies by the old exponent $${power}$ before the input is substituted. Leaving that factor out changes the derivative at $${at}$.`,
             },
           ],
         );
@@ -1333,6 +1366,12 @@ export function createUpperGenerators(
             diagnosis:
               "That is where the maximum happens, not the maximum value. Substitute that input back into $f$.",
           },
+          {
+            id: "vertex-squared-without-dividing",
+            answer: String(s * s),
+            diagnosis:
+              "The square of the linear coefficient was not divided by $4$. The maximum of $-x^2 + sx$ is $s^2/4$, not $s^2$.",
+          },
         ],
       );
     },
@@ -1421,6 +1460,12 @@ export function createUpperGenerators(
               diagnosis:
                 "A matrix product entry is a dot product of two numbers from the row with two numbers from the column. One product leaves out the second pair.",
             },
+            {
+              id: "matrix-entry-off-by-one",
+              answer: String(answer + 1),
+              diagnosis:
+                "The row-column dot product was computed and then $1$ was added. The entry is exactly the sum of the two paired products.",
+            },
           ],
         );
       }
@@ -1444,6 +1489,12 @@ export function createUpperGenerators(
             answer: String(b * f),
             diagnosis:
               "Addition does not multiply entries. The $(1,2)$ entry of a sum is the sum of the two $(1,2)$ entries.",
+          },
+          {
+            id: "matrix-added-an-extra-one",
+            answer: String(sum12 + 1),
+            diagnosis:
+              "The two $(1,2)$ entries were added and then $1$ more was included. Matrix addition uses exactly those two entries.",
           },
         ],
       );
@@ -1477,6 +1528,12 @@ export function createUpperGenerators(
               answer: String(plus),
               diagnosis:
                 "The off-diagonal product is subtracted, not added. The determinant is $ad - bc$.",
+            },
+            {
+              id: "determinant-off-by-one",
+              answer: String(det + 1),
+              diagnosis:
+                "The products $ad$ and $bc$ were combined and then the result was increased by $1$. The determinant is exactly $ad - bc$.",
             },
           ],
         );
@@ -1516,6 +1573,12 @@ export function createUpperGenerators(
             answer: Number.isInteger(numericAnswer) ? String(Math.abs(numericAnswer)) : String(a),
             diagnosis:
               "The off-diagonal entries of a $2 \\times 2$ inverse change sign. The diagonal entries are swapped and then divided by the determinant.",
+          },
+          {
+            id: "inverse-off-by-one",
+            answer: Number.isInteger(value) ? String(value + 1) : formatFrac(Math.round(value * det) + det, det),
+            diagnosis:
+              "That entry is $1$ larger than the inverse entry. Swap the diagonal, change the off-diagonal signs, and divide by the determinant.",
           },
         ],
       );
@@ -1557,6 +1620,12 @@ export function createUpperGenerators(
               diagnosis:
                 "The off-diagonal entry is not an eigenvalue of a triangular matrix. The eigenvalues are the diagonal entries.",
             },
+            {
+              id: "eigenvalue-smaller-diagonal",
+              answer: String(small),
+              diagnosis:
+                "That is the smaller diagonal entry. A triangular matrix has both diagonal entries as eigenvalues, and this question asks for the larger one.",
+            },
           ],
         );
       }
@@ -1593,6 +1662,12 @@ export function createUpperGenerators(
               answer: String(p * q),
               diagnosis:
                 "The product of the eigenvalues is the determinant. The trace is their sum.",
+            },
+            {
+              id: "trace-used-difference",
+              answer: String(Math.abs(p - q)),
+              diagnosis:
+                "Subtracting the eigenvalues gives their difference, not the trace. The trace is the sum of the eigenvalues.",
             },
           ],
         );
@@ -1632,6 +1707,12 @@ export function createUpperGenerators(
             answer: pairText(ky * x, kx * y),
             diagnosis:
               "Each diagonal entry scales its own axis. The first diagonal entry scales $x$, and the second scales $y$.",
+          },
+          {
+            id: "transform-shifted-image",
+            answer: pairText(kx * x, ky * y + 1),
+            diagnosis:
+              "The second coordinate was scaled and then increased by $1$. A diagonal matrix multiplies each coordinate and stops there.",
           },
         ],
       );

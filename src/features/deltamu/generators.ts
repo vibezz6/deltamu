@@ -190,30 +190,60 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const askHundreds = rng() < 0.5;
     if (askHundreds) {
       const ans = String(hu * 100);
-      return {
-        prompt: `What is the value of the digit $${hu}$ in $${num.toLocaleString("en-US")}$?`,
-        answer: ans,
-        acceptableAnswers: [ans, (hu * 100).toLocaleString("en-US")],
-        choices: makeChoices(rng, ans, [String(hu), String(hu * 10), String(hu * 1000)]),
-        hint: "Count columns from the right: ones, tens, hundreds, thousands.",
-        steps: [
-          `In $${num.toLocaleString("en-US")}$, $${on}$ is ones, $${te}$ is tens, $${hu}$ is hundreds.`,
-          `Multiply digit by place: $${hu} \\times 100 = ${hu * 100}$.`,
+      return attachMentor(
+        "place-value-hundreds",
+        {
+          prompt: `What is the value of the digit $${hu}$ in $${num.toLocaleString("en-US")}$?`,
+          answer: ans,
+          acceptableAnswers: [ans, (hu * 100).toLocaleString("en-US")],
+          choices: makeChoices(rng, ans, [String(hu), String(hu * 10), String(hu * 1000)]),
+          hint: "Count columns from the right: ones, tens, hundreds, thousands.",
+          steps: [
+            `In $${num.toLocaleString("en-US")}$, $${on}$ is ones, $${te}$ is tens, $${hu}$ is hundreds.`,
+            `Multiply digit by place: $${hu} \\times 100 = ${hu * 100}$.`,
+          ],
+        },
+        [
+          {
+            id: "read-face-value",
+            answer: String(hu),
+            diagnosis: `The digit $${hu}$ was read as its face value. It sits in the hundreds column, so its value is $${hu} \\times 100 = ${hu * 100}$.`,
+          },
+          {
+            id: "hundreds-as-tens",
+            answer: String(hu * 10),
+            diagnosis: `The digit $${hu}$ was given the tens place. Hundreds are the next column to the left, so multiply by $100$, not by $10$.`,
+          },
         ],
-      };
+      );
     }
     const ans = String(th * 1000);
-    return {
-      prompt: `What is the value of the digit $${th}$ in $${num.toLocaleString("en-US")}$?`,
-      answer: ans,
-      acceptableAnswers: [ans, (th * 1000).toLocaleString("en-US")],
-      choices: makeChoices(rng, ans, [String(th * 100), String(th * 10), String(th)]),
-      hint: "The leftmost digit in a 4-digit number is in the thousands place.",
-      steps: [
-        `The digit $${th}$ sits in the thousands column.`,
-        `$${th} \\times 1,000 = ${th * 1000}$.`,
+    return attachMentor(
+      "place-value-thousands",
+      {
+        prompt: `What is the value of the digit $${th}$ in $${num.toLocaleString("en-US")}$?`,
+        answer: ans,
+        acceptableAnswers: [ans, (th * 1000).toLocaleString("en-US")],
+        choices: makeChoices(rng, ans, [String(th * 100), String(th * 10), String(th)]),
+        hint: "The leftmost digit in a 4-digit number is in the thousands place.",
+        steps: [
+          `The digit $${th}$ sits in the thousands column.`,
+          `$${th} \\times 1,000 = ${th * 1000}$.`,
+        ],
+      },
+      [
+        {
+          id: "thousands-as-hundreds",
+          answer: String(th * 100),
+          diagnosis: `The digit $${th}$ was given the hundreds place. It is the thousands digit, so its value is $${th} \\times 1{,}000 = ${th * 1000}$.`,
+        },
+        {
+          id: "read-face-value",
+          answer: String(th),
+          diagnosis: `The digit $${th}$ was read as its face value. The thousands column multiplies that digit by $1{,}000$.`,
+        },
       ],
-    };
+    );
   },
 
   "multi-digit-ops": (rng) => {
@@ -222,34 +252,54 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const b = pick(rng, [12, 14, 15, 16, 18, 25]);
       const prod = a * b;
       const ans = String(prod);
-      return {
-        prompt: `Compute $${a} \\times ${b}$.`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(prod + b), String(prod - a), String(a * (b - 10))]),
-        hint: `Split $${b}$ into $10 + ${b - 10}$, multiply each part by $${a}$, and add.`,
-        steps: [
-          `$${a} \\times 10 = ${a * 10}$.`,
-          `$${a} \\times ${b - 10} = ${a * (b - 10)}$.`,
-          `Add: $${a * 10} + ${a * (b - 10)} = ${prod}$.`,
+      return attachMentor(
+        "multi-digit-multiply",
+        {
+          prompt: `Compute $${a} \\times ${b}$.`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [String(prod + b), String(prod - a), String(a * (b - 10))]),
+          hint: `Split $${b}$ into $10 + ${b - 10}$, multiply each part by $${a}$, and add.`,
+          steps: [
+            `$${a} \\times 10 = ${a * 10}$.`,
+            `$${a} \\times ${b - 10} = ${a * (b - 10)}$.`,
+            `Add: $${a * 10} + ${a * (b - 10)} = ${prod}$.`,
+          ],
+        },
+        [
+          {
+            id: "dropped-ones-partial",
+            answer: String(a * (b - 10)),
+            diagnosis: `Only the tens part of $${b}$ was multiplied. $${b - 10}$ is still left, and $${a} \\times ${b - 10}$ has to be added to $${a * 10}$.`,
+          },
         ],
-      };
+      );
     }
     const total = randInt(rng, 400, 950);
     const sub = randInt(rng, 125, total - 80);
     const diff = total - sub;
     const ans = String(diff);
-    return {
-      prompt: `Compute $${total} - ${sub}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(diff + 10), String(diff - 10), String(diff + 100)]),
-      hint: `Count up from $${sub}$ to the next hundred, then up to $${total}$.`,
-      steps: [
-        `Line up hundreds, tens, and ones carefully.`,
-        `$${total} - ${sub} = ${diff}$ (check: $${diff} + ${sub} = ${total}$).`,
+    return attachMentor(
+      "multi-digit-subtract",
+      {
+        prompt: `Compute $${total} - ${sub}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(diff + 10), String(diff - 10), String(diff + 100)]),
+        hint: `Count up from $${sub}$ to the next hundred, then up to $${total}$.`,
+        steps: [
+          `Line up hundreds, tens, and ones carefully.`,
+          `$${total} - ${sub} = ${diff}$ (check: $${diff} + ${sub} = ${total}$).`,
+        ],
+      },
+      [
+        {
+          id: "regroup-off-by-ten",
+          answer: String(diff + 10),
+          diagnosis: `A ten was dropped while regrouping. $${total} - ${sub}$ is $${diff}$, which is $10$ less than this result.`,
+        },
       ],
-    };
+    );
   },
 
   "order-of-ops": (rng) => {
@@ -260,34 +310,55 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const val = a + b * c;
       const wrong = (a + b) * c;
       const ans = String(val);
-      return {
-        prompt: `Evaluate $${a} + ${b} \\times ${c}$.`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(wrong), String(a * b + c), String(val + b)]),
-        hint: "Multiplication comes before addition (PEMDAS).",
-        steps: [
-          `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
-          `Then add: $${a} + ${b * c} = ${val}$.`,
+      return attachMentor(
+        "order-ops-add-mul",
+        {
+          prompt: `Evaluate $${a} + ${b} \\times ${c}$.`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [String(wrong), String(a * b + c), String(val + b)]),
+          hint: "Multiplication comes before addition (PEMDAS).",
+          steps: [
+            `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
+            `Then add: $${a} + ${b * c} = ${val}$.`,
+          ],
+        },
+        [
+          {
+            id: "added-before-multiplying",
+            answer: String(wrong),
+            diagnosis: `Addition was done first: $(${a} + ${b}) \\times ${c}$. Multiplication comes before addition, so $${b} \\times ${c}$ happens before adding $${a}$.`,
+          },
         ],
-      };
+      );
     }
     const d = randInt(rng, 2, 5);
     const sum = a + b;
     const val = sum * d - c;
     const ans = String(val);
-    return {
-      prompt: `Evaluate $(${a} + ${b}) \\times ${d} - ${c}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(a + b * d - c), String(sum * (d - c)), String(val + c)]),
-      hint: "Parentheses first, then multiply, then subtract.",
-      steps: [
-        `Parentheses first: $${a} + ${b} = ${sum}$.`,
-        `Multiply next: $${sum} \\times ${d} = ${sum * d}$.`,
-        `Subtract: $${sum * d} - ${c} = ${val}$.`,
+    const ignoredParens = a + b * d - c;
+    return attachMentor(
+      "order-ops-parens",
+      {
+        prompt: `Evaluate $(${a} + ${b}) \\times ${d} - ${c}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(ignoredParens), String(sum * (d - c)), String(val + c)]),
+        hint: "Parentheses first, then multiply, then subtract.",
+        steps: [
+          `Parentheses first: $${a} + ${b} = ${sum}$.`,
+          `Multiply next: $${sum} \\times ${d} = ${sum * d}$.`,
+          `Subtract: $${sum * d} - ${c} = ${val}$.`,
+        ],
+      },
+      [
+        {
+          id: "ignored-parentheses",
+          answer: String(ignoredParens),
+          diagnosis: `The parentheses were skipped, so $${b} \\times ${d}$ ran before $${a} + ${b}$. Parentheses come first, and that sum is $${sum}$.`,
+        },
       ],
-    };
+    );
   },
 
   "factors-multiples": (rng) => {
@@ -299,34 +370,60 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const a = g * p1;
       const b = g * p2;
       const ans = String(g);
-      return {
-        prompt: `Find the Greatest Common Factor: $\\text{GCF}(${a}, ${b})$.`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(Math.max(2, Math.floor(g / 2))), String(lcm(a, b)), String(Math.min(a, b))]),
-        hint: "Find the largest whole number that divides both numbers with no remainder.",
-        steps: [
-          `List shared divisors of $${a}$ and $${b}$.`,
-          `$${a} = ${g} \\times ${p1}$ and $${b} = ${g} \\times ${p2}$ (no shared factor left between $${p1}$ and $${p2}$).`,
-          `So $\\text{GCF}(${a}, ${b}) = ${g}$.`,
+      return attachMentor(
+        "factors-gcf",
+        {
+          prompt: `Find the Greatest Common Factor: $\\text{GCF}(${a}, ${b})$.`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [String(Math.max(2, Math.floor(g / 2))), String(lcm(a, b)), String(Math.min(a, b))]),
+          hint: "Find the largest whole number that divides both numbers with no remainder.",
+          steps: [
+            `List shared divisors of $${a}$ and $${b}$.`,
+            `$${a} = ${g} \\times ${p1}$ and $${b} = ${g} \\times ${p2}$ (no shared factor left between $${p1}$ and $${p2}$).`,
+            `So $\\text{GCF}(${a}, ${b}) = ${g}$.`,
+          ],
+        },
+        [
+          {
+            id: "lcm-instead-of-gcf",
+            answer: String(lcm(a, b)),
+            diagnosis: `That is the least common multiple, not the greatest common factor. $\\text{GCF}(${a}, ${b})$ is the shared factor $${g}$.`,
+          },
         ],
-      };
+      );
     }
     const pairs: [number, number][] = [[4, 6], [6, 8], [6, 9], [8, 12], [9, 12], [10, 15], [12, 15]];
     const [a, b] = pick(rng, pairs);
     const ansNum = lcm(a, b);
     const ans = String(ansNum);
-    return {
-      prompt: `Find the Least Common Multiple: $\\text{LCM}(${a}, ${b})$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(a * b), String(gcd(a, b)), String(ansNum * 2)]),
-      hint: `Count multiples of $${b}$ ($${b}, ${b * 2}, ${b * 3}\\dots$) until $${a}$ divides evenly.`,
-      steps: [
-        `Multiples of $${b}$: $${b}, ${b * 2}, ${b * 3}\\dots$`,
-        `The smallest multiple divisible by $${a}$ is $${ansNum}$.`,
+    const shared = gcd(a, b);
+    return attachMentor(
+      "factors-lcm",
+      {
+        prompt: `Find the Least Common Multiple: $\\text{LCM}(${a}, ${b})$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(a * b), String(shared), String(ansNum * 2)]),
+        hint: `Count multiples of $${b}$ ($${b}, ${b * 2}, ${b * 3}\\dots$) until $${a}$ divides evenly.`,
+        steps: [
+          `Multiples of $${b}$: $${b}, ${b * 2}, ${b * 3}\\dots$`,
+          `The smallest multiple divisible by $${a}$ is $${ansNum}$.`,
+        ],
+      },
+      [
+        {
+          id: "product-instead-of-lcm",
+          answer: String(a * b),
+          diagnosis: `The numbers were multiplied. The least common multiple is $${ansNum}$. The product $${a * b}$ is a common multiple, and it is the least one only when the numbers are coprime.`,
+        },
+        {
+          id: "gcf-instead-of-lcm",
+          answer: String(shared),
+          diagnosis: `That is $\\text{GCF}(${a}, ${b}) = ${shared}$, the greatest shared factor. The least common multiple is the smallest shared multiple, $${ansNum}$.`,
+        },
       ],
-    };
+    );
   },
 
   "integers-negatives": (rng) => {
@@ -334,17 +431,27 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const move = randInt(rng, 4, 12);
     const end = start + move;
     const ans = String(end);
-    return {
-      prompt: `Start at $${start}$ on a number line and move $${move}$ units to the right. Where do you land?`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(start - move), String(-end), String(end + 1)]),
-      hint: "Moving right adds; count how many steps it takes to reach 0 first.",
-      steps: [
-        `From $${start}$ to $0$ takes $${Math.abs(start)}$ units right.`,
-        `Remaining move: $${move} - ${Math.abs(start)} = ${end}$ (so you land at $${end}$).`,
+    return attachMentor(
+      "number-line-move-right",
+      {
+        prompt: `Start at $${start}$ on a number line and move $${move}$ units to the right. Where do you land?`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(start - move), String(-end), String(end + 1)]),
+        hint: "Moving right adds; count how many steps it takes to reach 0 first.",
+        steps: [
+          `From $${start}$ to $0$ takes $${Math.abs(start)}$ units right.`,
+          `Remaining move: $${move} - ${Math.abs(start)} = ${end}$ (so you land at $${end}$).`,
+        ],
+      },
+      [
+        {
+          id: "moved-left",
+          answer: String(start - move),
+          diagnosis: `The move went left, which subtracts. Moving right from $${start}$ adds $${move}$, so the landing point is $${end}$.`,
+        },
       ],
-    };
+    );
   },
 
   // TIER 2
@@ -362,18 +469,28 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       formatFrac(Math.max(1, d - n), d),
       formatFrac(1, d + 1),
     ].filter((c) => c.includes("/") && c !== ans);
-    return {
-      prompt: `Simplify $\\frac{${bigN}}{${bigD}}$ to lowest terms.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, fracDistractors),
-      formatConstraint: "simplified-fraction",
-      hint: `Find the GCF of $${bigN}$ and $${bigD}$ and divide both top and bottom by it.`,
-      steps: [
-        `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
-        `$\\frac{${bigN} \\div ${k}}{${bigD} \\div ${k}} = \\frac{${n}}{${d}}$.`,
+    return attachMentor(
+      "simplify-fraction",
+      {
+        prompt: `Simplify $\\frac{${bigN}}{${bigD}}$ to lowest terms.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, fracDistractors),
+        formatConstraint: "simplified-fraction",
+        hint: `Find the GCF of $${bigN}$ and $${bigD}$ and divide both top and bottom by it.`,
+        steps: [
+          `$\\text{GCF}(${bigN}, ${bigD}) = ${k}$.`,
+          `$\\frac{${bigN} \\div ${k}}{${bigD} \\div ${k}} = \\frac{${n}}{${d}}$.`,
+        ],
+      },
+      [
+        {
+          id: "divided-numerator-only",
+          answer: formatFrac(n, bigD),
+          diagnosis: `Only the numerator was divided by $${k}$. The denominator $${bigD}$ has to be divided by the same factor, which gives $${n}/${d}$.`,
+        },
       ],
-    };
+    );
   },
 
   "fraction-add-sub": (rng) => {
@@ -385,18 +502,34 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const num = n1 * (common / d1) + n2 * (common / d2);
     const ans = formatFrac(num, common);
     const wrong = `${n1 + n2}/${d1 + d2}`;
-    return {
-      prompt: `Compute $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
-      answer: ans,
-      acceptableAnswers: [ans, `${num}/${common}`],
-      choices: makeChoices(rng, ans, [wrong, formatFrac(num + 1, common), formatFrac(Math.abs(n1 * (common / d1) - n2 * (common / d2)) || 1, common)]),
-      hint: `Convert both fractions to denominator $${common}$ first, then add numerators.`,
-      steps: [
-        `Common denominator: $\\text{LCM}(${d1}, ${d2}) = ${common}$.`,
-        `Rewrite: $\\frac{${n1 * (common / d1)}}{${common}} + \\frac{${n2 * (common / d2)}}{${common}} = \\frac{${num}}{${common}}$.`,
-        `Simplified: $${ans}$.`,
+    const subtracted = formatFrac(n1 * (common / d1) - n2 * (common / d2), common);
+    return attachMentor(
+      "fraction-add-unlike",
+      {
+        prompt: `Compute $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
+        answer: ans,
+        acceptableAnswers: [ans, `${num}/${common}`],
+        choices: makeChoices(rng, ans, [wrong, formatFrac(num + 1, common), formatFrac(Math.abs(n1 * (common / d1) - n2 * (common / d2)) || 1, common)]),
+        hint: `Convert both fractions to denominator $${common}$ first, then add numerators.`,
+        steps: [
+          `Common denominator: $\\text{LCM}(${d1}, ${d2}) = ${common}$.`,
+          `Rewrite: $\\frac{${n1 * (common / d1)}}{${common}} + \\frac{${n2 * (common / d2)}}{${common}} = \\frac{${num}}{${common}}$.`,
+          `Simplified: $${ans}$.`,
+        ],
+      },
+      [
+        {
+          id: "added-denominators",
+          answer: wrong,
+          diagnosis: `The numerators were added and the denominators were added. Unlike denominators need a common denominator first. $\\text{LCM}(${d1}, ${d2}) = ${common}$, and the sum is $${ans}$.`,
+        },
+        {
+          id: "subtracted-fractions",
+          answer: subtracted,
+          diagnosis: `The fractions were subtracted. The operation is addition, so the numerators $${n1 * (common / d1)}$ and $${n2 * (common / d2)}$ are added over $${common}$.`,
+        },
       ],
-    };
+    );
   },
 
   "fraction-mul-div": (rng) => {
@@ -474,33 +607,55 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const b = randInt(rng, 15, 89) / 100;
       const sum = Number((a + b).toFixed(2));
       const ans = String(sum);
-      return {
-        prompt: `Compute $${a.toFixed(1)} + ${b.toFixed(2)}$.`,
-        answer: ans,
-        acceptableAnswers: [ans, sum.toFixed(2)],
-        choices: makeChoices(rng, ans, [String(Number((a + b * 10).toFixed(2))), String(Number((a + b + 0.1).toFixed(2))), String(Number((a - b).toFixed(2)))]),
-        hint: "Line up the decimal points by writing a trailing 0 on the tenths number.",
-        steps: [
-          `Write $${a.toFixed(1)}$ as $${a.toFixed(2)}$.`,
-          `Add: $${a.toFixed(2)} + ${b.toFixed(2)} = ${sum.toFixed(2)}$.`,
+      const misaligned = String(Number((a + b * 10).toFixed(2)));
+      return attachMentor(
+        "decimal-align-add",
+        {
+          prompt: `Compute $${a.toFixed(1)} + ${b.toFixed(2)}$.`,
+          answer: ans,
+          acceptableAnswers: [ans, sum.toFixed(2)],
+          choices: makeChoices(rng, ans, [misaligned, String(Number((a + b + 0.1).toFixed(2))), String(Number((a - b).toFixed(2)))]),
+          hint: "Line up the decimal points by writing a trailing 0 on the tenths number.",
+          steps: [
+            `Write $${a.toFixed(1)}$ as $${a.toFixed(2)}$.`,
+            `Add: $${a.toFixed(2)} + ${b.toFixed(2)} = ${sum.toFixed(2)}$.`,
+          ],
+        },
+        [
+          {
+            id: "misaligned-decimal",
+            answer: misaligned,
+            diagnosis: `The decimal points were not lined up, so $${b.toFixed(2)}$ was treated like tenths. Write $${a.toFixed(1)}$ as $${a.toFixed(2)}$ and add in the hundredths column.`,
+          },
         ],
-      };
+      );
     }
     const a = randInt(rng, 2, 9);
     const b = randInt(rng, 2, 9);
     const prod = Number(((a * b) / 100).toFixed(2));
     const ans = String(prod);
-    return {
-      prompt: `Compute $0.${a} \\times 0.${b}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(Number(((a * b) / 10).toFixed(2))), String(Number(((a * b) / 1000).toFixed(3))), String(Number(((a + b) / 10).toFixed(2)))]),
-      hint: "Multiply the digits normally, then count 2 decimal places from the right.",
-      steps: [
-        `Multiply whole digits: $${a} \\times ${b} = ${a * b}$.`,
-        `Both factors have $1$ decimal place ($1 + 1 = 2$ total): $${prod}$.`,
+    const onePlace = String(Number(((a * b) / 10).toFixed(2)));
+    return attachMentor(
+      "decimal-place-multiply",
+      {
+        prompt: `Compute $0.${a} \\times 0.${b}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [onePlace, String(Number(((a * b) / 1000).toFixed(3))), String(Number(((a + b) / 10).toFixed(2)))]),
+        hint: "Multiply the digits normally, then count 2 decimal places from the right.",
+        steps: [
+          `Multiply whole digits: $${a} \\times ${b} = ${a * b}$.`,
+          `Both factors have $1$ decimal place ($1 + 1 = 2$ total): $${prod}$.`,
+        ],
+      },
+      [
+        {
+          id: "counted-one-decimal-place",
+          answer: onePlace,
+          diagnosis: `Only one decimal place was counted. Each factor has one decimal place, so the product needs $1 + 1 = 2$ places: $${prod}$.`,
+        },
       ],
-    };
+    );
   },
 
   "fractions-decimals-conv": (rng) => {
@@ -520,22 +675,32 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     ];
     const [n, d, dec] = pick(rng, bank);
     if (rng() < 0.5) {
-      return {
-        prompt: `Convert $\\frac{${n}}{${d}}$ to a decimal.`,
-        answer: dec,
-        acceptableAnswers: [dec],
-        choices: makeChoices(rng, dec, [
-          String(Number((Number(dec) + 0.1).toFixed(3))),
-          String(Number((n / (d + 1)).toFixed(2))),
-          String(Number((Number(dec) + 0.05).toFixed(3))),
-        ]),
-        formatConstraint: "decimal",
-        hint: `Divide numerator $${n}$ by denominator $${d}$.`,
-        steps: [
-          `$\\frac{${n}}{${d}} = ${n} \\div ${d}$.`,
-          `$${n} \\div ${d} = ${dec}$.`,
+      return attachMentor(
+        "fraction-to-decimal",
+        {
+          prompt: `Convert $\\frac{${n}}{${d}}$ to a decimal.`,
+          answer: dec,
+          acceptableAnswers: [dec],
+          choices: makeChoices(rng, dec, [
+            String(Number((Number(dec) + 0.1).toFixed(3))),
+            String(Number((n / (d + 1)).toFixed(2))),
+            String(Number((Number(dec) + 0.05).toFixed(3))),
+          ]),
+          formatConstraint: "decimal",
+          hint: `Divide numerator $${n}$ by denominator $${d}$.`,
+          steps: [
+            `$\\frac{${n}}{${d}} = ${n} \\div ${d}$.`,
+            `$${n} \\div ${d} = ${dec}$.`,
+          ],
+        },
+        [
+          {
+            id: "inverted-fraction",
+            answer: formatFrac(d, n),
+            diagnosis: `The fraction was flipped before dividing. $${n} \\div ${d}$ is $${dec}$. Dividing $${d}$ by $${n}$ runs the conversion upside down.`,
+          },
         ],
-      };
+      );
     }
     const ans = `${n}/${d}`;
     const fracDistractors = [
@@ -545,18 +710,28 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       formatFrac(Math.max(1, d - n), d),
       formatFrac(1, d + 3),
     ].filter((c) => c.includes("/") && c !== ans);
-    return {
-      prompt: `Write $${dec}$ as a simplified fraction.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, fracDistractors),
-      formatConstraint: "simplified-fraction",
-      hint: "Write the decimal over 10, 100, or 1000, then simplify by the GCF.",
-      steps: [
-        `Convert $${dec}$ into a fraction over a power of $10$, then divide top and bottom by their GCF.`,
-        `Simplified form: $\\frac{${n}}{${d}}$.`,
+    return attachMentor(
+      "decimal-to-fraction",
+      {
+        prompt: `Write $${dec}$ as a simplified fraction.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, fracDistractors),
+        formatConstraint: "simplified-fraction",
+        hint: "Write the decimal over 10, 100, or 1000, then simplify by the GCF.",
+        steps: [
+          `Convert $${dec}$ into a fraction over a power of $10$, then divide top and bottom by their GCF.`,
+          `Simplified form: $\\frac{${n}}{${d}}$.`,
+        ],
+      },
+      [
+        {
+          id: "reciprocal-of-decimal",
+          answer: formatFrac(d, n),
+          diagnosis: `The fraction was turned upside down. $${dec}$ is $${n}$ parts out of $${d}$, which is $${ans}$, not the reciprocal.`,
+        },
       ],
-    };
+    );
   },
 
   "signed-arithmetic": (rng) => {
@@ -565,34 +740,55 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const b = randInt(rng, 2, 12);
       const val = a - -b;
       const ans = String(val);
-      return {
-        prompt: `Evaluate $${a} - (-${b})$.`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(a - b), String(-(a + b)), String(val + 2)]),
-        hint: "Subtracting a negative is the same as adding a positive.",
-        steps: [
-          `Rewrite $a - (-b)$ as $a + b$: $${a} + ${b}$.`,
-          `$${a} + ${b} = ${val}$.`,
+      return attachMentor(
+        "subtract-negative",
+        {
+          prompt: `Evaluate $${a} - (-${b})$.`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [String(a - b), String(-(a + b)), String(val + 2)]),
+          hint: "Subtracting a negative is the same as adding a positive.",
+          steps: [
+            `Rewrite $a - (-b)$ as $a + b$: $${a} + ${b}$.`,
+            `$${a} + ${b} = ${val}$.`,
+          ],
+        },
+        [
+          {
+            id: "subtracted-the-positive",
+            answer: String(a - b),
+            diagnosis: `The negative sign on $${b}$ was ignored, so the problem became $${a} - ${b}$. Subtracting a negative is adding: $${a} + ${b} = ${val}$.`,
+          },
         ],
-      };
+      );
     }
     const a = -randInt(rng, 2, 7);
     const b = -randInt(rng, 2, 7);
     const c = randInt(rng, 2, 9);
     const val = a * b - c;
     const ans = String(val);
-    return {
-      prompt: `Evaluate $(${a}) \\times (${b}) - ${c}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(-(a * b) - c), String(a * b + c), String(val - 2)]),
-      hint: "Negative × negative = positive; do multiplication before subtraction.",
-      steps: [
-        `Multiply first (same signs give positive): $(${a}) \\times (${b}) = ${a * b}$.`,
-        `Subtract: $${a * b} - ${c} = ${val}$.`,
+    const negativeProduct = -(a * b) - c;
+    return attachMentor(
+      "negative-product-minus",
+      {
+        prompt: `Evaluate $(${a}) \\times (${b}) - ${c}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(negativeProduct), String(a * b + c), String(val - 2)]),
+        hint: "Negative × negative = positive; do multiplication before subtraction.",
+        steps: [
+          `Multiply first (same signs give positive): $(${a}) \\times (${b}) = ${a * b}$.`,
+          `Subtract: $${a * b} - ${c} = ${val}$.`,
+        ],
+      },
+      [
+        {
+          id: "same-signs-as-negative",
+          answer: String(negativeProduct),
+          diagnosis: `A negative times a negative was treated as negative. The product $(${a}) \\times (${b})$ is $${a * b}$, and then $${c}$ is subtracted.`,
+        },
       ],
-    };
+    );
   },
 
   // TIER 3
@@ -601,17 +797,27 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const hours = randInt(rng, 3, 7);
     const pay = rate * hours;
     const ans = String(rate);
-    return {
-      prompt: `You earn $\\$${pay}$ for $${hours}$ hours of work. What is your hourly rate in dollars?`,
-      answer: ans,
-      acceptableAnswers: [ans, `$${ans}`],
-      choices: makeChoices(rng, ans, [String(rate + 2), String(rate - 2), String(pay - hours)]),
-      hint: "Unit rate = total dollars ÷ total hours.",
-      steps: [
-        `Divide total pay by hours: $${pay} \\div ${hours}$.`,
-        `Hourly rate $= \\$${rate}$ per hour.`,
+    return attachMentor(
+      "unit-rate-hourly",
+      {
+        prompt: `You earn $\\$${pay}$ for $${hours}$ hours of work. What is your hourly rate in dollars?`,
+        answer: ans,
+        acceptableAnswers: [ans, `$${ans}`],
+        choices: makeChoices(rng, ans, [String(rate + 2), String(rate - 2), String(pay - hours)]),
+        hint: "Unit rate = total dollars ÷ total hours.",
+        steps: [
+          `Divide total pay by hours: $${pay} \\div ${hours}$.`,
+          `Hourly rate $= \\$${rate}$ per hour.`,
+        ],
+      },
+      [
+        {
+          id: "subtracted-instead-of-divided",
+          answer: String(pay - hours),
+          diagnosis: `The hours were subtracted from the pay. A unit rate divides: $${pay} \\div ${hours} = ${rate}$ dollars per hour.`,
+        },
       ],
-    };
+    );
   },
 
   proportions: (rng) => {
@@ -622,17 +828,27 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const d = b * k;
     const c = a * k;
     const ans = String(c);
-    return {
-      prompt: `Solve for $x$: $\\frac{${a}}{${b}} = \\frac{x}{${d}}$.`,
-      answer: ans,
-      acceptableAnswers: [ans, `x = ${ans}`],
-      choices: makeChoices(rng, ans, [String(a + (d - b)), String(a * b), String(c + k)]),
-      hint: `Find what $${b}$ is multiplied by to reach $${d}$, then do the same to $${a}$.`,
-      steps: [
-        `$${d} \\div ${b} = ${k}$, so the denominator scaled by $${k}$.`,
-        `Multiply the top by $${k}$: $x = ${a} \\times ${k} = ${c}$.`,
+    return attachMentor(
+      "solve-proportion-scale",
+      {
+        prompt: `Solve for $x$: $\\frac{${a}}{${b}} = \\frac{x}{${d}}$.`,
+        answer: ans,
+        acceptableAnswers: [ans, `x = ${ans}`],
+        choices: makeChoices(rng, ans, [String(a + (d - b)), String(a * b), String(c + k)]),
+        hint: `Find what $${b}$ is multiplied by to reach $${d}$, then do the same to $${a}$.`,
+        steps: [
+          `$${d} \\div ${b} = ${k}$, so the denominator scaled by $${k}$.`,
+          `Multiply the top by $${k}$: $x = ${a} \\times ${k} = ${c}$.`,
+        ],
+      },
+      [
+        {
+          id: "added-the-scale-gap",
+          answer: String(a + (d - b)),
+          diagnosis: `The gap $${d} - ${b}$ was added to $${a}$. The denominator was multiplied by $${k}$, so the numerator is multiplied by $${k}$ as well: $${a} \\times ${k} = ${c}$.`,
+        },
       ],
-    };
+    );
   },
 
   "percent-basics": (rng) => {
@@ -640,35 +856,66 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const whole = pick(rng, [40, 60, 80, 120, 160, 200, 240]);
     const part = (pct * whole) / 100;
     const ans = String(part);
-    return {
-      prompt: `What is $${pct}\\%$ of $${whole}$?`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(part + 10), String(Math.round(whole / pct)), String(whole - part || part + 5)]),
-      hint: `Convert $${pct}\\%$ to $${(pct / 100).toFixed(2)}$ and multiply by $${whole}$.`,
-      steps: [
-        `$${pct}\\% = \\frac{${pct}}{100} = ${(pct / 100).toFixed(2)}$.`,
-        `$${(pct / 100).toFixed(2)} \\times ${whole} = ${part}$.`,
+    return attachMentor(
+      "percent-of-whole",
+      {
+        prompt: `What is $${pct}\\%$ of $${whole}$?`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(part + 10), String(Math.round(whole / pct)), String(whole - part || part + 5)]),
+        hint: `Convert $${pct}\\%$ to $${(pct / 100).toFixed(2)}$ and multiply by $${whole}$.`,
+        steps: [
+          `$${pct}\\% = \\frac{${pct}}{100} = ${(pct / 100).toFixed(2)}$.`,
+          `$${(pct / 100).toFixed(2)} \\times ${whole} = ${part}$.`,
+        ],
+      },
+      [
+        {
+          id: "percent-as-multiplier",
+          answer: String(pct * whole),
+          diagnosis: `The percent was used as a whole-number factor. $${pct}\\%$ means $${pct}/100$, so $${pct}\\%$ of $${whole}$ is $${part}$, not $${pct} \\times ${whole}$.`,
+        },
+        {
+          id: "percent-shifted-decimal",
+          answer: String(part * 10),
+          diagnosis: `The decimal point moved one place too far. $${pct}\\%$ of $${whole}$ is $${part}$. Ten times that result is $${part * 10}$.`,
+        },
       ],
-    };
+    );
   },
 
   "percent-change": (rng) => {
     const price = pick(rng, [40, 50, 60, 80, 100, 120, 200]);
     const disc = pick(rng, [10, 15, 20, 25, 30]);
-    const sale = price - (price * disc) / 100;
+    const discount = (price * disc) / 100;
+    const sale = price - discount;
     const ans = String(sale);
-    return {
-      prompt: `A $\\$${price}$ item is $${disc}\\%$ off. What is the sale price?`,
-      answer: ans,
-      acceptableAnswers: [ans, `$${ans}`],
-      choices: makeChoices(rng, ans, [String((price * disc) / 100), String(price - disc), String(price + (price * disc) / 100)]),
-      hint: `Find $${disc}\\%$ of $${price}$, then subtract it from $${price}$.`,
-      steps: [
-        `Discount amount $= ${disc}\\% \\text{ of } ${price} = ${(price * disc) / 100}$.`,
-        `Sale price $= ${price} - ${(price * disc) / 100} = \\$${sale}$.`,
+    return attachMentor(
+      "percent-discount",
+      {
+        prompt: `A $\\$${price}$ item is $${disc}\\%$ off. What is the sale price?`,
+        answer: ans,
+        acceptableAnswers: [ans, `$${ans}`],
+        choices: makeChoices(rng, ans, [String(discount), String(price - disc), String(price + discount)]),
+        hint: `Find $${disc}\\%$ of $${price}$, then subtract it from $${price}$.`,
+        steps: [
+          `Discount amount $= ${disc}\\% \\text{ of } ${price} = ${discount}$.`,
+          `Sale price $= ${price} - ${discount} = \\$${sale}$.`,
+        ],
+      },
+      [
+        {
+          id: "reported-discount-amount",
+          answer: String(discount),
+          diagnosis: `That is the discount, not the sale price. $${disc}\\%$ of $${price}$ is $${discount}$. Subtract it from $${price}$ to get $${sale}$.`,
+        },
+        {
+          id: "increased-by-the-percent",
+          answer: String(price + discount),
+          diagnosis: `The discount was added instead of subtracted. $${disc}\\%$ off means $${price} - ${discount} = ${sale}$.`,
+        },
       ],
-    };
+    );
   },
 
   "word-problem-modeling": (rng) => {
@@ -678,17 +925,32 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const d1 = speed * h1;
     const d2 = speed * h2;
     const ans = String(d2);
-    return {
-      prompt: `A delivery van drives $${d1}$ miles in $${h1}$ hours. At that same constant speed, how many miles does it travel in $${h2}$ hours?`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(d1 + h2 * 10), String(d2 - speed), String(d2 + speed)]),
-      hint: "Find the speed in miles per 1 hour first, then multiply by the new hours.",
-      steps: [
-        `Unit speed $= ${d1} \\div ${h1} = ${speed}$ mph.`,
-        `Distance in $${h2}$ hours $= ${speed} \\times ${h2} = ${d2}$ miles.`,
+    return attachMentor(
+      "constant-rate-scaling",
+      {
+        prompt: `A delivery van drives $${d1}$ miles in $${h1}$ hours. At that same constant speed, how many miles does it travel in $${h2}$ hours?`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(d1 + h2 * 10), String(d2 - speed), String(d2 + speed)]),
+        hint: "Find the speed in miles per 1 hour first, then multiply by the new hours.",
+        steps: [
+          `Unit speed $= ${d1} \\div ${h1} = ${speed}$ mph.`,
+          `Distance in $${h2}$ hours $= ${speed} \\times ${h2} = ${d2}$ miles.`,
+        ],
+      },
+      [
+        {
+          id: "reused-original-distance",
+          answer: String(d1),
+          diagnosis: `The original distance was reused. The speed is $${d1} \\div ${h1} = ${speed}$ miles per hour, so $${h2}$ hours cover $${d2}$ miles.`,
+        },
+        {
+          id: "scaled-distance-by-new-hours",
+          answer: String(d1 * h2),
+          diagnosis: `The original distance was multiplied by the new hours. Divide by $${h1}$ first to get the speed, then multiply by $${h2}$.`,
+        },
       ],
-    };
+    );
   },
 
   // TIER 4
@@ -700,18 +962,33 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const pVal = Math.pow(base, exp);
     const total = pVal + rootBase;
     const ans = String(total);
-    return {
-      prompt: `Evaluate $${base}^${exp} + \\sqrt{${sq}}$.`,
-      answer: ans,
-      acceptableAnswers: [ans],
-      choices: makeChoices(rng, ans, [String(base * exp + rootBase), String(pVal + sq), String(total + 2)]),
-      hint: `Compute the power $${base}^${exp}$ and find what squared equals $${sq}$.`,
-      steps: [
-        `$${base}^${exp} = ${pVal}$.`,
-        `$\\sqrt{${sq}} = ${rootBase}$ because $${rootBase}^2 = ${sq}$.`,
-        `Add: $${pVal} + ${rootBase} = ${total}$.`,
+    return attachMentor(
+      "power-plus-sqrt",
+      {
+        prompt: `Evaluate $${base}^${exp} + \\sqrt{${sq}}$.`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(base * exp + rootBase), String(pVal + sq), String(total + 2)]),
+        hint: `Compute the power $${base}^${exp}$ and find what squared equals $${sq}$.`,
+        steps: [
+          `$${base}^${exp} = ${pVal}$.`,
+          `$\\sqrt{${sq}} = ${rootBase}$ because $${rootBase}^2 = ${sq}$.`,
+          `Add: $${pVal} + ${rootBase} = ${total}$.`,
+        ],
+      },
+      [
+        {
+          id: "multiplied-base-by-exponent",
+          answer: String(base * exp + rootBase),
+          diagnosis: `The base was multiplied by the exponent. $${base}^${exp}$ means $${base}$ used as a factor $${exp}$ times, which is $${pVal}$, not $${base * exp}$.`,
+        },
+        {
+          id: "added-the-radicand",
+          answer: String(pVal + sq),
+          diagnosis: `The number inside the square root was added. $\\sqrt{${sq}}$ is $${rootBase}$, because $${rootBase}^2 = ${sq}$.`,
+        },
       ],
-    };
+    );
   },
 
   "scientific-notation": (rng) => {
@@ -719,17 +996,32 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const n = randInt(rng, 2, 4);
     const val = Math.round(a * Math.pow(10, n));
     const ans = String(val);
-    return {
-      prompt: `Write $${a} \\times 10^${n}$ as a standard whole number.`,
-      answer: ans,
-      acceptableAnswers: [ans, val.toLocaleString("en-US")],
-      choices: makeChoices(rng, ans, [String(val * 10), String(val / 10), String(Math.round(a * n * 10))]),
-      hint: `Move the decimal point $${n}$ places to the right.`,
-      steps: [
-        `Start at $${a}$ and shift the decimal $${n}$ steps right (padding zeros as needed).`,
-        `$${a} \\times 10^${n} = ${val.toLocaleString("en-US")}$.`,
+    return attachMentor(
+      "sci-notation-expand",
+      {
+        prompt: `Write $${a} \\times 10^${n}$ as a standard whole number.`,
+        answer: ans,
+        acceptableAnswers: [ans, val.toLocaleString("en-US")],
+        choices: makeChoices(rng, ans, [String(val * 10), String(val / 10), String(Math.round(a * n * 10))]),
+        hint: `Move the decimal point $${n}$ places to the right.`,
+        steps: [
+          `Start at $${a}$ and shift the decimal $${n}$ steps right (padding zeros as needed).`,
+          `$${a} \\times 10^${n} = ${val.toLocaleString("en-US")}$.`,
+        ],
+      },
+      [
+        {
+          id: "shifted-one-extra-place",
+          answer: String(val * 10),
+          diagnosis: `The decimal moved one place too far. $10^${n}$ shifts $${a}$ exactly $${n}$ places, which lands on $${val.toLocaleString("en-US")}$.`,
+        },
+        {
+          id: "shifted-one-fewer-place",
+          answer: String(val / 10),
+          diagnosis: `The decimal stopped one place early. $${n}$ places to the right of $${a}$ gives $${val.toLocaleString("en-US")}$, not one place short of that.`,
+        },
       ],
-    };
+    );
   },
 
   "algebra-expressions": (rng) => {
@@ -759,6 +1051,11 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           id: "skipped-multiplication",
           answer: skipped,
           diagnosis: `Multiplication comes before addition or subtraction. The $${a}$ has to multiply $x$ first. Adding $${a}$ and $${x}$ skips that product.`,
+        },
+        {
+          id: "forgot-the-constant",
+          answer: String(a * x),
+          diagnosis: `The product $${a} \\times ${x} = ${a * x}$ is only the first step. The expression still ${add ? "adds" : "subtracts"} $${b}$ after that multiplication.`,
         },
       ],
     );
@@ -1093,6 +1390,11 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           diagnosis:
             "Adding the two equations cancels $y$ and leaves $x$. This value is $y$, and the question asks for $x$.",
         },
+        {
+          id: "reported-the-right-hand-sum",
+          answer: String(sum),
+          diagnosis: `Adding the equations gives $${sum}$, and that sum is $2x$, not $x$. Divide by $2$ to get $x = ${x}$.`,
+        },
       ],
     );
   },
@@ -1203,16 +1505,13 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
     const usedDiameter = Number((2 * 3.14 * (2 * r)).toFixed(2));
     const areaValue = Number((3.14 * r * r).toFixed(2));
     const diameterAnswer = String(usedDiameter);
-    const diameterMistakes: MistakePattern[] =
-      usedDiameter === areaValue
-        ? []
-        : [
-            {
-              id: "diameter-instead-of-radius",
-              answer: diameterAnswer,
-              diagnosis: `Circumference uses the radius $${r}$ in $2\\pi r$. The diameter is $${2 * r}$. Using the diameter in place of the radius doubles the circumference.`,
-            },
-          ];
+    const diameterMistakes: MistakePattern[] = [
+      {
+        id: "diameter-instead-of-radius",
+        answer: diameterAnswer,
+        diagnosis: `Circumference uses the radius $${r}$ in $2\\pi r$. The diameter is $${2 * r}$. Using the diameter in place of the radius doubles the circumference.`,
+      },
+    ];
     return attachMentor(
       "circle-circumference",
       {
@@ -1347,17 +1646,27 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       const vals = shuffle(rng, [mean - d1, mean + d1, mean - d2, mean + d2]);
       const sum = vals.reduce((s, v) => s + v, 0);
       const ans = String(mean);
-      return {
-        prompt: `Find the mean (average) of: $${vals.join(", ")}$.`,
-        answer: ans,
-        acceptableAnswers: [ans],
-        choices: makeChoices(rng, ans, [String(sum), String(mean + 1), String(mean - 1)]),
-        hint: "Add all 4 numbers together, then divide by 4.",
-        steps: [
-          `Sum $= ${vals.join(" + ")} = ${sum}$.`,
-          `Mean $= ${sum} \\div 4 = ${mean}$.`,
+      return attachMentor(
+        "stats-mean-four",
+        {
+          prompt: `Find the mean (average) of: $${vals.join(", ")}$.`,
+          answer: ans,
+          acceptableAnswers: [ans],
+          choices: makeChoices(rng, ans, [String(sum), String(mean + 1), String(mean - 1)]),
+          hint: "Add all 4 numbers together, then divide by 4.",
+          steps: [
+            `Sum $= ${vals.join(" + ")} = ${sum}$.`,
+            `Mean $= ${sum} \\div 4 = ${mean}$.`,
+          ],
+        },
+        [
+          {
+            id: "forgot-to-divide",
+            answer: String(sum),
+            diagnosis: `The four numbers were added and the sum was left as the answer. The mean divides that sum by $4$: $${sum} \\div 4 = ${mean}$.`,
+          },
         ],
-      };
+      );
     }
     const fav = randInt(rng, 2, 5);
     const other = randInt(rng, 3, 7);
@@ -1370,18 +1679,33 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       formatFrac(fav, other + 1),
       formatFrac(1, total),
     ].filter((c) => c.includes("/") && c !== ans);
-    return {
-      prompt: `A bag has $${fav}$ green marbles and $${other}$ blue marbles. What is the probability of drawing a green marble (as a simplified fraction)?`,
-      answer: ans,
-      acceptableAnswers: [ans, `${fav}/${total}`],
-      choices: makeChoices(rng, ans, probDistractors),
-      formatConstraint: "simplified-fraction",
-      hint: "Probability = (green marbles) ÷ (total marbles).",
-      steps: [
-        `Total marbles $= ${fav} + ${other} = ${total}$.`,
-        `$P(\\text{green}) = \\frac{${fav}}{${total}} = ${ans}$.`,
+    return attachMentor(
+      "probability-simple",
+      {
+        prompt: `A bag has $${fav}$ green marbles and $${other}$ blue marbles. What is the probability of drawing a green marble (as a simplified fraction)?`,
+        answer: ans,
+        acceptableAnswers: [ans, `${fav}/${total}`],
+        choices: makeChoices(rng, ans, probDistractors),
+        formatConstraint: "simplified-fraction",
+        hint: "Probability = (green marbles) ÷ (total marbles).",
+        steps: [
+          `Total marbles $= ${fav} + ${other} = ${total}$.`,
+          `$P(\\text{green}) = \\frac{${fav}}{${total}} = ${ans}$.`,
+        ],
+      },
+      [
+        {
+          id: "complement-instead-of-event",
+          answer: formatFrac(other, total),
+          diagnosis: `That is the probability of blue, the other color. Green uses the $${fav}$ favorable marbles over all $${total}$ marbles.`,
+        },
+        {
+          id: "part-to-part-odds",
+          answer: formatFrac(fav, other),
+          diagnosis: `Green was compared with blue, $${fav}$ to $${other}$. Probability compares favorable outcomes with the total, $${fav}/${total}$.`,
+        },
       ],
-    };
+    );
   },
   ...createDepthGenerators({
     randInt,
