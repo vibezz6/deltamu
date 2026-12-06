@@ -1,0 +1,75 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { describeExpectedFormat } from "./answerFormat";
+
+const CUES = [
+  "Format: simplified fraction",
+  "Format: decimal",
+  "Format: ordered pair (x, y)",
+  "Format: vector ⟨a, b⟩",
+  "Format: inequality",
+  "Format: equation",
+] as const;
+
+describe("describeExpectedFormat", () => {
+  it("maps constraints and structural shapes onto the six fixed cues", () => {
+    expect(describeExpectedFormat({ answer: "6/8", formatConstraint: "simplified-fraction" })).toBe(
+      "Format: simplified fraction",
+    );
+    expect(describeExpectedFormat({ answer: "0.25", formatConstraint: "decimal" })).toBe(
+      "Format: decimal",
+    );
+    expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
+    expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
+    expect(describeExpectedFormat({ answer: "<2, 3>" })).toBe("Format: vector ⟨a, b⟩");
+    expect(describeExpectedFormat({ answer: "⟨2, 3⟩" })).toBe("Format: vector ⟨a, b⟩");
+    expect(describeExpectedFormat({ answer: "x > 4" })).toBe("Format: inequality");
+    expect(describeExpectedFormat({ answer: "x >= -4" })).toBe("Format: inequality");
+    expect(describeExpectedFormat({ answer: "x≤5" })).toBe("Format: inequality");
+    expect(describeExpectedFormat({ answer: "x = 12" })).toBe("Format: equation");
+    expect(describeExpectedFormat({ answer: "2x + 6 = 10" })).toBe("Format: equation");
+  });
+
+  it("stays quiet for integers, polynomials, radicals, complexes, and bare fractions", () => {
+    for (const answer of ["5", "4,706", "3x + 10", "x^2 + 5x + 6", "5√2", "3 + 4i", "1/2", "(x-4)(x+4)"]) {
+      expect(describeExpectedFormat({ answer }), answer).toBeNull();
+    }
+  });
+
+  it("prefers an explicit constraint over the shape of the answer", () => {
+    expect(describeExpectedFormat({ answer: "1/2", formatConstraint: "simplified-fraction" })).toBe(
+      "Format: simplified fraction",
+    );
+    expect(describeExpectedFormat({ answer: "x = 2", formatConstraint: "decimal" })).toBe(
+      "Format: decimal",
+    );
+  });
+
+  it("never reads other problem fields or leaks answer text", () => {
+    const problem = {
+      answer: "(12, -4)",
+      formatConstraint: undefined,
+      get acceptableAnswers(): string[] {
+        throw new Error("read acceptableAnswers");
+      },
+      get prompt(): string {
+        throw new Error("read prompt");
+      },
+      get hint(): string {
+        throw new Error("read hint");
+      },
+    };
+    const cue = describeExpectedFormat(problem);
+    expect(CUES).toContain(cue);
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("12");
+    expect(cue).not.toContain("(12, -4)");
+  });
+
+  it("does not name the fields it must ignore", () => {
+    const source = readFileSync(new URL("./answerFormat.ts", import.meta.url), "utf8");
+    expect(source).not.toMatch(/acceptableAnswers/);
+    expect(source).not.toMatch(/\bprompt\b/);
+    expect(source).not.toMatch(/\bhint\b/);
+  });
+});

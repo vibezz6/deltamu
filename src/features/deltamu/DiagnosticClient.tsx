@@ -23,6 +23,8 @@ import {
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { AnswerPreview } from "./AnswerPreview";
+import { describeExpectedFormat } from "./answerFormat";
+import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fieldEdit";
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
@@ -45,6 +47,7 @@ export function DiagnosticClient() {
   );
   const [seedNonce, setSeedNonce] = useState(1);
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
+  const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [typed, setTyped] = useState("");
   const [result, setResult] = useState<DiagnosticResult | null>(null);
   const questionStartRef = useRef<number>(Date.now());
@@ -66,6 +69,7 @@ export function DiagnosticClient() {
   }, [currentNodeId, engine.records.length, seedNonce]);
 
   const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
+  const formatCue = problem ? describeExpectedFormat(problem) : null;
 
   const applyStepAnswer = useCallback((value: string) => {
     setTyped(value);
@@ -143,21 +147,14 @@ export function DiagnosticClient() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [answerMode, handleStep, problem, result]);
 
-  const insertToken = (token: string) => {
-    const el = inputRef.current;
-    if (!el) {
-      setTyped((prev) => prev + token);
-      return;
-    }
-    const start = el.selectionStart ?? typed.length;
-    const end = el.selectionEnd ?? typed.length;
-    const next = typed.slice(0, start) + token + typed.slice(end);
-    setTyped(next);
-    requestAnimationFrame(() => {
-      el.focus();
-      const pos = start + token.length;
-      el.setSelectionRange(pos, pos);
-    });
+  const insertToken = (token: string, cursorOffset?: number) => {
+    applyInputFieldEdit(inputRef.current, typed, setTyped, (value, start, end) =>
+      insertIntoField(value, start, end, token, cursorOffset),
+    );
+  };
+
+  const backspaceToken = () => {
+    applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
   };
 
   const restartDiagnostic = () => {
@@ -353,12 +350,24 @@ export function DiagnosticClient() {
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Type your answer (e.g. 24, 3/4, 0.25, x > 4)"
                 aria-label="Your answer"
+                aria-describedby={formatCue ? "answer-format-cue" : undefined}
                 className="w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
               />
+              {formatCue ? (
+                <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
+                  {formatCue}
+                </p>
+              ) : null}
 
               <AnswerPreview value={typed} />
 
-              <MathKeypad onInsert={insertToken} />
+              <MathKeypad
+                onInsert={insertToken}
+                onBackspace={backspaceToken}
+                tier={currentNode?.tier}
+                pinned={functionsPinned}
+                onPinnedChange={setFunctionsPinned}
+              />
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button

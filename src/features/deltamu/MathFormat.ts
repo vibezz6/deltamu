@@ -102,25 +102,45 @@ export function formatChoiceToMath(choice: string): string {
 
 type BinOp = "+" | "-";
 type CmpOp = ">" | "<" | ">=" | "<=" | "=";
+type FnName = "sin" | "cos" | "tan" | "ln" | "log";
 
 type Expr =
   | { k: "num"; v: string }
   | { k: "id"; v: string }
   | { k: "sqrt"; arg: Expr }
+  | { k: "fn"; name: FnName; arg: Expr }
+  | { k: "abs"; arg: Expr }
+  | { k: "inf" }
   | { k: "neg"; arg: Expr }
   | { k: "add"; op: BinOp; left: Expr; right: Expr }
+  | { k: "pm"; left: Expr; right: Expr }
   | { k: "mul"; factors: Expr[] }
   | { k: "frac"; num: Expr; den: Expr }
   | { k: "pow"; base: Expr; exp: Expr }
   | { k: "group"; expr: Expr }
-  | { k: "cmp"; op: CmpOp; left: Expr; right: Expr };
+  | { k: "cmp"; op: CmpOp; left: Expr; right: Expr }
+  | { k: "pair"; form: "paren" | "angle"; left: Expr; right: Expr };
 
 type Tok =
   | { t: "n"; v: string }
   | { t: "id"; v: string }
-  | { t: "op"; v: BinOp | "*" | "/" | "^" | CmpOp }
+  | { t: "op"; v: BinOp | "*" | "/" | "^" | "±" | CmpOp }
   | { t: "lp" }
-  | { t: "rp" };
+  | { t: "rp" }
+  | { t: "bar" }
+  | { t: "comma" }
+  | { t: "inf" }
+  | { t: "langle" }
+  | { t: "rangle" };
+
+const PREVIEW_WORDS = ["sqrt", "abs", "sin", "cos", "tan", "log", "exp", "ln", "pi"] as const;
+const FN_TEX: Record<FnName, string> = {
+  sin: "\\sin",
+  cos: "\\cos",
+  tan: "\\tan",
+  ln: "\\ln",
+  log: "\\log",
+};
 
 class PreviewReject extends Error {}
 
@@ -135,19 +155,26 @@ function normalizeTypedAnswer(raw: string): string {
     .replace(/π/g, "pi")
     .replace(/≥/g, ">=")
     .replace(/≤/g, "<=")
-    .replace(/√/g, "sqrt");
+    .replace(/√/g, "sqrt")
+    .toLowerCase();
 }
 
-function parensAreBalanced(src: string): boolean {
-  let depth = 0;
+function delimitersAreBalanced(src: string): boolean {
+  let paren = 0;
+  let angle = 0;
+  let bars = 0;
   for (const ch of src) {
-    if (ch === "(") depth += 1;
+    if (ch === "(") paren += 1;
     else if (ch === ")") {
-      depth -= 1;
-      if (depth < 0) return false;
-    }
+      paren -= 1;
+      if (paren < 0) return false;
+    } else if (ch === "⟨") angle += 1;
+    else if (ch === "⟩") {
+      angle -= 1;
+      if (angle < 0) return false;
+    } else if (ch === "|") bars += 1;
   }
-  return depth === 0;
+  return paren === 0 && angle === 0 && bars % 2 === 0;
 }
 
 function tokenize(src: string): Tok[] | null {
@@ -185,8 +212,33 @@ function tokenize(src: string): Tok[] | null {
       i += 1;
       continue;
     }
-    if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "^") {
+    if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "^" || ch === "±") {
       out.push({ t: "op", v: ch });
+      i += 1;
+      continue;
+    }
+    if (ch === "|") {
+      out.push({ t: "bar" });
+      i += 1;
+      continue;
+    }
+    if (ch === ",") {
+      out.push({ t: "comma" });
+      i += 1;
+      continue;
+    }
+    if (ch === "∞") {
+      out.push({ t: "inf" });
+      i += 1;
+      continue;
+    }
+    if (ch === "⟨") {
+      out.push({ t: "langle" });
+      i += 1;
+      continue;
+    }
+    if (ch === "⟩") {
+      out.push({ t: "rangle" });
       i += 1;
       continue;
     }
@@ -197,15 +249,11 @@ function tokenize(src: string): Tok[] | null {
       i += match[0].length;
       continue;
     }
-    if ((ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z")) {
-      if (src.startsWith("sqrt", i)) {
-        out.push({ t: "id", v: "sqrt" });
-        i += 4;
-        continue;
-      }
-      if (src.startsWith("pi", i)) {
-        out.push({ t: "id", v: "pi" });
-        i += 2;
+    if (ch >= "a" && ch <= "z") {
+      const word = PREVIEW_WORDS.find((name) => src.startsWith(name, i));
+      if (word) {
+        out.push({ t: "id", v: word });
+        i += word.length;
         continue;
       }
       out.push({ t: "id", v: ch });
@@ -215,6 +263,13 @@ function tokenize(src: string): Tok[] | null {
     return null;
   }
   return out;
+}
+
+function isCmp(tok: Tok | undefined): tok is { t: "op"; v: CmpOp } {
+  return (
+    tok?.t === "op" &&
+    (tok.v === ">" || tok.v === "<" || tok.v === ">=" || tok.v === "<=" || tok.v === "=")
+  );
 }
 
 function parsePreview(tokens: Tok[]): Expr {
@@ -229,51 +284,46 @@ function parsePreview(tokens: Tok[]): Expr {
   }
 
   function startsAtom(tok: Tok | undefined): boolean {
-    return tok?.t === "n" || tok?.t === "id" || tok?.t === "lp";
+    return tok?.t === "n" || tok?.t === "id" || tok?.t === "lp" || tok?.t === "inf" || tok?.t === "langle";
   }
 
   function parseExpr(): Expr {
     const left = parseSum();
     const op = peek();
-    if (
-      op?.t === "op" &&
-      (op.v === ">" || op.v === "<" || op.v === ">=" || op.v === "<=" || op.v === "=")
-    ) {
-      consume();
-      return { k: "cmp", op: op.v, left, right: parseSum() };
-    }
-    return left;
+    if (!isCmp(op)) return left;
+    consume();
+    return { k: "cmp", op: op.v, left, right: parseSum() };
   }
 
   function parseSum(): Expr {
     let left = parseProduct();
     for (;;) {
       const op = peek();
-      if (op?.t !== "op" || (op.v !== "+" && op.v !== "-")) break;
+      if (op?.t !== "op" || (op.v !== "+" && op.v !== "-" && op.v !== "±")) break;
       consume();
-      left = { k: "add", op: op.v, left, right: parseProduct() };
+      const right = parseProduct();
+      left = op.v === "±" ? { k: "pm", left, right } : { k: "add", op: op.v, left, right };
     }
     return left;
   }
 
+  /** * / and juxtaposition share one left-associative level, matching the grader. */
   function parseProduct(): Expr {
-    let left = parseJuxt();
+    let left = parseSigned();
     for (;;) {
       const op = peek();
-      if (op?.t !== "op" || (op.v !== "*" && op.v !== "/")) break;
-      consume();
-      const right = parseJuxt();
-      left =
-        op.v === "/"
-          ? { k: "frac", num: left, den: right }
-          : joinMul(left, right);
+      if (op?.t === "op" && (op.v === "*" || op.v === "/")) {
+        consume();
+        const right = parseSigned();
+        left = op.v === "/" ? { k: "frac", num: left, den: right } : joinMul(left, right);
+        continue;
+      }
+      if (startsAtom(peek())) {
+        left = joinMul(left, parseSigned());
+        continue;
+      }
+      break;
     }
-    return left;
-  }
-
-  function parseJuxt(): Expr {
-    let left = parseSigned();
-    while (startsAtom(peek())) left = joinMul(left, parseSigned());
     return left;
   }
 
@@ -296,27 +346,83 @@ function parsePreview(tokens: Tok[]): Expr {
     return base;
   }
 
+  function parseFnArg(): Expr {
+    if (peek()?.t === "lp") {
+      consume();
+      if (peek()?.t === "rp") reject();
+      const arg = parseExpr();
+      if (consume().t !== "rp") reject();
+      return arg;
+    }
+    if (!startsAtom(peek())) reject();
+    return parsePrimary();
+  }
+
+  function parsePair(form: "paren" | "angle", close: () => boolean): Expr {
+    const left = parseSum();
+    if (peek()?.t !== "comma") reject();
+    consume();
+    if (peek()?.t === "comma") reject();
+    const right = parseSum();
+    if (peek()?.t === "comma" || !close()) reject();
+    return { k: "pair", form, left, right };
+  }
+
   function parsePrimary(): Expr {
     const tok = peek();
     if (!tok) reject();
+    if (tok.t === "inf") {
+      consume();
+      return { k: "inf" };
+    }
+    if (tok.t === "bar") {
+      consume();
+      const arg = parseExpr();
+      if (consume().t !== "bar") reject();
+      return { k: "abs", arg };
+    }
+    if (tok.t === "langle") {
+      consume();
+      return parsePair("angle", () => consume().t === "rangle");
+    }
+    if (tok.t === "op" && tok.v === "<") {
+      consume();
+      return parsePair("angle", () => {
+        const close = peek();
+        if (close?.t !== "op" || close.v !== ">") return false;
+        consume();
+        return true;
+      });
+    }
     if (tok.t === "lp") {
       consume();
       if (peek()?.t === "rp") reject();
-      const expr = parseExpr();
+      const first = parseSum();
+      if (peek()?.t === "comma") {
+        consume();
+        if (peek()?.t === "rp" || peek()?.t === "comma") reject();
+        const second = parseSum();
+        if (peek()?.t === "comma") reject();
+        if (consume().t !== "rp") reject();
+        return { k: "pair", form: "paren", left: first, right: second };
+      }
+      let expr = first;
+      const op = peek();
+      if (isCmp(op)) {
+        consume();
+        expr = { k: "cmp", op: op.v, left: first, right: parseSum() };
+      }
       if (consume().t !== "rp") reject();
       return { k: "group", expr };
     }
-    if (tok.t === "id" && tok.v === "sqrt") {
+    if (tok.t === "id" && (tok.v === "sqrt" || tok.v === "abs" || tok.v in FN_TEX || tok.v === "exp")) {
+      const name = tok.v;
       consume();
-      if (peek()?.t === "lp") {
-        consume();
-        if (peek()?.t === "rp") reject();
-        const arg = parseExpr();
-        if (consume().t !== "rp") reject();
-        return { k: "sqrt", arg };
-      }
-      if (!startsAtom(peek())) reject();
-      return { k: "sqrt", arg: parsePrimary() };
+      const arg = parseFnArg();
+      if (name === "sqrt") return { k: "sqrt", arg };
+      if (name === "abs") return { k: "abs", arg };
+      if (name === "exp") return { k: "pow", base: { k: "id", v: "e" }, exp: arg };
+      return { k: "fn", name: name as FnName, arg };
     }
     if (tok.t === "n" || tok.t === "id") {
       consume();
@@ -326,6 +432,13 @@ function parsePreview(tokens: Tok[]): Expr {
   }
 
   const expr = parseExpr();
+  if (peek()?.t === "comma") {
+    consume();
+    if (!peek() || peek()?.t === "comma") reject();
+    const right = parseSum();
+    if (i !== tokens.length) reject();
+    return { k: "pair", form: "paren", left: expr, right };
+  }
   if (i !== tokens.length) reject();
   return expr;
 }
@@ -348,9 +461,26 @@ function render(expr: Expr, spaced: boolean): string {
       return expr.v === "pi" ? "\\pi" : expr.v;
     case "sqrt":
       return `\\sqrt{${render(expr.arg, true)}}`;
+    case "fn":
+      return `${FN_TEX[expr.name]}(${render(expr.arg, false)})`;
+    case "abs":
+      return `\\left|${render(expr.arg, true)}\\right|`;
+    case "inf":
+      return "\\infty";
+    case "pm":
+      return `${render(expr.left, true)} \\pm ${render(expr.right, true)}`;
+    case "pair":
+      return expr.form === "angle"
+        ? `\\langle ${render(expr.left, false)}, ${render(expr.right, false)} \\rangle`
+        : `(${render(expr.left, false)}, ${render(expr.right, false)})`;
     case "neg": {
       const inner = render(expr.arg, false);
-      if (expr.arg.k === "add" || expr.arg.k === "cmp" || expr.arg.k === "neg") {
+      if (
+        expr.arg.k === "add" ||
+        expr.arg.k === "cmp" ||
+        expr.arg.k === "neg" ||
+        expr.arg.k === "pm"
+      ) {
         return `-(${inner})`;
       }
       return `-${inner}`;
@@ -401,8 +531,8 @@ export function previewTypedAnswer(raw: string): string | null {
   const normalized = normalizeTypedAnswer(raw);
   if (!normalized.trim()) return null;
   if (/\(\s*\)/.test(normalized)) return null;
-  if (!parensAreBalanced(normalized)) return null;
-  if (/(?:>=|<=|=|[+\-*/^<>])\s*$/.test(normalized)) return null;
+  if (!delimitersAreBalanced(normalized)) return null;
+  if (/(?:>=|<=|=|[+\-*/^±])\s*$/.test(normalized)) return null;
 
   try {
     const tokens = tokenize(normalized);

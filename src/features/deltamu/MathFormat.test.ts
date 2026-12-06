@@ -74,6 +74,20 @@ describe("previewTypedAnswer", () => {
     expect(previewTypedAnswer("x=12")).toBe("$x = 12$");
     expect(previewTypedAnswer("2x + 6 = 10")).toBe("$2x + 6 = 10$");
     expect(previewTypedAnswer("5 = x")).toBe("$5 = x$");
+    expect(previewTypedAnswer("1/2 x + 3")).toBe("$\\frac{1}{2}x + 3$");
+    expect(previewTypedAnswer("sin(x)")).toBe("$\\sin(x)$");
+    expect(previewTypedAnswer("cos(x)")).toBe("$\\cos(x)$");
+    expect(previewTypedAnswer("tan(x)")).toBe("$\\tan(x)$");
+    expect(previewTypedAnswer("ln(x)")).toBe("$\\ln(x)$");
+    expect(previewTypedAnswer("log(x)")).toBe("$\\log(x)$");
+    expect(previewTypedAnswer("exp(x)")).toBe("$e^{x}$");
+    expect(previewTypedAnswer("e^x")).toBe("$e^{x}$");
+    expect(previewTypedAnswer("(2, 3)")).toBe("$(2, 3)$");
+    expect(previewTypedAnswer("<2, 3>")).toBe("$\\langle 2, 3 \\rangle$");
+    expect(previewTypedAnswer("⟨2, 3⟩")).toBe("$\\langle 2, 3 \\rangle$");
+    expect(previewTypedAnswer("|x|")).toBe("$\\left|x\\right|$");
+    expect(previewTypedAnswer("∞")).toBe("$\\infty$");
+    expect(previewTypedAnswer("3 ± 2")).toBe("$3 \\pm 2$");
   });
 
   it("rejects empty, oversized, raw TeX, broken groups, and partial operators", () => {
@@ -114,6 +128,13 @@ describe("previewTypedAnswer", () => {
       "sqrt()",
       "3++4",
       "3**2",
+      "sin(",
+      "<2,",
+      "e^",
+      "sin()",
+      "||",
+      "| |",
+      "()",
     ]) {
       expect(previewTypedAnswer(raw), raw).toBeNull();
     }
@@ -127,7 +148,24 @@ describe("previewTypedAnswer", () => {
   });
 
   it("never emits a katex error for an accepted preview", () => {
-    for (const raw of ["3*sqrt(2)", "x^12", "sqrt(3)/2", "(x-2)(x+3)", "x >= -4", "x = 12", "2x + 6 = 10"]) {
+    for (const raw of [
+      "3*sqrt(2)",
+      "x^12",
+      "sqrt(3)/2",
+      "(x-2)(x+3)",
+      "x >= -4",
+      "x = 12",
+      "2x + 6 = 10",
+      "1/2 x + 3",
+      "sin(x)",
+      "exp(x)",
+      "e^x",
+      "(2, 3)",
+      "<2, 3>",
+      "|x|",
+      "∞",
+      "3 ± 2",
+    ]) {
       const preview = previewTypedAnswer(raw);
       expect(preview, raw).toMatch(/^\$[^$]+\$$/);
       const html = katex.renderToString(preview!.slice(1, -1), { throwOnError: false });

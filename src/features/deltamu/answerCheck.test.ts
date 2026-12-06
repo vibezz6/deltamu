@@ -173,6 +173,55 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("x = 5", "5")).toBe(true);
   });
 
+  it("grades trig, logs, Euler's number, and absolute value without splitting function names", () => {
+    expect(checkMathAnswer("sin(pi/2)", "1")).toBe(true);
+    expect(checkMathAnswer("SIN(PI/2)", "1")).toBe(true);
+    expect(checkMathAnswer("cos(0)", "1")).toBe(true);
+    expect(checkMathAnswer("tan(pi/4)", "1")).toBe(true);
+    expect(checkMathAnswer("tan(x)", "sin(x)/cos(x)")).toBe(true);
+    expect(checkMathAnswer("tan(pi/2)", "0")).toBe(false);
+    expect(checkMathAnswer("tan(pi/2)", "1000000")).toBe(false);
+    expect(checkMathAnswer("sin(x)", "s*i*n*x")).toBe(false);
+    expect(checkMathAnswer("ln(e)", "1")).toBe(true);
+    expect(checkMathAnswer("log(100)", "2")).toBe(true);
+    expect(checkMathAnswer("log(1000)", "3")).toBe(true);
+    expect(checkMathAnswer("log(e)", "1")).toBe(false);
+    expect(checkMathAnswer("ln(x)", "log(x)")).toBe(false);
+    expect(checkMathAnswer("log(x)", "ln(x)/ln(10)")).toBe(true);
+    expect(checkMathAnswer("e^x", "exp(x)")).toBe(true);
+    expect(checkMathAnswer("e^0", "1")).toBe(true);
+    expect(checkMathAnswer("exp(1)", "e")).toBe(true);
+    expect(checkMathAnswer("|x|", "abs(x)")).toBe(true);
+    expect(checkMathAnswer("||x||", "abs(x)")).toBe(true);
+    expect(checkMathAnswer("||", "0")).toBe(false);
+    expect(checkMathAnswer("| |", "0")).toBe(false);
+  });
+
+  it("grades complex values, vectors, infinity, and leaves plus-minus unmatched", () => {
+    expect(checkMathAnswer("i^2", "-1")).toBe(true);
+    expect(checkMathAnswer("i^3", "-i")).toBe(true);
+    expect(checkMathAnswer("(2+3i)(1+4i)", "-10+11i")).toBe(true);
+    expect(checkMathAnswer("(2 + 3i)(1 + 4i)", "-10 + 11i")).toBe(true);
+    expect(checkMathAnswer("|3+4i|", "5")).toBe(true);
+    expect(checkMathAnswer("||3+4i||", "5")).toBe(true);
+    expect(checkMathAnswer("abs(3+4i)", "5")).toBe(true);
+    expect(checkMathAnswer("3+4i", "4i+3")).toBe(true);
+    expect(checkMathAnswer("i^(1/2)", "1")).toBe(false);
+    expect(checkMathAnswer("(1+i)^(0.5)", "1")).toBe(false);
+    expect(checkMathAnswer("<2, 3>", "(2, 3)")).toBe(true);
+    expect(checkMathAnswer("⟨2, 3⟩", "(2,3)")).toBe(true);
+    expect(checkMathAnswer("<3, 2>", "(2, 3)")).toBe(false);
+    expect(checkMathAnswer("<4, 706>", "4706")).toBe(false);
+    expect(checkMathAnswer("4,706", "4706")).toBe(true);
+    expect(checkMathAnswer("∞", "∞")).toBe(true);
+    expect(checkMathAnswer(" ∞ ", "∞")).toBe(true);
+    expect(checkMathAnswer("∞", "1000000")).toBe(false);
+    expect(checkMathAnswer("∞", "0")).toBe(false);
+    expect(checkMathAnswer("3 ± 2", "5")).toBe(false);
+    expect(checkMathAnswer("3 ± 2", "1")).toBe(false);
+    expect(checkMathAnswer("3 ± 2", "3±2")).toBe(true);
+  });
+
   it("rejects malformed expressions instead of guessing", () => {
     expect(checkMathAnswer("(x+1", "x+1")).toBe(false);
     expect(checkMathAnswer("()", "0")).toBe(false);
@@ -230,5 +279,6 @@ describe("step engine exports", () => {
     expect(source).not.toMatch(/\beval\s*\(/);
     expect(source).not.toMatch(/\bnew\s+Function\b/);
     expect(source).not.toMatch(/\bFunction\s*\(/);
+    expect(source).not.toMatch(/mathEval/);
   });
 });
