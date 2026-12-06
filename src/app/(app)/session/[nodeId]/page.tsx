@@ -4,7 +4,17 @@ import { getNode } from "@/features/deltamu/graph";
 
 interface SessionPageProps {
   params: Promise<{ nodeId: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; tier?: string | string[] }>;
+}
+
+function parseQuizTier(value: string | string[] | undefined): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw == null) return undefined;
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return undefined;
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10) return undefined;
+  return parsed;
 }
 
 export async function generateMetadata({
@@ -23,10 +33,10 @@ export default async function SessionPage({
   searchParams,
 }: SessionPageProps) {
   const { nodeId } = await params;
-  const { mode } = await searchParams;
+  const { mode, tier } = await searchParams;
 
   if (nodeId === "quiz") {
-    return <SessionPlayer mode="quiz" />;
+    return <SessionPlayer mode="quiz" tier={parseQuizTier(tier)} />;
   }
 
   if (nodeId === "review") {

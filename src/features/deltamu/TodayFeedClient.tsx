@@ -16,7 +16,13 @@ import {
   Target,
 } from "lucide-react";
 import { DOMAIN_LABELS, getFrontierNodes, getNodeStatus, KNOWLEDGE_GRAPH } from "./graph";
-import { buildTaskFeed, getDailyStats, summarizeEventsAccuracy } from "./taskFeed";
+import {
+  buildTaskFeed,
+  calculusTrackStats,
+  formatCalculusReadiness,
+  getDailyStats,
+  summarizeEventsAccuracy,
+} from "./taskFeed";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -26,6 +32,7 @@ export function TodayFeedClient() {
   const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
 
   const stats = getDailyStats(state);
+  const calculusReadiness = formatCalculusReadiness(calculusTrackStats(state));
   const tasks = buildTaskFeed(state);
   const frontier = getFrontierNodes(state.mastery);
   const accuracy = summarizeEventsAccuracy(state.events);
@@ -40,7 +47,7 @@ export function TodayFeedClient() {
         className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <p className="prep-meta">DeltaMu · Adaptive Math</p>
             <h1 className="prep-display mt-2">Today&rsquo;s Feed</h1>
             <p className="mt-2 text-sm text-[var(--muted)]">
@@ -50,6 +57,11 @@ export function TodayFeedClient() {
                   : `${stats.masteredCount} of ${stats.totalNodes} mastered.`
                 : "Loading your math graph…"}
             </p>
+            {ready ? (
+              <p className="mt-2 min-w-0 break-words text-sm leading-relaxed text-[var(--muted)]">
+                {calculusReadiness}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2">
