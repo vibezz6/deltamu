@@ -1,4 +1,9 @@
 import { checkMathAnswer } from "./answerCheck";
+import {
+  coordinateFigure,
+  createDepthGenerators,
+  DEPTH_TARGET_SECONDS,
+} from "./depthGenerators";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 /** Seedable Mulberry32 PRNG for deterministic unit tests + fresh live problems. */
@@ -168,6 +173,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   "angles-triangles": 24,
   "pythagorean-theorem": 28,
   "stats-probability": 26,
+  ...DEPTH_TARGET_SECONDS,
 };
 
 const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
@@ -1033,6 +1039,13 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `Run $= ${x2} - ${x1} = ${run}$.`,
           `Slope $m = \\frac{${rise}}{${run}} = ${m}$.`,
         ],
+        diagram: coordinateFigure(
+          [
+            { x: x1, y: y1, label: `(${x1}, ${y1})` },
+            { x: x2, y: y2, label: `(${x2}, ${y2})` },
+          ],
+          [{ x1, y1, x2, y2 }],
+        ),
       },
       [
         {
@@ -1062,6 +1075,14 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `Add both equations: $(x + x) + (y - y) = ${sum} + (${diff})$.`,
           `$2x = ${2 * x} \\implies x = ${x}$.`,
         ],
+        diagram: coordinateFigure(
+          [{ x, y }],
+          [
+            { x1: x - 2, y1: y + 2, x2: x + 2, y2: y - 2, tone: "accent" },
+            { x1: x - 2, y1: y - 2, x2: x + 2, y2: y + 2, tone: "ink" },
+          ],
+          "crossing",
+        ),
       },
       [
         {
@@ -1095,6 +1116,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
             `$A = l \\times w = ${l} \\times ${w}$.`,
             `Area $= ${area}\\text{ cm}^2$.`,
           ],
+          diagram: { kind: "rectangle", w: l, h: w },
         },
         [
           {
@@ -1123,6 +1145,12 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `$A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h})$.`,
           `$A = ${b / 2} \\times ${h} = ${area}$.`,
         ],
+        diagram: {
+          kind: "right-triangle",
+          adjacent: String(b),
+          opposite: String(h),
+          hypotenuse: "",
+        },
       },
       [
         {
@@ -1157,6 +1185,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
             `$r^2 = ${r}^2 = ${r * r}$.`,
             `$A = 3.14 \\times ${r * r} = ${area}$.`,
           ],
+          diagram: { kind: "circle", radius: r, label: "area" },
         },
         [
           {
@@ -1198,6 +1227,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `Diameter $= 2 \\times ${r} = ${2 * r}$.`,
           `$C = 3.14 \\times ${2 * r} = ${circ}$.`,
         ],
+        diagram: { kind: "circle", radius: r, highlight: "arc", label: "circumference" },
       },
       diameterMistakes,
     );
@@ -1221,6 +1251,7 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `Known sum: $${a1} + ${a2} = ${a1 + a2}^\\circ$.`,
           `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
         ],
+        diagram: { kind: "angle", degrees: a1, label: `${a1}°` },
       },
       [
         {
@@ -1257,6 +1288,12 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
             `$c^2 = ${a}^2 + ${b}^2 = ${a * a} + ${b * b} = ${c * c}$.`,
             `$c = \\sqrt{${c * c}} = ${c}$.`,
           ],
+          diagram: {
+            kind: "right-triangle",
+            adjacent: String(a),
+            opposite: String(b),
+            hypotenuse: "?",
+          },
         },
         [
           {
@@ -1282,6 +1319,12 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
           `$b^2 = ${c}^2 - ${a}^2 = ${c * c} - ${a * a} = ${b * b}$.`,
           `$b = \\sqrt{${b * b}} = ${b}$.`,
         ],
+        diagram: {
+          kind: "right-triangle",
+          adjacent: String(a),
+          opposite: "?",
+          hypotenuse: String(c),
+        },
       },
       [
         {
@@ -1338,6 +1381,14 @@ const GENERATORS: Record<string, (rng: () => number) => ProblemDraft> = {
       ],
     };
   },
+  ...createDepthGenerators({
+    randInt,
+    pick,
+    makeChoices,
+    attachMentor,
+    formatFrac,
+    formatLinear,
+  }),
 };
 
 export function generateProblem(nodeId: string, seed?: number): GeneratedProblem {

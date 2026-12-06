@@ -7,8 +7,25 @@ import {
 } from "./generators";
 import { KNOWLEDGE_GRAPH } from "./graph";
 
+const DIAGRAM_NODES = [
+  "slope-intercept",
+  "linear-systems",
+  "perimeter-area",
+  "circles",
+  "angles-triangles",
+  "pythagorean-theorem",
+  "factoring-quadratics",
+  "graphing-lines",
+  "graphing-systems",
+  "distance-midpoint",
+  "parallel-transversals",
+  "similar-triangles",
+  "surface-area-volume",
+  "right-triangle-trig",
+] as const;
+
 describe("DeltaMu Dynamic Problem Generators", () => {
-  it("registers a working generator for every single node in the 32-node graph", () => {
+  it("registers a working generator for every node in the graph", () => {
     const registered = new Set(getRegisteredGeneratorIds());
     for (const node of KNOWLEDGE_GRAPH) {
       expect(registered.has(node.id)).toBe(true);
@@ -20,6 +37,33 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       expect(p.steps.length).toBeGreaterThanOrEqual(2);
       expect(checkMathAnswer(p.answer, p.answer, p.acceptableAnswers)).toBe(true);
     }
+  });
+
+  it("draws an inline diagram for algebra and geometry problems", () => {
+    for (const nodeId of DIAGRAM_NODES) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const problem = generateProblem(nodeId, seed * 19);
+        expect(problem.diagram?.kind, nodeId).toBeTruthy();
+      }
+    }
+  });
+
+  it("grades a spaced factor pair and a spaced ordered pair", () => {
+    const factored = generateProblem("factoring-quadratics", 7);
+    const reversed = factored.answer.replace(
+      /^\(x([+-]\d+)\)\(x([+-]\d+)\)$/,
+      "(x$2)(x$1)",
+    );
+    const spaced = reversed.replaceAll("+", " + ").replaceAll("-", " - ");
+    expect(checkMathAnswer(spaced, factored.answer, factored.acceptableAnswers)).toBe(true);
+
+    const point = generateProblem("graphing-systems", 4).answer;
+    expect(point).toMatch(/^\(\d+,\s*\d+\)$/);
+    expect(checkMathAnswer(point.replace(",", ", "), point)).toBe(true);
+    const swapped = point.replace(/^\((\d+),\s*(\d+)\)$/, "($2,$1)");
+    const samePoint =
+      point.replace(/^\((\d+),\s*(\d+)\)$/, "$1") === point.replace(/^\((\d+),\s*(\d+)\)$/, "$2");
+    expect(checkMathAnswer(swapped, point)).toBe(samePoint);
   });
 
   it("produces distinct problems across a batch", () => {
@@ -38,7 +82,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
     }
   });
 
-  it("fuzz-checks 25 seeds across all 32 nodes for clean choices and self-grading", () => {
+  it("fuzz-checks 25 seeds across every node for clean choices and self-grading", () => {
     for (const node of KNOWLEDGE_GRAPH) {
       for (let s = 1; s <= 25; s++) {
         const p = generateProblem(node.id, s * 1013 + node.id.length * 37);

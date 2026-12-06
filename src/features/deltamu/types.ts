@@ -1,3 +1,5 @@
+import type { TeachVisualSpec } from "@/features/stem/sampleLessons";
+
 export type MathTier = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type MathDomain =
@@ -17,6 +19,8 @@ export interface WorkedExample {
   prompt: string;
   steps: string[];
   answer: string;
+  /** Inline figure for this example. */
+  diagram?: TeachVisualSpec;
 }
 
 export interface KnowledgeNode {
@@ -31,6 +35,8 @@ export interface KnowledgeNode {
   lessonSlug?: string;
   idea: string;
   formula?: string;
+  /** Figure shown with the core idea on the learn card. */
+  diagram?: TeachVisualSpec;
   workedExamples: [WorkedExample, WorkedExample];
 }
 
@@ -58,6 +64,8 @@ export interface GeneratedProblem {
   patternId?: string;
   /** Known slips for this exact problem, most specific first. */
   mistakePatterns?: MistakePattern[];
+  /** Figure for the prompt and the wrong-answer breakdown. */
+  diagram?: TeachVisualSpec;
 }
 
 export interface NodeMastery {

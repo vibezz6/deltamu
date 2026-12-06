@@ -11,8 +11,8 @@ export const TIER_LABELS: Record<MathTier, { title: string; subtitle: string }> 
   2: { title: "Tier 2 · Fractions & Decimals", subtitle: "Fraction arithmetic, decimals, signed operations" },
   3: { title: "Tier 3 · Ratios & Percents", subtitle: "Rates, proportions, percents, real-world modeling" },
   4: { title: "Tier 4 · Pre-Algebra", subtitle: "Exponents, roots, expressions, distributive property" },
-  5: { title: "Tier 5 · Linear Algebra & Graphs", subtitle: "Equations, inequalities, slope, linear systems" },
-  6: { title: "Tier 6 · Geometry & Data", subtitle: "Area, circles, angles, triangles, statistics" },
+  5: { title: "Tier 5 · Linear Algebra & Graphs", subtitle: "Equations, inequalities, slope, systems, factoring, graphing" },
+  6: { title: "Tier 6 · Geometry & Data", subtitle: "Area, volume, circles, angles, coordinates, trig, statistics" },
 };
 
 export const DOMAIN_LABELS: Record<MathDomain, string> = {
@@ -876,6 +876,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["two-step-equations", "ratios-rates"],
     idea: "Slope $m$ measures steepness (rise over run); $b$ is the $y$-intercept where the line crosses the vertical axis at $x = 0$.",
     formula: "m = \\frac{y_2 - y_1}{x_2 - x_1}, \\quad y = mx + b",
+    diagram: {
+      kind: "coordinate",
+      points: [
+        { x: 0, y: 1, label: "(0, 1)" },
+        { x: 3, y: 7, label: "(3, 7)" },
+      ],
+      segments: [{ x1: 0, y1: 1, x2: 3, y2: 7 }],
+      window: { minX: -1, maxX: 4, minY: -1, maxY: 8 },
+      label: "slope 2",
+    },
     workedExamples: [
       {
         title: "Slope between two points",
@@ -907,6 +917,16 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["multi-step-equations", "slope-intercept"],
     idea: "A solution $(x, y)$ satisfies BOTH equations at once — geometrically, it's where the two lines cross. Solve by substitution or adding/subtracting equations to eliminate a variable.",
+    diagram: {
+      kind: "coordinate",
+      points: [{ x: 2, y: 3 }],
+      segments: [
+        { x1: 0, y1: 1, x2: 4, y2: 5, tone: "accent" },
+        { x1: 0, y1: 5, x2: 4, y2: 1, tone: "ink" },
+      ],
+      window: { minX: -1, maxX: 5, minY: -1, maxY: 6 },
+      label: "the crossing",
+    },
     workedExamples: [
       {
         title: "Solve by elimination",
@@ -943,6 +963,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["decimal-place-ops", "algebra-expressions"],
     idea: "Perimeter walks around the outer border (add side lengths). Area fills the flat space inside (rectangles: $l \\cdot w$; triangles: $\\frac{1}{2} b \\cdot h$).",
     formula: "A_{\\text{rect}} = lw, \\quad A_{\\text{tri}} = \\frac{1}{2}bh",
+    diagram: { kind: "rectangle", w: 8, h: 5, wLabel: "8", hLabel: "5" },
     workedExamples: [
       {
         title: "Rectangle perimeter and area",
@@ -975,6 +996,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["perimeter-area"],
     idea: "Radius $r$ goes from center to edge (half of diameter $d$). Use $C = 2\\pi r$ for the rim and $A = \\pi r^2$ for the inside.",
     formula: "C = 2\\pi r = \\pi d, \\quad A = \\pi r^2",
+    diagram: { kind: "circle", radius: 5, label: "radius" },
     workedExamples: [
       {
         title: "Area in terms of pi (or 3.14)",
@@ -1007,6 +1029,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["one-step-equations", "perimeter-area"],
     idea: "A straight line totals $180^\\circ$ (supplementary); a right corner totals $90^\\circ$ (complementary); all three inside angles of ANY triangle sum to $180^\\circ$.",
     formula: "\\angle A + \\angle B + \\angle C = 180^\\circ",
+    diagram: { kind: "angle", degrees: 65, label: "65°" },
     workedExamples: [
       {
         title: "Missing angle in a triangle",
@@ -1039,6 +1062,12 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["exponents-roots", "angles-triangles"],
     idea: "In any right triangle, the squares of the two legs add up to the square of the longest side (the hypotenuse $c$, across from the $90^\\circ$ angle).",
     formula: "a^2 + b^2 = c^2",
+    diagram: {
+      kind: "right-triangle",
+      adjacent: "6",
+      opposite: "8",
+      hypotenuse: "?",
+    },
     workedExamples: [
       {
         title: "Find the hypotenuse",
@@ -1089,6 +1118,432 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$P(\\text{red}) = \\frac{3}{10}$.",
         ],
         answer: "3/10",
+      },
+    ],
+  },
+
+  // =========================================================================
+  // Algebra & geometry depth — factoring, graphing, coordinates, trig
+  // =========================================================================
+  {
+    id: "factoring-quadratics",
+    title: "Factoring Quadratics",
+    shortTitle: "Factoring",
+    tier: 5,
+    domain: "linear-algebra",
+    targetSeconds: 32,
+    xpValue: 28,
+    prerequisites: ["like-terms-distributive", "multi-step-equations"],
+    idea: "A monic trinomial $x^2 + bx + c$ factors as $(x + p)(x + q)$ when $p$ and $q$ multiply to $c$ and add to $b$. The area model shows those two side lengths.",
+    formula: "x^2 + bx + c = (x+p)(x+q),\\quad p+q = b,\\quad pq = c",
+    diagram: {
+      kind: "rectangle",
+      w: 8,
+      h: 5,
+      wLabel: "x+2",
+      hLabel: "x+3",
+      areaLabel: "x² + 5x + 6",
+    },
+    workedExamples: [
+      {
+        title: "Both factors positive",
+        prompt: "Factor $x^2 + 5x + 6$.",
+        steps: [
+          "Find two numbers that multiply to $6$ and add to $5$: $2$ and $3$.",
+          "Write the binomials: $(x + 2)(x + 3)$.",
+          "Check: $x^2 + 3x + 2x + 6 = x^2 + 5x + 6$.",
+        ],
+        answer: "(x+2)(x+3)",
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "x+2",
+          hLabel: "x+3",
+          areaLabel: "x² + 5x + 6",
+        },
+      },
+      {
+        title: "A negative constant",
+        prompt: "Factor $x^2 + x - 6$.",
+        steps: [
+          "Find two numbers that multiply to $-6$ and add to $1$: $3$ and $-2$.",
+          "Write $(x + 3)(x - 2)$.",
+          "Check: $x^2 - 2x + 3x - 6 = x^2 + x - 6$.",
+        ],
+        answer: "(x-2)(x+3)",
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "x-2",
+          hLabel: "x+3",
+          areaLabel: "x² + x - 6",
+        },
+      },
+    ],
+  },
+  {
+    id: "graphing-lines",
+    title: "Graphing Linear Equations",
+    shortTitle: "Graphing Lines",
+    tier: 5,
+    domain: "linear-algebra",
+    targetSeconds: 30,
+    xpValue: 28,
+    prerequisites: ["slope-intercept"],
+    idea: "A line is drawn from its y-intercept, then one run right and one rise up, repeated. Reading the graph means recovering $m$ and $b$, or the height at a new $x$.",
+    formula: "y = mx + b",
+    diagram: {
+      kind: "coordinate",
+      points: [
+        { x: 0, y: 1, label: "(0, 1)" },
+        { x: 2, y: 5, label: "(2, 5)" },
+      ],
+      segments: [{ x1: 0, y1: 1, x2: 2, y2: 5 }],
+      window: { minX: -1, maxX: 3, minY: -1, maxY: 6 },
+      label: "y = 2x + 1",
+    },
+    workedExamples: [
+      {
+        title: "Read the equation from two points",
+        prompt: "A line passes through $(0, 1)$ and $(2, 5)$. Write $mx + b$.",
+        steps: [
+          "The y-intercept is the height at $x = 0$, so $b = 1$.",
+          "Rise $= 5 - 1 = 4$ and run $= 2$, so $m = 2$.",
+          "The expression is $2x + 1$.",
+        ],
+        answer: "2x + 1",
+        diagram: {
+          kind: "coordinate",
+          points: [
+            { x: 0, y: 1, label: "(0, 1)" },
+            { x: 2, y: 5, label: "(2, 5)" },
+          ],
+          segments: [{ x1: 0, y1: 1, x2: 2, y2: 5 }],
+          window: { minX: -1, maxX: 3, minY: -1, maxY: 6 },
+        },
+      },
+      {
+        title: "Read a height between the points",
+        prompt: "The same line passes through $(0, 1)$ and $(2, 5)$. What is $y$ when $x = 1$?",
+        steps: [
+          "Slope $m = 2$, so one unit right raises the line by $2$.",
+          "$y = 1 + 2 = 3$.",
+        ],
+        answer: "3",
+        diagram: {
+          kind: "coordinate",
+          points: [
+            { x: 0, y: 1, label: "(0, 1)" },
+            { x: 2, y: 5, label: "(2, 5)" },
+          ],
+          segments: [{ x1: 0, y1: 1, x2: 2, y2: 5 }],
+          window: { minX: -1, maxX: 3, minY: -1, maxY: 6 },
+        },
+      },
+    ],
+  },
+  {
+    id: "graphing-systems",
+    title: "Graphing Systems of Lines",
+    shortTitle: "Graphing Systems",
+    tier: 5,
+    domain: "linear-algebra",
+    targetSeconds: 36,
+    xpValue: 30,
+    prerequisites: ["graphing-lines", "linear-systems"],
+    idea: "Each equation is a line. The solution is the single point that lies on both, the place the drawings cross. Algebra and the picture have to agree.",
+    formula: "y_1 = y_2 \\implies (x, y)",
+    diagram: {
+      kind: "coordinate",
+      points: [{ x: 2, y: 3 }],
+      segments: [
+        { x1: 0, y1: 1, x2: 4, y2: 5, tone: "accent" },
+        { x1: 0, y1: 5, x2: 4, y2: 1, tone: "ink" },
+      ],
+      window: { minX: -1, maxX: 5, minY: -1, maxY: 6 },
+      label: "y = x + 1 and y = -x + 5",
+    },
+    workedExamples: [
+      {
+        title: "Intersection of two lines",
+        prompt: "Where do $y = x + 1$ and $y = -x + 5$ intersect?",
+        steps: [
+          "Set the expressions equal: $x + 1 = -x + 5$.",
+          "$2x = 4$, so $x = 2$.",
+          "$y = 2 + 1 = 3$. The point is $(2, 3)$.",
+        ],
+        answer: "(2, 3)",
+        diagram: {
+          kind: "coordinate",
+          points: [{ x: 2, y: 3 }],
+          segments: [
+            { x1: 0, y1: 1, x2: 4, y2: 5, tone: "accent" },
+            { x1: 0, y1: 5, x2: 4, y2: 1, tone: "ink" },
+          ],
+          window: { minX: -1, maxX: 5, minY: -1, maxY: 6 },
+        },
+      },
+      {
+        title: "A line through the origin",
+        prompt: "Where do $y = 2x$ and $y = -x + 6$ intersect?",
+        steps: [
+          "Set $2x = -x + 6$.",
+          "$3x = 6$, so $x = 2$.",
+          "$y = 2(2) = 4$. The point is $(2, 4)$.",
+        ],
+        answer: "(2, 4)",
+        diagram: {
+          kind: "coordinate",
+          points: [{ x: 2, y: 4 }],
+          segments: [
+            { x1: 0, y1: 0, x2: 3, y2: 6, tone: "accent" },
+            { x1: 0, y1: 6, x2: 4, y2: 2, tone: "ink" },
+          ],
+          window: { minX: -1, maxX: 5, minY: -1, maxY: 7 },
+        },
+      },
+    ],
+  },
+  {
+    id: "distance-midpoint",
+    title: "Distance and Midpoint",
+    shortTitle: "Distance & Midpoint",
+    tier: 6,
+    domain: "geometry-data",
+    targetSeconds: 30,
+    xpValue: 28,
+    prerequisites: ["pythagorean-theorem", "slope-intercept"],
+    idea: "The straight-line distance between two points is the hypotenuse of the right triangle formed by the horizontal and vertical changes. The midpoint averages each coordinate.",
+    formula: "d = \\sqrt{(x_2-x_1)^2 + (y_2-y_1)^2},\\quad M = \\left(\\frac{x_1+x_2}{2}, \\frac{y_1+y_2}{2}\\right)",
+    diagram: {
+      kind: "coordinate",
+      points: [
+        { x: 1, y: 1, label: "(1, 1)" },
+        { x: 7, y: 9, label: "(7, 9)" },
+      ],
+      segments: [{ x1: 1, y1: 1, x2: 7, y2: 9 }],
+      window: { minX: -1, maxX: 8, minY: -1, maxY: 10 },
+    },
+    workedExamples: [
+      {
+        title: "Distance from a Pythagorean triple",
+        prompt: "Find the distance between $(1, 2)$ and $(7, 10)$.",
+        steps: [
+          "Horizontal change $= 6$. Vertical change $= 8$.",
+          "$d = \\sqrt{6^2 + 8^2} = \\sqrt{36 + 64} = \\sqrt{100} = 10$.",
+        ],
+        answer: "10",
+        diagram: {
+          kind: "coordinate",
+          points: [
+            { x: 1, y: 2, label: "(1, 2)" },
+            { x: 7, y: 10, label: "(7, 10)" },
+          ],
+          segments: [{ x1: 1, y1: 2, x2: 7, y2: 10 }],
+          window: { minX: -1, maxX: 8, minY: -1, maxY: 11 },
+        },
+      },
+      {
+        title: "Midpoint by averaging",
+        prompt: "Find the midpoint of $(0, 2)$ and $(8, 6)$.",
+        steps: [
+          "Average the x-coordinates: $(0 + 8) / 2 = 4$.",
+          "Average the y-coordinates: $(2 + 6) / 2 = 4$.",
+          "The midpoint is $(4, 4)$.",
+        ],
+        answer: "(4, 4)",
+        diagram: {
+          kind: "coordinate",
+          points: [
+            { x: 0, y: 2, label: "(0, 2)" },
+            { x: 8, y: 6, label: "(8, 6)" },
+          ],
+          segments: [{ x1: 0, y1: 2, x2: 8, y2: 6 }],
+          window: { minX: -1, maxX: 9, minY: -1, maxY: 7 },
+        },
+      },
+    ],
+  },
+  {
+    id: "parallel-transversals",
+    title: "Parallel Lines and Transversals",
+    shortTitle: "Parallel Lines",
+    tier: 6,
+    domain: "geometry-data",
+    targetSeconds: 28,
+    xpValue: 26,
+    prerequisites: ["angles-triangles"],
+    idea: "When a transversal cuts parallel lines, corresponding angles match, alternate interior angles match, and consecutive interior angles add to $180^\\circ$.",
+    formula: "\\text{corresponding} = \\text{given},\\quad \\text{consecutive} = 180^\\circ - \\text{given}",
+    diagram: {
+      kind: "transversal",
+      degrees: 70,
+      given: "upper-sw",
+      ask: "lower-ne",
+    },
+    workedExamples: [
+      {
+        title: "Alternate interior angle",
+        prompt: "Parallel lines are cut by a transversal. A marked angle is $70^\\circ$. What is the alternate interior angle?",
+        steps: [
+          "Alternate interior angles are equal when the lines are parallel.",
+          "The matching angle is $70^\\circ$.",
+        ],
+        answer: "70",
+        diagram: { kind: "transversal", degrees: 70, given: "upper-sw", ask: "lower-ne" },
+      },
+      {
+        title: "Consecutive interior angle",
+        prompt: "The same marked angle is $70^\\circ$. What is the consecutive interior angle?",
+        steps: [
+          "Consecutive interior angles are supplementary.",
+          "$180 - 70 = 110$.",
+        ],
+        answer: "110",
+        diagram: { kind: "transversal", degrees: 70, given: "upper-sw", ask: "lower-nw" },
+      },
+    ],
+  },
+  {
+    id: "similar-triangles",
+    title: "Similar Triangles",
+    shortTitle: "Similar Triangles",
+    tier: 6,
+    domain: "geometry-data",
+    targetSeconds: 30,
+    xpValue: 28,
+    prerequisites: ["proportions", "angles-triangles"],
+    idea: "Similar triangles have the same angles and proportional sides. One scale factor, found from a known pair of matching sides, stretches every other side.",
+    formula: "\\frac{a_1}{a_2} = \\frac{b_1}{b_2}",
+    diagram: {
+      kind: "similar",
+      leftBase: "3",
+      leftHeight: "4",
+      rightBase: "6",
+      rightHeight: "?",
+    },
+    workedExamples: [
+      {
+        title: "Scale factor from the bases",
+        prompt: "Two similar triangles have bases $3$ and $6$. The smaller height is $4$. Find the larger height.",
+        steps: [
+          "Scale factor $= 6 \\div 3 = 2$.",
+          "Larger height $= 4 \\times 2 = 8$.",
+        ],
+        answer: "8",
+        diagram: {
+          kind: "similar",
+          leftBase: "3",
+          leftHeight: "4",
+          rightBase: "6",
+          rightHeight: "?",
+        },
+      },
+      {
+        title: "A scale factor of 3",
+        prompt: "Similar triangles have bases $4$ and $12$. The smaller height is $5$. Find the larger height.",
+        steps: [
+          "Scale factor $= 12 \\div 4 = 3$.",
+          "Larger height $= 5 \\times 3 = 15$.",
+        ],
+        answer: "15",
+        diagram: {
+          kind: "similar",
+          leftBase: "4",
+          leftHeight: "5",
+          rightBase: "12",
+          rightHeight: "?",
+        },
+      },
+    ],
+  },
+  {
+    id: "surface-area-volume",
+    title: "Surface Area and Volume",
+    shortTitle: "Surface & Volume",
+    tier: 6,
+    domain: "geometry-data",
+    targetSeconds: 32,
+    xpValue: 28,
+    prerequisites: ["perimeter-area", "circles"],
+    idea: "Volume fills the inside of a solid. Surface area covers the outside. For a rectangular prism, volume multiplies the three edges, and surface area doubles each of the three face areas.",
+    formula: "V = lwh,\\quad SA = 2(lw + lh + wh),\\quad V_{\\text{cyl}} = \\pi r^2 h",
+    diagram: { kind: "prism", length: "4", width: "3", height: "2" },
+    workedExamples: [
+      {
+        title: "Prism volume",
+        prompt: "A rectangular prism is $4$ by $3$ by $2$. What is its volume?",
+        steps: [
+          "Volume $= \\text{length} \\times \\text{width} \\times \\text{height}$.",
+          "$V = 4 \\times 3 \\times 2 = 24$.",
+        ],
+        answer: "24",
+        diagram: { kind: "prism", length: "4", width: "3", height: "2" },
+      },
+      {
+        title: "Cylinder volume",
+        prompt: "A cylinder has radius $3$ and height $2$. Find the volume using $\\pi \\approx 3.14$.",
+        steps: [
+          "Square the radius: $3^2 = 9$.",
+          "$V = 3.14 \\times 9 \\times 2 = 56.52$.",
+        ],
+        answer: "56.52",
+        diagram: { kind: "circle", radius: 3, label: "height 2" },
+      },
+    ],
+  },
+  {
+    id: "right-triangle-trig",
+    title: "Right-Triangle Trigonometry",
+    shortTitle: "Right-Triangle Trig",
+    tier: 6,
+    domain: "geometry-data",
+    targetSeconds: 32,
+    xpValue: 30,
+    prerequisites: ["pythagorean-theorem", "ratios-rates"],
+    idea: "For an acute angle in a right triangle, sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, and tangent is opposite over adjacent. In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle the hypotenuse is twice the short leg.",
+    formula: "\\sin A = \\frac{\\text{opp}}{\\text{hyp}},\\ \\cos A = \\frac{\\text{adj}}{\\text{hyp}},\\ \\tan A = \\frac{\\text{opp}}{\\text{adj}}",
+    diagram: {
+      kind: "right-triangle",
+      adjacent: "4",
+      opposite: "3",
+      hypotenuse: "5",
+      angle: "A",
+    },
+    workedExamples: [
+      {
+        title: "Sine from a 3-4-5 triangle",
+        prompt: "Angle $A$ has opposite side $3$, adjacent side $4$, and hypotenuse $5$. What is $\\sin A$ as a simplified fraction?",
+        steps: [
+          "Sine is opposite over hypotenuse.",
+          "$\\sin A = \\frac{3}{5}$.",
+        ],
+        answer: "3/5",
+        diagram: {
+          kind: "right-triangle",
+          adjacent: "4",
+          opposite: "3",
+          hypotenuse: "5",
+          angle: "A",
+        },
+      },
+      {
+        title: "Hypotenuse in a 30-60-90 triangle",
+        prompt: "In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle, the side opposite $30^\\circ$ is $7$. How long is the hypotenuse?",
+        steps: [
+          "The hypotenuse is twice the side opposite $30^\\circ$.",
+          "$2 \\times 7 = 14$.",
+        ],
+        answer: "14",
+        diagram: {
+          kind: "right-triangle",
+          adjacent: "?",
+          opposite: "7",
+          hypotenuse: "?",
+          angle: "30°",
+        },
       },
     ],
   },

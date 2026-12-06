@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Compass, Flame, Network, RefreshCw, Sparkles } from "lucide-react";
+import { KNOWLEDGE_GRAPH } from "@/features/deltamu/graph";
+
+const NODE_COUNT = KNOWLEDGE_GRAPH.length;
 
 const PILLARS = [
   {
@@ -10,7 +13,7 @@ const PILLARS = [
   },
   {
     n: "02",
-    title: "32-Node Skill Graph",
+    title: `${NODE_COUNT}-Node Skill Graph`,
     body: "Prerequisite-gated math from Place Value to Linear Systems & Geometry. Master foundations before moving up.",
     icon: Network,
   },
@@ -68,7 +71,7 @@ export default function LandingPage() {
 
             <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-[var(--muted)]">
               <Link href="/map" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">
-                Explore 32-node Knowledge Map
+                {`Explore ${NODE_COUNT}-node Knowledge Map`}
               </Link>
               <span>·</span>
               <Link href="/learn" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">

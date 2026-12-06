@@ -18,7 +18,7 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
 
   await expect(page.getByText(/works right away on this device/i)).toBeVisible();
 
-  const mapCta = page.getByRole("link", { name: /explore 32-node knowledge map/i });
+  const mapCta = page.getByRole("link", { name: /explore \d+-node knowledge map/i });
   await expect(mapCta).toBeVisible();
   await expect(mapCta).toHaveAttribute("href", "/map");
 });

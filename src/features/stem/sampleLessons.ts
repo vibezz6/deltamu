@@ -81,6 +81,8 @@ export interface RectangleSpec {
   h: number;
   wLabel?: string;
   hLabel?: string;
+  /** Optional label drawn in the interior, such as an area expression. */
+  areaLabel?: string;
 }
 
 export interface AngleSpec {
@@ -101,6 +103,57 @@ export interface CoordinateSpec {
   kind: "coordinate";
   points?: { x: number; y: number; label?: string }[];
   label?: string;
+  /** Segments in the same coordinate units as the points. */
+  segments?: {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    tone?: "accent" | "ink";
+  }[];
+  /** Equal-scale window. When omitted, the original centered grid is used. */
+  window?: { minX: number; maxX: number; minY: number; maxY: number };
+}
+
+export type TransversalCorner =
+  | "upper-ne"
+  | "upper-nw"
+  | "upper-se"
+  | "upper-sw"
+  | "lower-ne"
+  | "lower-nw"
+  | "lower-se"
+  | "lower-sw";
+
+export interface TransversalSpec {
+  kind: "transversal";
+  /** Acute angle between the transversal and the parallels. */
+  degrees: number;
+  given: TransversalCorner;
+  ask: TransversalCorner;
+}
+
+export interface SimilarTrianglesSpec {
+  kind: "similar";
+  leftBase: string;
+  leftHeight: string;
+  rightBase: string;
+  rightHeight: string;
+}
+
+export interface PrismSpec {
+  kind: "prism";
+  length: string;
+  width: string;
+  height: string;
+}
+
+export interface RightTriangleSpec {
+  kind: "right-triangle";
+  adjacent: string;
+  opposite: string;
+  hypotenuse: string;
+  angle?: string;
 }
 
 export interface StackDollarsSpec {
@@ -125,6 +178,10 @@ export type TeachVisualSpec =
   | AngleSpec
   | CircleSpec
   | CoordinateSpec
+  | TransversalSpec
+  | SimilarTrianglesSpec
+  | PrismSpec
+  | RightTriangleSpec
   | StackDollarsSpec
   | RBarSpec;
 

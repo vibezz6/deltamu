@@ -25,6 +25,17 @@ export function AreaRect({ spec }: { spec: RectangleSpec }) {
       fill="none"
     >
       <rect x={pad} y={pad} width={rw} height={rh} rx={2} fill="var(--accent-bg)" stroke="var(--accent-border)" strokeWidth={1.5} />
+      {spec.areaLabel ? (
+        <text
+          x={pad + rw / 2}
+          y={pad + rh / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="fill-[var(--text-heading)] font-mono text-[10px]"
+        >
+          {spec.areaLabel}
+        </text>
+      ) : null}
       <text x={pad + rw / 2} y={pad - 8} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
         {wLabel}
       </text>

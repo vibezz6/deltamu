@@ -8,6 +8,8 @@ import type { GeneratedProblem } from "./types";
  *  - fractions, mixed numbers, leading-dot decimals ("3/4" == "0.75" == ".75" == "6/8", "1 1/2" == "3/2")
  *  - "x = 5" == "5"
  *  - simple algebraic linear expressions ("2x + 3" == "3 + 2x", "6*x - 7" == "6x + -7")
+ *  - monic factored quadratics ("(x+3)(x+2)" == "(x + 2)(x + 3)")
+ *  - ordered pairs ("(2, 3)" == "2, 3"; "(3, 2)" is different)
  *  - inequalities ("x > 4" == "4 < x", "x >= -4" == "x ≥ -4" == "-4 <= x")
  *  - optional format constraints ("simplified-fraction" rejects unsimplified 6/12 or decimals;
  *    "decimal" rejects fraction inputs like 1/4)
@@ -174,6 +176,42 @@ function satisfiesFormatConstraint(
   return true;
 }
 
+/** Monic binomial product (x±a)(x±b), order-insensitive. */
+function parseFactoredQuadratic(raw: string): [number, number] | null {
+  const s = stripOuter(raw)
+    .replace(/\s+/g, "")
+    .toLowerCase()
+    .replace(/\\cdot|·/g, "*");
+  const match = s.match(/^\(x([+-]\d+)?\)\*?\(x([+-]\d+)?\)$/);
+  if (!match) return null;
+  const p = match[1] ? Number(match[1]) : 0;
+  const q = match[2] ? Number(match[2]) : 0;
+  if (!Number.isFinite(p) || !Number.isFinite(q)) return null;
+  return p <= q ? [p, q] : [q, p];
+}
+
+/**
+ * (x, y) or x,y. Parentheses are optional, but a thousands group like "4,706"
+ * is left for the numeric path. Order matters.
+ */
+function parseOrderedPair(raw: string): [number, number] | null {
+  const s = raw
+    .trim()
+    .replaceAll("−", "-")
+    .replaceAll("–", "-")
+    .replace(/\s+/g, "");
+  if (!s.includes(",")) return null;
+  if (!s.startsWith("(") && /^-?\d{1,3},\d{3}$/.test(s)) return null;
+  const match = s.match(
+    /^\(?(-?\d+(?:\/\d+|\.\d+)?),(-?\d+(?:\/\d+|\.\d+)?)\)?$/,
+  );
+  if (!match || Boolean(s.startsWith("(")) !== Boolean(s.endsWith(")"))) return null;
+  const x = parseFractionOrNumber(match[1]!);
+  const y = parseFractionOrNumber(match[2]!);
+  if (x === null || y === null) return null;
+  return [x, y];
+}
+
 function matchesSingle(user: string, target: string): boolean {
   const u = stripOuter(user);
   const t = stripOuter(target);
@@ -196,6 +234,18 @@ function matchesSingle(user: string, target: string): boolean {
   const tNum = parseFractionOrNumber(tNoEq);
   if (uNum !== null && tNum !== null) {
     return Math.abs(uNum - tNum) <= 1e-4;
+  }
+
+  const uFactors = parseFactoredQuadratic(u);
+  const tFactors = parseFactoredQuadratic(t);
+  if (uFactors && tFactors) {
+    return uFactors[0] === tFactors[0] && uFactors[1] === tFactors[1];
+  }
+
+  const uPair = parseOrderedPair(user);
+  const tPair = parseOrderedPair(target);
+  if (uPair && tPair) {
+    return Math.abs(uPair[0] - tPair[0]) <= 1e-4 && Math.abs(uPair[1] - tPair[1]) <= 1e-4;
   }
 
   // Simple linear expression equivalence (e.g., "3x + 10" == "10 + 3x")

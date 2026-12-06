@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
+import { LessonDiagram } from "./LessonDiagram";
 import { generateProblem } from "./generators";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
@@ -287,6 +288,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 <MathText text={`$$${node.formula}$$`} />
               </div>
             ) : null}
+            {node.diagram ? <LessonDiagram diagram={node.diagram} /> : null}
           </div>
 
           <div className="mt-6 space-y-4">
@@ -304,6 +306,7 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                 <p className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
                   <MathText text={ex.prompt} />
                 </p>
+                {ex.diagram ? <LessonDiagram diagram={ex.diagram} /> : null}
                 <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--muted)]">
                   {ex.steps.map((step, sIdx) => (
                     <li key={sIdx}>
@@ -591,6 +594,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
           <MathText text={problem.prompt} />
         </div>
 
+        {problem.diagram && (!feedback || feedback.correct) ? (
+          <LessonDiagram diagram={problem.diagram} />
+        ) : null}
+
         {showHint && !feedback ? (
           <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-sm text-[var(--muted)]">
             <span className="font-semibold text-[var(--ink)]">Hint: </span>
@@ -773,6 +780,10 @@ export function SessionPlayer({ mode, nodeId }: SessionPlayerProps) {
                     <MathText text={formatChoiceToMath(feedback.userAnswer)} />
                   </span>
                 </p>
+              ) : null}
+
+              {!feedback.correct && problem.diagram ? (
+                <LessonDiagram diagram={problem.diagram} />
               ) : null}
 
               {!feedback.correct ? (
