@@ -15,7 +15,8 @@ export type ConceptLabKind =
   | "number-line"
   | "ratio-tape"
   | "balance-scale"
-  | "systems-lines";
+  | "systems-lines"
+  | "right-triangle";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -42,6 +43,8 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "multi-step-equations": "balance-scale",
   "linear-systems": "systems-lines",
   "graphing-systems": "systems-lines",
+  // Pythagorean theorem keeps its static diagram. Trig gets the interactive lab.
+  "right-triangle-trig": "right-triangle",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
@@ -930,4 +933,128 @@ export function analyzeSystemsLines(
     equation2,
     statusLabel: `Lines intersect at (${formatLabNum(x)}, ${formatLabNum(y)})`,
   };
+}
+
+// ============================================================================
+// 12. RIGHT-TRIANGLE TRIG LAB
+// ============================================================================
+
+export type RightTrianglePreset = "3-4-5" | "30" | "45" | "60";
+
+export interface RightTriangleAnalysis {
+  preset: RightTrianglePreset | null;
+  /** Acute angle at the base, in degrees. Free angles are integers in 20..70. */
+  degrees: number;
+  opposite: number;
+  adjacent: number;
+  hypotenuse: number;
+  sinText: string;
+  cosText: string;
+  tanText: string;
+  /** opp · adj · hyp, already safe to render as plain text. */
+  sidesText: string;
+}
+
+const RIGHT_TRIANGLE_345_DEGREES = (Math.atan2(3, 4) * 180) / Math.PI;
+
+function clampRightAngle(raw: number): number {
+  if (!Number.isFinite(raw)) return 37;
+  const rounded = Math.round(raw);
+  if (!Number.isFinite(rounded)) return 37;
+  if (rounded < 20) return 20;
+  if (rounded > 70) return 70;
+  return rounded;
+}
+
+function positiveLeg(value: number, fallback: number): number {
+  if (!Number.isFinite(value) || value <= 0) return fallback;
+  const rounded = Math.round(value * 1e8) / 1e8;
+  return rounded > 0 ? rounded : fallback;
+}
+
+function rightTriangle345(): RightTriangleAnalysis {
+  return {
+    preset: "3-4-5",
+    degrees: RIGHT_TRIANGLE_345_DEGREES,
+    opposite: 3,
+    adjacent: 4,
+    hypotenuse: 5,
+    sinText: "3/5",
+    cosText: "4/5",
+    tanText: "3/4",
+    sidesText: "3 · 4 · 5",
+  };
+}
+
+function rightTriangleSpecial(preset: "30" | "45" | "60"): RightTriangleAnalysis {
+  if (preset === "30") {
+    return {
+      preset,
+      degrees: 30,
+      opposite: 1,
+      adjacent: Math.sqrt(3),
+      hypotenuse: 2,
+      sinText: "1/2",
+      cosText: "√3/2",
+      tanText: "√3/3",
+      sidesText: "1 · √3 · 2",
+    };
+  }
+  if (preset === "45") {
+    return {
+      preset,
+      degrees: 45,
+      opposite: 1,
+      adjacent: 1,
+      hypotenuse: Math.SQRT2,
+      sinText: "√2/2",
+      cosText: "√2/2",
+      tanText: "1",
+      sidesText: "1 · 1 · √2",
+    };
+  }
+  return {
+    preset,
+    degrees: 60,
+    opposite: Math.sqrt(3),
+    adjacent: 1,
+    hypotenuse: 2,
+    sinText: "√3/2",
+    cosText: "1/2",
+    tanText: "√3",
+    sidesText: "√3 · 1 · 2",
+  };
+}
+
+function rightTriangleFree(rawDegrees: number): RightTriangleAnalysis {
+  const degrees = clampRightAngle(rawDegrees);
+  const radians = (degrees * Math.PI) / 180;
+  const hypotenuse = 10;
+  const opposite = positiveLeg(hypotenuse * Math.sin(radians), 1);
+  const adjacent = positiveLeg(hypotenuse * Math.cos(radians), 1);
+  return {
+    preset: null,
+    degrees,
+    opposite,
+    adjacent,
+    hypotenuse,
+    sinText: formatLabNum(opposite / hypotenuse),
+    cosText: formatLabNum(adjacent / hypotenuse),
+    tanText: formatLabNum(opposite / adjacent),
+    sidesText: `${formatLabNum(opposite)} · ${formatLabNum(adjacent)} · ${formatLabNum(hypotenuse)}`,
+  };
+}
+
+/**
+ * Exact textbook triangles for the named presets. Any other call is a free
+ * angle: degrees clamp to 20..70 and the hypotenuse stays 10.
+ * Preset wins over a wild degree argument, so Reset can pass 0 or 90 safely.
+ */
+export function analyzeRightTriangle(
+  rawDegrees: number,
+  preset?: RightTrianglePreset | null,
+): RightTriangleAnalysis {
+  if (preset === "3-4-5") return rightTriangle345();
+  if (preset === "30" || preset === "45" || preset === "60") return rightTriangleSpecial(preset);
+  return rightTriangleFree(rawDegrees);
 }

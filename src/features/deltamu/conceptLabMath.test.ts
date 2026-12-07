@@ -8,6 +8,7 @@ import {
   analyzeRatioTape,
   analyzeRemovableLimit,
   analyzeRiemannSum,
+  analyzeRightTriangle,
   analyzeSecantTangent,
   analyzeSystemsLines,
   analyzeUnitCircle,
@@ -428,6 +429,97 @@ describe("conceptLabMath", () => {
     }
     for (const m1 of hostile) {
       expectFiniteNumbers(analyzeSystemsLines(m1, -99, 0.5, Number.NaN));
+    }
+  });
+
+  it("maps right-triangle trig and leaves the Pythagorean theorem unmapped", () => {
+    expect(getConceptLabKind("right-triangle-trig")).toBe("right-triangle");
+    expect(hasConceptLab("right-triangle-trig")).toBe(true);
+    expect(hasConceptLab("pythagorean-theorem")).toBe(false);
+    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+  });
+
+  it("returns exact 3-4-5 and 30/45/60 ratios", () => {
+    const triple = analyzeRightTriangle(90, "3-4-5");
+    expect(triple.preset).toBe("3-4-5");
+    expect(triple.opposite).toBe(3);
+    expect(triple.adjacent).toBe(4);
+    expect(triple.hypotenuse).toBe(5);
+    expect(triple.sinText).toBe("3/5");
+    expect(triple.cosText).toBe("4/5");
+    expect(triple.tanText).toBe("3/4");
+    expect(triple.sidesText).toBe("3 · 4 · 5");
+    expect(triple.degrees).toBeCloseTo((Math.atan2(3, 4) * 180) / Math.PI, 8);
+    expect(formatLabNum(triple.degrees, 2)).toBe("36.87");
+
+    const deg30 = analyzeRightTriangle(0, "30");
+    expect(deg30.degrees).toBe(30);
+    expect(deg30.opposite).toBe(1);
+    expect(deg30.hypotenuse).toBe(2);
+    expect(deg30.adjacent).toBeCloseTo(Math.sqrt(3), 10);
+    expect(deg30.sinText).toBe("1/2");
+    expect(deg30.cosText).toBe("√3/2");
+    expect(deg30.tanText).toBe("√3/3");
+    expect(deg30.sidesText).toBe("1 · √3 · 2");
+
+    const deg45 = analyzeRightTriangle(90, "45");
+    expect(deg45.degrees).toBe(45);
+    expect(deg45.opposite).toBe(1);
+    expect(deg45.adjacent).toBe(1);
+    expect(deg45.hypotenuse).toBeCloseTo(Math.SQRT2, 10);
+    expect(deg45.sinText).toBe("√2/2");
+    expect(deg45.cosText).toBe("√2/2");
+    expect(deg45.tanText).toBe("1");
+    expect(deg45.sidesText).toBe("1 · 1 · √2");
+
+    const deg60 = analyzeRightTriangle(Number.NaN, "60");
+    expect(deg60.degrees).toBe(60);
+    expect(deg60.adjacent).toBe(1);
+    expect(deg60.hypotenuse).toBe(2);
+    expect(deg60.opposite).toBeCloseTo(Math.sqrt(3), 10);
+    expect(deg60.sinText).toBe("√3/2");
+    expect(deg60.cosText).toBe("1/2");
+    expect(deg60.tanText).toBe("√3");
+    expect(deg60.sidesText).toBe("√3 · 1 · 2");
+
+    for (const row of [triple, deg30, deg45, deg60]) {
+      expectFiniteNumbers(row);
+      expect(row.sinText).not.toMatch(/NaN|Infinity|\$/);
+      expect(row.cosText).not.toMatch(/NaN|Infinity|\$/);
+      expect(row.tanText).not.toMatch(/NaN|Infinity|\$/);
+    }
+  });
+
+  it("clamps free angles to 20..70 and keeps opposite rising while adjacent falls", () => {
+    const at0 = analyzeRightTriangle(0);
+    const at90 = analyzeRightTriangle(90);
+    expect(at0).toMatchObject({ preset: null, degrees: 20, hypotenuse: 10 });
+    expect(at90).toMatchObject({ preset: null, degrees: 70, hypotenuse: 10 });
+    expect(at0.sinText).toBe(formatLabNum(at0.opposite / at0.hypotenuse));
+    expect(at0.cosText).toBe(formatLabNum(at0.adjacent / at0.hypotenuse));
+    expect(at0.tanText).toBe(formatLabNum(at0.opposite / at0.adjacent));
+    expect(at90.sidesText).toBe(
+      `${formatLabNum(at90.opposite)} · ${formatLabNum(at90.adjacent)} · 10`,
+    );
+
+    const wild = analyzeRightTriangle(Number.NaN);
+    expect(wild.degrees).toBeGreaterThanOrEqual(20);
+    expect(wild.degrees).toBeLessThanOrEqual(70);
+    expect(wild.hypotenuse).toBe(10);
+    expectFiniteNumbers(wild);
+
+    let prev = analyzeRightTriangle(20);
+    for (let deg = 21; deg <= 70; deg += 1) {
+      const next = analyzeRightTriangle(deg);
+      expect(next.degrees).toBe(deg);
+      expect(next.hypotenuse).toBe(10);
+      expect(next.opposite).toBeGreaterThan(prev.opposite);
+      expect(next.adjacent).toBeLessThan(prev.adjacent);
+      expectFiniteNumbers(next);
+      expect(`${next.sinText}${next.cosText}${next.tanText}${next.sidesText}`).not.toMatch(
+        /NaN|Infinity|\$/,
+      );
+      prev = next;
     }
   });
 });

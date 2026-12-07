@@ -2068,6 +2068,91 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
+  test("right-triangle trig lab shows exact ratios inside the viewport contract", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of [
+      { width: 375, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/session/right-triangle-trig");
+      await expect(page.getByRole("heading", { level: 1, name: "Right-Triangle Trigonometry" })).toBeVisible();
+      const lab = page.getByRole("region", { name: "Interactive lab: Right Triangle" });
+      await expect(lab).toBeVisible();
+      const figure = lab.getByRole("img");
+      await expect(figure).toHaveCount(1);
+      const figureLabel = (await figure.getAttribute("aria-label")) ?? "";
+      expect(figureLabel).toMatch(/right triangle/i);
+      expect(figureLabel).not.toMatch(/number line|fraction bar|tape diagram/i);
+      await expect(lab.getByRole("button", { name: "3-4-5", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("3/5");
+      const slider = lab.getByRole("slider", { name: "Angle (θ)" });
+      await expect(slider).toHaveAttribute("min", "20");
+      await expect(slider).toHaveAttribute("max", "70");
+      await expect(slider).toHaveAttribute("step", "1");
+
+      await lab.getByRole("button", { name: "30°", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "30°", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("1/2");
+      await expect(lab).toContainText("√3/2");
+      await expect(lab).toContainText("√3/3");
+
+      await lab.getByRole("button", { name: "45°", exact: true }).click();
+      await expect(lab).toContainText("√2/2");
+      await lab.getByRole("button", { name: "60°", exact: true }).click();
+      await expect(lab).toContainText("√3");
+      await expect(lab).toContainText("1/2");
+
+      await lab.getByRole("button", { name: "3-4-5", exact: true }).click();
+      await expect(lab).toContainText("3/5");
+      await expect(lab).toContainText("4/5");
+      await expect(lab).toContainText("3/4");
+
+      await lab.getByRole("button", { name: "30°", exact: true }).click();
+      await expect(lab).toContainText("1/2");
+      await lab.getByRole("button", { name: "Reset", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "3-4-5", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab.getByRole("button", { name: "30°", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      await expect(lab).toContainText("3/5");
+      await expect(lab).not.toContainText("1/2");
+      await expect(slider).toHaveAttribute("aria-valuetext", "36.87°");
+
+      await figure.scrollIntoViewIfNeeded();
+      const box = await figure.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.y).toBeGreaterThanOrEqual(-1);
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeLessThanOrEqual(241);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
   test("a lesson pauses on worked example 2 when mastery enters the core band", async ({
     page,
   }) => {
