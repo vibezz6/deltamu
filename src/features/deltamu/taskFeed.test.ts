@@ -5,10 +5,13 @@ import {
   buildTaskFeed,
   calculusTrackStats,
   formatCalculusReadiness,
+  formatQueueMinutes,
+  formatXpGain,
   getDailyStats,
   getDueReviewNodes,
   pickInterleavedReviewNodeIds,
   pickMixedQuizNodeIds,
+  summarizeDailyQueue,
 } from "./taskFeed";
 import type { DeltaMuState, NodeMastery } from "./types";
 
@@ -441,5 +444,259 @@ describe("pickMixedQuizNodeIds", () => {
       "fractions-decimals-conv",
       "signed-arithmetic",
     ]);
+  });
+});
+
+function feedShape(state: DeltaMuState, now: number) {
+  return buildTaskFeed(state, now).map((task) => ({
+    id: task.id,
+    title: task.title,
+    href: task.href,
+    badge: task.badge,
+    estMinutes: task.estMinutes,
+    xpReward: task.xpReward,
+    priorityScore: task.priorityScore,
+  }));
+}
+
+function openSlip(nodeId: string, now: number, repaired?: number) {
+  return {
+    patternId: `${nodeId}-slip`,
+    nodeId,
+    diagnosis: "A step slipped.",
+    count: 2,
+    lastSeenAt: now,
+    ...(repaired ? { repaired } : {}),
+  };
+}
+
+describe("summarizeDailyQueue", () => {
+  it("summarizes every field from the adaptive feed on a fresh desk", () => {
+    const now = 2_000;
+    const state = createInitialState(1_000);
+    const feed = buildTaskFeed(state, now);
+    const summary = summarizeDailyQueue(state, now);
+
+    expect(summary.queueMinutes).toBe(feed.reduce((sum, task) => sum + task.estMinutes, 0));
+    expect(summary.queueXp).toBe(feed.reduce((sum, task) => sum + task.xpReward, 0));
+    expect(summary.taskCount).toBe(feed.length);
+    expect(summary.dueReviewCount).toBe(0);
+    expect(summary.openSlipCount).toBe(0);
+    expect(summary.todayXp).toBe(0);
+    expect(summary.dailyGoalXp).toBe(50);
+    expect(summary.xpProgressPct).toBe(0);
+    expect(summary.goalMet).toBe(false);
+    expect(summary.focus).toBe("diagnostic");
+    expect(summary.sittingMinutes).toBe(0);
+    expect(summary.nextCheckpoint).toEqual({ tier: 1, href: "/session/quiz?tier=1" });
+    expect(summary.upcomingReviews).toEqual([]);
+    expect(formatQueueMinutes(0)).toBe("~0 min");
+    expect(formatQueueMinutes(2.4)).toBe("~2 min");
+    expect(formatQueueMinutes(Number.NaN)).toBe("~0 min");
+    expect(formatQueueMinutes(summary.queueMinutes)).toBe(`~${summary.queueMinutes} min`);
+    expect(formatXpGain(0)).toBe("+0 XP");
+    expect(formatXpGain(2.6)).toBe("+3 XP");
+    expect(formatXpGain(summary.queueXp)).toBe(`+${summary.queueXp} XP`);
+  });
+
+  it("picks focus in desk priority order without changing the feed", () => {
+    const now = 4_200_000_000;
+    const fresh = createInitialState(now);
+    fresh.mastery["place-value"] = masteredRecord("place-value", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    fresh.mistakeHistory = [openSlip("place-value", now)];
+    const diagnostic = summarizeDailyQueue(fresh, now);
+    expect(diagnostic.focus).toBe("diagnostic");
+    expect(diagnostic.openSlipCount).toBe(1);
+    expect(diagnostic.dueReviewCount).toBe(1);
+    expect(feedShape(fresh, now)).toEqual(feedShape({ ...fresh, mistakeHistory: [] }, now));
+
+    const slipsFirst = createInitialState(now);
+    slipsFirst.diagnosticCompletedAt = now;
+    slipsFirst.mastery["place-value"] = masteredRecord("place-value", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    slipsFirst.mistakeHistory = [openSlip("place-value", now)];
+    expect(summarizeDailyQueue(slipsFirst, now).focus).toBe("slip-repair");
+
+    const reviewsFirst = createInitialState(now);
+    reviewsFirst.diagnosticCompletedAt = now;
+    reviewsFirst.mastery["place-value"] = masteredRecord("place-value", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    expect(summarizeDailyQueue(reviewsFirst, now).focus).toBe("spaced-review");
+
+    const frontier = createInitialState(now);
+    frontier.diagnosticCompletedAt = now;
+    expect(summarizeDailyQueue(frontier, now).focus).toBe("frontier-lesson");
+
+    const mixed = createInitialState(now);
+    mixed.diagnosticCompletedAt = now;
+    for (const node of KNOWLEDGE_GRAPH) {
+      mixed.mastery[node.id] = masteredRecord(node.id, now, {
+        stabilityDays: 60,
+        lastReviewedAt: now,
+        dueAt: now + 30 * DAY,
+      });
+    }
+    const mixedFeed = buildTaskFeed(mixed, now);
+    expect(mixedFeed.some((task) => task.kind === "lesson" || task.kind === "diagnostic")).toBe(false);
+    expect(mixedFeed.some((task) => task.kind === "quiz")).toBe(true);
+    const mixedSummary = summarizeDailyQueue(mixed, now);
+    expect(mixedSummary.focus).toBe("mixed-check");
+    expect(mixedSummary.dueReviewCount).toBe(0);
+    expect(mixedSummary.upcomingReviews).toHaveLength(3);
+    expect(mixedSummary.nextCheckpoint).toBeNull();
+  });
+
+  it("excludes fully repaired slips from the open count", () => {
+    const now = 7_000_000_000;
+    const state = createInitialState(now);
+    state.diagnosticCompletedAt = now;
+    state.mistakeHistory = [
+      openSlip("place-value", now, 2),
+      openSlip("multi-digit-ops", now, 1),
+    ];
+    const partial = summarizeDailyQueue(state, now);
+    expect(partial.openSlipCount).toBe(1);
+    expect(partial.focus).toBe("slip-repair");
+
+    state.mistakeHistory = [openSlip("place-value", now, 2), openSlip("multi-digit-ops", now, 2)];
+    const cleared = summarizeDailyQueue(state, now);
+    expect(cleared.openSlipCount).toBe(0);
+    expect(cleared.focus).toBe("frontier-lesson");
+  });
+
+  it("marks the daily goal met only from today's XP", () => {
+    const now = new Date("2026-12-03T18:00:00Z").getTime();
+    const state = createInitialState(now);
+    state.dailyGoalXp = 40;
+    state.events = [
+      {
+        id: "yesterday",
+        nodeId: "place-value",
+        kind: "lesson",
+        correct: true,
+        responseMs: 4000,
+        fluency: "fast",
+        xpEarned: 100,
+        createdAt: now - DAY,
+      },
+      {
+        id: "today",
+        nodeId: "place-value",
+        kind: "lesson",
+        correct: true,
+        responseMs: 4000,
+        fluency: "fast",
+        xpEarned: 39,
+        createdAt: now - 1000,
+      },
+    ];
+    const short = summarizeDailyQueue(state, now);
+    expect(short.todayXp).toBe(39);
+    expect(short.dailyGoalXp).toBe(40);
+    expect(short.xpProgressPct).toBe(98);
+    expect(short.goalMet).toBe(false);
+
+    state.events[1] = { ...state.events[1]!, xpEarned: 40 };
+    const met = summarizeDailyQueue(state, now);
+    expect(met.todayXp).toBe(40);
+    expect(met.xpProgressPct).toBe(100);
+    expect(met.goalMet).toBe(true);
+
+    state.events[1] = { ...state.events[1]!, xpEarned: 80 };
+    const over = summarizeDailyQueue(state, now);
+    expect(over.todayXp).toBe(80);
+    expect(over.xpProgressPct).toBe(100);
+    expect(over.goalMet).toBe(true);
+  });
+
+  it("keeps the three soonest future reviews that are not due yet", () => {
+    const now = 8_800_000_000;
+    const state = createInitialState(now);
+    state.diagnosticCompletedAt = now;
+    const future = [
+      ["place-value", 1],
+      ["multi-digit-ops", 2],
+      ["order-of-ops", 3],
+      ["factors-multiples", 4],
+    ] as const;
+    for (const [nodeId, days] of future) {
+      state.mastery[nodeId] = masteredRecord(nodeId, now, {
+        stabilityDays: 40,
+        lastReviewedAt: now,
+        dueAt: now + days * DAY,
+      });
+    }
+    state.mastery["integers-negatives"] = masteredRecord("integers-negatives", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    state.mastery["fraction-meaning"] = masteredRecord("fraction-meaning", now, {
+      stabilityDays: 1,
+      lastReviewedAt: now - 10 * DAY,
+      dueAt: now + DAY,
+    });
+    state.mastery["fraction-add-sub"] = masteredRecord("fraction-add-sub", now, {
+      stabilityDays: 40,
+      lastReviewedAt: now,
+      dueAt: null,
+    });
+
+    const summary = summarizeDailyQueue(state, now);
+    expect(summary.dueReviewCount).toBe(2);
+    expect(summary.sittingMinutes).toBe(6);
+    expect(summary.focus).toBe("spaced-review");
+    expect(summary.upcomingReviews.map((item) => item.nodeId)).toEqual([
+      "place-value",
+      "multi-digit-ops",
+      "order-of-ops",
+    ]);
+    expect(summary.upcomingReviews[0]).toEqual({
+      nodeId: "place-value",
+      title: "Place Value & Expanded Form",
+      dueAt: now + DAY,
+      href: "/session/place-value?mode=review",
+    });
+    expect(summary.upcomingReviews.map((item) => item.nodeId)).not.toContain("factors-multiples");
+    expect(summary.upcomingReviews.map((item) => item.nodeId)).not.toContain("integers-negatives");
+    expect(summary.upcomingReviews.map((item) => item.nodeId)).not.toContain("fraction-meaning");
+    expect(summary.upcomingReviews.map((item) => item.nodeId)).not.toContain("fraction-add-sub");
+  });
+
+  it("points nextCheckpoint at the first unfinished tier from 1 through 9", () => {
+    const now = 9_100_000_000;
+    const fresh = createInitialState(now);
+    expect(summarizeDailyQueue(fresh, now).nextCheckpoint).toEqual({
+      tier: 1,
+      href: "/session/quiz?tier=1",
+    });
+
+    const tier10Only = createInitialState(now);
+    masterTier(tier10Only, 10, now);
+    expect(summarizeDailyQueue(tier10Only, now).nextCheckpoint).toEqual({
+      tier: 1,
+      href: "/session/quiz?tier=1",
+    });
+
+    const tier1Done = createInitialState(now);
+    masterTier(tier1Done, 1, now);
+    expect(summarizeDailyQueue(tier1Done, now).nextCheckpoint).toEqual({
+      tier: 2,
+      href: "/session/quiz?tier=2",
+    });
+
+    const throughCalculus = createInitialState(now);
+    for (const tier of CALCULUS_TRACK_TIERS) masterTier(throughCalculus, tier, now);
+    expect(summarizeDailyQueue(throughCalculus, now).nextCheckpoint).toBeNull();
   });
 });

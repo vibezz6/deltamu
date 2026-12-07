@@ -3,29 +3,35 @@
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 import { DOMAIN_LABELS } from "./graph";
-import { activeMistakeSlips } from "./storage";
-import { getDueReviewNodes } from "./taskFeed";
+import { formatQueueMinutes, getDueReviewNodes, summarizeDailyQueue } from "./taskFeed";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 export function ReviewQueueClient() {
   const { state, ready } = useDeltaMuState();
-  const due = getDueReviewNodes(state);
-
   if (!ready) return null;
+
+  const now = Date.now();
+  const due = getDueReviewNodes(state, now);
+  const summary = summarizeDailyQueue(state, now);
 
   return (
     <section
       aria-labelledby="deltamu-review-heading"
-      className="mb-8 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
+      className="mb-8 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="prep-meta">DeltaMu · FSRS Spaced Review</p>
           <h1 id="deltamu-review-heading" className="mt-1 text-2xl font-semibold text-[var(--ink)]">
             {due.length > 0
               ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
               : "Memory Queue Caught Up"}
           </h1>
+          {due.length > 0 ? (
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Due now · {formatQueueMinutes(summary.sittingMinutes)}
+            </p>
+          ) : null}
         </div>
         {due.length > 0 ? (
           <Link
@@ -42,10 +48,18 @@ export function ReviewQueueClient() {
         ) : null}
       </div>
 
-      {activeMistakeSlips(state).length > 0 ? (
+      {summary.openSlipCount > 0 ? (
         <p className="mt-3 text-sm text-[var(--muted)]">
           <Link href="/session/slips" className="font-medium text-[var(--accent)] underline">
             Repair slips
+          </Link>
+        </p>
+      ) : null}
+
+      {due.length > 0 ? (
+        <p className="mt-3 text-sm text-[var(--muted)]">
+          <Link href="/today" className="font-medium text-[var(--accent)] underline">
+            Today&rsquo;s Feed
           </Link>
         </p>
       ) : null}
@@ -71,15 +85,18 @@ export function ReviewQueueClient() {
             <li key={item.node.id}>
               <Link
                 href={`/session/${item.node.id}?mode=review`}
-                className="flex items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 transition-colors hover:border-[var(--accent)]"
+                className="flex min-w-0 items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 transition-colors hover:border-[var(--accent)]"
               >
-                <div>
-                  <p className="text-sm font-semibold text-[var(--ink)]">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-semibold text-[var(--ink)]">
                     {item.node.title}
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                  <p className="mt-0.5 break-words font-mono text-xs text-[var(--muted)]">
                     {DOMAIN_LABELS[item.node.domain]} · Retention ~
                     {Math.round(item.retrievability * 100)}%
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                    Due now · {formatQueueMinutes(3)}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
@@ -88,6 +105,30 @@ export function ReviewQueueClient() {
           ))}
         </ul>
       )}
+
+      {summary.upcomingReviews.length > 0 ? (
+        <div className="mt-5 min-w-0">
+          <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming</h2>
+          <ul className="mt-2.5 space-y-2.5">
+            {summary.upcomingReviews.map((item) => (
+              <li key={item.nodeId}>
+                <Link
+                  href={item.href}
+                  className="flex min-w-0 items-center justify-between gap-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 transition-colors hover:border-[var(--accent)]"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold text-[var(--ink)]">{item.title}</p>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                      Upcoming · {formatQueueMinutes(3)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-medium text-[var(--accent)]">Practice early</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }

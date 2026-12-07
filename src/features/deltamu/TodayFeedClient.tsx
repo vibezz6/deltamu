@@ -20,7 +20,9 @@ import {
   buildTaskFeed,
   calculusTrackStats,
   formatCalculusReadiness,
+  formatQueueMinutes,
   getDailyStats,
+  summarizeDailyQueue,
   summarizeEventsAccuracy,
 } from "./taskFeed";
 import { ScoreboardCard } from "./ScoreboardCard";
@@ -31,16 +33,20 @@ const DAILY_XP_GOALS = [30, 50, 75, 100] as const;
 export function TodayFeedClient() {
   const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
 
-  const stats = getDailyStats(state);
+  const now = Date.now();
+  const stats = getDailyStats(state, now);
   const calculusReadiness = formatCalculusReadiness(calculusTrackStats(state));
-  const tasks = buildTaskFeed(state);
+  const tasks = buildTaskFeed(state, now);
+  const summary = summarizeDailyQueue(state, now);
   const frontier = getFrontierNodes(state.mastery);
   const accuracy = summarizeEventsAccuracy(state.events);
-  const goalPct = Math.min(100, Math.round((stats.todayXp / stats.dailyGoalXp) * 100));
+  const goalPct = summary.xpProgressPct;
   const masteryPct = Math.round((stats.masteredCount / stats.totalNodes) * 100);
+  const repairFirst = summary.focus === "slip-repair";
+  const diagnosticQueued = tasks.some((task) => task.kind === "diagnostic");
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Top DeltaMu Telemetry Strip */}
       <section
         aria-label="Daily math progress"
@@ -230,6 +236,80 @@ export function TodayFeedClient() {
         </div>
       </section>
 
+      <section
+        aria-label="Daily session"
+        className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-3"
+      >
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="min-w-0">
+            <p className="text-[11px] text-[var(--muted)]">XP</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+              {summary.todayXp} / {summary.dailyGoalXp}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-[var(--muted)]">Queue</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+              {formatQueueMinutes(summary.queueMinutes)}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-[var(--muted)]">Reviews</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+              {summary.dueReviewCount} due
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] text-[var(--muted)]">Slips</p>
+            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+              {summary.openSlipCount === 1 ? "1 open slip" : `${summary.openSlipCount} open slips`}
+            </p>
+            {diagnosticQueued && summary.openSlipCount > 0 ? (
+              <Link
+                href="/session/slips"
+                className="mt-1 inline-flex max-w-full text-[11px] text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-2 hover:text-[var(--ink)]"
+              >
+                Repair slips
+              </Link>
+            ) : null}
+          </div>
+        </div>
+        {summary.nextCheckpoint ? (
+          <p className="mt-2 min-w-0 border-t border-[var(--hairline)] pt-2">
+            <Link
+              href={summary.nextCheckpoint.href}
+              className="text-xs text-[var(--muted)] hover:text-[var(--ink)] hover:underline"
+            >
+              {`Tier ${summary.nextCheckpoint.tier} checkpoint`}
+            </Link>
+          </p>
+        ) : null}
+      </section>
+
+      {repairFirst ? (
+        <Link
+          href="/session/slips"
+          className="group flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--accent)] bg-[var(--surface)] p-4 transition-colors hover:bg-[var(--bg)] sm:flex-row sm:items-center"
+        >
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]">
+                <RefreshCw className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                <span>Slip Repair</span>
+              </span>
+              <span className="font-mono text-[11px] text-[var(--muted)]">{formatQueueMinutes(5)}</span>
+            </div>
+            <h3 className="text-base font-semibold text-[var(--ink)]">Repair open slips</h3>
+            <p className="text-sm text-[var(--muted)]">Clear these slips before the next new topic.</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors group-hover:bg-[var(--accent-hover)]">
+            <Play className="h-3.5 w-3.5" aria-hidden />
+            <span>Start Next</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </span>
+        </Link>
+      ) : null}
+
       {/* Task Feed */}
       <section aria-labelledby="task-feed-heading">
         <div className="flex items-baseline justify-between gap-4">
@@ -243,7 +323,7 @@ export function TodayFeedClient() {
 
         <div className="mt-3 space-y-2.5">
           {tasks.map((task, idx) => {
-            const isTop = idx === 0;
+            const isTop = !repairFirst && idx === 0;
             const icon =
               task.kind === "diagnostic" ? (
                 <Compass className="h-4 w-4 text-[var(--accent)]" aria-hidden />
