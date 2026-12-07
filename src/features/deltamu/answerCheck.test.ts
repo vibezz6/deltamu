@@ -71,6 +71,9 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("0.25", "0.25", [], "decimal")).toBe(true);
     expect(checkMathAnswer(".25", "0.25", [], "decimal")).toBe(true);
     expect(checkMathAnswer("1/4", "0.25", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("2÷3", "2/3", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("6÷8", "3/4", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("1÷4", "0.25", [], "decimal")).toBe(false);
   });
 
   it("grades equivalent algebraic expressions", () => {

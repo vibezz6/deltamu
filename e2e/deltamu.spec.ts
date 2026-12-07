@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function promptText(page: Page): Promise<string> {
   return page.locator("section div.text-lg").first().evaluate((el) => {
@@ -41,6 +41,23 @@ async function pageOverflow(page: Page): Promise<number> {
   return page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
+}
+
+/**
+ * Controlled range inputs can drop Playwright's fill while a session route is
+ * still compiling. Set the value through the native setter so React hears it,
+ * and retry until the lab label catches up.
+ */
+async function fillRange(slider: Locator, value: string, region: Locator, text: string) {
+  await expect(async () => {
+    await slider.evaluate((el, next) => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+      setter?.call(el, next);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, value);
+    await expect(region).toContainText(text, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 function knowledgeStrip(page: Page) {
@@ -1273,6 +1290,29 @@ test.describe("DeltaMu core UI", () => {
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     }
 
+    await page.setViewportSize({ width: 375, height: 800 });
+    await answer.fill("1 1/2");
+    const mixedAnnotation = ((await preview.locator("annotation").textContent()) ?? "").replace(
+      /\s+/g,
+      "",
+    );
+    expect(mixedAnnotation).toContain("1+");
+    expect(mixedAnnotation).toContain("\\frac");
+    expect(mixedAnnotation).not.toBe("\\frac{1}{2}");
+    await expect(preview.locator(".mfrac")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await answer.fill("x²");
+    const squareAnnotation = ((await preview.locator("annotation").textContent()) ?? "").replace(
+      /\s+/g,
+      "",
+    );
+    expect(squareAnnotation).toMatch(/x\^\{?2\}?/);
+    await expect(preview.locator(".msupsub")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/session/fraction-meaning");
     await page.getByRole("button", { name: /start mastery practice/i }).click();
@@ -1935,8 +1975,12 @@ test.describe("DeltaMu core UI", () => {
     const fractionLab = page.getByRole("region", { name: /interactive lab/i });
     await expect(fractionLab.getByRole("img", { name: /fraction bar/i })).toHaveCount(1);
     await expect(fractionLab).toContainText("1/3 = 4/12");
-    await fractionLab.getByRole("slider", { name: "Scale (k)" }).fill("2");
-    await expect(fractionLab).toContainText("1/3 = 2/6");
+    await fillRange(
+      fractionLab.getByRole("slider", { name: "Scale (k)" }),
+      "2",
+      fractionLab,
+      "1/3 = 2/6",
+    );
     await fractionLab.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(fractionLab).toContainText("1/3 = 4/12");
     await expect(fractionLab).not.toContainText("1/3 = 2/6");
@@ -1954,8 +1998,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(lineLab).toContainText("Crosses zero and lands at -3");
     const jump = lineLab.getByRole("slider", { name: "Signed jump" });
     await expect(jump).toHaveAttribute("aria-valuetext", "-8");
-    await jump.fill("2");
-    await expect(lineLab).toContainText("Lands at 7");
+    await fillRange(jump, "2", lineLab, "Lands at 7");
     await lineLab.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(jump).toHaveAttribute("aria-valuetext", "-8");
     await expect(lineLab).toContainText("Crosses zero and lands at -3");
@@ -1966,8 +2009,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(tapeLab.getByRole("img", { name: /tape diagram/i })).toHaveCount(1);
     await expect(tapeLab).toContainText("Ratio 5:8 scales to 20:32");
     const scale = tapeLab.getByRole("slider", { name: "Scale factor" });
-    await scale.fill("2");
-    await expect(tapeLab).toContainText("Ratio 5:8 scales to 10:16");
+    await fillRange(scale, "2", tapeLab, "Ratio 5:8 scales to 10:16");
     await tapeLab.getByRole("button", { name: "Reset", exact: true }).click();
     await expect(tapeLab).toContainText("Ratio 5:8 scales to 20:32");
 
@@ -1976,8 +2018,12 @@ test.describe("DeltaMu core UI", () => {
     const changeLab = page.getByRole("region", { name: /interactive lab/i });
     await expect(changeLab.getByRole("img", { name: /tape diagram/i })).toHaveCount(1);
     await expect(changeLab).toContainText("20% decrease ends at 40");
-    await changeLab.getByRole("slider", { name: "Percent change" }).fill("20");
-    await expect(changeLab).toContainText("20% increase ends at 60");
+    await fillRange(
+      changeLab.getByRole("slider", { name: "Percent change" }),
+      "20",
+      changeLab,
+      "20% increase ends at 60",
+    );
     await changeLab.getByRole("button", { name: "Change", exact: true }).click();
     await expect(changeLab).toContainText("20% decrease ends at 40");
     await changeLab.getByRole("button", { name: "Reset", exact: true }).click();
@@ -2004,8 +2050,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(systemsLab).toContainText("Lines intersect at (2, 3)");
     const slope = systemsLab.getByRole("slider", { name: "Line 1 slope" });
     await expect(slope).toHaveAttribute("aria-valuetext", "1");
-    await slope.fill("3");
-    await expect(systemsLab).toContainText("Lines intersect at (1, 4)");
+    await fillRange(slope, "3", systemsLab, "Lines intersect at (1, 4)");
     const parallel = systemsLab.getByRole("button", { name: "Parallel", exact: true });
     await parallel.click();
     await expect(parallel).toHaveAttribute("aria-pressed", "true");

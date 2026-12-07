@@ -17,7 +17,7 @@ import type { GeneratedProblem } from "./types";
  *  - infinity matches only infinity; plus-minus is not graded numerically
  *  - inequalities ("x > 4" == "4 < x", "x >= -4" == "x ≥ -4" == "-4 <= x")
  *  - optional format constraints ("simplified-fraction" rejects unsimplified 6/12 or decimals;
- *    "decimal" rejects fraction inputs like 1/4)
+ *    "decimal" rejects fraction inputs like 1/4 and 1÷4; ÷ counts as /)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -47,6 +47,7 @@ function stripOuter(raw: string): string {
     .replaceAll("≥", ">=")
     .replaceAll("≤", "<=")
     .replaceAll("×", "*")
+    .replaceAll("÷", "/")
     .replace(/^\$+/, "")
     .replace(/[%°]+$/g, "")
     .replace(UNIT_SUFFIX_RE, "")
@@ -370,7 +371,7 @@ function replaceBareBraces(input: string): string {
 }
 
 /** Mixed numbers are rewritten before juxtaposition can turn "1 1/2" into 1*(1/2). */
-function replaceMixedNumbers(input: string): string {
+export function replaceMixedNumbers(input: string): string {
   return input.replace(
     /(^|[^\d.])([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)/g,
     (_match, prefix: string, sign: string, whole: string, num: string, den: string) => {
