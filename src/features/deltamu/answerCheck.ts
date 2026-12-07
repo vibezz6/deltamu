@@ -20,7 +20,9 @@ import type { GeneratedProblem } from "./types";
  *    number such as 5 1/3 or -1 1/2 when the canonical answer contains /, and
  *    rejects unsimplified 6/12, 1 2/4, 1 3/2, or 0 1/2; an integer canonical
  *    still requires a plain integer. "decimal" rejects mixed numbers and
- *    fraction inputs like 1/4 and 1÷4; ÷ counts as /)
+ *    fraction inputs like 1/4 and 1÷4; ÷ counts as /. "place-sum" accepts only
+ *    a reordering of the canonical place addends, each a single non-zero digit
+ *    followed by zeros, so a collapsed integer or a partial collapse fails)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -162,12 +164,36 @@ function normalizeInequality(raw: string): string | null {
   return null;
 }
 
+/** Place addends such as 5000, 80, and 2. Order does not matter. */
+function placeSumTerms(raw: string): number[] | null {
+  const text = raw.trim();
+  if (!text.includes("+")) return null;
+  const parts = text.split("+");
+  if (parts.length < 2) return null;
+  const terms: number[] = [];
+  for (const part of parts) {
+    const cleaned = part.replace(/[\s,]/g, "");
+    if (!/^[1-9]0*$/.test(cleaned)) return null;
+    terms.push(Number(cleaned));
+  }
+  terms.sort((left, right) => left - right);
+  return terms;
+}
+
+function samePlaceSum(userRaw: string, canonical: string): boolean {
+  const userTerms = placeSumTerms(userRaw);
+  const canonTerms = placeSumTerms(canonical);
+  if (!userTerms || !canonTerms || userTerms.length !== canonTerms.length) return false;
+  return userTerms.every((term, index) => term === canonTerms[index]);
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
   constraint?: GeneratedProblem["formatConstraint"],
 ): boolean {
   if (!constraint) return true;
+  if (constraint === "place-sum") return samePlaceSum(userRaw, canonical);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);
@@ -1046,6 +1072,9 @@ export function checkMathAnswer(
   formatConstraint?: GeneratedProblem["formatConstraint"],
 ): boolean {
   if (!userInput.trim()) return false;
+  if (formatConstraint === "place-sum") {
+    return satisfiesFormatConstraint(userInput, canonical, formatConstraint);
+  }
   if (!satisfiesFormatConstraint(userInput, canonical, formatConstraint)) {
     return false;
   }

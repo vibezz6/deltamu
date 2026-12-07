@@ -8,6 +8,43 @@ async function promptText(page: Page): Promise<string> {
   });
 }
 
+/** Expanded-form prompts ask for the place sum of one 3- or 4-digit integer. */
+async function readExpandedSum(page: Page): Promise<{ collapsed: string; expanded: string }> {
+  const text = await promptText(page);
+  if (!/expanded form/i.test(text)) throw new Error(`Expected expanded form: ${text}`);
+  const match = text.match(/\d[\d,]*/);
+  if (!match) throw new Error(`No integer in expanded prompt: ${text}`);
+  const collapsed = match[0]!.replace(/,/g, "");
+  const terms: string[] = [];
+  for (let i = 0; i < collapsed.length; i += 1) {
+    const digit = Number(collapsed[i]);
+    if (digit === 0) continue;
+    terms.push(String(digit * 10 ** (collapsed.length - 1 - i)));
+  }
+  if (terms.length < 2) throw new Error(`Not an expanded place sum: ${text}`);
+  return { collapsed, expanded: terms.join(" + ") };
+}
+
+/** Warm-up fraction prompts ask for a fraction in lowest terms. */
+async function readSimplifiedFraction(page: Page): Promise<string> {
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const match = tex.join(" ").match(/\\frac\{(\d+)\}\{(\d+)\}/);
+  if (!match) throw new Error(`Unparsed fraction prompt: ${tex.join(" | ")}`);
+  let numerator = Number(match[1]);
+  let denominator = Number(match[2]);
+  let x = numerator;
+  let y = denominator;
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+  const divisor = x || 1;
+  numerator /= divisor;
+  denominator /= divisor;
+  return `${numerator}/${denominator}`;
+}
+
 /** Place-value prompts ask for one digit's value inside a 4-digit number. */
 async function readPlaceValueAnswer(page: Page): Promise<string> {
   const text = await promptText(page);
@@ -3126,6 +3163,62 @@ test.describe("DeltaMu core UI", () => {
       await assertClean(size);
     }
 
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("Point 2 transfers the first Core problem onto the worked example", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedLessonMastery(page, "place-value", 20);
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+
+    const warm = page.getByRole("textbox", { name: "Answer input" });
+    await warm.fill(await readPlaceValueAnswer(page));
+    await warm.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Worked Example 2" })).toBeVisible();
+    await expect(page.getByText("The next problems use the same move")).toBeVisible();
+    await page.getByRole("button", { name: "Continue to Core Practice" }).click();
+
+    await expect(page.getByText("Core", { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    const expanded = await readExpandedSum(page);
+    const collapsed = page.getByRole("textbox", { name: "Answer input" });
+    await collapsed.fill(expanded.collapsed);
+    await collapsed.press("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await expect(page.getByText(/collapsed/i)).toBeVisible();
+
+    await page.getByRole("button", { name: "Try a fresh twin" }).click();
+    await expect(page.getByText("Core", { exact: true })).toBeVisible();
+    const twin = await readExpandedSum(page);
+    const retry = page.getByRole("textbox", { name: "Answer input" });
+    await retry.fill(twin.expanded);
+    await retry.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+
+    await seedLessonMastery(page, "fraction-meaning", 20);
+    await page.goto("/session/fraction-meaning");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+    const fraction = page.getByRole("textbox", { name: "Answer input" });
+    await fraction.fill(await readSimplifiedFraction(page));
+    await fraction.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await page.getByRole("button", { name: "Continue to Core Practice" }).click();
+
+    await expect(page.getByText("Core", { exact: true })).toBeVisible();
+    const numerator = await promptText(page);
+    expect(numerator.toLowerCase()).toContain("numerator");
+    const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+    expect(tex.join(" ")).toMatch(/\\frac\{\?\}/);
+
+    await expectQuietSession(page);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 });

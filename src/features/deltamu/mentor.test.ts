@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
 import { checkMathAnswer } from "./answerCheck";
 import { generateProblem } from "./generators";
+import { generatePinned } from "./lessonTransfer";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
@@ -129,6 +130,30 @@ describe("mentor mistake diagnosis", () => {
     expect(diagnosis?.patternId).toBe("diameter-instead-of-radius");
     expect(diagnosis?.diagnosis).toMatch(/diameter/i);
     expect(diagnosis?.diagnosis).toMatch(/radius/i);
+  });
+
+  it("names a collapsed expanded form instead of treating it as correct", () => {
+    const sample = {
+      answer: "5000 + 80 + 2",
+      acceptableAnswers: ["5000 + 80 + 2"],
+      formatConstraint: "place-sum" as const,
+      mistakePatterns: [
+        {
+          id: "collapsed-expanded-form",
+          answer: "5082",
+          diagnosis:
+            "The digits were collapsed into the whole number instead of a sum of place values.",
+        },
+      ],
+    };
+    expect(diagnoseMistake(sample, "5082")?.patternId).toBe("collapsed-expanded-form");
+    expect(diagnoseMistake(sample, "80 + 5000 + 2")).toBeNull();
+
+    const problem = generatePinned("place-value", 11, 2, "place-value-expanded");
+    const collapsed = problem.mistakePatterns?.find((item) => item.id === "collapsed-expanded-form");
+    expect(collapsed?.answer).toMatch(/^\d+$/);
+    expect(diagnoseMistake(problem, collapsed?.answer ?? "")?.patternId).toBe("collapsed-expanded-form");
+    expect(diagnoseMistake(problem, problem.answer)).toBeNull();
   });
 
   it("stays quiet on a correct answer and on an unrecognized miss", () => {

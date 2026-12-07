@@ -19,6 +19,9 @@ describe("describeExpectedFormat", () => {
     expect(describeExpectedFormat({ answer: "0.25", formatConstraint: "decimal" })).toBe(
       "Format: decimal",
     );
+    expect(describeExpectedFormat({ answer: "5000 + 80 + 2", formatConstraint: "place-sum" })).toBe(
+      "Format: expanded sum",
+    );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "<2, 3>" })).toBe("Format: vector ⟨a, b⟩");
@@ -34,6 +37,14 @@ describe("describeExpectedFormat", () => {
     for (const answer of ["5", "4,706", "3x + 10", "x^2 + 5x + 6", "5√2", "3 + 4i", "1/2", "(x-4)(x+4)"]) {
       expect(describeExpectedFormat({ answer }), answer).toBeNull();
     }
+  });
+
+  it("names an expanded sum without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "5000 + 80 + 2", formatConstraint: "place-sum" });
+    expect(cue).toBe("Format: expanded sum");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("5000");
+    expect(cue).not.toContain("+");
   });
 
   it("prefers an explicit constraint over the shape of the answer", () => {

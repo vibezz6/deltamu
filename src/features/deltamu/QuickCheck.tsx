@@ -5,13 +5,20 @@ import { MathText } from "@/features/stem/desk/StemMath";
 import { AnswerPreview } from "./AnswerPreview";
 import { describeExpectedFormat } from "./answerFormat";
 import { generateProblem } from "./generators";
+import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { formatChoiceToMath } from "./MathFormat";
 import { gradeQuickCheck, quickCheckSeed } from "./quickCheckSeeds";
 
 /** One low-stakes problem on the learn card. It never writes mastery or XP. */
 export function QuickCheck({ nodeId }: { nodeId: string }) {
   const problem = useMemo(
-    () => generateProblem(nodeId, quickCheckSeed(nodeId)),
+    () =>
+      generateProblem(
+        nodeId,
+        quickCheckSeed(nodeId),
+        1,
+        LESSON_TRANSFER_PATTERNS[nodeId]?.learn,
+      ),
     [nodeId],
   );
   const [typed, setTyped] = useState("");

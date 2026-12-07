@@ -618,7 +618,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   ...UPPER_TARGET_SECONDS,
 };
 
-const foundationsRamps = createFoundationsRamps({
+const { ramps: foundationsRamps, forced: forcedFoundationDrafts } = createFoundationsRamps({
   gcd,
   lcm,
   randInt,
@@ -2285,28 +2285,82 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   }),
 };
 
-export function generateProblem(
+const FORCED_PATTERN_NODE: Record<string, string> = {
+  "place-value-expanded": "place-value",
+  "equivalent-numerator": "fraction-meaning",
+};
+
+function finishProblem(
   nodeId: string,
-  seed?: number,
+  seed: number,
+  difficulty: DifficultyLevel | undefined,
+  draft: ProblemDraft,
+): GeneratedProblem {
+  return {
+    ...draft,
+    id:
+      difficulty === undefined
+        ? `${nodeId}-${seed.toString(36)}`
+        : `${nodeId}-d${difficulty}-${seed.toString(36)}`,
+    nodeId,
+    targetSeconds: TARGET_SECONDS_BY_NODE[nodeId] ?? 24,
+    ...(difficulty === undefined ? {} : { difficulty }),
+  };
+}
+
+function generateUnfiltered(
+  nodeId: string,
+  seed: number,
   difficulty?: DifficultyLevel,
 ): GeneratedProblem {
   const fn = GENERATORS[nodeId];
   if (!fn) {
     throw new Error(`No generator registered for node "${nodeId}"`);
   }
+  return finishProblem(nodeId, seed, difficulty, fn(createRng(seed), difficulty));
+}
+
+function generateForced(
+  nodeId: string,
+  seed: number,
+  difficulty: DifficultyLevel | undefined,
+  patternId: string,
+): GeneratedProblem | null {
+  if (FORCED_PATTERN_NODE[patternId] !== nodeId) return null;
+  const build = forcedFoundationDrafts[patternId as keyof typeof forcedFoundationDrafts];
+  if (!build) return null;
+  return finishProblem(nodeId, seed, difficulty, build(createRng(seed)));
+}
+
+/**
+ * Walk up to 48 seeds at the requested difficulty until `patternId` appears.
+ * Forced families are checked only after that walk misses. A still-unmatched
+ * id returns the unfiltered problem.
+ */
+export function generatePinned(
+  nodeId: string,
+  seed: number,
+  difficulty: DifficultyLevel | undefined,
+  patternId: string,
+): GeneratedProblem {
+  const base = seed >>> 0;
+  for (let i = 0; i < 48; i += 1) {
+    const nextSeed = (base + i * 7919) >>> 0;
+    const problem = generateUnfiltered(nodeId, nextSeed, difficulty);
+    if (problem.patternId === patternId) return problem;
+  }
+  return generateForced(nodeId, base, difficulty, patternId) ?? generateUnfiltered(nodeId, base, difficulty);
+}
+
+export function generateProblem(
+  nodeId: string,
+  seed?: number,
+  difficulty?: DifficultyLevel,
+  patternId?: string,
+): GeneratedProblem {
   const actualSeed = seed ?? Math.floor(Math.random() * 0xffffffff);
-  const rng = createRng(actualSeed);
-  const draft = fn(rng, difficulty);
-  return {
-    ...draft,
-    id:
-      difficulty === undefined
-        ? `${nodeId}-${actualSeed.toString(36)}`
-        : `${nodeId}-d${difficulty}-${actualSeed.toString(36)}`,
-    nodeId,
-    targetSeconds: TARGET_SECONDS_BY_NODE[nodeId] ?? 24,
-    ...(difficulty === undefined ? {} : { difficulty }),
-  };
+  if (patternId) return generatePinned(nodeId, actualSeed, difficulty, patternId);
+  return generateUnfiltered(nodeId, actualSeed, difficulty);
 }
 
 export function generateProblemBatch(
