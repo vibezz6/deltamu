@@ -140,6 +140,68 @@ describe("sessionKeyAction", () => {
     ).toBe("check");
   });
 
+  it("continues an interlude on bare Enter and ignores H and 1–4", () => {
+    expect(sessionKeyAction(key({ key: "Enter", phase: "interlude" }))).toBe("continueInterlude");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          phase: "interlude",
+          answerMode: "type",
+          target: { tagName: "input", inputType: "text" },
+        }),
+      ),
+    ).toBe("continueInterlude");
+    expect(sessionKeyAction(key({ key: "h", phase: "interlude" }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "H", phase: "interlude" }))).toBe("ignore");
+    for (const keyName of ["1", "2", "3", "4"]) {
+      expect(sessionKeyAction(key({ key: keyName, phase: "interlude" }))).toBe("ignore");
+    }
+    expect(sessionKeyAction(key({ key: "x", phase: "interlude" }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "Enter", phase: "interlude", metaKey: true }))).toBe(
+      "ignore",
+    );
+    expect(sessionKeyAction(key({ key: "Enter", phase: "interlude", repeat: true }))).toBe(
+      "ignore",
+    );
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          phase: "interlude",
+          target: { tagName: "button", insideLinkOrButton: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          phase: "interlude",
+          target: { tagName: "a", insideLinkOrButton: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          phase: "interlude",
+          target: { tagName: "canvas", insideWorkbench: true },
+        }),
+      ),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(
+        key({
+          key: "h",
+          phase: "interlude",
+          target: { tagName: "canvas", insideWorkbench: true },
+        }),
+      ),
+    ).toBe("ignore");
+  });
+
   it("ignores H, 1–4, and Enter from a step field inside the workbench", () => {
     const target = { tagName: "input", inputType: "text", insideWorkbench: true };
     expect(sessionKeyAction(key({ key: "h", target }))).toBe("ignore");
