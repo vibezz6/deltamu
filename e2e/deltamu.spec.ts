@@ -1893,6 +1893,136 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
 
+  test("foundations concept labs stay interactive inside the viewport contract", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const nodeId of ["integers-negatives", "fraction-meaning", "percent-basics"]) {
+      await page.setViewportSize({ width: 375, height: 800 });
+      await page.goto(`/session/${nodeId}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const figures = page.getByRole("img", { name: /number line|fraction bar|tape diagram/i });
+      await expect(figures).toHaveCount(1);
+      const lab = page.getByRole("region", { name: /interactive lab/i });
+      await expect(lab.getByRole("img")).toHaveCount(1);
+      for (const size of [
+        { width: 375, height: 800 },
+        { width: 1280, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        await figures.scrollIntoViewIfNeeded();
+        const box = await figures.boundingBox();
+        expect(box, nodeId).toBeTruthy();
+        expect(box!.x).toBeGreaterThanOrEqual(-1);
+        expect(box!.y).toBeGreaterThanOrEqual(-1);
+        expect(box!.width).toBeGreaterThan(0);
+        expect(box!.height).toBeLessThanOrEqual(241);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+        await assertClean(size);
+      }
+    }
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/fraction-add-sub");
+    const fractionLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(fractionLab.getByRole("img", { name: /fraction bar/i })).toHaveCount(1);
+    await expect(fractionLab).toContainText("1/3 = 4/12");
+    await fractionLab.getByRole("slider", { name: "Scale (k)" }).fill("2");
+    await expect(fractionLab).toContainText("1/3 = 2/6");
+    await fractionLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(fractionLab).toContainText("1/3 = 4/12");
+    await expect(fractionLab).not.toContainText("1/3 = 2/6");
+    for (const size of [
+      { width: 375, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await assertClean(size);
+    }
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/signed-arithmetic");
+    const lineLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(lineLab.getByRole("img", { name: /number line/i })).toHaveCount(1);
+    await expect(lineLab).toContainText("Crosses zero and lands at -3");
+    const jump = lineLab.getByRole("slider", { name: "Signed jump" });
+    await expect(jump).toHaveAttribute("aria-valuetext", "-8");
+    await jump.fill("2");
+    await expect(lineLab).toContainText("Lands at 7");
+    await lineLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(jump).toHaveAttribute("aria-valuetext", "-8");
+    await expect(lineLab).toContainText("Crosses zero and lands at -3");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/proportions");
+    const tapeLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(tapeLab.getByRole("img", { name: /tape diagram/i })).toHaveCount(1);
+    await expect(tapeLab).toContainText("Ratio 5:8 scales to 20:32");
+    const scale = tapeLab.getByRole("slider", { name: "Scale factor" });
+    await scale.fill("2");
+    await expect(tapeLab).toContainText("Ratio 5:8 scales to 10:16");
+    await tapeLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(tapeLab).toContainText("Ratio 5:8 scales to 20:32");
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/percent-change");
+    const changeLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(changeLab.getByRole("img", { name: /tape diagram/i })).toHaveCount(1);
+    await expect(changeLab).toContainText("20% decrease ends at 40");
+    await changeLab.getByRole("slider", { name: "Percent change" }).fill("20");
+    await expect(changeLab).toContainText("20% increase ends at 60");
+    await changeLab.getByRole("button", { name: "Change", exact: true }).click();
+    await expect(changeLab).toContainText("20% decrease ends at 40");
+    await changeLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(changeLab).toContainText("20% decrease ends at 40");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/two-step-equations");
+    const balanceLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(balanceLab.getByRole("img")).toHaveCount(1);
+    await expect(balanceLab.getByRole("img", { name: /number line|fraction bar|tape diagram/i })).toHaveCount(0);
+    await expect(balanceLab).toContainText("Balanced · 3x - 5 = 16");
+    await balanceLab.getByRole("button", { name: "Add 5", exact: true }).click();
+    await expect(balanceLab).toContainText("Balanced · 3x = 21");
+    await balanceLab.getByRole("button", { name: "Divide by 3", exact: true }).click();
+    await expect(balanceLab).toContainText("Isolated · x = 7");
+    await balanceLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(balanceLab).toContainText("Balanced · 3x - 5 = 16");
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/graphing-systems");
+    const systemsLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(systemsLab.getByRole("img")).toHaveCount(1);
+    await expect(systemsLab.getByRole("img", { name: /number line|fraction bar|tape diagram/i })).toHaveCount(0);
+    await expect(systemsLab).toContainText("Lines intersect at (2, 3)");
+    const slope = systemsLab.getByRole("slider", { name: "Line 1 slope" });
+    await expect(slope).toHaveAttribute("aria-valuetext", "1");
+    await slope.fill("3");
+    await expect(systemsLab).toContainText("Lines intersect at (1, 4)");
+    const parallel = systemsLab.getByRole("button", { name: "Parallel", exact: true });
+    await parallel.click();
+    await expect(parallel).toHaveAttribute("aria-pressed", "true");
+    await expect(systemsLab).toContainText("Lines are parallel");
+    await systemsLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(slope).toHaveAttribute("aria-valuetext", "1");
+    await expect(systemsLab).toContainText("Lines intersect at (2, 3)");
+    for (const size of [
+      { width: 375, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
   test("a lesson pauses on worked example 2 when mastery enters the core band", async ({
     page,
   }) => {
