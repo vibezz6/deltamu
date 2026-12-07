@@ -2877,4 +2877,143 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Personal Math Vault search, freshness, and Show next hold at both viewports", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const day = 86_400_000;
+
+    async function assertCleanMap() {
+      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+        await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
+          "href",
+          `/session/quiz?tier=${tier}`,
+        );
+      }
+      await expect(page.getByRole("link", { name: "Tier 10 Stage Checkpoint" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/map");
+      await assertCleanMap();
+
+      const search = page.getByRole("searchbox", { name: "Find a topic" });
+      await search.fill("quadratic");
+      await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Place Value/ })).not.toBeVisible();
+      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+
+      await search.fill("");
+      await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+
+      const tier7 = page.getByRole("button", { name: "Tier 7", exact: true });
+      await tier7.click();
+      await expect(tier7).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Place Value/ })).not.toBeVisible();
+
+      const allTiers = page.getByRole("button", { name: "All", exact: true });
+      await allTiers.click();
+      await expect(allTiers).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+      await assertCleanMap();
+    }
+
+    const now = Date.now();
+    const dueRetrievability = Math.exp(-5 / 2);
+    expect(dueRetrievability).toBeLessThan(0.78);
+    const backup = {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": {
+          nodeId: "place-value",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 2,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now - 5 * day,
+          dueAt: now - day,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+        "quadratic-formula": {
+          nodeId: "quadratic-formula",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 40,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now,
+          dueAt: now + 6 * day,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+      },
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    };
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/settings");
+    const mathImport = page.locator("#deltamu-import-file");
+    await expect(mathImport.locator("xpath=..").getByRole("button", { name: "Import backup" })).toBeVisible();
+    await mathImport.setInputFiles({
+      name: "deltamu-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByRole("status")).toContainText(/Restored backup/);
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/map");
+      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+
+      const dueCard = page.getByRole("button", { name: /Place Value/ });
+      const freshCard = page.getByRole("button", { name: /Quadratic Formula/ });
+      await expect(dueCard).toContainText(/Due · \d+%/);
+      await expect(freshCard).toContainText(/Fresh · \d+%/);
+      await expect(dueCard.getByText("Next", { exact: true })).toBeVisible();
+      await expect(freshCard.getByText("Next", { exact: true })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Tier 7", exact: true }).click();
+      await expect(page.getByText("Next is hidden by the current filters")).toBeVisible();
+      await expect(dueCard).not.toBeVisible();
+      await page.getByRole("button", { name: "Show next" }).click();
+      await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(dueCard).toBeVisible();
+      await expect(dueCard.getByText("Next", { exact: true })).toBeVisible();
+      await expect(dueCard).toContainText(/Due · \d+%/);
+      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
