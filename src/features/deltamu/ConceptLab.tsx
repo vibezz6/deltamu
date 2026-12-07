@@ -4,6 +4,8 @@ import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
   analyzeComposition,
+  analyzeRadical,
+  analyzeRationalCancel,
   analyzeExpLog,
   analyzeExtremaParabola,
   analyzeLinear,
@@ -17,10 +19,13 @@ import {
   getConceptLabKind,
   COMPOSITION_WINDOW,
   EXP_LOG_WINDOW,
+  RADICAL_LEFTOVERS,
+  RATIONAL_WINDOW,
   PARABOLA_A_VALUES,
   UNIT_CIRCLE_PRESETS,
   type CompositionPreset,
   type ExpLogBase,
+  type RationalCancelPreset,
   type RiemannCurveId,
   type RiemannRule,
   type RightTrianglePreset,
@@ -91,6 +96,8 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <ExpLogLab />;
     case "composition":
       return <CompositionLab />;
+    case "radical-rational":
+      return <RadicalRationalLab />;
     default:
       return null;
   }
@@ -1795,6 +1802,373 @@ function CompositionLab() {
               </LabPresetButton>
             ))}
           </div>
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 15. RADICALS & RATIONALS
+// ============================================================================
+
+const CANCEL_PRESETS: Array<{ id: RationalCancelPreset; label: string }> = [
+  { id: "difference", label: "Difference" },
+  { id: "square", label: "Square" },
+];
+
+function RadicalRootFigure({
+  k,
+  leftover,
+  inside,
+}: {
+  k: number;
+  leftover: number;
+  inside: number;
+}) {
+  const grid = 146;
+  const cell = grid / k;
+  const left = 28;
+  const top = 34;
+  const tile = 16;
+  const gap = 4;
+  const cols = leftover > 5 ? 2 : 1;
+  const rows = Math.ceil(leftover / cols);
+  const blockW = cols * tile + (cols - 1) * gap;
+  const blockH = rows * tile + (rows - 1) * gap;
+  const packX = left + grid + 26;
+  const packY = top + Math.max(0, (grid - blockH) / 2);
+  const tiles: Array<{ x: number; y: number }> = [];
+  for (let index = 0; index < leftover; index += 1) {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    tiles.push({
+      x: packX + col * (tile + gap),
+      y: packY + row * (tile + gap),
+    });
+  }
+
+  return (
+    <g>
+      <text x={left} y={18} fill="var(--muted)" className="font-mono text-[11px]">
+        {`√${formatLabNum(inside)}`}
+      </text>
+      <rect
+        x={svgNum(left)}
+        y={svgNum(top)}
+        width={svgNum(grid)}
+        height={svgNum(grid)}
+        fill="var(--accent-bg)"
+        stroke="var(--accent)"
+        strokeWidth={1.75}
+      />
+      {Array.from({ length: Math.max(0, k - 1) }, (_, index) => {
+        const offset = (index + 1) * cell;
+        return (
+          <g key={`cell-${index}`}>
+            <line
+              x1={svgNum(left + offset)}
+              y1={svgNum(top)}
+              x2={svgNum(left + offset)}
+              y2={svgNum(top + grid)}
+              stroke="var(--accent)"
+              strokeWidth={1}
+            />
+            <line
+              x1={svgNum(left)}
+              y1={svgNum(top + offset)}
+              x2={svgNum(left + grid)}
+              y2={svgNum(top + offset)}
+              stroke="var(--accent)"
+              strokeWidth={1}
+            />
+          </g>
+        );
+      })}
+      <text
+        x={svgNum(left + grid / 2)}
+        y={svgNum(Math.min(top + grid + 16, PLOT_H - 8))}
+        textAnchor="middle"
+        fill="var(--ink)"
+        className="font-mono text-[11px]"
+      >
+        {`${formatLabNum(k)} × ${formatLabNum(k)}`}
+      </text>
+      {tiles.map((pos, index) => (
+        <rect
+          key={`leftover-${index}`}
+          x={svgNum(pos.x)}
+          y={svgNum(pos.y)}
+          width={tile}
+          height={tile}
+          fill="var(--accent)"
+        />
+      ))}
+      <text
+        x={svgNum(packX + blockW / 2)}
+        y={svgNum(Math.min(packY + blockH + 16, PLOT_H - 8))}
+        textAnchor="middle"
+        fill="var(--muted)"
+        className="font-mono text-[11px]"
+      >
+        {`n = ${formatLabNum(leftover)}`}
+      </text>
+    </g>
+  );
+}
+
+function RadicalRationalLab() {
+  const clipId = `radical-rational-${useId().replace(/:/g, "")}`;
+  const [mode, setMode] = useState<"root" | "cancel">("root");
+  const [k, setK] = useState(5);
+  const [leftover, setLeftover] = useState(2);
+  const [p, setP] = useState(3);
+  const [preset, setPreset] = useState<RationalCancelPreset>("difference");
+  const [probeX, setProbeX] = useState(3);
+
+  const radical = useMemo(() => analyzeRadical(k, leftover), [k, leftover]);
+  const rational = useMemo(
+    () => analyzeRationalCancel(p, preset, probeX),
+    [p, preset, probeX],
+  );
+
+  const { xMin, xMax, yMin, yMax } = RATIONAL_WINDOW;
+  const xSpan = xMax - xMin;
+  const ySpan = yMax - yMin;
+  const innerW = PLOT_W - 2 * PAD;
+  const innerH = PLOT_H - 2 * PAD;
+  const scale = Math.min(innerW / xSpan, innerH / ySpan);
+  const plotW = scale * xSpan;
+  const plotH = scale * ySpan;
+  const originX = PAD + (innerW - plotW) / 2;
+  const originY = PAD + (innerH - plotH) / 2;
+  const xToSvg = (px: number) => originX + ((px - xMin) / xSpan) * plotW;
+  const yToSvg = (py: number) => originY + plotH - ((py - yMin) / ySpan) * plotH;
+
+  const xTicks: number[] = [];
+  for (let tick = xMin; tick <= xMax; tick += 2) xTicks.push(tick);
+  const yTicks: number[] = [];
+  for (let tick = yMin; tick <= yMax; tick += 2) yTicks.push(tick);
+
+  const rootLabel = `Root mode, simplest form ${radical.simplifiedText}`;
+  const cancelLabel = `Cancel mode, simplest form ${rational.simplifiedText}, hole x = ${formatLabNum(rational.holeX)}`;
+  const showProbe = !rational.isUndefined && rational.y !== null;
+
+  return (
+    <ConceptLabShell
+      title="Radicals & Rationals"
+      statusText={mode === "root" ? radical.statusText : rational.statusText}
+      statusTone={
+        mode === "root" ? (radical.isWhole ? "ok" : "accent") : rational.isUndefined ? "warn" : "ok"
+      }
+      onReset={() => {
+        setMode("root");
+        setK(5);
+        setLeftover(2);
+        setP(3);
+        setPreset("difference");
+        setProbeX(3);
+      }}
+      visual={
+        mode === "root" ? (
+          <svg
+            viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+            role="img"
+            aria-label={rootLabel}
+            className="block h-auto max-h-[240px] w-full min-w-0 max-w-full"
+            fill="none"
+          >
+            <RadicalRootFigure k={radical.k} leftover={radical.leftover} inside={radical.inside} />
+          </svg>
+        ) : (
+          <svg
+            viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+            role="img"
+            aria-label={cancelLabel}
+            className="block h-auto max-h-[240px] w-full min-w-0 max-w-full"
+            fill="none"
+          >
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={originX} y={originY} width={plotW} height={plotH} />
+              </clipPath>
+            </defs>
+            <text x={12} y={16} fill="var(--muted)" className="font-mono text-[11px]">
+              {rational.simplifiedText}
+            </text>
+            <g clipPath={`url(#${clipId})`}>
+              {xTicks.map((tick) => (
+                <line
+                  key={`vx-${tick}`}
+                  x1={xToSvg(tick)}
+                  y1={yToSvg(yMin)}
+                  x2={xToSvg(tick)}
+                  y2={yToSvg(yMax)}
+                  stroke="var(--hairline)"
+                  strokeWidth={0.7}
+                />
+              ))}
+              {yTicks.map((tick) => (
+                <line
+                  key={`hy-${tick}`}
+                  x1={xToSvg(xMin)}
+                  y1={yToSvg(tick)}
+                  x2={xToSvg(xMax)}
+                  y2={yToSvg(tick)}
+                  stroke="var(--hairline)"
+                  strokeWidth={0.7}
+                />
+              ))}
+              <line
+                x1={xToSvg(xMin)}
+                y1={yToSvg(0)}
+                x2={xToSvg(xMax)}
+                y2={yToSvg(0)}
+                stroke="var(--hairline)"
+                strokeWidth={1.5}
+              />
+              <line
+                x1={xToSvg(0)}
+                y1={yToSvg(yMin)}
+                x2={xToSvg(0)}
+                y2={yToSvg(yMax)}
+                stroke="var(--hairline)"
+                strokeWidth={1.5}
+              />
+              {rational.curve.length > 1 ? (
+                <path
+                  d={toPath(rational.curve, xToSvg, yToSvg)}
+                  stroke="var(--accent)"
+                  strokeWidth={2.25}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              ) : null}
+              <circle
+                cx={xToSvg(rational.hole.x)}
+                cy={yToSvg(rational.hole.y)}
+                r={4.8}
+                fill="var(--surface)"
+                stroke="var(--warn)"
+                strokeWidth={1.8}
+              />
+              {showProbe ? (
+                <circle
+                  cx={xToSvg(rational.probeX)}
+                  cy={yToSvg(rational.y as number)}
+                  r={4.2}
+                  fill="var(--ok)"
+                />
+              ) : null}
+            </g>
+          </svg>
+        )
+      }
+      readout={
+        mode === "root" ? (
+          <div>
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {`√${formatLabNum(radical.inside)} = ${radical.simplifiedText}`}
+            </p>
+            <LabMetricRow
+              items={[
+                { label: "Inside", value: formatLabNum(radical.inside) },
+                { label: "Pulled out", value: formatLabNum(radical.k), tone: "accent" },
+                { label: "Simplest form", value: radical.simplifiedText, tone: "ok" },
+              ]}
+            />
+          </div>
+        ) : (
+          <div>
+            <p className="text-sm font-medium text-[var(--ink)]">
+              {`${rational.rawExprText} simplifies to ${rational.simplifiedText}.`}
+            </p>
+            <LabMetricRow
+              items={[
+                { label: "Simplified", value: rational.simplifiedText, tone: "accent" },
+                { label: "Hole", value: `x = ${formatLabNum(rational.holeX)}`, tone: "warn" },
+                {
+                  label: "Probe",
+                  value:
+                    rational.isUndefined || rational.y === null
+                      ? "Undefined"
+                      : `y = ${formatLabNum(rational.y)}`,
+                  tone: rational.isUndefined ? "warn" : "ok",
+                },
+              ]}
+            />
+          </div>
+        )
+      }
+      controls={
+        <>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lab mode">
+            <LabPresetButton active={mode === "root"} onClick={() => setMode("root")}>
+              Root
+            </LabPresetButton>
+            <LabPresetButton active={mode === "cancel"} onClick={() => setMode("cancel")}>
+              Cancel
+            </LabPresetButton>
+          </div>
+          {mode === "root" ? (
+            <>
+              <LabSlider
+                id="lab-radical-k"
+                label="Factor (k)"
+                valueText={formatLabNum(radical.k)}
+                min={2}
+                max={7}
+                step={1}
+                value={radical.k}
+                onChange={setK}
+              />
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Leftover under the radical">
+                {RADICAL_LEFTOVERS.map((n) => (
+                  <LabPresetButton
+                    key={n}
+                    active={radical.leftover === n}
+                    onClick={() => setLeftover(n)}
+                  >
+                    {n}
+                  </LabPresetButton>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cancel form">
+                {CANCEL_PRESETS.map((item) => (
+                  <LabPresetButton
+                    key={item.id}
+                    active={rational.preset === item.id}
+                    onClick={() => setPreset(item.id)}
+                  >
+                    {item.label}
+                  </LabPresetButton>
+                ))}
+              </div>
+              <LabSlider
+                id="lab-rational-p"
+                label="Constant (p)"
+                valueText={formatLabNum(rational.p)}
+                min={2}
+                max={8}
+                step={1}
+                value={rational.p}
+                onChange={setP}
+              />
+              <LabSlider
+                id="lab-rational-probe"
+                label="Probe (x)"
+                valueText={formatLabNum(rational.probeX)}
+                min={-8}
+                max={8}
+                step={1}
+                value={rational.probeX}
+                onChange={setProbeX}
+              />
+            </>
+          )}
         </>
       }
     />
