@@ -4,6 +4,7 @@ import {
   createDepthGenerators,
   DEPTH_TARGET_SECONDS,
 } from "./depthGenerators";
+import { createFoundationsRamps } from "./foundationsRamps";
 import { createUpperGenerators, UPPER_TARGET_SECONDS } from "./upperGenerators";
 import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
@@ -615,9 +616,22 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   ...UPPER_TARGET_SECONDS,
 };
 
+const foundationsRamps = createFoundationsRamps({
+  gcd,
+  lcm,
+  randInt,
+  pick,
+  makeChoices,
+  attachMentor,
+  formatFrac,
+  formatLinear,
+});
+
 const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLevel) => ProblemDraft> = {
   // TIER 1
-  "place-value": (rng) => {
+  "place-value": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["place-value"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["place-value"].mastery(rng);
     const digits = shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
     const th = digits[0]!;
     const hu = digits[1]!;
@@ -683,7 +697,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "multi-digit-ops": (rng) => {
+  "multi-digit-ops": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["multi-digit-ops"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["multi-digit-ops"].mastery(rng);
     if (rng() < 0.5) {
       const a = randInt(rng, 14, 38);
       const b = pick(rng, [12, 14, 15, 16, 18, 25]);
@@ -800,7 +816,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "factors-multiples": (rng) => {
+  "factors-multiples": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["factors-multiples"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["factors-multiples"].mastery(rng);
     if (rng() < 0.5) {
       const g = pick(rng, [4, 6, 8, 9, 12]);
       const p1 = pick(rng, [2, 3, 5]);
@@ -865,7 +883,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "integers-negatives": (rng) => {
+  "integers-negatives": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["integers-negatives"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["integers-negatives"].mastery(rng);
     const start = -randInt(rng, 2, 9);
     const move = randInt(rng, 4, 12);
     const end = start + move;
@@ -902,7 +922,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   },
 
   // TIER 2
-  "fraction-meaning": (rng) => {
+  "fraction-meaning": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["fraction-meaning"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["fraction-meaning"].mastery(rng);
     const k = pick(rng, [2, 3, 4, 5, 6]);
     const bases: [number, number][] = [[1, 2], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6]];
     const [n, d] = pick(rng, bases);
@@ -992,7 +1014,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "fraction-mul-div": (rng) => {
+  "fraction-mul-div": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["fraction-mul-div"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["fraction-mul-div"].mastery(rng);
     const isDiv = rng() < 0.45;
     const d1 = pick(rng, [2, 3, 4, 5, 6]);
     const n1 = randInt(rng, 1, d1 - 1);
@@ -1061,7 +1085,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "decimal-place-ops": (rng) => {
+  "decimal-place-ops": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["decimal-place-ops"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["decimal-place-ops"].mastery(rng);
     if (rng() < 0.5) {
       const a = randInt(rng, 12, 65) / 10;
       const b = randInt(rng, 15, 89) / 100;
@@ -1118,7 +1144,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "fractions-decimals-conv": (rng) => {
+  "fractions-decimals-conv": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["fractions-decimals-conv"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["fractions-decimals-conv"].mastery(rng);
     const bank: Array<[number, number, string]> = [
       [1, 4, "0.25"],
       [3, 4, "0.75"],
@@ -1254,7 +1282,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   },
 
   // TIER 3
-  "ratios-rates": (rng) => {
+  "ratios-rates": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["ratios-rates"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["ratios-rates"].mastery(rng);
     const rate = randInt(rng, 12, 28);
     const hours = randInt(rng, 3, 7);
     const pay = rate * hours;
@@ -1282,7 +1312,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  proportions: (rng) => {
+  proportions: (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["proportions"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["proportions"].mastery(rng);
     const a = randInt(rng, 2, 7);
     let b = randInt(rng, 3, 9);
     while (b === a) b = randInt(rng, 3, 9);
@@ -1313,7 +1345,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "percent-basics": (rng) => {
+  "percent-basics": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["percent-basics"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["percent-basics"].mastery(rng);
     const pct = pick(rng, [10, 15, 20, 25, 30, 40, 50, 75]);
     const whole = pick(rng, [40, 60, 80, 120, 160, 200, 240]);
     const part = (pct * whole) / 100;
@@ -1354,7 +1388,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "percent-change": (rng) => {
+  "percent-change": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["percent-change"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["percent-change"].mastery(rng);
     const price = pick(rng, [40, 50, 60, 80, 100, 120, 200]);
     const disc = pick(rng, [10, 15, 20, 25, 30]);
     const discount = (price * disc) / 100;
@@ -1388,7 +1424,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "word-problem-modeling": (rng) => {
+  "word-problem-modeling": (rng, difficulty) => {
+    if (difficulty === 1) return foundationsRamps["word-problem-modeling"].warmup(rng);
+    if (difficulty === 3) return foundationsRamps["word-problem-modeling"].mastery(rng);
     const speed = pick(rng, [45, 50, 55, 60, 65]);
     const h1 = pick(rng, [2, 3]);
     const h2 = pick(rng, [4, 5, 6]);
