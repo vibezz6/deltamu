@@ -66,6 +66,22 @@ async function answerPreviewLayout(preview: Locator) {
   });
 }
 
+/** Metric readouts must wrap inside the narrowed Scratchpad column, never ellipsize. */
+async function expectMetricFits(scope: Locator, text: string): Promise<void> {
+  const cell = scope.locator("dd", { hasText: text });
+  await expect(cell).toHaveCount(1);
+  const fit = await cell.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      textOverflow: style.textOverflow,
+    };
+  });
+  expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth + 1);
+  expect(fit.textOverflow).not.toBe("ellipsis");
+}
+
 /**
  * Controlled range inputs can drop Playwright's fill while a session route is
  * still compiling. Set the value through the native setter so React hears it,
@@ -2683,6 +2699,15 @@ test.describe("DeltaMu core UI", () => {
       await expect(lab).toContainText("log₂(2) = 1");
       await expect(lab).toContainText("Base 2 · each +1 in x doubles the height");
 
+      if (size.width === 1280) {
+        const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
+        await expect(scratchpad).toBeVisible();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "false");
+        await scratchpad.click();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "true");
+      }
+      await expectMetricFits(lab, "log₂(2) = 1");
+
       const slider = lab.getByRole("slider", { name: "Input (x)" });
       await expect(slider).toHaveAttribute("min", "-2");
       await expect(slider).toHaveAttribute("max", "2");
@@ -2695,11 +2720,13 @@ test.describe("DeltaMu core UI", () => {
       );
       await fillRange(slider, "0", lab, "e^0 = 1");
       await expect(lab).toContainText("ln(1) = 0");
+      await expectMetricFits(lab, "ln(1) = 0");
       await expect(lab).toContainText("its slope equals its height");
       await expect(lab).toContainText("own derivative");
 
       await lab.getByRole("button", { name: "Base 10", exact: true }).click();
       await fillRange(slider, "2", lab, "log₁₀(100) = 2");
+      await expectMetricFits(lab, "log₁₀(100) = 2");
       await expect(lab).toContainText("100");
       await expect(lab).toContainText("10^2 = 100");
       await expect(lab).toContainText("value above the window");
@@ -2727,6 +2754,24 @@ test.describe("DeltaMu core UI", () => {
       await assertClean(size);
     }
 
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("linear-systems scratchpad keeps y = x + 1 fully visible", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/linear-systems");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Systems of Two Linear Equations" }),
+    ).toBeVisible();
+    const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
+    await expect(scratchpad).toBeVisible();
+    await expect(scratchpad).toHaveAttribute("aria-pressed", "false");
+    await scratchpad.click();
+    await expect(scratchpad).toHaveAttribute("aria-pressed", "true");
+    const lab = page.getByRole("region", { name: "Interactive lab: Two Lines" });
+    await expect(lab).toBeVisible();
+    await expectMetricFits(lab, "y = x + 1");
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 });
