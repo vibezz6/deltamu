@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  analyzeComposition,
   analyzeExpLog,
   analyzeExtremaParabola,
   analyzeFractionBars,
@@ -19,6 +20,7 @@ import {
   hasConceptLab,
   initialBalance,
   snapNonZeroA,
+  type CompositionPreset,
   type ExpLogBase,
   type RatioTapeMode,
 } from "./conceptLabMath";
@@ -533,7 +535,10 @@ describe("conceptLabMath", () => {
     expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
     expect(hasConceptLab("pythagorean-theorem")).toBe(false);
     expect(getConceptLabKind("integer-exponents")).toBeNull();
-    expect(getConceptLabKind("function-composition-inverses")).toBeNull();
+    expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
+    expect(hasConceptLab("function-composition-inverses")).toBe(true);
+    expect(getConceptLabKind("complex-numbers")).toBeNull();
+    expect(getConceptLabKind("trig-identities-equations")).toBe("unit-circle");
   });
 
   it("keeps the exponential and log as inverses inside the plot window", () => {
@@ -622,6 +627,141 @@ describe("conceptLabMath", () => {
     expect(analyzeExpLog(-9, 10).x).toBe(-2);
     expect(analyzeExpLog(1, 10).clipped).toBe(true);
     expect(analyzeExpLog(0.5, 10).clipped).toBe(false);
+  });
+
+  it("maps composition onto function composition and leaves the neighboring nodes alone", () => {
+    expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
+    expect(hasConceptLab("function-composition-inverses")).toBe(true);
+    expect(getConceptLabKind("trig-identities-equations")).toBe("unit-circle");
+    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("complex-numbers")).toBeNull();
+    expect(hasConceptLab("complex-numbers")).toBe(false);
+  });
+
+  it("composes the scale, shift, twice, and inverse presets", () => {
+    const scale = analyzeComposition(1, "scale");
+    expect(scale.preset).toBe("scale");
+    expect(scale.x).toBe(1);
+    expect(scale.inner).toBe(5);
+    expect(scale.outer).toBe(13);
+    expect(scale.fText).toBe("2x + 3");
+    expect(scale.gText).toBe("x + 4");
+    expect(scale.fgText).toBe("2x + 11");
+    // g(f(x)) = (2x + 3) + 4 = 2x + 7. The orders differ.
+    expect(scale.gfText).toBe("2x + 7");
+    expect(scale.orderDiffers).toBe(true);
+    expect(scale.summaryText).toContain("g(1) = 5");
+    expect(scale.summaryText).toContain("f(5) = 13");
+    expect(scale.statusText.toLowerCase()).toContain("order matters");
+    expect(scale.statusText.toLowerCase()).toContain("chain rule");
+    expect(scale.clipped).toBe(true);
+
+    const shifts = analyzeComposition(1, "shifts");
+    expect(shifts.fgText).toBe("x + 7");
+    expect(shifts.gfText).toBe("x + 7");
+    expect(shifts.orderDiffers).toBe(false);
+    expect(shifts.outer).toBe(8);
+    expect(shifts.clipped).toBe(false);
+    for (const x of [-2, 0, 1, 4, 6]) {
+      const row = analyzeComposition(x, "shifts");
+      expect(row.outer).toBe(x + 7);
+      expect(row.orderDiffers).toBe(false);
+    }
+
+    const twice = analyzeComposition(1, "twice");
+    expect(twice.twiceText).toBe("4x + 9");
+    expect(twice.trapText).toBe("4x + 6");
+    expect(twice.inner).toBe(5);
+    expect(twice.outer).toBe(13);
+    expect(twice.statusText).toContain("dropping the outer +3");
+    expect(twice.statusText).toContain("4x + 9");
+    expect(twice.statusText).toContain("4x + 6");
+
+    const inverse = analyzeComposition(4, "inverse");
+    expect(inverse.y).toBe(11);
+    expect(inverse.inverse).toBe(4);
+    expect(inverse.identityHolds).toBe(true);
+    expect(inverse.inverseText).toBe("f⁻¹(11) = 4");
+    expect(inverse.statusText).toContain("y = x");
+    expect(inverse.clipped).toBe(true);
+
+    for (const row of [scale, shifts, twice, inverse]) {
+      expectFiniteNumbers(row);
+      const blob = [
+        row.fText,
+        row.gText,
+        row.fgText,
+        row.gfText,
+        row.twiceText,
+        row.trapText,
+        row.inverseText,
+        row.summaryText,
+        row.statusText,
+      ].join(" ");
+      expect(blob).not.toMatch(/NaN|Infinity|\$|\bGED\b/);
+    }
+  });
+
+  it("keeps a zero slope from dividing by zero", () => {
+    const presets: CompositionPreset[] = ["scale", "shifts", "twice", "inverse"];
+    for (const preset of presets) {
+      expect(() => analyzeComposition(4, preset, 0)).not.toThrow();
+      const row = analyzeComposition(4, preset, 0);
+      expect(row.inverse).toBeNull();
+      expect(row.identityHolds).toBe(false);
+      expect(row.statusText).toContain("no inverse");
+      expect(row.inverseText).toContain("no inverse");
+      expectFiniteNumbers(row);
+      expect(`${row.statusText} ${row.inverseText}`).not.toMatch(/NaN|Infinity|\$/);
+    }
+
+    const flat = analyzeComposition(4, "inverse", 0);
+    expect(flat.y).toBe(3);
+    expect(flat.secondaryCurve).toEqual([]);
+    expect(flat.primaryCurve.length).toBeGreaterThan(0);
+    expect(analyzeComposition(1, "scale", Number.NaN).fgText).toBe("2x + 11");
+  });
+
+  it("falls back to x = 1 and scale, and keeps sampled curves inside the window", () => {
+    for (const raw of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const row = analyzeComposition(raw, "scale");
+      expect(row.x).toBe(1);
+      expect(row.preset).toBe("scale");
+      expect(row.fgText).toBe("2x + 11");
+      expectFiniteNumbers(row);
+    }
+
+    const badPreset = analyzeComposition(3, "bogus" as CompositionPreset);
+    expect(badPreset.preset).toBe("scale");
+    expect(badPreset.x).toBe(3);
+    expect(badPreset.fgText).toBe("2x + 11");
+
+    expect(analyzeComposition(100, "twice").x).toBe(6);
+    expect(analyzeComposition(-100, "shifts").x).toBe(-6);
+    expect(analyzeComposition(-6, "scale").x).toBe(-6);
+    expect(analyzeComposition(6, "inverse").x).toBe(6);
+
+    const presets: CompositionPreset[] = ["scale", "shifts", "twice", "inverse"];
+    for (const preset of presets) {
+      const row = analyzeComposition(1, preset);
+      expect(row.primaryCurve.length).toBeGreaterThan(1);
+      const points = [...row.primaryCurve, ...row.secondaryCurve, ...row.marks];
+      expect(points.length).toBeGreaterThan(0);
+      for (const pt of points) {
+        expect(Number.isFinite(pt.x)).toBe(true);
+        expect(Number.isFinite(pt.y)).toBe(true);
+        expect(pt.x).toBeGreaterThanOrEqual(-6);
+        expect(pt.x).toBeLessThanOrEqual(6);
+        expect(pt.y).toBeGreaterThanOrEqual(-8);
+        expect(pt.y).toBeLessThanOrEqual(8);
+      }
+    }
+
+    expect(analyzeComposition(1, "scale").clipped).toBe(true);
+    expect(analyzeComposition(-2, "scale").clipped).toBe(false);
+    expect(analyzeComposition(-2, "scale").y).toBe(7);
   });
 });
 
