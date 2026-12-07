@@ -68,6 +68,8 @@ const DIAGRAM_NODES = [
   "right-triangle-trig",
 ] as const;
 
+const DIAGRAM_NODE_SET = new Set<string>(DIAGRAM_NODES);
+
 describe("DeltaMu Dynamic Problem Generators", () => {
   it("registers a working generator for every node in the graph", () => {
     const registered = new Set(getRegisteredGeneratorIds());
@@ -380,6 +382,24 @@ const FLAGSHIP_NODES = [
   "two-step-equations",
   "multi-step-equations",
   "linear-inequalities",
+  "exponents-roots",
+  "scientific-notation",
+  "algebra-expressions",
+  "like-terms-distributive",
+  "integer-exponents",
+  "one-step-equations",
+  "slope-intercept",
+  "linear-systems",
+  "perimeter-area",
+  "circles",
+  "angles-triangles",
+  "pythagorean-theorem",
+  "stats-probability",
+  "distance-midpoint",
+  "parallel-transversals",
+  "similar-triangles",
+  "surface-area-volume",
+  "right-triangle-trig",
   "factoring-quadratics",
   "polynomial-operations",
   "quadratic-formula",
@@ -463,6 +483,51 @@ function readPlacePrompt(prompt: string): { digit: string; num: string; place: n
   const digit = match?.[1] ?? "";
   const num = (match?.[2] ?? "").replace(/,/g, "");
   return { digit, num, place: num.length - 1 - num.indexOf(digit) };
+}
+
+function diagramLabels(diagram: NonNullable<GeneratedProblem["diagram"]>): string[] {
+  switch (diagram.kind) {
+    case "coordinate":
+      return [
+        ...(diagram.label ? [diagram.label] : []),
+        ...(diagram.points ?? []).flatMap((point) => (point.label ? [point.label] : [])),
+      ];
+    case "rectangle":
+      return [diagram.wLabel, diagram.hLabel, diagram.areaLabel].filter((label): label is string => Boolean(label));
+    case "circle":
+      return diagram.label ? [diagram.label] : [];
+    case "angle":
+      return diagram.label ? [diagram.label] : [`${diagram.degrees}°`];
+    case "right-triangle":
+      return [diagram.adjacent, diagram.opposite, diagram.hypotenuse, diagram.angle ?? ""].filter((label) => label.length > 0);
+    case "similar":
+      return [diagram.leftBase, diagram.leftHeight, diagram.rightBase, diagram.rightHeight];
+    case "prism":
+      return [diagram.length, diagram.width, diagram.height];
+    default:
+      return [];
+  }
+}
+
+function assertCleanDiagram(problem: GeneratedProblem) {
+  const diagram = problem.diagram;
+  expect(diagram, problem.prompt).toBeTruthy();
+  if (!diagram) return;
+  const raw = JSON.stringify(diagram);
+  expect(raw, problem.prompt).not.toContain("$");
+  expect(raw, problem.prompt).not.toContain("currentColor");
+  expect(raw, problem.prompt).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
+  const labels = diagramLabels(diagram);
+  expect(labels, problem.prompt).not.toContain(problem.answer);
+  for (const accepted of problem.acceptableAnswers ?? []) {
+    expect(labels, `${problem.prompt} :: ${accepted}`).not.toContain(accepted);
+  }
+  if (diagram.kind === "transversal") {
+    expect(diagram.ask, problem.prompt).not.toBe(diagram.given);
+  }
+  if (diagram.kind === "circle") {
+    expect(String(diagram.radius), problem.prompt).not.toBe(problem.answer);
+  }
 }
 
 function assertRampFigure(problem: GeneratedProblem) {
@@ -560,12 +625,17 @@ describe("mastery difficulty ramps", () => {
   });
 
   it("separates warm-up from the mastery check on every flagship node", () => {
+    const factoringModes = new Set<string>();
     for (const nodeId of FLAGSHIP_NODES) {
       for (let s = 1; s <= 25; s++) {
         const seed = s * 1013 + nodeId.length * 37;
         const warm = generateProblem(nodeId, seed, 1);
         const hard = generateProblem(nodeId, seed, 3);
         expect(warm.prompt, nodeId).not.toBe(hard.prompt);
+        if (DIAGRAM_NODE_SET.has(nodeId)) {
+          assertCleanDiagram(warm);
+          assertCleanDiagram(hard);
+        }
 
         if (
           nodeId === "place-value" ||
@@ -872,9 +942,153 @@ describe("mastery difficulty ramps", () => {
           expect(hard.answer).toMatch(/^x >= /);
           expect(hard.mistakePatterns?.some((item) => item.id === "forgot-inequality-flip")).toBe(true);
         }
+        if (nodeId === "exponents-roots") {
+          expect(warm.prompt).toMatch(/\\sqrt\{\d+\}/);
+          expect(warm.prompt).not.toContain("^");
+          expect(hard.prompt).toContain("^3");
+          expect(hard.prompt).toContain("\\sqrt");
+        }
+        if (nodeId === "scientific-notation") {
+          expect(warm.prompt).toMatch(/\$\d \\times 10\^\{[12]\}\$/);
+          expect(hard.prompt).toMatch(/\$\d\.\d \\times 10\^\{[45]\}\$/);
+        }
+        if (nodeId === "algebra-expressions") {
+          expect(warm.prompt).toMatch(/Evaluate \$x \+ \d+\$/);
+          expect(warm.prompt).not.toContain("x^2");
+          expect(hard.prompt).toContain("x^2");
+        }
+        if (nodeId === "like-terms-distributive") {
+          expect(warm.prompt).toMatch(/Simplify \$\d+x \+ \d+x\$\./);
+          expect(warm.prompt).not.toContain("(");
+          expect(hard.prompt).toContain("- (");
+        }
+        if (nodeId === "integer-exponents") {
+          expect(warm.prompt).toContain("\\cdot");
+          expect(warm.prompt).not.toContain("\\div");
+          expect(hard.prompt).toContain("\\div");
+          expect(hard.prompt).toContain(")^{");
+        }
+        if (nodeId === "one-step-equations") {
+          expect(warm.prompt).toMatch(/\$x - \d+ = \d+\$/);
+          expect(hard.prompt).toContain("\\frac{x}");
+        }
+        if (nodeId === "slope-intercept") {
+          expect(warm.prompt).toContain("What is its slope?");
+          expect(warm.diagram?.kind).toBe("coordinate");
+          expect(hard.prompt).toContain("slope-intercept");
+          expect(hard.answer).toMatch(/^-\d+x \+ \d+$/);
+          expect(hard.diagram?.kind).toBe("coordinate");
+        }
+        if (nodeId === "linear-systems") {
+          expect(warm.prompt).toContain("What is $x$?");
+          expect(warm.prompt).toMatch(/\$y = \d+\$/);
+          expect(hard.prompt).toContain("2x");
+          expect(hard.answer).toMatch(/^\(\d+, \d+\)$/);
+          expect(hard.diagram?.kind).toBe("coordinate");
+        }
+        if (nodeId === "perimeter-area") {
+          expect(warm.prompt).toContain("square");
+          expect(warm.prompt).toContain("perimeter");
+          expect(hard.prompt).toContain("width");
+          if (hard.diagram?.kind === "rectangle") expect(hard.diagram.hLabel).toBe("?");
+        }
+        if (nodeId === "circles") {
+          expect(warm.prompt).toContain("diameter");
+          expect(warm.prompt).not.toContain("area");
+          const radius = warm.prompt.match(/radius \$(\d+)\$/);
+          expect(radius, warm.prompt).toBeTruthy();
+          expect(warm.answer).toBe(String(2 * Number(radius?.[1])));
+          expect(hard.prompt).toContain("area");
+          expect(hard.prompt).toContain("diameter");
+          const diameter = hard.prompt.match(/diameter \$(\d+)\$/);
+          expect(diameter, hard.prompt).toBeTruthy();
+          const d = Number(diameter?.[1]);
+          expect(d % 2).toBe(0);
+          const r = d / 2;
+          const hundredths = 314 * r * r;
+          const whole = Math.trunc(hundredths / 100);
+          const frac = hundredths % 100;
+          const expected =
+            frac === 0
+              ? String(whole)
+              : frac % 10 === 0
+                ? `${whole}.${frac / 10}`
+                : `${whole}.${String(frac).padStart(2, "0")}`;
+          expect(hard.answer).toBe(expected);
+        }
+        if (nodeId === "angles-triangles") {
+          expect(warm.prompt).toContain("complement");
+          expect(hard.prompt).toContain("exterior");
+        }
+        if (nodeId === "pythagorean-theorem") {
+          expect(warm.prompt).toContain("hypotenuse");
+          expect(hard.prompt).toContain("other leg");
+          if (warm.diagram?.kind === "right-triangle") expect(warm.diagram.hypotenuse).toBe("?");
+          if (hard.diagram?.kind === "right-triangle") expect(hard.diagram.opposite).toBe("?");
+        }
+        if (nodeId === "stats-probability") {
+          expect(warm.prompt).toContain("mean");
+          expect(hard.prompt).toContain("not");
+          expect(hard.formatConstraint).toBe("simplified-fraction");
+        }
+        if (nodeId === "distance-midpoint") {
+          expect(warm.prompt).toContain("distance");
+          const points = [...warm.prompt.matchAll(/\((\d+), (\d+)\)/g)];
+          expect(points).toHaveLength(2);
+          expect(points[0]?.[2]).toBe(points[1]?.[2]);
+          expect(hard.prompt).toContain("midpoint");
+          expect(hard.answer).toMatch(/^\(\d+, \d+\)$/);
+        }
+        if (nodeId === "parallel-transversals") {
+          expect(warm.prompt).toContain("corresponding");
+          expect(hard.prompt).toContain("consecutive");
+          if (warm.diagram?.kind === "transversal") expect(warm.diagram.ask).not.toBe(warm.diagram.given);
+          if (hard.diagram?.kind === "transversal") expect(hard.diagram.ask).not.toBe(hard.diagram.given);
+        }
+        if (nodeId === "similar-triangles") {
+          expect(warm.prompt).toContain("larger height");
+          expect(hard.prompt).toContain("smaller height");
+          if (warm.diagram?.kind === "similar") expect(warm.diagram.rightHeight).toBe("?");
+          if (hard.diagram?.kind === "similar") expect(hard.diagram.leftHeight).toBe("?");
+        }
+        if (nodeId === "surface-area-volume") {
+          expect(warm.prompt).toContain("cube");
+          expect(warm.prompt).toContain("volume");
+          expect(hard.prompt).toContain("height");
+          if (hard.diagram?.kind === "prism") expect(hard.diagram.height).toBe("?");
+        }
+        if (nodeId === "right-triangle-trig") {
+          expect(warm.prompt).toContain("\\sin");
+          expect(warm.prompt).not.toContain("\\cos");
+          expect(hard.prompt).toContain("\\cos");
+          expect(hard.prompt).toContain("adjacent");
+          if (hard.diagram?.kind === "right-triangle") expect(hard.diagram.adjacent).toBe("?");
+        }
         if (nodeId === "factoring-quadratics") {
           expect(warm.answer).toMatch(/^\(x\+\d+\)\(x\+\d+\)$/);
-          expect(hard.answer).toMatch(/^\(2x\+\d+\)\(x\+\d+\)$/);
+          let mode = "";
+          if (/^\(2x\+\d+\)\(x\+\d+\)$/.test(hard.answer)) mode = "non-monic";
+          else if (/^\(x-\d+\)\(x\+\d+\)$/.test(hard.answer)) mode = "difference";
+          else if (/^\d+\(\d+x\+\d+\)$/.test(hard.answer)) mode = "gcf";
+          expect(mode, hard.answer).not.toBe("");
+          factoringModes.add(mode);
+          const swapped = (hard.acceptableAnswers ?? []).find((item) => item !== hard.answer);
+          expect(swapped, hard.answer).toBeTruthy();
+          expect(
+            checkMathAnswer(swapped ?? "", hard.answer, hard.acceptableAnswers),
+            `${hard.answer} ~ ${swapped}`,
+          ).toBe(true);
+          expect(hard.mistakePatterns?.length ?? 0, hard.answer).toBeGreaterThanOrEqual(1);
+          for (const mistake of hard.mistakePatterns ?? []) {
+            expect(
+              checkMathAnswer(mistake.answer, hard.answer, hard.acceptableAnswers),
+              `${mistake.answer} ~ ${hard.answer}`,
+            ).toBe(false);
+          }
+          if (hard.diagram?.kind === "rectangle") {
+            expect(hard.diagram.wLabel).toBe("?");
+            expect(hard.diagram.hLabel).toBe("?");
+          }
         }
         if (nodeId === "polynomial-operations") {
           expect(warm.prompt.startsWith("Add")).toBe(true);
@@ -989,6 +1203,7 @@ describe("mastery difficulty ramps", () => {
         }
       }
     }
+    expect([...factoringModes].sort()).toEqual(["difference", "gcf", "non-monic"]);
   });
 
   it("emits a non-spoiling graph preset only for allowlisted patterns", () => {

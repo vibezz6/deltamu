@@ -4,7 +4,9 @@ import {
   createDepthGenerators,
   DEPTH_TARGET_SECONDS,
 } from "./depthGenerators";
+import { createAlgebraRamps } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
+import { createGeometryRamps } from "./geometryRamps";
 import { createUpperGenerators, UPPER_TARGET_SECONDS } from "./upperGenerators";
 import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
@@ -619,6 +621,24 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
 const foundationsRamps = createFoundationsRamps({
   gcd,
   lcm,
+  randInt,
+  pick,
+  makeChoices,
+  attachMentor,
+  formatFrac,
+  formatLinear,
+});
+
+const algebraRamps = createAlgebraRamps({
+  randInt,
+  pick,
+  makeChoices,
+  attachMentor,
+  formatFrac,
+  formatLinear,
+});
+
+const geometryRamps = createGeometryRamps({
   randInt,
   pick,
   makeChoices,
@@ -1462,7 +1482,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   },
 
   // TIER 4
-  "exponents-roots": (rng) => {
+  "exponents-roots": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["exponents-roots"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["exponents-roots"].mastery(rng);
     const base = randInt(rng, 2, 5);
     const exp = base <= 3 ? 3 : 2;
     const rootBase = randInt(rng, 4, 11);
@@ -1499,7 +1521,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "scientific-notation": (rng) => {
+  "scientific-notation": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["scientific-notation"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["scientific-notation"].mastery(rng);
     const a = randInt(rng, 12, 89) / 10;
     const n = randInt(rng, 2, 4);
     const val = Math.round(a * Math.pow(10, n));
@@ -1532,7 +1556,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "algebra-expressions": (rng) => {
+  "algebra-expressions": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["algebra-expressions"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["algebra-expressions"].mastery(rng);
     const a = randInt(rng, 2, 6);
     const b = randInt(rng, 1, 9);
     const x = randInt(rng, 2, 7);
@@ -1569,7 +1595,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "like-terms-distributive": (rng) => {
+  "like-terms-distributive": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["like-terms-distributive"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["like-terms-distributive"].mastery(rng);
     const k = randInt(rng, 2, 5);
     const a = randInt(rng, 2, 4);
     const b = randInt(rng, 1, 5);
@@ -1605,7 +1633,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "integer-exponents": (rng) => {
+  "integer-exponents": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["integer-exponents"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["integer-exponents"].mastery(rng);
     const p = randInt(rng, 3, 6);
     const q = randInt(rng, 2, 5);
     const r = randInt(rng, 1, p + q - 1);
@@ -1637,7 +1667,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   },
 
   // TIER 5
-  "one-step-equations": (rng) => {
+  "one-step-equations": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["one-step-equations"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["one-step-equations"].mastery(rng);
     if (rng() < 0.5) {
       const x = randInt(rng, 3, 18);
       const b = randInt(rng, 4, 15);
@@ -1829,7 +1861,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "slope-intercept": (rng) => {
+  "slope-intercept": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["slope-intercept"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["slope-intercept"].mastery(rng);
     const x1 = randInt(rng, 0, 3);
     const run = randInt(rng, 2, 4);
     const m = randInt(rng, 2, 5);
@@ -1870,7 +1904,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "linear-systems": (rng) => {
+  "linear-systems": (rng, difficulty) => {
+    if (difficulty === 1) return algebraRamps["linear-systems"].warmup(rng);
+    if (difficulty === 3) return algebraRamps["linear-systems"].mastery(rng);
     const x = randInt(rng, 2, 9);
     const y = randInt(rng, 1, 7);
     const sum = x + y;
@@ -1914,7 +1950,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   },
 
   // TIER 6
-  "perimeter-area": (rng) => {
+  "perimeter-area": (rng, difficulty) => {
+    if (difficulty === 1) return geometryRamps["perimeter-area"].warmup(rng);
+    if (difficulty === 3) return geometryRamps["perimeter-area"].mastery(rng);
     const isTri = rng() < 0.45;
     if (!isTri) {
       const l = randInt(rng, 5, 14);
@@ -1981,7 +2019,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  circles: (rng) => {
+  circles: (rng, difficulty) => {
+    if (difficulty === 1) return geometryRamps.circles.warmup(rng);
+    if (difficulty === 3) return geometryRamps.circles.mastery(rng);
     const r = randInt(rng, 3, 8);
     if (rng() < 0.5) {
       const area = Number((3.14 * r * r).toFixed(2));
@@ -2048,7 +2088,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "angles-triangles": (rng) => {
+  "angles-triangles": (rng, difficulty) => {
+    if (difficulty === 1) return geometryRamps["angles-triangles"].warmup(rng);
+    if (difficulty === 3) return geometryRamps["angles-triangles"].mastery(rng);
     const a1 = randInt(rng, 25, 75);
     const a2 = randInt(rng, 30, 80);
     const a3 = 180 - a1 - a2;
@@ -2079,7 +2121,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "pythagorean-theorem": (rng) => {
+  "pythagorean-theorem": (rng, difficulty) => {
+    if (difficulty === 1) return geometryRamps["pythagorean-theorem"].warmup(rng);
+    if (difficulty === 3) return geometryRamps["pythagorean-theorem"].mastery(rng);
     const triples: [number, number, number][] = [
       [3, 4, 5],
       [6, 8, 10],
@@ -2152,7 +2196,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     );
   },
 
-  "stats-probability": (rng) => {
+  "stats-probability": (rng, difficulty) => {
+    if (difficulty === 1) return geometryRamps["stats-probability"].warmup(rng);
+    if (difficulty === 3) return geometryRamps["stats-probability"].mastery(rng);
     if (rng() < 0.5) {
       const mean = randInt(rng, 6, 15);
       const d1 = randInt(rng, 1, 4);

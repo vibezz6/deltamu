@@ -1,5 +1,6 @@
 import type { CoordinateSpec } from "@/features/stem/sampleLessons";
 import type { DifficultyLevel } from "./difficulty";
+import { createGeometryRamps } from "./geometryRamps";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
 type Rng = () => number;
@@ -108,6 +109,14 @@ export function createDepthGenerators(
   tools: DepthTools,
 ): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
+  const geometryRamps = createGeometryRamps({
+    randInt,
+    pick,
+    makeChoices,
+    attachMentor,
+    formatFrac,
+    formatLinear,
+  });
 
   function factoringWarmup(rng: Rng): ProblemDraft {
     const pairs: readonly [number, number][] = [
@@ -156,7 +165,7 @@ export function createDepthGenerators(
     );
   }
 
-  function factoringMastery(rng: Rng): ProblemDraft {
+  function factoringNonMonic(rng: Rng): ProblemDraft {
     const p = randInt(rng, 1, 5);
     let q = randInt(rng, 1, 6);
     if (q === p) q = q === 6 ? 1 : q + 1;
@@ -201,6 +210,118 @@ export function createDepthGenerators(
         },
       ],
     );
+  }
+
+  function factoringDifference(rng: Rng): ProblemDraft {
+    const n = randInt(rng, 2, 9);
+    const square = n * n;
+    const expr = `x^2 - ${square}`;
+    const answer = `(x-${n})(x+${n})`;
+    const reversed = `(x+${n})(x-${n})`;
+    const bothMinus = `(x-${n})(x-${n})`;
+    const bothPlus = `(x+${n})(x+${n})`;
+    return attachMentor(
+      "factor-difference-of-squares",
+      {
+        prompt: `Factor $${expr}$.`,
+        answer,
+        acceptableAnswers: [answer, reversed],
+        choices: makeChoices(rng, answer, [bothMinus, bothPlus, `(x-${n + 1})(x+${n + 1})`]),
+        hint: "A difference of squares $x^2 - n^2$ factors as $(x - n)(x + n)$.",
+        steps: [
+          `$${square}$ is $${n}^2$.`,
+          `$x^2 - ${n}^2 = (x - ${n})(x + ${n})$.`,
+        ],
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "?",
+          hLabel: "?",
+          areaLabel: `x² - ${square}`,
+        },
+      },
+      [
+        {
+          id: "factor-same-sign",
+          answer: bothMinus,
+          diagnosis: `Both factors were given minus signs. A difference of squares needs one minus and one plus: $(x - ${n})(x + ${n})$.`,
+        },
+        {
+          id: "factor-squared-sum",
+          answer: bothPlus,
+          diagnosis: `$(x + ${n})^2$ expands to $x^2 + ${2 * n}x + ${square}$, which is not $${expr}$.`,
+        },
+      ],
+    );
+  }
+
+  function factoringGcf(rng: Rng): ProblemDraft {
+    const rows = [
+      [3, 2, 3],
+      [2, 2, 3],
+      [2, 3, 4],
+      [4, 2, 3],
+      [3, 3, 2],
+      [5, 2, 3],
+      [3, 2, 5],
+      [2, 2, 5],
+      [2, 4, 3],
+      [4, 3, 2],
+      [3, 4, 5],
+      [2, 5, 3],
+    ] as const;
+    const row = pick(rng, rows);
+    const g = row[0];
+    const a = row[1];
+    const b = row[2];
+    const coeff = g * a;
+    const constant = g * b;
+    const answer = `${g}(${a}x+${b})`;
+    const reversed = `(${a}x+${b})${g}`;
+    const missedConstant = `${g}(${a}x+${constant})`;
+    const wrongFactor = `${g + 1}(${a}x+${b})`;
+    return attachMentor(
+      "factor-gcf",
+      {
+        prompt: `Factor $${coeff}x + ${constant}$.`,
+        answer,
+        acceptableAnswers: [answer, reversed],
+        choices: makeChoices(rng, answer, [missedConstant, wrongFactor, `${g}(${a}x+${b + 1})`]),
+        hint: `Divide out the greatest common factor of $${coeff}$ and $${constant}$.`,
+        steps: [
+          `The greatest common factor of $${coeff}$ and $${constant}$ is $${g}$.`,
+          `$${coeff}x + ${constant} = ${g}(${a}x + ${b})$.`,
+        ],
+        diagram: {
+          kind: "rectangle",
+          w: 8,
+          h: 5,
+          wLabel: "?",
+          hLabel: "?",
+          areaLabel: `${coeff}x + ${constant}`,
+        },
+      },
+      [
+        {
+          id: "gcf-missed-constant",
+          answer: missedConstant,
+          diagnosis: `The factor $${g}$ was divided out of the $x$ term only. $${constant} \\div ${g} = ${b}$, so the factoring is $${answer}$.`,
+        },
+        {
+          id: "gcf-wrong-factor",
+          answer: wrongFactor,
+          diagnosis: `$${g + 1}$ is not the greatest common factor of $${coeff}$ and $${constant}$. The shared factor is $${g}$, which gives $${answer}$.`,
+        },
+      ],
+    );
+  }
+
+  function factoringMastery(rng: Rng): ProblemDraft {
+    const mode = randInt(rng, 0, 2);
+    if (mode === 0) return factoringNonMonic(rng);
+    if (mode === 1) return factoringDifference(rng);
+    return factoringGcf(rng);
   }
 
   function graphLineWarmup(rng: Rng): ProblemDraft {
@@ -600,7 +721,9 @@ export function createDepthGenerators(
       );
     },
 
-    "distance-midpoint": (rng) => {
+    "distance-midpoint": (rng, difficulty) => {
+      if (difficulty === 1) return geometryRamps["distance-midpoint"].warmup(rng);
+      if (difficulty === 3) return geometryRamps["distance-midpoint"].mastery(rng);
       if (rng() < 0.5) {
         const triples: readonly [number, number, number][] = [
           [6, 8, 10],
@@ -689,7 +812,9 @@ export function createDepthGenerators(
       );
     },
 
-    "parallel-transversals": (rng) => {
+    "parallel-transversals": (rng, difficulty) => {
+      if (difficulty === 1) return geometryRamps["parallel-transversals"].warmup(rng);
+      if (difficulty === 3) return geometryRamps["parallel-transversals"].mastery(rng);
       const deg = randInt(rng, 35, 72);
       const supp = 180 - deg;
       const relation = pick(rng, ["corresponding", "alternate", "consecutive"] as const);
@@ -744,7 +869,9 @@ export function createDepthGenerators(
       );
     },
 
-    "similar-triangles": (rng) => {
+    "similar-triangles": (rng, difficulty) => {
+      if (difficulty === 1) return geometryRamps["similar-triangles"].warmup(rng);
+      if (difficulty === 3) return geometryRamps["similar-triangles"].mastery(rng);
       const scale = rng() < 0.5 ? 2 : 3;
       let base = randInt(rng, 3, 6);
       let height = randInt(rng, 4, 8);
@@ -794,7 +921,9 @@ export function createDepthGenerators(
       );
     },
 
-    "surface-area-volume": (rng) => {
+    "surface-area-volume": (rng, difficulty) => {
+      if (difficulty === 1) return geometryRamps["surface-area-volume"].warmup(rng);
+      if (difficulty === 3) return geometryRamps["surface-area-volume"].mastery(rng);
       const roll = rng();
       if (roll < 0.4) {
         const prisms: readonly [number, number, number][] = [
@@ -913,7 +1042,9 @@ export function createDepthGenerators(
       );
     },
 
-    "right-triangle-trig": (rng) => {
+    "right-triangle-trig": (rng, difficulty) => {
+      if (difficulty === 1) return geometryRamps["right-triangle-trig"].warmup(rng);
+      if (difficulty === 3) return geometryRamps["right-triangle-trig"].mastery(rng);
       if (rng() < 0.62) {
         const triples: readonly [number, number, number][] = [
           [3, 4, 5],
