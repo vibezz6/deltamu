@@ -18,6 +18,7 @@ import {
   getRegisteredGeneratorIds,
 } from "./generators";
 import { KNOWLEDGE_GRAPH } from "./graph";
+import type { GeneratedProblem } from "./types";
 
 const UPPER_NODE_IDS = [
   "polynomial-operations",
@@ -360,6 +361,19 @@ describe("DeltaMu Dynamic Problem Generators", () => {
 });
 
 const FLAGSHIP_NODES = [
+  "place-value",
+  "multi-digit-ops",
+  "factors-multiples",
+  "integers-negatives",
+  "fraction-meaning",
+  "fraction-mul-div",
+  "decimal-place-ops",
+  "fractions-decimals-conv",
+  "ratios-rates",
+  "proportions",
+  "percent-basics",
+  "percent-change",
+  "word-problem-modeling",
   "order-of-ops",
   "fraction-add-sub",
   "signed-arithmetic",
@@ -420,6 +434,63 @@ function presetRevealsAnswer(
     const value = Number(item);
     return Number.isFinite(value) && numeric.value === value;
   });
+}
+
+function gcdPair(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function lcmPair(a: number, b: number): number {
+  return Math.abs(a * b) / gcdPair(a, b);
+}
+
+function milliString(milli: number): string {
+  const whole = Math.trunc(milli / 1000);
+  const digits = String(milli % 1000).padStart(3, "0").replace(/0+$/, "");
+  return digits.length > 0 ? `${whole}.${digits}` : String(whole);
+}
+
+function readPlacePrompt(prompt: string): { digit: string; num: string; place: number } {
+  const match = prompt.match(/What is the value of the digit \$(\d)\$ in \$([\d,]+)\$\?/);
+  expect(match, prompt).toBeTruthy();
+  const digit = match?.[1] ?? "";
+  const num = (match?.[2] ?? "").replace(/,/g, "");
+  return { digit, num, place: num.length - 1 - num.indexOf(digit) };
+}
+
+function assertRampFigure(problem: GeneratedProblem) {
+  expect(problem.graphPreset, problem.prompt).toBeUndefined();
+  expect(problem.steps.length, problem.prompt).toBeGreaterThanOrEqual(2);
+  expect(problem.mistakePatterns?.length ?? 0, problem.prompt).toBeGreaterThanOrEqual(1);
+  const diagram = problem.diagram;
+  if (!diagram) return;
+  expect(["number-line", "fraction-bar", "tape-diagram"], problem.prompt).toContain(diagram.kind);
+  const texts: string[] = [];
+  if (diagram.kind === "number-line") {
+    for (const point of diagram.points ?? []) {
+      if (point.label) texts.push(point.label);
+    }
+    if (diagram.hop?.label) texts.push(diagram.hop.label);
+  } else if (diagram.kind === "fraction-bar") {
+    for (const bar of diagram.bars) {
+      if (bar.label) texts.push(bar.label);
+    }
+  } else if (diagram.kind === "tape-diagram") {
+    if (diagram.whole) texts.push(diagram.whole);
+    if (diagram.compare) texts.push(diagram.compare);
+    for (const segment of diagram.segments) {
+      if (segment.label) texts.push(segment.label);
+    }
+  }
+  expect(texts, problem.prompt).not.toContain(problem.answer);
+  expect(JSON.stringify(diagram), problem.prompt).not.toContain("$");
 }
 
 function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(problem: T) {
@@ -495,6 +566,267 @@ describe("mastery difficulty ramps", () => {
         const warm = generateProblem(nodeId, seed, 1);
         const hard = generateProblem(nodeId, seed, 3);
         expect(warm.prompt, nodeId).not.toBe(hard.prompt);
+
+        if (
+          nodeId === "place-value" ||
+          nodeId === "multi-digit-ops" ||
+          nodeId === "factors-multiples" ||
+          nodeId === "integers-negatives" ||
+          nodeId === "fraction-meaning" ||
+          nodeId === "fraction-mul-div" ||
+          nodeId === "decimal-place-ops" ||
+          nodeId === "fractions-decimals-conv" ||
+          nodeId === "ratios-rates" ||
+          nodeId === "proportions" ||
+          nodeId === "percent-basics" ||
+          nodeId === "percent-change" ||
+          nodeId === "word-problem-modeling"
+        ) {
+          assertRampFigure(warm);
+          assertRampFigure(hard);
+          for (const problem of [warm, hard]) {
+            expect(
+              checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+              problem.prompt,
+            ).toBe(true);
+            for (const mistake of problem.mistakePatterns ?? []) {
+              expect(
+                checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers),
+                `${nodeId} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+              ).toBe(false);
+            }
+          }
+        }
+
+        if (nodeId === "place-value") {
+          const warmPlace = readPlacePrompt(warm.prompt);
+          const hardPlace = readPlacePrompt(hard.prompt);
+          expect(warmPlace.num).toHaveLength(3);
+          expect(new Set(warmPlace.num).size).toBe(warmPlace.num.length);
+          expect([1, 2]).toContain(warmPlace.place);
+          expect(warm.answer).toBe(String(Number(warmPlace.digit) * 10 ** warmPlace.place));
+          expect(warm.steps).toHaveLength(2);
+          expect(warm.diagram).toBeUndefined();
+          expect(warm.mistakePatterns?.some((item) => item.id === "read-face-value")).toBe(true);
+          expect([5, 6]).toContain(hardPlace.num.length);
+          expect(new Set(hardPlace.num).size).toBe(hardPlace.num.length);
+          expect([4, 5]).toContain(hardPlace.place);
+          if (hardPlace.num.length === 5) expect(hardPlace.place).toBe(4);
+          if (hardPlace.place === 5) expect(hardPlace.num.length).toBe(6);
+          expect(hard.answer).toBe(String(Number(hardPlace.digit) * 10 ** hardPlace.place));
+          expect(hard.steps).toHaveLength(2);
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.mistakePatterns?.some((item) => item.id === "read-face-value")).toBe(true);
+        }
+        if (nodeId === "multi-digit-ops") {
+          const warmProduct = warm.prompt.match(/^Compute \$(\d+) \\times (\d+)\$\.$/);
+          const warmDiff = warm.prompt.match(/^Compute \$(\d+) - (\d+)\$\.$/);
+          if (warmProduct) {
+            expect(warmProduct[1]).toHaveLength(2);
+            expect(warmProduct[2]).toHaveLength(1);
+            expect(warm.answer).toBe(String(Number(warmProduct[1]) * Number(warmProduct[2])));
+            expect(warm.mistakePatterns?.some((item) => item.id === "dropped-ones-partial")).toBe(true);
+          } else {
+            expect(warmDiff, warm.prompt).toBeTruthy();
+            expect(warmDiff?.[1]).toHaveLength(2);
+            expect(warmDiff?.[2]).toHaveLength(2);
+            expect(Number(warmDiff?.[1])).toBeGreaterThan(Number(warmDiff?.[2]));
+            expect(warm.answer).toBe(String(Number(warmDiff?.[1]) - Number(warmDiff?.[2])));
+            expect(warm.mistakePatterns?.some((item) => item.id === "regroup-off-by-ten")).toBe(true);
+          }
+          const hardProduct = hard.prompt.match(/^Compute \$(\d+) \\times (\d+)\$\.$/);
+          const hardDiff = hard.prompt.match(/^Compute \$(\d+) - (\d+)\$\.$/);
+          if (hardProduct) {
+            expect(hardProduct[1]).toHaveLength(3);
+            expect(hardProduct[2]).toHaveLength(2);
+            expect(hard.answer).toBe(String(Number(hardProduct[1]) * Number(hardProduct[2])));
+            expect(hard.mistakePatterns?.some((item) => item.id === "dropped-ones-partial")).toBe(true);
+          } else {
+            expect(hardDiff, hard.prompt).toBeTruthy();
+            expect(hardDiff?.[1]).toHaveLength(3);
+            expect(hardDiff?.[2]).toHaveLength(3);
+            expect(Number(hardDiff?.[1])).toBeGreaterThan(Number(hardDiff?.[2]));
+            expect(Number(hardDiff?.[1]?.[2])).toBeLessThan(Number(hardDiff?.[2]?.[2]));
+            expect(hard.answer).toBe(String(Number(hardDiff?.[1]) - Number(hardDiff?.[2])));
+            expect(hard.mistakePatterns?.some((item) => item.id === "regroup-off-by-ten")).toBe(true);
+          }
+        }
+        if (nodeId === "factors-multiples") {
+          const gcf = warm.prompt.match(/\\text\{GCF\}\((\d+), (\d+)\)/);
+          expect(gcf, warm.prompt).toBeTruthy();
+          expect(warm.prompt).not.toContain("LCM");
+          const left = Number(gcf?.[1]);
+          const right = Number(gcf?.[2]);
+          expect(right % left).toBe(0);
+          expect(warm.answer).toBe(String(gcdPair(left, right)));
+          expect(warm.mistakePatterns?.some((item) => item.id === "lcm-instead-of-gcf")).toBe(true);
+          const lcmMatch = hard.prompt.match(/\\text\{LCM\}\((\d+), (\d+), (\d+)\)/);
+          expect(lcmMatch, hard.prompt).toBeTruthy();
+          const first = Number(lcmMatch?.[1]);
+          const second = Number(lcmMatch?.[2]);
+          const third = Number(lcmMatch?.[3]);
+          expect(hard.answer).toBe(String(lcmPair(lcmPair(first, second), third)));
+          expect(hard.mistakePatterns?.some((item) => item.id === "product-instead-of-lcm")).toBe(true);
+        }
+        if (nodeId === "integers-negatives") {
+          const movedRight = warm.prompt.match(
+            /Start at \$(\d+)\$ on a number line and move \$(\d+)\$ units to the right/,
+          );
+          expect(movedRight, warm.prompt).toBeTruthy();
+          expect(warm.prompt).not.toContain("left");
+          expect(warm.answer).toBe(String(Number(movedRight?.[1]) + Number(movedRight?.[2])));
+          expect(Number(warm.answer)).toBeGreaterThan(0);
+          expect(warm.diagram?.kind).toBe("number-line");
+          expect(warm.mistakePatterns?.some((item) => item.id === "moved-left")).toBe(true);
+          const movedLeft = hard.prompt.match(
+            /Start at \$(\d+)\$ on a number line and move \$(\d+)\$ units to the left/,
+          );
+          expect(movedLeft, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(String(Number(movedLeft?.[1]) - Number(movedLeft?.[2])));
+          expect(Number(hard.answer)).toBeLessThan(0);
+          expect(hard.diagram?.kind).toBe("number-line");
+          expect(hard.mistakePatterns?.some((item) => item.id === "moved-right")).toBe(true);
+        }
+        if (nodeId === "fraction-meaning") {
+          const unsimplified = warm.prompt.match(/Simplify \$\\frac\{(\d+)\}\{(\d+)\}\$/);
+          expect(unsimplified, warm.prompt).toBeTruthy();
+          const bigN = Number(unsimplified?.[1]);
+          const bigD = Number(unsimplified?.[2]);
+          expect(gcdPair(bigN, bigD)).toBe(2);
+          expect(warm.answer).toBe(`${bigN / 2}/${bigD / 2}`);
+          expect(warm.formatConstraint).toBe("simplified-fraction");
+          expect(warm.diagram?.kind).toBe("fraction-bar");
+          expect(warm.mistakePatterns?.some((item) => item.id === "divided-numerator-only")).toBe(true);
+          const missing = hard.prompt.match(
+            /\$\\frac\{\?\}\{(\d+)\} = \\frac\{(\d+)\}\{(\d+)\}\$/,
+          );
+          expect(missing, hard.prompt).toBeTruthy();
+          const target = Number(missing?.[1]);
+          const numerator = Number(missing?.[2]);
+          const denominator = Number(missing?.[3]);
+          expect(target % denominator).toBe(0);
+          expect(hard.answer).toBe(String((numerator * target) / denominator));
+          expect(hard.diagram?.kind).toBe("fraction-bar");
+          expect(hard.mistakePatterns?.some((item) => item.id === "copied-numerator")).toBe(true);
+        }
+        if (nodeId === "fraction-mul-div") {
+          expect(warm.prompt).toContain("\\times");
+          expect(warm.prompt).not.toContain("\\div");
+          expect(warm.formatConstraint).toBe("simplified-fraction");
+          expect(warm.diagram?.kind).toBe("fraction-bar");
+          expect(warm.mistakePatterns?.some((item) => item.id === "added-denominators")).toBe(true);
+          expect(hard.prompt).toContain("\\div");
+          expect(hard.formatConstraint).toBe("simplified-fraction");
+          expect(hard.diagram?.kind).toBe("fraction-bar");
+          expect(hard.mistakePatterns?.some((item) => item.id === "forgot-reciprocal")).toBe(true);
+        }
+        if (nodeId === "decimal-place-ops") {
+          const added = warm.prompt.match(/\$0\.(\d) \+ 0\.(\d)\$/);
+          expect(added, warm.prompt).toBeTruthy();
+          const tenths = Number(added?.[1]) + Number(added?.[2]);
+          expect(warm.answer).toBe(`${Math.trunc(tenths / 10)}.${tenths % 10}`);
+          expect(warm.diagram?.kind).toBe("number-line");
+          expect(warm.mistakePatterns?.some((item) => item.id === "dropped-decimal-point")).toBe(true);
+          const product = hard.prompt.match(/\$0\.(\d) \\times 0\.(\d)(\d)\$/);
+          expect(product, hard.prompt).toBeTruthy();
+          const hundredths = Number(product?.[2]) * 10 + Number(product?.[3]);
+          expect(hundredths % 10).not.toBe(0);
+          expect(hard.answer).toBe(milliString(Number(product?.[1]) * hundredths));
+          expect(hard.diagram?.kind).toBe("number-line");
+          expect(hard.mistakePatterns?.some((item) => item.id === "counted-two-decimal-places")).toBe(true);
+        }
+        if (nodeId === "fractions-decimals-conv") {
+          expect(warm.prompt).toContain("to a decimal");
+          expect(warm.formatConstraint).toBe("decimal");
+          expect(warm.answer).toMatch(/^0\.\d$/);
+          expect(warm.diagram?.kind).toBe("fraction-bar");
+          expect(warm.mistakePatterns?.some((item) => item.id === "shifted-decimal")).toBe(true);
+          expect(hard.prompt).toContain("simplified fraction");
+          expect(hard.formatConstraint).toBe("simplified-fraction");
+          expect(hard.answer).toMatch(/^\d+\/\d+$/);
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.mistakePatterns?.some((item) => item.id === "reciprocal-of-decimal")).toBe(true);
+        }
+        if (nodeId === "ratios-rates") {
+          const speed = warm.prompt.match(/\$(\d+)\$ miles in \$(\d+)\$ hours/);
+          expect(speed, warm.prompt).toBeTruthy();
+          expect(warm.prompt).toContain("miles per hour");
+          expect(warm.answer).toBe(String(Number(speed?.[1]) / Number(speed?.[2])));
+          expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.mistakePatterns?.some((item) => item.id === "subtracted-instead-of-divided")).toBe(true);
+          const tickets = hard.prompt.match(/\$(\d+)\$ tickets cost \$\\\$(\d+)\$/);
+          expect(tickets, hard.prompt).toBeTruthy();
+          const other = hard.prompt.match(/what do \$(\d+)\$ tickets cost/);
+          expect(other, hard.prompt).toBeTruthy();
+          const pack = Number(tickets?.[1]);
+          const total = Number(tickets?.[2]);
+          const wanted = Number(other?.[1]);
+          expect(hard.answer).toBe(String((total / pack) * wanted));
+          expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.mistakePatterns?.some((item) => item.id === "reused-pack-price")).toBe(true);
+        }
+        if (nodeId === "proportions") {
+          const doubled = warm.prompt.match(
+            /\$\\frac\{(\d+)\}\{(\d+)\} = \\frac\{x\}\{(\d+)\}\$/,
+          );
+          expect(doubled, warm.prompt).toBeTruthy();
+          expect(Number(doubled?.[3])).toBe(Number(doubled?.[2]) * 2);
+          expect(warm.answer).toBe(String(Number(doubled?.[1]) * 2));
+          expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.mistakePatterns?.some((item) => item.id === "added-the-scale-gap")).toBe(true);
+          const unknown = hard.prompt.match(
+            /\$\\frac\{(\d+)\}\{x\} = \\frac\{(\d+)\}\{(\d+)\}\$/,
+          );
+          expect(unknown, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(
+            String((Number(unknown?.[1]) * Number(unknown?.[3])) / Number(unknown?.[2])),
+          );
+          expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.mistakePatterns?.some((item) => item.id === "forgot-to-divide")).toBe(true);
+        }
+        if (nodeId === "percent-basics") {
+          const friendly = warm.prompt.match(/What is \$(\d+)\\%\$ of \$(\d+)\$\?/);
+          expect(friendly, warm.prompt).toBeTruthy();
+          expect(["10", "50"]).toContain(friendly?.[1]);
+          expect(warm.answer).toBe(String((Number(friendly?.[1]) * Number(friendly?.[2])) / 100));
+          expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.mistakePatterns?.some((item) => item.id === "percent-as-multiplier")).toBe(true);
+          const missingWhole = hard.prompt.match(/\$(\d+)\$ is \$(\d+)\\%\$ of what number\?/);
+          expect(missingWhole, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(
+            String((Number(missingWhole?.[1]) * 100) / Number(missingWhole?.[2])),
+          );
+          expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.mistakePatterns?.some((item) => item.id === "copied-the-part")).toBe(true);
+        }
+        if (nodeId === "percent-change") {
+          const sale = warm.prompt.match(/A \$\\\$(\d+)\$ item is \$10\\%\$ off/);
+          expect(sale, warm.prompt).toBeTruthy();
+          expect(warm.prompt).toContain("sale price");
+          expect(warm.answer).toBe(String(Number(sale?.[1]) - Number(sale?.[1]) / 10));
+          expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.mistakePatterns?.some((item) => item.id === "reported-discount-amount")).toBe(true);
+          const raised = hard.prompt.match(/A \$\\\$(\d+)\$ item increases by \$(\d+)\\%\$/);
+          expect(raised, hard.prompt).toBeTruthy();
+          expect(hard.prompt).toContain("new price");
+          const price = Number(raised?.[1]);
+          const pct = Number(raised?.[2]);
+          expect(hard.answer).toBe(String(price + (price * pct) / 100));
+          expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.mistakePatterns?.some((item) => item.id === "reported-increase-amount")).toBe(true);
+        }
+        if (nodeId === "word-problem-modeling") {
+          const drive = warm.prompt.match(/\$(\d+)\$ miles per hour[\s\S]*\$(\d+)\$ hours/);
+          expect(drive, warm.prompt).toBeTruthy();
+          expect(warm.answer).toBe(String(Number(drive?.[1]) * Number(drive?.[2])));
+          expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.mistakePatterns?.some((item) => item.id === "added-rate-and-time")).toBe(true);
+          const taxi = hard.prompt.match(/flat \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per mile/);
+          expect(taxi, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(`${taxi?.[2]}x + ${taxi?.[1]}`);
+          expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.mistakePatterns?.some((item) => item.id === "swapped-flat-and-rate")).toBe(true);
+        }
 
         if (nodeId === "order-of-ops") {
           expect(warm.prompt).toMatch(/\d \+ \d \\times \d/);
