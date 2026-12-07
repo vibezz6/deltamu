@@ -16,8 +16,11 @@ import type { GeneratedProblem } from "./types";
  *  - ordered pairs and vectors ("(2, 3)" == "<2, 3>" == "⟨2, 3⟩"; "(3, 2)" is different)
  *  - infinity matches only infinity; plus-minus is not graded numerically
  *  - inequalities ("x > 4" == "4 < x", "x >= -4" == "x ≥ -4" == "-4 <= x")
- *  - optional format constraints ("simplified-fraction" rejects unsimplified 6/12 or decimals;
- *    "decimal" rejects fraction inputs like 1/4 and 1÷4; ÷ counts as /)
+ *  - optional format constraints ("simplified-fraction" accepts a reduced mixed
+ *    number such as 5 1/3 or -1 1/2 when the canonical answer contains /, and
+ *    rejects unsimplified 6/12, 1 2/4, 1 3/2, or 0 1/2; an integer canonical
+ *    still requires a plain integer. "decimal" rejects mixed numbers and
+ *    fraction inputs like 1/4 and 1÷4; ÷ counts as /)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -165,23 +168,34 @@ function satisfiesFormatConstraint(
   constraint?: GeneratedProblem["formatConstraint"],
 ): boolean {
   if (!constraint) return true;
-  const cleaned = stripOuter(userRaw).replace(/\s+/g, "");
+  // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
+  // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
+  const trimmed = stripOuter(userRaw);
+  const mixed = trimmed.match(/^([+-]?\d+)\s+(\d+)\/(\d+)$/);
 
   if (constraint === "decimal") {
-    return !cleaned.includes("/");
+    if (mixed) return false;
+    return !trimmed.replace(/\s+/g, "").includes("/");
   }
 
   if (constraint === "simplified-fraction") {
     const canonicalTrimmed = stripOuter(canonical).replace(/\s+/g, "");
     if (!canonicalTrimmed.includes("/")) {
-      return /^[+-]?\d+$/.test(cleaned);
+      return /^[+-]?\d+$/.test(trimmed.replace(/\s+/g, ""));
     }
+    if (mixed) {
+      const whole = Number(mixed[1]);
+      const num = Number(mixed[2]);
+      const den = Number(mixed[3]);
+      return whole !== 0 && den > 1 && num > 0 && num < den && gcd(num, den) === 1;
+    }
+    const cleaned = trimmed.replace(/\s+/g, "");
     const frac = cleaned.match(/^([+-]?\d+)\/([+-]?\d+)$/);
     if (!frac) return false;
     const n = Number(frac[1]);
     const d = Number(frac[2]);
     if (!Number.isInteger(n) || !Number.isInteger(d) || d <= 1) return false;
-    return gcd(n, d) === 1;
+    return gcd(Math.abs(n), d) === 1;
   }
 
   return true;

@@ -43,6 +43,29 @@ async function pageOverflow(page: Page): Promise<number> {
   );
 }
 
+/** Layout of the live answer preview: scrollbar thumb and whether `.mfrac` is inside the box. */
+async function answerPreviewLayout(preview: Locator) {
+  return preview.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const frac = el.querySelector(".mfrac");
+    const fracBox = frac?.getBoundingClientRect();
+    const unclipped =
+      !!fracBox &&
+      fracBox.height > 0 &&
+      fracBox.width > 0 &&
+      fracBox.top >= box.top - 1 &&
+      fracBox.bottom <= box.bottom + 1 &&
+      fracBox.left >= box.left - 1 &&
+      fracBox.right <= box.right + 1;
+    const style = getComputedStyle(el);
+    return {
+      overflowY: style.overflowY,
+      verticalScrollbar: el.offsetWidth - el.clientWidth,
+      unclipped,
+    };
+  });
+}
+
 /**
  * Controlled range inputs can drop Playwright's fill while a session route is
  * still compiling. Set the value through the native setter so React hears it,
@@ -334,14 +357,35 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
 
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const value of ["1 1/2", "8÷2"]) {
+        await answer.fill(value);
+        await expect(preview.locator(".mfrac")).toBeVisible();
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+        const layout = await answerPreviewLayout(preview);
+        expect(layout.overflowY).toBe("hidden");
+        expect(layout.verticalScrollbar).toBeLessThanOrEqual(1);
+        expect(layout.unclipped).toBe(true);
+      }
+    }
+
     await answer.fill("(x-2)(x+3)+sqrt(3)/2+x^12");
     await expect(preview.locator(".katex")).not.toHaveCount(0);
-    await page.setViewportSize({ width: 390, height: 844 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
-    await expect(page.locator(".katex-error")).toHaveCount(0);
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      const layout = await answerPreviewLayout(preview);
+      expect(layout.overflowY).toBe("hidden");
+      expect(layout.verticalScrollbar).toBeLessThanOrEqual(1);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/diagnostic");

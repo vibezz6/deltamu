@@ -76,6 +76,37 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("1÷4", "0.25", [], "decimal")).toBe(false);
   });
 
+  it("grades reduced mixed numbers under simplified-fraction and rejects them as decimals", () => {
+    expect(checkMathAnswer("5 1/3", "16/3", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("+5 1/3", "16/3", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("-1 1/2", "-3/2", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("−1 1/2", "-3/2", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("5 1÷3", "16/3", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("1 1/2", "3/2", [], "simplified-fraction")).toBe(true);
+    expect(checkMathAnswer("16/3", "5 1/3", [], "simplified-fraction")).toBe(true);
+
+    expect(checkMathAnswer("1 2/4", "3/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("5 2/6", "16/3", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("1 3/6", "3/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("1 3/9", "4/3", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("-1 3/6", "-3/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("1 3/2", "5/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("0 1/2", "1/2", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("2 2/2", "3", [], "simplified-fraction")).toBe(false);
+    expect(checkMathAnswer("51/3", "16/3", [], "simplified-fraction")).toBe(false);
+
+    expect(checkMathAnswer("5 1/3", "16/3", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("1 1/2", "1.5", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("-1 1/2", "-1.5", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("1÷2", "0.5", [], "decimal")).toBe(false);
+    expect(checkMathAnswer("1.5", "1.5", [], "decimal")).toBe(true);
+    expect(checkMathAnswer(".5", ".5", [], "decimal")).toBe(true);
+    expect(checkMathAnswer("5", "5", [], "decimal")).toBe(true);
+
+    expect(checkMathAnswer("1 3/6", "3/2")).toBe(true);
+    expect(checkMathAnswer("5 1/3", "16/3")).toBe(true);
+  });
+
   it("grades equivalent algebraic expressions", () => {
     expect(checkMathAnswer("2x + 6", "2(x + 3)")).toBe(true);
     expect(checkMathAnswer("2(x+3)", "2x+6")).toBe(true);
