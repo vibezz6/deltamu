@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
+  analyzeComposition,
   analyzeExpLog,
   analyzeExtremaParabola,
   analyzeLinear,
@@ -14,9 +15,11 @@ import {
   analyzeUnitCircle,
   formatLabNum,
   getConceptLabKind,
+  COMPOSITION_WINDOW,
   EXP_LOG_WINDOW,
   PARABOLA_A_VALUES,
   UNIT_CIRCLE_PRESETS,
+  type CompositionPreset,
   type ExpLogBase,
   type RiemannCurveId,
   type RiemannRule,
@@ -86,6 +89,8 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <RightTriangleLab />;
     case "exp-log":
       return <ExpLogLab />;
+    case "composition":
+      return <CompositionLab />;
     default:
       return null;
   }
@@ -1587,6 +1592,206 @@ function ExpLogLab() {
                 onClick={() => setBase(preset.id)}
               >
                 {preset.label}
+              </LabPresetButton>
+            ))}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 14. COMPOSITION & INVERSE
+// ============================================================================
+
+const COMPOSITION_PRESETS: Array<{ id: CompositionPreset; label: string }> = [
+  { id: "scale", label: "Scale" },
+  { id: "shifts", label: "Shifts" },
+  { id: "twice", label: "Twice" },
+  { id: "inverse", label: "Inverse" },
+];
+
+function CompositionLab() {
+  const clipId = `composition-${useId().replace(/:/g, "")}`;
+  const [preset, setPreset] = useState<CompositionPreset>("scale");
+  const [x, setX] = useState(1);
+  const info = useMemo(() => analyzeComposition(x, preset), [x, preset]);
+
+  const { xMin, xMax, yMin, yMax } = COMPOSITION_WINDOW;
+  const xSpan = xMax - xMin;
+  const ySpan = yMax - yMin;
+  const innerW = PLOT_W - 2 * PAD;
+  const innerH = PLOT_H - 2 * PAD;
+  const scale = Math.min(innerW / xSpan, innerH / ySpan);
+  const plotW = scale * xSpan;
+  const plotH = scale * ySpan;
+  const originX = PAD + (innerW - plotW) / 2;
+  const originY = PAD + (innerH - plotH) / 2;
+  const xToSvg = (px: number) => originX + ((px - xMin) / xSpan) * plotW;
+  const yToSvg = (py: number) => originY + plotH - ((py - yMin) / ySpan) * plotH;
+
+  const xTicks: number[] = [];
+  for (let tick = xMin; tick <= xMax; tick += 1) xTicks.push(tick);
+  const yTicks: number[] = [];
+  for (let tick = yMin; tick <= yMax; tick += 1) yTicks.push(tick);
+
+  const presetLabel = COMPOSITION_PRESETS.find((item) => item.id === info.preset)?.label ?? "Scale";
+  const metrics =
+    info.preset === "inverse"
+      ? [
+          { label: "y", value: formatLabNum(info.y), tone: "accent" as const },
+          { label: "Inverse", value: info.inverseText, tone: "ok" as const },
+        ]
+      : info.preset === "twice"
+        ? [
+            { label: "f(f(x))", value: info.twiceText, tone: "accent" as const },
+            { label: "Trap", value: info.trapText, tone: "warn" as const },
+          ]
+        : [
+            { label: "f(g(x))", value: info.fgText, tone: "accent" as const },
+            {
+              label: "g(f(x))",
+              value: info.gfText,
+              tone: info.orderDiffers ? ("warn" as const) : ("ok" as const),
+            },
+          ];
+  const statusTone =
+    info.preset === "twice" || info.clipped || (info.preset === "inverse" && info.inverse === null)
+      ? "warn"
+      : info.orderDiffers
+        ? "accent"
+        : "ok";
+
+  return (
+    <ConceptLabShell
+      title="Composition & Inverse"
+      statusText={info.statusText}
+      statusTone={statusTone}
+      onReset={() => {
+        setPreset("scale");
+        setX(1);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Composition graph for the ${presetLabel} preset at x = ${formatLabNum(info.x)}`}
+          className="block h-auto max-h-[240px] w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={originX} y={originY} width={plotW} height={plotH} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            {xTicks.map((tick) => (
+              <line
+                key={`vx-${tick}`}
+                x1={xToSvg(tick)}
+                y1={yToSvg(yMin)}
+                x2={xToSvg(tick)}
+                y2={yToSvg(yMax)}
+                stroke="var(--hairline)"
+                strokeWidth={0.7}
+              />
+            ))}
+            {yTicks.map((tick) => (
+              <line
+                key={`hy-${tick}`}
+                x1={xToSvg(xMin)}
+                y1={yToSvg(tick)}
+                x2={xToSvg(xMax)}
+                y2={yToSvg(tick)}
+                stroke="var(--hairline)"
+                strokeWidth={0.7}
+              />
+            ))}
+            <line
+              x1={xToSvg(xMin)}
+              y1={yToSvg(0)}
+              x2={xToSvg(xMax)}
+              y2={yToSvg(0)}
+              stroke="var(--hairline)"
+              strokeWidth={1.5}
+            />
+            <line
+              x1={xToSvg(0)}
+              y1={yToSvg(yMin)}
+              x2={xToSvg(0)}
+              y2={yToSvg(yMax)}
+              stroke="var(--hairline)"
+              strokeWidth={1.5}
+            />
+            <line
+              x1={xToSvg(xMin)}
+              y1={yToSvg(xMin)}
+              x2={xToSvg(xMax)}
+              y2={yToSvg(xMax)}
+              stroke="var(--muted)"
+              strokeWidth={1.25}
+              strokeDasharray="5 4"
+            />
+            {info.secondaryCurve.length > 1 ? (
+              <path
+                d={toPath(info.secondaryCurve, xToSvg, yToSvg)}
+                stroke="var(--ok)"
+                strokeWidth={2.25}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            ) : null}
+            {info.primaryCurve.length > 1 ? (
+              <path
+                d={toPath(info.primaryCurve, xToSvg, yToSvg)}
+                stroke="var(--accent)"
+                strokeWidth={2.25}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            ) : null}
+            {info.marks.map((mark, index) => (
+              <circle
+                key={`${mark.tone}-${index}`}
+                cx={xToSvg(mark.x)}
+                cy={yToSvg(mark.y)}
+                r={4.2}
+                fill={`var(--${mark.tone})`}
+              />
+            ))}
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <p className="text-sm font-medium text-[var(--ink)]">{info.summaryText}</p>
+          <LabMetricRow items={metrics} />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-composition-input"
+            label="Input (x)"
+            valueText={formatLabNum(info.x)}
+            min={-2}
+            max={6}
+            step={1}
+            value={info.x}
+            onChange={setX}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Composition presets">
+            {COMPOSITION_PRESETS.map((item) => (
+              <LabPresetButton
+                key={item.id}
+                active={preset === item.id}
+                onClick={() => {
+                  setPreset(item.id);
+                  if (item.id === "inverse") setX(4);
+                }}
+              >
+                {item.label}
               </LabPresetButton>
             ))}
           </div>

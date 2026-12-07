@@ -17,7 +17,8 @@ export type ConceptLabKind =
   | "balance-scale"
   | "systems-lines"
   | "right-triangle"
-  | "exp-log";
+  | "exp-log"
+  | "composition";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -47,6 +48,9 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   // Pythagorean theorem keeps its static diagram. Trig gets the interactive lab.
   "right-triangle-trig": "right-triangle",
   "exponentials-logarithms": "exp-log",
+  // Composition is the only new lab. Place value, Pythagorean theorem,
+  // integer exponents, and complex numbers stay on their static lessons.
+  "function-composition-inverses": "composition",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
@@ -1186,5 +1190,330 @@ export function analyzeExpLog(rawX: number, base: ExpLogBase): ExpLogAnalysis {
     statusText: expLogStatus(safeBase, clipped),
     expCurve: sampleExponential(safeBase),
     logCurve: sampleLogarithm(safeBase),
+  };
+}
+
+// ============================================================================
+// 14. COMPOSITION & INVERSE LAB
+// ============================================================================
+
+export type CompositionPreset = "scale" | "shifts" | "twice" | "inverse";
+
+/** Plot window. Curves stay inside it; |y| > 8 flags the live output as clipped. */
+export const COMPOSITION_WINDOW = { xMin: -6, xMax: 6, yMin: -8, yMax: 8 } as const;
+
+const COMPOSITION_PRESETS: readonly CompositionPreset[] = ["scale", "shifts", "twice", "inverse"];
+const COMPOSITION_SAMPLES = 25;
+
+export interface CompositionPoint {
+  x: number;
+  y: number;
+}
+
+export interface CompositionMark extends CompositionPoint {
+  tone: "accent" | "ok" | "warn";
+}
+
+export interface CompositionAnalysis {
+  preset: CompositionPreset;
+  x: number;
+  /** Slope of f. Zero means f is constant and has no inverse. */
+  m: number;
+  /** Value fed into the outer function. */
+  inner: number;
+  /** Value coming out of the outer function. */
+  outer: number;
+  /** Primary output. For the inverse preset this is f(x). */
+  y: number;
+  /** f⁻¹(f(x)), or null when f has no inverse. */
+  inverse: number | null;
+  /** True when f⁻¹(f(x)) returns x. False when f has no inverse. */
+  identityHolds: boolean;
+  orderDiffers: boolean;
+  clipped: boolean;
+  fText: string;
+  gText: string;
+  /** Simplified f(g(x)). Scale is "2x + 11". */
+  fgText: string;
+  /** Simplified g(f(x)). Scale is "2x + 7", because g adds 4 after f. */
+  gfText: string;
+  twiceText: string;
+  /** f(f(x)) with the outer constant dropped. Default trap is "4x + 6". */
+  trapText: string;
+  inverseText: string;
+  summaryText: string;
+  statusText: string;
+  primaryCurve: CompositionPoint[];
+  secondaryCurve: CompositionPoint[];
+  marks: CompositionMark[];
+}
+
+interface Affine {
+  m: number;
+  b: number;
+}
+
+function normalizeCompositionPreset(preset: CompositionPreset): CompositionPreset {
+  return COMPOSITION_PRESETS.includes(preset) ? preset : "scale";
+}
+
+function clampCompositionX(rawX: number): number {
+  if (!Number.isFinite(rawX)) return 1;
+  return Math.max(COMPOSITION_WINDOW.xMin, Math.min(COMPOSITION_WINDOW.xMax, rawX));
+}
+
+function compositionSlope(preset: CompositionPreset, customM: number | undefined): number {
+  if (customM !== undefined && Number.isFinite(customM)) return customM;
+  return preset === "shifts" ? 1 : 2;
+}
+
+function formatAffine(fn: Affine): string {
+  if (Math.abs(fn.m) < 1e-9) return formatLabNum(fn.b);
+  return formatSignedTerm(fn.m, "x", true) + formatSignedTerm(fn.b, "", false);
+}
+
+function applyAffine(fn: Affine, x: number): number {
+  const y = fn.m * x + fn.b;
+  return Number.isFinite(y) ? y : 0;
+}
+
+function composeAffine(outer: Affine, inner: Affine): Affine {
+  const m = outer.m * inner.m;
+  const b = outer.m * inner.b + outer.b;
+  if (!Number.isFinite(m) || !Number.isFinite(b)) return { m: 0, b: 0 };
+  return { m, b };
+}
+
+/** Null when the slope is 0, so the inverse formula never divides by zero. */
+function inverseAffine(fn: Affine): Affine | null {
+  if (!(Math.abs(fn.m) >= 1e-9)) return null;
+  const m = 1 / fn.m;
+  const b = -fn.b / fn.m;
+  if (!Number.isFinite(m) || !Number.isFinite(b)) return null;
+  return { m, b };
+}
+
+function trapAffine(fn: Affine): Affine {
+  const m = fn.m * fn.m;
+  const b = fn.m * fn.b;
+  if (!Number.isFinite(m) || !Number.isFinite(b)) return { m: 0, b: 0 };
+  return { m, b };
+}
+
+function inCompositionWindow(x: number, y: number): boolean {
+  const { xMin, xMax, yMin, yMax } = COMPOSITION_WINDOW;
+  return x >= xMin - 1e-6 && x <= xMax + 1e-6 && y >= yMin - 1e-6 && y <= yMax + 1e-6;
+}
+
+function snapComposition(value: number, min: number, max: number): number {
+  const clamped = value < min ? min : value > max ? max : value;
+  return Math.abs(clamped) < 1e-10 ? 0 : clamped;
+}
+
+function clipAffine(fn: Affine): CompositionPoint[] {
+  const { xMin, xMax, yMin, yMax } = COMPOSITION_WINDOW;
+  const found: CompositionPoint[] = [];
+  const push = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !inCompositionWindow(x, y)) return;
+    const point = {
+      x: snapComposition(x, xMin, xMax),
+      y: snapComposition(y, yMin, yMax),
+    };
+    if (found.some((item) => Math.abs(item.x - point.x) < 1e-6 && Math.abs(item.y - point.y) < 1e-6)) {
+      return;
+    }
+    found.push(point);
+  };
+
+  push(xMin, fn.m * xMin + fn.b);
+  push(xMax, fn.m * xMax + fn.b);
+  if (Math.abs(fn.m) >= 1e-9) {
+    push((yMin - fn.b) / fn.m, yMin);
+    push((yMax - fn.b) / fn.m, yMax);
+  }
+  found.sort((a, b) => a.x - b.x || a.y - b.y);
+  return found;
+}
+
+function sampleAffine(fn: Affine): CompositionPoint[] {
+  const ends = clipAffine(fn);
+  if (ends.length === 0) return [];
+  const start = ends[0];
+  const end = ends[ends.length - 1];
+  if (!start || !end) return [];
+  if (Math.abs(end.x - start.x) < 1e-8 && Math.abs(end.y - start.y) < 1e-8) return [start];
+
+  const { xMin, xMax, yMin, yMax } = COMPOSITION_WINDOW;
+  const points: CompositionPoint[] = [];
+  for (let i = 0; i < COMPOSITION_SAMPLES; i += 1) {
+    const t = i / (COMPOSITION_SAMPLES - 1);
+    const x = start.x + (end.x - start.x) * t;
+    const y = start.y + (end.y - start.y) * t;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !inCompositionWindow(x, y)) continue;
+    points.push({
+      x: snapComposition(x, xMin, xMax),
+      y: snapComposition(y, yMin, yMax),
+    });
+  }
+  return points;
+}
+
+function pushCompositionMark(
+  marks: CompositionMark[],
+  x: number,
+  y: number,
+  tone: CompositionMark["tone"],
+) {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !inCompositionWindow(x, y)) return;
+  marks.push({
+    x: snapComposition(x, COMPOSITION_WINDOW.xMin, COMPOSITION_WINDOW.xMax),
+    y: snapComposition(y, COMPOSITION_WINDOW.yMin, COMPOSITION_WINDOW.yMax),
+    tone,
+  });
+}
+
+function compositionStatus(
+  preset: CompositionPreset,
+  orderDiffers: boolean,
+  clipped: boolean,
+  noInverse: boolean,
+  fgText: string,
+  twiceText: string,
+  trapText: string,
+): string {
+  if (noInverse) return "A slope of 0 is flat, so this rule has no inverse.";
+
+  let text: string;
+  if (preset === "twice") {
+    text = `f(f(x)) equals ${twiceText}. Avoid dropping the outer +3, which leaves the trap ${trapText}.`;
+  } else if (preset === "inverse") {
+    text = "The inverse reflects the graph across y = x.";
+  } else if (orderDiffers) {
+    text =
+      "Order matters, so f(g(x)) and g(f(x)) differ. The chain rule multiplies derivatives in that same inside-out order.";
+  } else if (preset === "shifts") {
+    text = `These shifts commute, so both orders equal ${fgText}.`;
+  } else {
+    text = `Both orders match: ${fgText}.`;
+  }
+  return clipped ? `${text} This output sits outside the window.` : text;
+}
+
+/**
+ * Composition pipeline and inverse reflection.
+ * Non-finite x becomes 1. An unknown preset becomes "scale". x is clamped to [-6, 6].
+ * Pass customM = 0 to test a flat rule: the inverse stays null and nothing divides by zero.
+ * Two-argument calls use each preset's textbook slope.
+ *
+ * Scale uses f(x) = 2x + 3 and g(x) = x + 4, so f(g(x)) = 2x + 11 and g(f(x)) = 2x + 7.
+ */
+export function analyzeComposition(
+  rawX: number,
+  preset: CompositionPreset,
+  customM?: number,
+): CompositionAnalysis {
+  const safePreset = normalizeCompositionPreset(preset);
+  const x = clampCompositionX(rawX);
+  const m = compositionSlope(safePreset, customM);
+  const f: Affine = { m, b: 3 };
+  const undo = inverseAffine(f);
+  const partner: Affine =
+    safePreset === "twice" ? f : safePreset === "inverse" ? (undo ?? { m: 0, b: 0 }) : { m: 1, b: 4 };
+
+  const fg = composeAffine(f, partner);
+  const gf = composeAffine(partner, f);
+  const twice = composeAffine(f, f);
+  const trap = trapAffine(f);
+  const fx = applyAffine(f, x);
+  const inverse = undo ? applyAffine(undo, fx) : null;
+  const identityHolds = inverse !== null && Math.abs(inverse - x) < 1e-8;
+  const orderDiffers = Math.abs(fg.m - gf.m) > 1e-8 || Math.abs(fg.b - gf.b) > 1e-8;
+
+  const gx = applyAffine(partner, x);
+  const fgx = applyAffine(f, gx);
+  const gfx = applyAffine(partner, fx);
+  const ffx = applyAffine(twice, x);
+  const trapY = applyAffine(trap, x);
+
+  const inner = safePreset === "inverse" ? x : safePreset === "twice" ? fx : gx;
+  const outer = safePreset === "inverse" ? fx : safePreset === "twice" ? ffx : fgx;
+  const y = Number.isFinite(outer) ? outer : 0;
+  const clipped = Math.abs(y) > 8;
+  const noInverse = undo === null;
+
+  const fText = formatAffine(f);
+  const gText =
+    safePreset === "inverse" ? (undo ? formatAffine(undo) : "no inverse") : formatAffine(partner);
+  const fgText = formatAffine(fg);
+  const gfText = formatAffine(gf);
+  const twiceText = formatAffine(twice);
+  const trapText = formatAffine(trap);
+  const xText = formatLabNum(x);
+  const inverseText =
+    inverse === null ? "no inverse" : `f⁻¹(${formatLabNum(fx)}) = ${formatLabNum(inverse)}`;
+
+  let summaryText: string;
+  if (safePreset === "inverse") {
+    summaryText = `f(x) = ${fText}. f(${xText}) = ${formatLabNum(fx)}.`;
+  } else if (safePreset === "twice") {
+    summaryText = `f(x) = ${fText}. f(${xText}) = ${formatLabNum(fx)}, then f(${formatLabNum(fx)}) = ${formatLabNum(ffx)}.`;
+  } else {
+    summaryText = `f(x) = ${fText}, g(x) = ${gText}. g(${xText}) = ${formatLabNum(gx)}, then f(${formatLabNum(gx)}) = ${formatLabNum(fgx)}.`;
+  }
+
+  const marks: CompositionMark[] = [];
+  if (safePreset === "inverse") {
+    pushCompositionMark(marks, x, fx, "accent");
+    if (inverse !== null) pushCompositionMark(marks, fx, x, "ok");
+    pushCompositionMark(marks, x, x, "warn");
+  } else if (safePreset === "twice") {
+    pushCompositionMark(marks, x, fx, "ok");
+    pushCompositionMark(marks, x, ffx, "accent");
+    pushCompositionMark(marks, x, trapY, "warn");
+  } else if (safePreset === "shifts") {
+    pushCompositionMark(marks, x, fx, "warn");
+    pushCompositionMark(marks, x, gx, "ok");
+    pushCompositionMark(marks, x, fgx, "accent");
+  } else {
+    pushCompositionMark(marks, x, gx, "warn");
+    pushCompositionMark(marks, x, fgx, "accent");
+    pushCompositionMark(marks, x, gfx, "ok");
+  }
+
+  const primaryRule = safePreset === "inverse" ? f : safePreset === "twice" ? twice : fg;
+  const secondaryRule: Affine | null =
+    safePreset === "inverse" ? undo : safePreset === "twice" ? f : safePreset === "shifts" ? partner : gf;
+
+  return {
+    preset: safePreset,
+    x,
+    m,
+    inner,
+    outer,
+    y,
+    inverse,
+    identityHolds,
+    orderDiffers,
+    clipped,
+    fText,
+    gText,
+    fgText,
+    gfText,
+    twiceText,
+    trapText,
+    inverseText,
+    summaryText,
+    statusText: compositionStatus(
+      safePreset,
+      orderDiffers,
+      clipped,
+      noInverse,
+      fgText,
+      twiceText,
+      trapText,
+    ),
+    primaryCurve: sampleAffine(primaryRule),
+    secondaryCurve: secondaryRule ? sampleAffine(secondaryRule) : [],
+    marks,
   };
 }

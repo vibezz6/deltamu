@@ -2774,4 +2774,107 @@ test.describe("DeltaMu core UI", () => {
     await expectMetricFits(lab, "y = x + 1");
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("function-composition-inverses lab shows order and the inverse inside the viewport", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of [
+      { width: 375, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/session/function-composition-inverses");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Function Composition & Inverses" }),
+      ).toBeVisible();
+      const lab = page.getByRole("region", { name: "Interactive lab: Composition & Inverse" });
+      await expect(lab).toBeVisible();
+      const figure = lab.getByRole("img");
+      await expect(figure).toHaveCount(1);
+      const figureLabel = (await figure.getAttribute("aria-label")) ?? "";
+      expect(figureLabel).toMatch(/Scale/);
+      expect(figureLabel).toMatch(/x = 1/);
+
+      await expect(lab.getByRole("button", { name: "Scale", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("2x + 11");
+      await expect(lab).toContainText("g(1) = 5");
+      await expect(lab).toContainText("f(5) = 13");
+
+      if (size.width === 1280) {
+        const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
+        await expect(scratchpad).toBeVisible();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "false");
+        await scratchpad.click();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "true");
+        await expectMetricFits(lab, "2x + 11");
+      }
+
+      const slider = lab.getByRole("slider", { name: "Input (x)" });
+      await expect(slider).toHaveAttribute("min", "-2");
+      await expect(slider).toHaveAttribute("max", "6");
+      await expect(slider).toHaveAttribute("step", "1");
+      await fillRange(slider, "2", lab, "g(2) = 6");
+      await expect(lab).toContainText("2x + 11");
+
+      await lab.getByRole("button", { name: "Twice", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Twice", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("4x + 9");
+      await expect(lab).toContainText("4x + 6");
+
+      await lab.getByRole("button", { name: "Inverse", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Inverse", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("11");
+      await expect(lab).toContainText("4");
+      await expect(lab).toContainText("f⁻¹(11) = 4");
+
+      await lab.getByRole("button", { name: "Shifts", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Shifts", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("x + 7");
+
+      await lab.getByRole("button", { name: "Reset", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Scale", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("2x + 11");
+      await expect(lab).toContainText("g(1) = 5");
+      await expect(lab).not.toContainText("g(2) = 6");
+      await expect(lab).not.toContainText("4x + 9");
+
+      await figure.scrollIntoViewIfNeeded();
+      const box = await figure.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.y).toBeGreaterThanOrEqual(-1);
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeLessThanOrEqual(241);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
