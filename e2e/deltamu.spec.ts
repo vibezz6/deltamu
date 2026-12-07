@@ -2644,4 +2644,89 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("exponentials-logarithms lab shows the exponential and log inverse inside the viewport", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of [
+      { width: 375, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/session/exponentials-logarithms");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Exponential & Logarithmic Functions" }),
+      ).toBeVisible();
+      const lab = page.getByRole("region", { name: "Interactive lab: Exponential & Log" });
+      await expect(lab).toBeVisible();
+      const figure = lab.getByRole("img");
+      await expect(figure).toHaveCount(1);
+      const figureLabel = (await figure.getAttribute("aria-label")) ?? "";
+      expect(figureLabel).toMatch(/base 2/i);
+      expect(figureLabel).toMatch(/x = 1/);
+
+      await expect(lab.getByRole("button", { name: "Base 2", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("2^1 = 2");
+      await expect(lab).toContainText("log₂(2) = 1");
+      await expect(lab).toContainText("Base 2 · each +1 in x doubles the height");
+
+      const slider = lab.getByRole("slider", { name: "Input (x)" });
+      await expect(slider).toHaveAttribute("min", "-2");
+      await expect(slider).toHaveAttribute("max", "2");
+      await expect(slider).toHaveAttribute("step", "0.5");
+
+      await lab.getByRole("button", { name: "Base e", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Base e", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await fillRange(slider, "0", lab, "e^0 = 1");
+      await expect(lab).toContainText("ln(1) = 0");
+      await expect(lab).toContainText("its slope equals its height");
+      await expect(lab).toContainText("own derivative");
+
+      await lab.getByRole("button", { name: "Base 10", exact: true }).click();
+      await fillRange(slider, "2", lab, "log₁₀(100) = 2");
+      await expect(lab).toContainText("100");
+      await expect(lab).toContainText("10^2 = 100");
+      await expect(lab).toContainText("value above the window");
+
+      await lab.getByRole("button", { name: "Base 2", exact: true }).click();
+      await fillRange(slider, "-1", lab, "0.5");
+
+      await lab.getByRole("button", { name: "Reset", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Base 2", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("2^1 = 2");
+      await expect(lab).not.toContainText("0.5");
+
+      await figure.scrollIntoViewIfNeeded();
+      const box = await figure.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.y).toBeGreaterThanOrEqual(-1);
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeLessThanOrEqual(241);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

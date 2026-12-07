@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  analyzeExpLog,
   analyzeExtremaParabola,
   analyzeFractionBars,
   analyzeLinear,
@@ -18,6 +19,7 @@ import {
   hasConceptLab,
   initialBalance,
   snapNonZeroA,
+  type ExpLogBase,
   type RatioTapeMode,
 } from "./conceptLabMath";
 
@@ -521,6 +523,105 @@ describe("conceptLabMath", () => {
       );
       prev = next;
     }
+  });
+
+  it("maps exponentials and logarithms without taking place value or the Pythagorean theorem", () => {
+    expect(getConceptLabKind("exponentials-logarithms")).toBe("exp-log");
+    expect(hasConceptLab("exponentials-logarithms")).toBe(true);
+    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(hasConceptLab("place-value")).toBe(false);
+    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(hasConceptLab("pythagorean-theorem")).toBe(false);
+    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("function-composition-inverses")).toBeNull();
+  });
+
+  it("keeps the exponential and log as inverses inside the plot window", () => {
+    const xs = [-2, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+    const bases: ExpLogBase[] = [2, "e", 10];
+
+    for (const base of bases) {
+      for (const x of xs) {
+        const row = analyzeExpLog(x, base);
+        expect(row.base).toBe(base);
+        expect(row.x).toBe(x);
+        expect(row.identityHolds).toBe(true);
+        expect(Math.abs(row.logValue - x)).toBeLessThan(1e-9);
+        expect(row.powerText).not.toMatch(/NaN|Infinity|\$/);
+        expect(row.inverseText).not.toMatch(/NaN|Infinity|\$/);
+        expect(row.statusText).not.toMatch(/NaN|Infinity|\$/);
+        expectFiniteNumbers(row);
+      }
+
+      const curves = analyzeExpLog(1, base);
+      expect(curves.expCurve).toHaveLength(24);
+      expect(curves.logCurve.length).toBeGreaterThan(0);
+      expect(curves.logCurve.length).toBeLessThanOrEqual(24);
+      for (const pt of curves.expCurve) {
+        expect(Number.isFinite(pt.x)).toBe(true);
+        expect(Number.isFinite(pt.y)).toBe(true);
+        expect(pt.y).toBeGreaterThanOrEqual(-4);
+        expect(pt.y).toBeLessThanOrEqual(8);
+      }
+      for (const pt of curves.logCurve) {
+        expect(Number.isFinite(pt.x)).toBe(true);
+        expect(Number.isFinite(pt.y)).toBe(true);
+        expect(pt.x).toBeGreaterThan(0);
+        expect(pt.y).toBeGreaterThanOrEqual(-4);
+        expect(pt.y).toBeLessThanOrEqual(8);
+      }
+    }
+
+    expect(analyzeExpLog(1, 2)).toMatchObject({
+      powerText: "2^1 = 2",
+      inverseText: "log₂(2) = 1",
+      clipped: false,
+      statusText: "Base 2 · each +1 in x doubles the height",
+    });
+    expect(analyzeExpLog(0, "e")).toMatchObject({
+      powerText: "e^0 = 1",
+      inverseText: "ln(1) = 0",
+    });
+    expect(analyzeExpLog(0, "e").statusText).toContain(
+      "e^x matters in Calculus because its slope equals its height",
+    );
+    expect(analyzeExpLog(0, "e").statusText).toContain("own derivative");
+
+    const hundred = analyzeExpLog(2, 10);
+    expect(hundred.clipped).toBe(true);
+    expect(hundred.y).toBe(100);
+    expect(hundred.logValue).toBeCloseTo(2, 8);
+    expect(hundred.powerText).toBe("10^2 = 100");
+    expect(hundred.inverseText).toBe("log₁₀(100) = 2");
+    expect(hundred.statusText).toContain("value above the window");
+    expect(hundred.powerText).toContain("100");
+    expect(hundred.inverseText).toContain("2");
+
+    expect(analyzeExpLog(-1, 2).powerText).toBe("2^(-1) = 0.5");
+    expect(analyzeExpLog(-1, 2).inverseText).toBe("log₂(0.5) = -1");
+  });
+
+  it("falls back to x = 1 and base 2 when the exponential lab is given junk", () => {
+    for (const raw of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(analyzeExpLog(raw, 2).x).toBe(1);
+      expect(analyzeExpLog(raw, "e").x).toBe(1);
+      expect(analyzeExpLog(raw, 10).x).toBe(1);
+      expect(analyzeExpLog(raw, 2).powerText).toBe("2^1 = 2");
+    }
+
+    const invalidBases = [0, 1, -2, 4, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const bad of invalidBases) {
+      const row = analyzeExpLog(1, bad as ExpLogBase);
+      expect(row.base).toBe(2);
+      expect(row.x).toBe(1);
+      expect(row.powerText).toBe("2^1 = 2");
+      expect(row.inverseText).toBe("log₂(2) = 1");
+    }
+
+    expect(analyzeExpLog(9, 2).x).toBe(2);
+    expect(analyzeExpLog(-9, 10).x).toBe(-2);
+    expect(analyzeExpLog(1, 10).clipped).toBe(true);
+    expect(analyzeExpLog(0.5, 10).clipped).toBe(false);
   });
 });
 
