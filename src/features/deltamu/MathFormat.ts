@@ -1,4 +1,5 @@
 import katex from "katex";
+import { replaceMixedNumbers } from "./answerCheck";
 
 /**
  * Convert raw generated answer/choice strings (like "3/4", "x >= -4", "6x - 7")
@@ -149,14 +150,18 @@ function reject(): never {
 }
 
 function normalizeTypedAnswer(raw: string): string {
-  return raw
+  const normalized = raw
     .replace(/[−–]/g, "-")
     .replace(/[×·⋅]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/²/g, "^2")
+    .replace(/³/g, "^3")
     .replace(/π/g, "pi")
     .replace(/≥/g, ">=")
     .replace(/≤/g, "<=")
     .replace(/√/g, "sqrt")
     .toLowerCase();
+  return replaceMixedNumbers(normalized);
 }
 
 function delimitersAreBalanced(src: string): boolean {

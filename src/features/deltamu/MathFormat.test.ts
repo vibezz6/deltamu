@@ -90,6 +90,35 @@ describe("previewTypedAnswer", () => {
     expect(previewTypedAnswer("3 ± 2")).toBe("$3 \\pm 2$");
   });
 
+  it("previews mixed numbers as a sum and keeps lookalikes intact", () => {
+    expect(previewTypedAnswer("1 1/2")).toBe("$(1+\\frac{1}{2})$");
+    expect(previewTypedAnswer("-1 1/2")).toBe("$-(1+\\frac{1}{2})$");
+    expect(previewTypedAnswer("2 1/2")).toBe("$(2+\\frac{1}{2})$");
+    for (const raw of ["1 1/2", "-1 1/2", "2 1/2"]) {
+      const preview = previewTypedAnswer(raw);
+      expect(preview, raw).toMatch(/^\$[^$]+\$$/);
+      expect(preview, raw).not.toContain("1 \\cdot 1");
+      const html = katex.renderToString(preview!.slice(1, -1), { throwOnError: false });
+      expect(html, raw).not.toContain("katex-error");
+    }
+    expect(previewTypedAnswer("11/2")).toBe("$\\frac{11}{2}$");
+    expect(previewTypedAnswer("1/2")).toBe("$\\frac{1}{2}$");
+    expect(previewTypedAnswer("x 1/2")).toBe("$\\frac{x \\cdot 1}{2}$");
+    expect(previewTypedAnswer("1 1/")).toBeNull();
+  });
+
+  it("previews unicode squares, cubes, and division without katex errors", () => {
+    expect(previewTypedAnswer("x²+1")).toBe("$x^{2} + 1$");
+    expect(previewTypedAnswer("x³")).toBe("$x^{3}$");
+    expect(previewTypedAnswer("8÷2")).toBe("$\\frac{8}{2}$");
+    for (const raw of ["x²+1", "x³", "8÷2"]) {
+      const preview = previewTypedAnswer(raw);
+      expect(preview, raw).toMatch(/^\$[^$]+\$$/);
+      const html = katex.renderToString(preview!.slice(1, -1), { throwOnError: false });
+      expect(html, raw).not.toContain("katex-error");
+    }
+  });
+
   it("rejects empty, oversized, raw TeX, broken groups, and partial operators", () => {
     expect(previewTypedAnswer("")).toBeNull();
     expect(previewTypedAnswer("   ")).toBeNull();
