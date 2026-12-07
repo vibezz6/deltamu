@@ -8,6 +8,7 @@ import {
   analyzeParabola,
   analyzeRemovableLimit,
   analyzeRiemannSum,
+  analyzeRightTriangle,
   analyzeSecantTangent,
   analyzeUnitCircle,
   formatLabNum,
@@ -16,6 +17,7 @@ import {
   UNIT_CIRCLE_PRESETS,
   type RiemannCurveId,
   type RiemannRule,
+  type RightTrianglePreset,
 } from "./conceptLabMath";
 import {
   ConceptLabShell,
@@ -77,6 +79,8 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <BalanceScaleLab nodeId={nodeId} />;
     case "systems-lines":
       return <SystemsLinesLab />;
+    case "right-triangle":
+      return <RightTriangleLab />;
     default:
       return null;
   }
@@ -1181,6 +1185,238 @@ function RiemannLab() {
             value={b}
             onChange={setB}
           />
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 12. RIGHT-TRIANGLE TRIG LAB
+// ============================================================================
+
+const RIGHT_TRIANGLE_PRESETS: Array<{ id: RightTrianglePreset; label: string }> = [
+  { id: "3-4-5", label: "3-4-5" },
+  { id: "30", label: "30°" },
+  { id: "45", label: "45°" },
+  { id: "60", label: "60°" },
+];
+
+type RightTriangleMode = RightTrianglePreset | "free";
+
+function layoutRightTriangle(opposite: number, adjacent: number) {
+  const padL = 48;
+  const padR = 42;
+  const padT = 28;
+  const padB = 36;
+  const maxW = PLOT_W - padL - padR;
+  const maxH = PLOT_H - padT - padB;
+  const ratio = opposite / adjacent;
+  let width = maxW;
+  let height = width * ratio;
+  if (height > maxH) {
+    height = maxH;
+    width = height / ratio;
+  }
+  const ax = padL + (maxW - width) / 2;
+  const ay = PLOT_H - padB - (maxH - height) / 2;
+  return {
+    ax,
+    ay,
+    cx: ax + width,
+    cy: ay,
+    bx: ax + width,
+    by: ay - height,
+    width,
+    height,
+  };
+}
+
+function svgNum(value: number): string {
+  return Number.isFinite(value) ? value.toFixed(1) : "0.0";
+}
+
+function RightTriangleLab() {
+  const [mode, setMode] = useState<RightTriangleMode>("3-4-5");
+  const [degrees, setDegrees] = useState(37);
+  const info = useMemo(
+    () => (mode === "free" ? analyzeRightTriangle(degrees) : analyzeRightTriangle(degrees, mode)),
+    [degrees, mode],
+  );
+
+  const frame = layoutRightTriangle(info.opposite, info.adjacent);
+  const { ax, ay, cx, cy, bx, by } = frame;
+  const theta = Math.atan2(frame.height, frame.width);
+  const arcR = 16;
+  const arcEndX = ax + arcR * Math.cos(theta);
+  const arcEndY = ay - arcR * Math.sin(theta);
+  const mark = 12;
+  const hypX = (ax + bx) / 2;
+  const hypY = (ay + by) / 2;
+  const hypLen = Math.hypot(bx - ax, by - ay) || 1;
+  const outX = (by - ay) / hypLen;
+  const outY = -(bx - ax) / hypLen;
+  const angleText =
+    mode === "3-4-5" ? `${formatLabNum(info.degrees, 2)}°` : `${formatLabNum(info.degrees, 0)}°`;
+  const statusText =
+    info.preset === "3-4-5"
+      ? `3-4-5 · θ ≈ ${formatLabNum(info.degrees, 2)}°`
+      : info.preset === "30"
+        ? "30° · opposite is half the hypotenuse"
+        : info.preset === "45"
+          ? "45° · the legs are equal"
+          : info.preset === "60"
+            ? "60° · adjacent is half the hypotenuse"
+            : `θ = ${info.degrees}° · hypotenuse 10`;
+
+  return (
+    <ConceptLabShell
+      title="Right Triangle"
+      statusText={statusText}
+      statusTone="accent"
+      onReset={() => {
+        setMode("3-4-5");
+        setDegrees(37);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Right triangle at ${formatLabNum(info.degrees, info.preset === "3-4-5" ? 2 : 0)} degrees`}
+          className="block h-auto max-h-[240px] w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <polygon
+            points={`${svgNum(ax)},${svgNum(ay)} ${svgNum(cx)},${svgNum(cy)} ${svgNum(bx)},${svgNum(by)}`}
+            fill="var(--accent-bg)"
+          />
+          <line
+            x1={svgNum(ax)}
+            y1={svgNum(ay)}
+            x2={svgNum(cx)}
+            y2={svgNum(cy)}
+            stroke="var(--ok)"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+          />
+          <line
+            x1={svgNum(cx)}
+            y1={svgNum(cy)}
+            x2={svgNum(bx)}
+            y2={svgNum(by)}
+            stroke="var(--accent)"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+          />
+          <line
+            x1={svgNum(ax)}
+            y1={svgNum(ay)}
+            x2={svgNum(bx)}
+            y2={svgNum(by)}
+            stroke="var(--ink)"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+          />
+          <polyline
+            points={`${svgNum(cx - mark)},${svgNum(cy)} ${svgNum(cx - mark)},${svgNum(cy - mark)} ${svgNum(cx)},${svgNum(cy - mark)}`}
+            stroke="var(--accent)"
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+          />
+          <path
+            d={`M ${svgNum(ax + arcR)} ${svgNum(ay)} A ${arcR} ${arcR} 0 0 0 ${svgNum(arcEndX)} ${svgNum(arcEndY)}`}
+            stroke="var(--ink)"
+            strokeWidth={1.25}
+          />
+          <text
+            x={svgNum(ax - 12)}
+            y={svgNum(ay - 8)}
+            textAnchor="end"
+            dominantBaseline="central"
+            fill="var(--ink)"
+            className="font-mono text-[11px]"
+          >
+            θ
+          </text>
+          <text
+            x={svgNum((ax + cx) / 2)}
+            y={svgNum(Math.min(ay + 16, PLOT_H - 10))}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="var(--muted)"
+            className="font-mono text-[11px]"
+          >
+            adj
+          </text>
+          <text
+            x={svgNum(Math.min(cx + 14, PLOT_W - 16))}
+            y={svgNum((by + cy) / 2)}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="var(--ink)"
+            className="font-mono text-[11px]"
+          >
+            opp
+          </text>
+          <text
+            x={svgNum(Math.min(PLOT_W - 18, Math.max(18, hypX + outX * 16)))}
+            y={svgNum(Math.min(PLOT_H - 12, Math.max(12, hypY + outY * 16)))}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="var(--muted)"
+            className="font-mono text-[11px]"
+          >
+            hyp
+          </text>
+        </svg>
+      }
+      readout={
+        <div>
+          <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm font-medium text-[var(--ink)]">
+            <span>sin = opp/hyp</span>
+            <span>cos = adj/hyp</span>
+            <span>tan = opp/adj</span>
+          </p>
+          <LabMetricRow
+            items={[
+              { label: "sin θ", value: info.sinText, tone: "accent" },
+              { label: "cos θ", value: info.cosText, tone: "ok" },
+              { label: "tan θ", value: info.tanText },
+              { label: "opp · adj · hyp", value: info.sidesText },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-right-triangle-angle"
+            label="Angle (θ)"
+            valueText={angleText}
+            min={20}
+            max={70}
+            step={1}
+            value={mode === "free" ? degrees : mode === "3-4-5" ? 37 : Number(mode)}
+            onChange={(next) => {
+              const clamped = Math.max(20, Math.min(70, Math.round(next)));
+              setDegrees(clamped);
+              setMode("free");
+            }}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Right triangle presets">
+            {RIGHT_TRIANGLE_PRESETS.map((preset) => (
+              <LabPresetButton
+                key={preset.id}
+                active={mode === preset.id}
+                onClick={() => {
+                  setMode(preset.id);
+                  setDegrees(preset.id === "3-4-5" ? 37 : Number(preset.id));
+                }}
+              >
+                {preset.label}
+              </LabPresetButton>
+            ))}
+          </div>
         </>
       }
     />
