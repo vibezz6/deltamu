@@ -7,9 +7,10 @@ export type SessionKeyAction =
   | "check"
   | "advance"
   | "hint"
+  | "continueInterlude"
   | { choice: number };
 
-export type SessionPhase = "learn" | "drill" | "complete";
+export type SessionPhase = "learn" | "interlude" | "drill" | "complete";
 export type SessionAnswerMode = "type" | "choice";
 
 export interface SessionKeyTarget {
@@ -63,6 +64,16 @@ function isHintKey(key: string): boolean {
 export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (input.metaKey || input.ctrlKey || input.altKey) return "ignore";
   if (input.repeat || input.isComposing) return "ignore";
+
+  if (input.phase === "interlude") {
+    if (isChoiceKey(input.key) || isHintKey(input.key)) return "ignore";
+    if (input.key === "Enter") {
+      if (input.target?.insideLinkOrButton || input.target?.insideWorkbench) return "ignore";
+      return "continueInterlude";
+    }
+    return "ignore";
+  }
+
   if (input.phase !== "drill") return "ignore";
 
   if (

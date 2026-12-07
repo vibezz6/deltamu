@@ -32,7 +32,15 @@ import { applyInputFieldEdit, deleteBeforeCursor, insertIntoField } from "./fiel
 import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
-import { sessionKeyAction, type SessionKeyTarget } from "./sessionKeys";
+import {
+  activeKnowledgePoint,
+  interludeOnAdvance,
+  STAGE_STRIP_LABELS,
+  type InterludeStage,
+  type KnowledgePoint,
+  type SeenInterludes,
+} from "./lessonStages";
+import { sessionKeyAction, type SessionKeyTarget, type SessionPhase } from "./sessionKeys";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
@@ -94,6 +102,32 @@ const EMPTY_PROBLEM: GeneratedProblem = {
   targetSeconds: 30,
 };
 
+function KnowledgePointStrip({ active }: { active: KnowledgePoint }) {
+  return (
+    <nav aria-label="Knowledge points">
+      <ol className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {STAGE_STRIP_LABELS.map((label, index) => {
+          const point = (index + 1) as KnowledgePoint;
+          const current = point === active;
+          return (
+            <li
+              key={label}
+              aria-current={current ? "step" : undefined}
+              className={
+                current
+                  ? "rounded-full border border-[var(--accent)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]"
+                  : "rounded-full border border-transparent px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]"
+              }
+            >
+              {label}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
 function refreshedMemoryLine(nodeIds: string[]): string | null {
   const titles = nodeIds
     .map((id) => getNode(id)?.shortTitle)
@@ -126,9 +160,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
   // Lessons start on the "learn" card unless already mastered/reviewing.
   // Slip repair starts in the drill so a cleared pattern is never a Learn card.
-  const [phase, setPhase] = useState<"learn" | "drill" | "complete">(
+  const [phase, setPhase] = useState<SessionPhase>(
     isReview || isQuiz || isSlips ? "drill" : "learn",
   );
+  const [seenInterludes, setSeenInterludes] = useState<SeenInterludes>({
+    point2: false,
+    point3: false,
+  });
+  const [interludeStage, setInterludeStage] = useState<InterludeStage>(2);
   const [answerMode, setAnswerMode] = useState<"type" | "choice">("type");
   const [functionsPinned, setFunctionsPinned] = useState<boolean | null>(null);
   const [typed, setTyped] = useState("");
@@ -148,6 +187,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const focusAnswerRef = useRef(false);
   const twinSalt = useRef(0);
   const attemptLock = useRef(false);
+  const priorScoreRef = useRef(0);
 
   const quizNodes = useMemo(
     () => (isQuiz ? pickMixedQuizNodeIds(state, 5, quizTier) : []),
@@ -236,6 +276,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       );
 
       const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
+      priorScoreRef.current = priorScore;
       const assisted = guideCursor > 0;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
@@ -286,19 +327,47 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   );
 
   const handleNextProblem = useCallback(() => {
-    setGuideCursor(0);
-    if (goalReached) {
+    const scoreAfter = activeNodeId ? (state.mastery[activeNodeId]?.masteryScore ?? 0) : 0;
+    const advance = interludeOnAdvance({
+      mode,
+      goalReached,
+      scoreBefore: priorScoreRef.current,
+      scoreAfter,
+      seen: seenInterludes,
+    });
+
+    if (advance.kind === "complete") {
+      setGuideCursor(0);
       setPhase("complete");
       return;
     }
 
+    if (advance.kind === "interlude") {
+      setSeenInterludes(advance.seen);
+      setInterludeStage(advance.stage);
+      setPhase("interlude");
+      return;
+    }
+
+    setGuideCursor(0);
     setTwin(null);
     setStepCursor(1);
     setFeedback(null);
     setShowHint(false);
     setTyped("");
     setQuestionIndex((i) => i + 1);
-  }, [goalReached]);
+  }, [activeNodeId, goalReached, mode, seenInterludes, state.mastery]);
+
+  const handleContinueInterlude = useCallback(() => {
+    setTwin(null);
+    setFeedback(null);
+    setShowHint(false);
+    setTyped("");
+    setStepCursor(1);
+    setGuideCursor(0);
+    setQuestionIndex((i) => i + 1);
+    setPhase("drill");
+  }, []);
 
   const handleFreshTwin = useCallback(() => {
     twinSalt.current += 1;
@@ -340,6 +409,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         handleNextProblem();
         return;
       }
+      if (action === "continueInterlude") {
+        handleContinueInterlude();
+        return;
+      }
       if (action === "hint") {
         setShowHint((open) => !open);
         return;
@@ -353,6 +426,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   }, [
     answerMode,
     feedback,
+    handleContinueInterlude,
     handleNextProblem,
     isInterleaved,
     phase,
@@ -474,20 +548,31 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           />
         }
         header={
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/today"
-              className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              <span>Today</span>
-            </Link>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-              <span className="font-mono text-xs text-[var(--muted)]">
-                Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
-              </span>
+          <div className="space-y-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <Link
+                href="/today"
+                className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden />
+                <span>Today</span>
+              </Link>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+                <span className="font-mono text-xs text-[var(--muted)]">
+                  Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
+                </span>
+              </div>
             </div>
+            {mode === "lesson" ? (
+              <KnowledgePointStrip
+                active={activeKnowledgePoint({
+                  phase: "learn",
+                  masteryScore: masteryPct,
+                  interludeStage,
+                })}
+              />
+            ) : null}
           </div>
         }
       >
@@ -578,6 +663,130 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             >
               <span>Start Mastery Practice</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </section>
+      </WorkbenchLayout>
+    );
+  }
+
+  // =========================================================================
+  // LESSON INTERLUDE (Knowledge Point 2 or 3)
+  // =========================================================================
+  if (phase === "interlude" && node) {
+    const example = node.workedExamples[1];
+    return (
+      <WorkbenchLayout
+        open={scratchpadOpen}
+        spacing="space-y-5"
+        workbench={
+          <MathWorkbench
+            paper={scratchpadPaper}
+            onPaperChange={setScratchpadPaper}
+            problemKey={`interlude:${node.id}:${interludeStage}`}
+            tab={workbenchTab}
+            onTabChange={setWorkbenchTab}
+            onUseAnswer={applyStepAnswer}
+            reference={node}
+          />
+        }
+        header={
+          <div className="space-y-3">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <Link
+                href="/today"
+                className="inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden />
+                <span>Today</span>
+              </Link>
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]">
+                  <Timer className="h-3.5 w-3.5" aria-hidden />
+                  <span>Target {node.targetSeconds}s</span>
+                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">+{sessionXp} XP</span>
+              </div>
+            </div>
+            {mode === "lesson" ? (
+              <KnowledgePointStrip
+                active={activeKnowledgePoint({
+                  phase: "interlude",
+                  masteryScore: masteryPct,
+                  interludeStage,
+                })}
+              />
+            ) : null}
+          </div>
+        }
+      >
+        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+          {interludeStage === 2 ? (
+            <>
+              <p className="prep-meta">Knowledge Point 2</p>
+              <h1 className="prep-display mt-2">Worked Example 2</h1>
+              <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
+              <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+                <p className="font-mono text-[11px] text-[var(--muted)]">{example.title}</p>
+                <p className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
+                  <MathText text={example.prompt} />
+                </p>
+                {example.diagram ? <LessonDiagram diagram={example.diagram} /> : null}
+                <ol className="mt-3 min-w-0 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--muted)]">
+                  {example.steps.map((step, stepIndex) => (
+                    <li key={stepIndex} className="min-w-0 max-w-full overflow-x-auto">
+                      <MathText text={step} />
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-3 min-w-0 max-w-full overflow-x-auto font-mono text-xs font-semibold text-[var(--ok)]">
+                  Answer: <MathText text={formatChoiceToMath(example.answer)} />
+                </p>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
+                Take one calm pass through this example. The next problems use the same move.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="prep-meta">Knowledge Point 3</p>
+              <h1 className="prep-display mt-2">Key Takeaway</h1>
+              <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
+              <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
+                  Idea
+                </p>
+                <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
+                  <MathText text={node.idea} />
+                </p>
+                {node.formula ? (
+                  <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+                      Formula
+                    </p>
+                    <div className="mt-1.5 text-base text-[var(--ink)]">
+                      <MathText text={`$$${node.formula}$$`} />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
+                Hold this idea, then prove it on fresh problems.
+              </p>
+            </>
+          )}
+          <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              autoFocus
+              onClick={handleContinueInterlude}
+              className="inline-flex max-w-full items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              <span>
+                {interludeStage === 2 ? "Continue to Core Practice" : "Start Mastery Check"}
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
             </button>
           </div>
         </section>
@@ -877,6 +1086,16 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           <span>+{sessionXp} XP</span>
         </div>
       </div>
+
+      {mode === "lesson" ? (
+        <KnowledgePointStrip
+          active={activeKnowledgePoint({
+            phase: "drill",
+            masteryScore: masteryPct,
+            interludeStage,
+          })}
+        />
+      ) : null}
 
       {/* Mastery Bar */}
       <div className="space-y-1.5">

@@ -43,6 +43,79 @@ async function pageOverflow(page: Page): Promise<number> {
   );
 }
 
+function knowledgeStrip(page: Page) {
+  return page.getByRole("navigation", { name: "Knowledge points" });
+}
+
+function trackConsoleErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  return errors;
+}
+
+async function seedLessonMastery(page: Page, nodeId: string, masteryScore: number) {
+  const now = Date.now();
+  await page.addInitScript((saved) => {
+    localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+  }, {
+    version: 1,
+    dailyGoalXp: 50,
+    diagnosticCompletedAt: now,
+    mastery: {
+      [nodeId]: {
+        nodeId,
+        status: "learning",
+        masteryScore,
+        stabilityDays: 2,
+        reps: 3,
+        lapses: 0,
+        lastReviewedAt: now,
+        dueAt: now + 86_400_000,
+        avgResponseMs: 4000,
+        updatedAt: now,
+        everMastered: false,
+      },
+    },
+    events: [],
+    mistakeHistory: [],
+    updatedAt: now,
+  });
+}
+
+async function expectPointCurrent(page: Page, point: 1 | 2 | 3) {
+  const strip = knowledgeStrip(page);
+  const items = strip.getByRole("listitem");
+  await expect(items).toHaveText(["Point 1", "Point 2", "Point 3"]);
+  await expect(items.nth(point - 1)).toHaveAttribute("aria-current", "step");
+  for (let index = 0; index < 3; index += 1) {
+    if (index === point - 1) continue;
+    await expect(items.nth(index)).not.toHaveAttribute("aria-current", "step");
+  }
+  await expect(strip.getByText("Core", { exact: true })).toHaveCount(0);
+  await expect(strip.getByText("Warm-up", { exact: true })).toHaveCount(0);
+  await expect(strip.getByText("Mastery check", { exact: true })).toHaveCount(0);
+}
+
+function unexpectedConsoleErrors(errors: string[]): string[] {
+  return errors.filter((error) => !error.includes("hydrated but some attributes"));
+}
+
+async function expectQuietSession(page: Page) {
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 375, height: 800 },
+  ]) {
+    await page.setViewportSize(size);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+  }
+}
+
 async function phantomMapEdges(page: Page): Promise<number> {
   return page.locator("svg.pointer-events-none.absolute path").evaluateAll((paths) => {
     return paths.filter((path) => {
@@ -1818,5 +1891,149 @@ test.describe("DeltaMu core UI", () => {
     await expect(midpoint).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
+
+  test("a lesson pauses on worked example 2 when mastery enters the core band", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+    await seedLessonMastery(page, "place-value", 20);
+    await page.goto("/session/place-value");
+    await expectPointCurrent(page, 1);
+
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+    await expect(page.getByText("20%", { exact: true })).toBeVisible();
+    await expectPointCurrent(page, 1);
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Worked Example 2" })).toBeVisible();
+    await expect(page.getByText("Write in expanded form")).toBeVisible();
+    await expect(page.getByText("Read a digit's true value")).toHaveCount(0);
+    await expect(page.getByText("5000 + 80 + 2")).toBeVisible();
+    await expect(page.locator("#main").getByRole("link", { name: "Today" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Scratchpad", exact: true })).toBeVisible();
+    await expect(page.getByText(/Target \d+s/)).toBeVisible();
+    await expect(page.getByText(/\+\d+ XP/)).toBeVisible();
+    const continueCore = page.getByRole("button", { name: "Continue to Core Practice" });
+    await expect(continueCore).toBeVisible();
+    await expectPointCurrent(page, 2);
+    await page.keyboard.press("h");
+    await page.keyboard.press("1");
+    await expect(continueCore).toBeVisible();
+    await expectQuietSession(page);
+
+    await page.getByRole("heading", { name: "Worked Example 2" }).click();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Core", { exact: true })).toBeVisible();
+    await expectPointCurrent(page, 2);
+    await expect(page.getByRole("heading", { name: "Worked Example 2" })).toHaveCount(0);
+    await expectQuietSession(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("a lesson recaps the formula before the mastery check", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await seedLessonMastery(page, "place-value", 60);
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByText("Core", { exact: true })).toBeVisible();
+    await expectPointCurrent(page, 2);
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Key Takeaway" })).toBeVisible();
+    await expect(page.getByText(/Every digit in a number/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Worked Example 2" })).toHaveCount(0);
+    const formula = await page.locator(".katex-mathml annotation").allTextContents();
+    expect(formula.some((line) => line.includes("\\text{digit}"))).toBe(true);
+    const startCheck = page.getByRole("button", { name: "Start Mastery Check" });
+    await expect(startCheck).toBeVisible();
+    await expectPointCurrent(page, 3);
+    await expectQuietSession(page);
+
+    await startCheck.click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+    await expect(page.getByText("Core", { exact: true })).toHaveCount(0);
+    await expectPointCurrent(page, 3);
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await expectQuietSession(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("reaching 100 finishes a lesson without the mastery-check interlude", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await seedLessonMastery(page, "place-value", 90);
+    await page.goto("/session/place-value");
+    await expectPointCurrent(page, 1);
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue to Core Practice" })).toHaveCount(0);
+    await expectPointCurrent(page, 3);
+    await expectQuietSession(page);
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await answer.fill(await readPlaceValueAnswer(page));
+    await answer.press("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Finish Session", exact: true }).click();
+    await expect(page.getByText(/concept mastered/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Key Takeaway" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Knowledge points" })).toHaveCount(0);
+    await expectQuietSession(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("review and quiz sittings skip knowledge points and interludes", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await seedLessonMastery(page, "place-value", 20);
+
+    await page.goto("/session/place-value?mode=review");
+    await expect(page.getByRole("navigation", { name: "Knowledge points" })).toHaveCount(0);
+    await expect(page.getByText(/spaced review/i)).toBeVisible();
+    const reviewAnswer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(reviewAnswer).toBeVisible();
+    await reviewAnswer.fill("0");
+    await reviewAnswer.press("Enter");
+    await expect(
+      page.getByText("Correct", { exact: true }).or(page.getByText(/not quite/i)),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await expect(reviewAnswer).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue to Core Practice" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Knowledge points" })).toHaveCount(0);
+    await expectQuietSession(page);
+
+    await page.goto("/session/quiz");
+    await expect(page.getByText(/Mixed Mastery Quiz/)).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Knowledge points" })).toHaveCount(0);
+    const quizAnswer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(quizAnswer).toBeVisible();
+    await quizAnswer.fill("0");
+    await quizAnswer.press("Enter");
+    await expect(
+      page.getByText("Correct", { exact: true }).or(page.getByText(/not quite/i)),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await expect(quizAnswer).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue to Core Practice" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start Mastery Check" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Knowledge points" })).toHaveCount(0);
+    await expectQuietSession(page);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 });
