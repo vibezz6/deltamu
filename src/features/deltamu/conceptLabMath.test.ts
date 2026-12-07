@@ -1,16 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzeExtremaParabola,
+  analyzeFractionBars,
   analyzeLinear,
+  analyzeNumberLine,
   analyzeParabola,
+  analyzeRatioTape,
   analyzeRemovableLimit,
   analyzeRiemannSum,
   analyzeSecantTangent,
+  analyzeSystemsLines,
   analyzeUnitCircle,
+  applyBalanceOp,
   formatLabNum,
   getConceptLabKind,
   hasConceptLab,
+  initialBalance,
   snapNonZeroA,
+  type RatioTapeMode,
 } from "./conceptLabMath";
 
 describe("conceptLabMath", () => {
@@ -157,4 +164,287 @@ describe("conceptLabMath", () => {
     expect(formatLabNum(2.5)).toBe("2.5");
     expect(formatLabNum(3.00001, 2)).toBe("3");
   });
+
+  it("maps the 14 foundations nodes and leaves neighboring nodes alone", () => {
+    expect(getConceptLabKind("fraction-meaning")).toBe("fraction-bars");
+    expect(getConceptLabKind("fraction-add-sub")).toBe("fraction-bars");
+    expect(getConceptLabKind("fraction-mul-div")).toBe("fraction-bars");
+    expect(getConceptLabKind("integers-negatives")).toBe("number-line");
+    expect(getConceptLabKind("signed-arithmetic")).toBe("number-line");
+    expect(getConceptLabKind("ratios-rates")).toBe("ratio-tape");
+    expect(getConceptLabKind("proportions")).toBe("ratio-tape");
+    expect(getConceptLabKind("percent-basics")).toBe("ratio-tape");
+    expect(getConceptLabKind("percent-change")).toBe("ratio-tape");
+    expect(getConceptLabKind("one-step-equations")).toBe("balance-scale");
+    expect(getConceptLabKind("two-step-equations")).toBe("balance-scale");
+    expect(getConceptLabKind("multi-step-equations")).toBe("balance-scale");
+    expect(getConceptLabKind("linear-systems")).toBe("systems-lines");
+    expect(getConceptLabKind("graphing-systems")).toBe("systems-lines");
+
+    expect(getConceptLabKind("slope-intercept")).toBe("slope");
+    expect(hasConceptLab("place-value")).toBe(false);
+    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(hasConceptLab("decimal-place-ops")).toBe(false);
+    expect(hasConceptLab("fractions-decimals-conv")).toBe(false);
+    expect(hasConceptLab("word-problem-modeling")).toBe(false);
+    expect(hasConceptLab("linear-inequalities")).toBe(false);
+  });
+
+  it("builds equivalent fraction bars and clamps numerator, denominator, and scale", () => {
+    const halves = analyzeFractionBars(1, 2, 2);
+    expect(halves.statusLabel).toBe("1/2 = 2/4");
+    expect(halves.value).toBeCloseTo(0.5, 8);
+    expect(halves.reducedN).toBe(1);
+    expect(halves.reducedD).toBe(2);
+    expect(halves.equationLatex).toBe("\\frac{1}{2} = \\frac{2}{4}");
+
+    const improper = analyzeFractionBars(10, 4, 2);
+    expect(improper.n).toBe(4);
+    expect(improper.d).toBe(4);
+    expect(improper.scaledN).toBe(8);
+    expect(improper.value).toBe(1);
+
+    const rounded = analyzeFractionBars(1.2, 3.8, 2.2);
+    expect(rounded).toMatchObject({ n: 1, d: 4, k: 2, scaledN: 2, scaledD: 8 });
+
+    const empty = analyzeFractionBars(-3, 0, 0);
+    expect(empty).toMatchObject({ n: 0, d: 1, k: 1, value: 0, scaledN: 0, scaledD: 1 });
+
+    const fallback = analyzeFractionBars(Number.NaN, Number.POSITIVE_INFINITY, Number.NaN);
+    expect(fallback).toMatchObject({ n: 1, d: 2, k: 2 });
+    expectFiniteNumbers(fallback);
+  });
+
+  it("lands a signed jump and reports whether the hop crosses zero", () => {
+    const across = analyzeNumberLine(-4, 7);
+    expect(across.landing).toBe(3);
+    expect(across.crossesZero).toBe(true);
+    expect(across.direction).toBe("right");
+    expect(across.equationLatex).toBe("-4 + 7 = 3");
+    expect(across.statusLabel).toBe("Crosses zero and lands at 3");
+    expect(across.min).toBeLessThanOrEqual(Math.min(across.start, across.landing, 0));
+    expect(across.max).toBeGreaterThanOrEqual(Math.max(across.start, across.landing, 0));
+
+    const sameSide = analyzeNumberLine(5, -2);
+    expect(sameSide.landing).toBe(3);
+    expect(sameSide.crossesZero).toBe(false);
+    expect(sameSide.direction).toBe("left");
+    expect(sameSide.equationLatex).toBe("5 - 2 = 3");
+
+    expect(analyzeNumberLine(4, -4).statusLabel).toBe("Lands on zero");
+    expect(analyzeNumberLine(4, -4).crossesZero).toBe(false);
+    const stay = analyzeNumberLine(2, 0);
+    expect(stay.direction).toBe("stay");
+    expect(stay.statusLabel).toBe("Stays at 2");
+    expect(stay.equationLatex).toBe("2 = 2");
+
+    const rounded = analyzeNumberLine(1.6, -1.4);
+    expect(rounded).toMatchObject({ start: 2, jump: -1, landing: 1 });
+
+    const fallback = analyzeNumberLine(Number.NaN, Number.POSITIVE_INFINITY);
+    expect(fallback).toMatchObject({ start: 0, jump: 0, landing: 0, direction: "stay" });
+    expect(fallback.equationLatex).toBe("0 = 0");
+    expectFiniteNumbers(fallback);
+  });
+
+  it("scales ratios, percents, and percent change without dividing by zero", () => {
+    const ratio = analyzeRatioTape(2, 3, 4, "ratio");
+    expect(ratio.left).toBe(8);
+    expect(ratio.right).toBe(12);
+    expect(ratio.whole).toBe(20);
+    expect(ratio.result).toBeCloseTo(2 / 3, 8);
+    expect(ratio.statusLabel).toBe("Ratio 2:3 scales to 8:12");
+    expect(ratio.equationLatex).toBe("\\frac{2}{3} = \\frac{8}{12}");
+
+    const collapsed = analyzeRatioTape(0, 0, 0, "ratio");
+    expect(collapsed).toMatchObject({ a: 1, b: 1, scale: 1, left: 1, right: 1, whole: 2, result: 1 });
+
+    const percent = analyzeRatioTape(15, 80, 1, "percent");
+    expect(percent.result).toBe(12);
+    expect(percent.left).toBe(12);
+    expect(percent.right).toBe(68);
+    expect(percent.whole).toBe(80);
+    expect(percent.statusLabel).toBe("15% of 80 is 12");
+    expect(percent.equationLatex).toBe("15\\% \\times 80 = 12");
+
+    const copies = analyzeRatioTape(15, 80, 2, "percent");
+    expect(copies.result).toBe(24);
+    expect(copies.whole).toBe(160);
+
+    const discount = analyzeRatioTape(-20, 50, 1, "change");
+    expect(discount.result).toBe(40);
+    expect(discount.left).toBe(40);
+    expect(discount.right).toBe(10);
+    expect(discount.whole).toBe(50);
+    expect(discount.statusLabel).toBe("20% decrease ends at 40");
+    expect(discount.equationLatex).toBe("50 \\times \\left(1 + \\frac{-20}{100}\\right) = 40");
+
+    const markup = analyzeRatioTape(20, 50, 1, "change");
+    expect(markup.result).toBe(60);
+    expect(markup.left).toBe(50);
+    expect(markup.right).toBe(10);
+    expect(markup.statusLabel).toBe("20% increase ends at 60");
+
+    const flat = analyzeRatioTape(0, 50, 1, "change");
+    expect(flat.result).toBe(50);
+    expect(flat.right).toBe(0);
+    expect(flat.statusLabel).toBe("0% change stays at 50");
+
+    const wiped = analyzeRatioTape(-500, 0, 0, "change");
+    expect(wiped.a).toBe(-100);
+    expect(wiped.b).toBe(1);
+    expect(wiped.result).toBe(0);
+
+    const tripled = analyzeRatioTape(500, 0, 0, "change");
+    expect(tripled).toMatchObject({ a: 200, b: 1, scale: 1, result: 3 });
+
+    const percentFallback = analyzeRatioTape(Number.NaN, Number.POSITIVE_INFINITY, -3, "percent");
+    expect(percentFallback).toMatchObject({ a: 10, b: 100, scale: 1, result: 10 });
+
+    const unknown = analyzeRatioTape(2, 3, 2, "nope" as RatioTapeMode);
+    expect(unknown.mode).toBe("ratio");
+    expect(unknown.left).toBe(4);
+    expect(unknown.right).toBe(6);
+  });
+
+  it("isolates ax + b = c and ignores divide-by-zero", () => {
+    const start = initialBalance(3, -5, 16);
+    expect(start.equationLatex).toBe("3x - 5 = 16");
+    expect(start.isolated).toBe(false);
+    expect(start.solution).toBe(7);
+    expect(start.leftText).toBe("3x - 5");
+
+    const cleared = applyBalanceOp(start, { op: "add", value: 5 });
+    expect(cleared).toMatchObject({ a: 3, b: 0, c: 21, isolated: false, solution: 7 });
+    expect(cleared.equationLatex).toBe("3x = 21");
+    expect(start).toMatchObject({ a: 3, b: -5, c: 16 });
+
+    const isolated = applyBalanceOp(cleared, { op: "divide", value: 3 });
+    expect(isolated.isolated).toBe(true);
+    expect(isolated).toMatchObject({ a: 1, b: 0, c: 7, solution: 7 });
+    expect(isolated.equationLatex).toBe("x = 7");
+
+    expect(applyBalanceOp(start, { op: "divide", value: 0 })).toBe(start);
+    expect(applyBalanceOp(start, { op: "multiply", value: 0 })).toBe(start);
+    expect(applyBalanceOp(start, { op: "divide", value: Number.NaN })).toBe(start);
+    expect(applyBalanceOp(start, { op: "multiply", value: 1e9 })).toBe(start);
+    expect(applyBalanceOp(isolated, { op: "divide", value: 0 })).toBe(isolated);
+
+    const doubled = applyBalanceOp(start, { op: "multiply", value: 2 });
+    expect(doubled).toMatchObject({ a: 6, b: -10, c: 32, solution: 7 });
+
+    const shifted = applyBalanceOp(start, { op: "subtract", value: 5 });
+    expect(shifted.solution).toBe(7);
+    expect(shifted.equationLatex).toBe("3x - 10 = 11");
+
+    const clamped = initialBalance(0, 1000, Number.NaN);
+    expect(clamped.a).toBe(1);
+    expect(clamped.b).toBe(30);
+    expect(clamped.c).toBe(16);
+    expect(clamped.solution).toBe(-14);
+    expect(clamped.equationLatex).toBe("x + 30 = 16");
+
+    const negative = initialBalance(-0.4, 0, 0);
+    expect(negative.equationLatex).toBe("-x = 0");
+    expect(negative.isolated).toBe(false);
+    const flipped = applyBalanceOp(negative, { op: "divide", value: -1 });
+    expect(flipped.isolated).toBe(true);
+    expect(flipped.equationLatex).toBe("x = 0");
+    expect(flipped.solution).toBe(0);
+  });
+
+  it("classifies intersecting, parallel, and coincident lines", () => {
+    const cross = analyzeSystemsLines(1, 1, -1, 5);
+    expect(cross.status).toBe("intersect");
+    expect(cross.intersection).toEqual({ x: 2, y: 3 });
+    expect(cross.equation1).toBe("y = x + 1");
+    expect(cross.equation2).toBe("y = -x + 5");
+    expect(cross.statusLabel).toBe("Lines intersect at (2, 3)");
+
+    const parallel = analyzeSystemsLines(2, 1, 2, -3);
+    expect(parallel.status).toBe("parallel");
+    expect(parallel.intersection).toBeNull();
+    expect(parallel.statusLabel).toBe("Lines are parallel");
+
+    const same = analyzeSystemsLines(1, 2, 1, 2);
+    expect(same.status).toBe("coincident");
+    expect(same.intersection).toBeNull();
+
+    const flat = analyzeSystemsLines(0, 1, 0, 4);
+    expect(flat.status).toBe("parallel");
+    expect(flat.equation1).toBe("y = 1");
+    expect(flat.equation2).toBe("y = 4");
+    expect(analyzeSystemsLines(0, 2, 0, 2).status).toBe("coincident");
+
+    const clamped = analyzeSystemsLines(100, 100, -100, -100);
+    expect(clamped).toMatchObject({ m1: 4, b1: 6, m2: -4, b2: -6, status: "intersect" });
+    expect(clamped.intersection).toEqual({ x: -1.5, y: 0 });
+
+    expect(analyzeSystemsLines(8, 0, 8, 1).status).toBe("parallel");
+    expect(analyzeSystemsLines(8, 1, 9, 1).status).toBe("coincident");
+    expect(analyzeSystemsLines(1, 0, 1 + 1e-8, 1).intersection).toBeNull();
+
+    const fallback = analyzeSystemsLines(
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      Number.NaN,
+    );
+    expect(fallback.status).toBe("intersect");
+    expect(fallback.intersection).toEqual({ x: 2, y: 3 });
+    expectFiniteNumbers(fallback);
+  });
+
+  it("keeps every foundations engine finite on hostile inputs", () => {
+    const hostile = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, -0, 0, -1, 1, 99, -99, 0.2];
+    for (const n of hostile) {
+      for (const d of hostile) {
+        expectFiniteNumbers(analyzeFractionBars(n, d, 0));
+        expectFiniteNumbers(analyzeNumberLine(n, d));
+      }
+    }
+    const modes: RatioTapeMode[] = ["ratio", "percent", "change"];
+    for (const mode of modes) {
+      for (const a of hostile) {
+        for (const b of [0, Number.NaN, 1, -4, 80]) {
+          const tape = analyzeRatioTape(a, b, Number.POSITIVE_INFINITY, mode);
+          expectFiniteNumbers(tape);
+          expect(tape.left).toBeGreaterThanOrEqual(0);
+          expect(tape.right).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+    let balance = initialBalance(Number.NaN, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
+    expectFiniteNumbers(balance);
+    expect(balance.a).not.toBe(0);
+    for (const value of [0, Number.NaN, Number.POSITIVE_INFINITY, 1e9, -2, 5, -0]) {
+      for (const op of ["add", "subtract", "multiply", "divide"] as const) {
+        const next = applyBalanceOp(balance, { op, value });
+        expectFiniteNumbers(next);
+        expect(next.a).not.toBe(0);
+        if (next.solution !== null) expect(Number.isFinite(next.solution)).toBe(true);
+        balance = next;
+      }
+    }
+    for (const m1 of hostile) {
+      expectFiniteNumbers(analyzeSystemsLines(m1, -99, 0.5, Number.NaN));
+    }
+  });
 });
+
+function expectFiniteNumbers(value: unknown): void {
+  if (typeof value === "number") {
+    expect(Number.isFinite(value)).toBe(true);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) expectFiniteNumbers(item);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const child of Object.values(value)) {
+      if (typeof child === "string") continue;
+      expectFiniteNumbers(child);
+    }
+  }
+}

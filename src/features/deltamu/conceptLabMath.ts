@@ -10,7 +10,12 @@ export type ConceptLabKind =
   | "limits"
   | "secant-tangent"
   | "extrema"
-  | "riemann";
+  | "riemann"
+  | "fraction-bars"
+  | "number-line"
+  | "ratio-tape"
+  | "balance-scale"
+  | "systems-lines";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -23,6 +28,20 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "derivatives-power-chain": "secant-tangent",
   "derivative-applications": "extrema",
   "definite-integrals": "riemann",
+  "fraction-meaning": "fraction-bars",
+  "fraction-add-sub": "fraction-bars",
+  "fraction-mul-div": "fraction-bars",
+  "integers-negatives": "number-line",
+  "signed-arithmetic": "number-line",
+  "ratios-rates": "ratio-tape",
+  "proportions": "ratio-tape",
+  "percent-basics": "ratio-tape",
+  "percent-change": "ratio-tape",
+  "one-step-equations": "balance-scale",
+  "two-step-equations": "balance-scale",
+  "multi-step-equations": "balance-scale",
+  "linear-systems": "systems-lines",
+  "graphing-systems": "systems-lines",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
@@ -512,5 +531,403 @@ export function analyzeRiemannSum(
     absError,
     integralLatex,
     curvePoints,
+  };
+}
+
+// ============================================================================
+// 7–11. FOUNDATIONS LABS (fractions, integers, ratios, equations, systems)
+// ============================================================================
+
+function clampInt(value: number, min: number, max: number, fallback: number): number {
+  const raw = Number.isFinite(value) ? Math.round(value) : fallback;
+  if (!Number.isFinite(raw)) return min;
+  return Math.max(min, Math.min(max, raw));
+}
+
+function clampNum(value: number, min: number, max: number, fallback: number): number {
+  const raw = Number.isFinite(value) ? value : fallback;
+  if (!Number.isFinite(raw)) return min;
+  const clamped = Math.max(min, Math.min(max, raw));
+  return Object.is(clamped, -0) ? 0 : clamped;
+}
+
+function cleanNum(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const nearest = Math.round(value);
+  if (Math.abs(value - nearest) < 1e-8) return Object.is(nearest, -0) ? 0 : nearest;
+  const rounded = Math.round(value * 1e8) / 1e8;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(Math.trunc(a));
+  let y = Math.abs(Math.trunc(b));
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+  return x === 0 ? 1 : x;
+}
+
+function lineEquation(m: number, b: number): string {
+  if (Math.abs(m) < 1e-9) return `y = ${formatLabNum(b)}`;
+  const rhs = formatSignedTerm(m, "x", true) + formatSignedTerm(b, "", false);
+  return `y = ${rhs || "0"}`;
+}
+
+export interface FractionBarsAnalysis {
+  n: number;
+  d: number;
+  k: number;
+  scaledN: number;
+  scaledD: number;
+  value: number;
+  reducedN: number;
+  reducedD: number;
+  equationLatex: string;
+  statusLabel: string;
+}
+
+export function analyzeFractionBars(rawN: number, rawD: number, rawK: number): FractionBarsAnalysis {
+  const d = clampInt(rawD, 1, 12, 2);
+  const n = clampInt(rawN, 0, d, 1);
+  const k = clampInt(rawK, 1, 6, 2);
+  const scaledN = n * k;
+  const scaledD = d * k;
+  const divisor = gcd(n, d);
+  const reducedN = n / divisor;
+  const reducedD = d / divisor;
+  return {
+    n,
+    d,
+    k,
+    scaledN,
+    scaledD,
+    value: n / d,
+    reducedN,
+    reducedD,
+    equationLatex: `\\frac{${n}}{${d}} = \\frac{${scaledN}}{${scaledD}}`,
+    statusLabel: `${n}/${d} = ${scaledN}/${scaledD}`,
+  };
+}
+
+export interface NumberLineAnalysis {
+  start: number;
+  jump: number;
+  landing: number;
+  crossesZero: boolean;
+  direction: "right" | "left" | "stay";
+  min: number;
+  max: number;
+  equationLatex: string;
+  statusLabel: string;
+}
+
+export function analyzeNumberLine(rawStart: number, rawJump: number): NumberLineAnalysis {
+  const start = clampInt(rawStart, -12, 12, 0);
+  const jump = clampInt(rawJump, -12, 12, 0);
+  const landing = start + jump;
+  const crossesZero = Math.min(start, landing) < 0 && Math.max(start, landing) > 0;
+  const direction: NumberLineAnalysis["direction"] = jump > 0 ? "right" : jump < 0 ? "left" : "stay";
+  const min = Math.min(start, landing, 0) - 1;
+  const max = Math.max(start, landing, 0) + 1;
+
+  let equationLatex: string;
+  if (jump === 0) equationLatex = `${formatLabNum(start)} = ${formatLabNum(landing)}`;
+  else if (start === 0) equationLatex = `${formatSignedTerm(jump, "", true)} = ${formatLabNum(landing)}`;
+  else equationLatex = `${formatSignedTerm(start, "", true)}${formatSignedTerm(jump, "", false)} = ${formatLabNum(landing)}`;
+
+  let statusLabel = `Lands at ${formatLabNum(landing)}`;
+  if (jump === 0) statusLabel = `Stays at ${formatLabNum(start)}`;
+  else if (landing === 0) statusLabel = "Lands on zero";
+  else if (crossesZero) statusLabel = `Crosses zero and lands at ${formatLabNum(landing)}`;
+
+  return { start, jump, landing, crossesZero, direction, min, max, equationLatex, statusLabel };
+}
+
+export type RatioTapeMode = "ratio" | "percent" | "change";
+
+export interface RatioTapeAnalysis {
+  mode: RatioTapeMode;
+  a: number;
+  b: number;
+  scale: number;
+  left: number;
+  right: number;
+  leftLabel: string;
+  rightLabel: string;
+  whole: number;
+  wholeLabel: string;
+  result: number;
+  equationLatex: string;
+  statusLabel: string;
+}
+
+export function analyzeRatioTape(
+  rawA: number,
+  rawB: number,
+  rawScale: number,
+  rawMode: RatioTapeMode,
+): RatioTapeAnalysis {
+  const mode: RatioTapeMode = rawMode === "percent" || rawMode === "change" ? rawMode : "ratio";
+
+  if (mode === "percent") {
+    const a = clampInt(rawA, 0, 100, 10);
+    const b = clampInt(rawB, 1, 200, 100);
+    const scale = clampInt(rawScale, 1, 5, 1);
+    const base = b * scale;
+    const left = cleanNum((a / 100) * base);
+    const right = cleanNum(base - left);
+    const whole = cleanNum(left + right);
+    return {
+      mode,
+      a,
+      b,
+      scale,
+      left,
+      right,
+      leftLabel: `${a}%`,
+      rightLabel: `${100 - a}%`,
+      whole,
+      wholeLabel: formatLabNum(whole),
+      result: left,
+      equationLatex: `${a}\\% \\times ${formatLabNum(base)} = ${formatLabNum(left)}`,
+      statusLabel: `${a}% of ${formatLabNum(whole)} is ${formatLabNum(left)}`,
+    };
+  }
+
+  if (mode === "change") {
+    const a = clampInt(rawA, -100, 200, 0);
+    const b = clampInt(rawB, 1, 200, 50);
+    const scale = clampInt(rawScale, 1, 4, 1);
+    const original = b * scale;
+    const delta = cleanNum((a / 100) * original);
+    const result = cleanNum(original + delta);
+    const left = a >= 0 ? original : Math.max(0, result);
+    const right = a >= 0 ? Math.max(0, delta) : Math.max(0, cleanNum(original - result));
+    const whole = cleanNum(left + right);
+    const statusLabel =
+      a < 0
+        ? `${Math.abs(a)}% decrease ends at ${formatLabNum(result)}`
+        : a > 0
+          ? `${a}% increase ends at ${formatLabNum(result)}`
+          : `0% change stays at ${formatLabNum(result)}`;
+    return {
+      mode,
+      a,
+      b,
+      scale,
+      left,
+      right,
+      leftLabel: a > 0 ? "original" : a < 0 ? "kept" : "same",
+      rightLabel: a > 0 ? `+${a}%` : a < 0 ? `${Math.abs(a)}% off` : "",
+      whole,
+      wholeLabel: formatLabNum(a >= 0 ? result : original),
+      result,
+      equationLatex: `${formatLabNum(original)} \\times \\left(1 + \\frac{${a}}{100}\\right) = ${formatLabNum(result)}`,
+      statusLabel,
+    };
+  }
+
+  const a = clampInt(rawA, 1, 12, 2);
+  const b = clampInt(rawB, 1, 12, 3);
+  const scale = clampInt(rawScale, 1, 8, 1);
+  const left = a * scale;
+  const right = b * scale;
+  const whole = left + right;
+  return {
+    mode: "ratio",
+    a,
+    b,
+    scale,
+    left,
+    right,
+    leftLabel: String(left),
+    rightLabel: String(right),
+    whole,
+    wholeLabel: String(whole),
+    result: a / b,
+    equationLatex: `\\frac{${a}}{${b}} = \\frac{${left}}{${right}}`,
+    statusLabel: `Ratio ${a}:${b} scales to ${left}:${right}`,
+  };
+}
+
+export type BalanceOpName = "add" | "subtract" | "multiply" | "divide";
+
+export interface BalanceOp {
+  op: BalanceOpName;
+  value: number;
+}
+
+export interface BalanceState {
+  a: number;
+  b: number;
+  c: number;
+  isolated: boolean;
+  solution: number | null;
+  equationLatex: string;
+  leftText: string;
+  rightText: string;
+}
+
+const BALANCE_LIMIT = 1_000_000;
+
+function formatAxPlusB(a: number, b: number): string {
+  const lhs = formatSignedTerm(a, "x", true) + formatSignedTerm(b, "", false);
+  return lhs || "0";
+}
+
+function makeBalance(a: number, b: number, c: number): BalanceState {
+  const sa = cleanNum(a);
+  const sb = cleanNum(b);
+  const sc = cleanNum(c);
+  const isolated = Math.abs(sa - 1) < 1e-9 && Math.abs(sb) < 1e-9;
+  const solution = Math.abs(sa) < 1e-9 ? null : cleanNum((sc - sb) / sa);
+  const leftText = isolated ? "x" : formatAxPlusB(sa, sb);
+  const rightText = formatLabNum(sc);
+  return {
+    a: sa,
+    b: sb,
+    c: sc,
+    isolated,
+    solution,
+    leftText,
+    rightText,
+    equationLatex: isolated ? `x = ${rightText}` : `${leftText} = ${rightText}`,
+  };
+}
+
+function clampCoeff(value: number): number {
+  if (!Number.isFinite(value)) return 3;
+  const rounded = Math.round(value);
+  const clamped = Math.max(-9, Math.min(9, rounded));
+  if (clamped === 0) return value < 0 ? -1 : 1;
+  return clamped;
+}
+
+/** ax + b = c, with a kept nonzero so the scale always has an x term. */
+export function initialBalance(rawA: number, rawB: number, rawC: number): BalanceState {
+  return makeBalance(
+    clampCoeff(rawA),
+    clampInt(rawB, -30, 30, -5),
+    clampInt(rawC, -80, 80, 16),
+  );
+}
+
+/**
+ * Apply the same operation to both sides.
+ * Divide-by-zero and multiply-by-zero are no-ops. Non-finite or exploding
+ * results return the previous state unchanged.
+ */
+export function applyBalanceOp(state: BalanceState, op: BalanceOp): BalanceState {
+  const value = op.value;
+  if (!Number.isFinite(value)) return state;
+  if (op.op !== "add" && op.op !== "subtract" && op.op !== "multiply" && op.op !== "divide") {
+    return state;
+  }
+  if ((op.op === "multiply" || op.op === "divide") && value === 0) return state;
+
+  let a = state.a;
+  let b = state.b;
+  let c = state.c;
+  if (op.op === "add") {
+    b += value;
+    c += value;
+  } else if (op.op === "subtract") {
+    b -= value;
+    c -= value;
+  } else if (op.op === "multiply") {
+    a *= value;
+    b *= value;
+    c *= value;
+  } else {
+    a /= value;
+    b /= value;
+    c /= value;
+  }
+
+  if (![a, b, c].every(Number.isFinite)) return state;
+  // cleanNum snaps anything within 1e-8 of an integer, so a tinier coefficient
+  // would become 0 and erase the x term.
+  if (Math.abs(a) < 1e-8) return state;
+  if (Math.abs(a) > BALANCE_LIMIT || Math.abs(b) > BALANCE_LIMIT || Math.abs(c) > BALANCE_LIMIT) {
+    return state;
+  }
+  if (!Number.isFinite((c - b) / a)) return state;
+  const next = makeBalance(a, b, c);
+  if (Math.abs(next.a) < 1e-8) return state;
+  return next;
+}
+
+export type SystemsStatus = "intersect" | "parallel" | "coincident";
+
+export interface SystemsLinesAnalysis {
+  m1: number;
+  b1: number;
+  m2: number;
+  b2: number;
+  status: SystemsStatus;
+  intersection: { x: number; y: number } | null;
+  equation1: string;
+  equation2: string;
+  statusLabel: string;
+}
+
+export function analyzeSystemsLines(
+  rawM1: number,
+  rawB1: number,
+  rawM2: number,
+  rawB2: number,
+): SystemsLinesAnalysis {
+  const m1 = clampNum(rawM1, -4, 4, 1);
+  const b1 = clampNum(rawB1, -6, 6, 1);
+  const m2 = clampNum(rawM2, -4, 4, -1);
+  const b2 = clampNum(rawB2, -6, 6, 5);
+  const equation1 = lineEquation(m1, b1);
+  const equation2 = lineEquation(m2, b2);
+  const slopeGap = m1 - m2;
+
+  if (Math.abs(slopeGap) < 1e-6) {
+    const coincident = Math.abs(b1 - b2) < 1e-6;
+    return {
+      m1,
+      b1,
+      m2,
+      b2,
+      status: coincident ? "coincident" : "parallel",
+      intersection: null,
+      equation1,
+      equation2,
+      statusLabel: coincident ? "Lines are coincident" : "Lines are parallel",
+    };
+  }
+
+  const x = cleanNum((b2 - b1) / slopeGap);
+  const y = cleanNum(m1 * x + b1);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return {
+      m1,
+      b1,
+      m2,
+      b2,
+      status: "parallel",
+      intersection: null,
+      equation1,
+      equation2,
+      statusLabel: "Lines are parallel",
+    };
+  }
+
+  return {
+    m1,
+    b1,
+    m2,
+    b2,
+    status: "intersect",
+    intersection: { x, y },
+    equation1,
+    equation2,
+    statusLabel: `Lines intersect at (${formatLabNum(x)}, ${formatLabNum(y)})`,
   };
 }

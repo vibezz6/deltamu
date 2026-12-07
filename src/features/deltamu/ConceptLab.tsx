@@ -24,6 +24,13 @@ import {
   LabSlider,
   SvgPlotGrid,
 } from "./ConceptLabShell";
+import {
+  BalanceScaleLab,
+  FractionBarsLab,
+  NumberLineLab,
+  RatioTapeLab,
+  SystemsLinesLab,
+} from "./FoundationsConceptLabs";
 
 const PLOT_W = 320;
 const PLOT_H = 220;
@@ -60,6 +67,16 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <ExtremaLab />;
     case "riemann":
       return <RiemannLab />;
+    case "fraction-bars":
+      return <FractionBarsLab nodeId={nodeId} />;
+    case "number-line":
+      return <NumberLineLab nodeId={nodeId} />;
+    case "ratio-tape":
+      return <RatioTapeLab nodeId={nodeId} />;
+    case "balance-scale":
+      return <BalanceScaleLab nodeId={nodeId} />;
+    case "systems-lines":
+      return <SystemsLinesLab />;
     default:
       return null;
   }
