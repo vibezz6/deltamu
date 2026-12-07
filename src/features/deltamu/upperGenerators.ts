@@ -6,6 +6,7 @@ import type {
 } from "@/features/stem/sampleLessons";
 import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
+import { createUpperRamps } from "./upperRamps";
 
 type Rng = () => number;
 type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
@@ -257,6 +258,7 @@ export function createUpperGenerators(
   tools: UpperTools,
 ): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
+  const upperRamps = createUpperRamps(tools);
 
   function polynomialWarmup(rng: Rng): ProblemDraft {
     const a1 = randInt(rng, 1, 5);
@@ -462,7 +464,91 @@ export function createUpperGenerators(
     );
   }
 
+  function productRulePoint(rng: Rng): ProblemDraft {
+    const at = randInt(rng, 1, 4);
+    const left = randInt(rng, 1, 6);
+    let right = randInt(rng, 1, 6);
+    let slope = 2 * at + left + right;
+    let value = (at + left) * (at + right);
+    if (slope === value) {
+      right += 2;
+      slope = 2 * at + left + right;
+      value = (at + left) * (at + right);
+    }
+    const answer = String(slope);
+    return attachMentor(
+      "product-rule-point",
+      {
+        prompt: `If $f(x) = (x+${left})(x+${right})$, what is $f'(${at})$?`,
+        answer,
+        acceptableAnswers: [answer],
+        choices: makeChoices(
+          rng,
+          answer,
+          numericDistractors(slope, [2 * at + left, value, at + left + right, 1]),
+        ),
+        hint: "The product rule adds each factor times the other factor's derivative. Both derivatives are $1$.",
+        steps: [
+          `$f'(x) = (x+${right}) + (x+${left}) = 2x + ${left + right}$.`,
+          `$f'(${at}) = 2 \\cdot ${at} + ${left + right} = ${slope}$.`,
+        ],
+      },
+      [
+        {
+          id: "product-dropped-a-constant",
+          answer: String(2 * at + left),
+          diagnosis: `Each factor contributes a constant. Dropping $${right}$ leaves the derivative short of $${slope}$.`,
+        },
+        {
+          id: "product-evaluated-original",
+          answer: String(value),
+          diagnosis: `That is $f(${at})$, not $f'(${at})$. Differentiate first: $f'(x) = 2x + ${left + right}$.`,
+        },
+      ],
+    );
+  }
+
+  function quotientRulePoint(rng: Rng): ProblemDraft {
+    const at = randInt(rng, 1, 4);
+    const left = randInt(rng, 1, 5);
+    const gap = randInt(rng, 1, 4);
+    const right = left + gap;
+    const den = (at + right) * (at + right);
+    const answer = formatFrac(gap, den);
+    const unsquared = formatFrac(gap, at + right);
+    const flipped = formatFrac(den, gap);
+    return attachMentor(
+      "quotient-rule-point",
+      {
+        prompt: `If $f(x) = \\dfrac{x+${left}}{x+${right}}$, what is $f'(${at})$?`,
+        answer,
+        acceptableAnswers: [answer],
+        choices: makeChoices(rng, answer, [unsquared, flipped, formatFrac(gap, den + 1), String(gap)]),
+        hint: "The quotient rule numerator is low times high' minus high times low'. Both derivatives are $1$, so the numerator is the gap between the constants.",
+        steps: [
+          `$f'(x) = \\dfrac{(x+${right}) - (x+${left})}{(x+${right})^2} = \\dfrac{${gap}}{(x+${right})^2}$.`,
+          `$f'(${at}) = \\dfrac{${gap}}{${den}}${answer === `${gap}/${den}` ? "" : ` = ${answer}`}$.`,
+        ],
+      },
+      [
+        {
+          id: "quotient-forgot-square",
+          answer: unsquared,
+          diagnosis: `The denominator of the quotient rule is squared. At $x = ${at}$ that denominator is $${den}$, so $f'(${at}) = ${answer}$.`,
+        },
+        {
+          id: "quotient-flipped",
+          answer: flipped,
+          diagnosis: `That swaps the numerator and the denominator. The derivative is $${answer}$.`,
+        },
+      ],
+    );
+  }
+
   function derivativeMastery(rng: Rng): ProblemDraft {
+    const mode = randInt(rng, 0, 2);
+    if (mode === 1) return productRulePoint(rng);
+    if (mode === 2) return quotientRulePoint(rng);
     const at = randInt(rng, 1, 4);
     const k = randInt(rng, 1, 5);
     const inside = at * at + k;
@@ -834,7 +920,53 @@ export function createUpperGenerators(
     );
   }
 
+  function uSubLinear(rng: Rng): ProblemDraft {
+    const b = pick(rng, [2, 3, 4]);
+    const upper = b * b + 1;
+    const numer = upper * upper - 1;
+    const answer = numer % 2 === 0 ? String(numer / 2) : formatFrac(numer, 2);
+    const upperOnly = formatFrac(upper * upper, 2);
+    const atBound = 2 * b * upper;
+    const region: IntegralAreaSpec = {
+      kind: "integral-area",
+      from: 0,
+      to: b,
+      power: 1,
+      coeff: 2,
+    };
+    return attachMentor(
+      "u-sub-linear",
+      {
+        prompt: `Evaluate $\\int_{0}^{${b}} 2x(x^{2}+1)\\,dx$.`,
+        answer,
+        acceptableAnswers: [answer],
+        choices: makeChoices(rng, answer, [upperOnly, String(atBound), String(b * b), String(upper)]),
+        hint: "Let $u = x^2 + 1$. Then $du = 2x\\,dx$, and the limits change with $u$.",
+        steps: [
+          `Let $u = x^{2} + 1$. Then $du = 2x\\,dx$.`,
+          `The bounds $x = 0$ and $x = ${b}$ become $u = 1$ and $u = ${upper}$.`,
+          `$\\dfrac{1}{2}(${upper})^{2} - \\dfrac{1}{2} = ${answer}$.`,
+        ],
+        diagram: region,
+        graphPreset: { f: "2*x*(x^2+1)" },
+      },
+      [
+        {
+          id: "u-sub-forgot-lower",
+          answer: upperOnly,
+          diagnosis: `That evaluates the antiderivative at the upper limit only. Subtract the value at $u = 1$, which leaves $${answer}$.`,
+        },
+        {
+          id: "u-sub-evaluated-integrand",
+          answer: String(atBound),
+          diagnosis: `That is the integrand at $x = ${b}$, not the accumulated area. The substitution gives $${answer}$.`,
+        },
+      ],
+    );
+  }
+
   function integralMastery(rng: Rng): ProblemDraft {
+    if (rng() >= 0.5) return uSubLinear(rng);
     const n = randInt(rng, 1, 3);
     const b = randInt(rng, 2, 4);
     const coeff = n + 1;
@@ -1080,7 +1212,9 @@ export function createUpperGenerators(
       );
     },
 
-    "rational-radical-expressions": (rng) => {
+    "rational-radical-expressions": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["rational-radical-expressions"].warmup(rng);
+      if (difficulty === 3) return upperRamps["rational-radical-expressions"].mastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const k = randInt(rng, 2, 6);
@@ -1251,7 +1385,9 @@ export function createUpperGenerators(
       );
     },
 
-    "complex-numbers": (rng) => {
+    "complex-numbers": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["complex-numbers"].warmup(rng);
+      if (difficulty === 3) return upperRamps["complex-numbers"].mastery(rng);
       const mode = randInt(rng, 0, 1);
       if (mode === 0) {
         const a = randInt(rng, 1, 5);
@@ -1332,7 +1468,9 @@ export function createUpperGenerators(
       );
     },
 
-    "sequences-series": (rng) => {
+    "sequences-series": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["sequences-series"].warmup(rng);
+      if (difficulty === 3) return upperRamps["sequences-series"].mastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const a = randInt(rng, 1, 8);
@@ -1426,7 +1564,9 @@ export function createUpperGenerators(
       );
     },
 
-    "unit-circle-radians": (rng) => {
+    "unit-circle-radians": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["unit-circle-radians"].warmup(rng);
+      if (difficulty === 3) return upperRamps["unit-circle-radians"].mastery(rng);
       const angle = pick(rng, RADIANS);
       const circle: UnitCircleSpec = {
         kind: "unit-circle",
@@ -1573,7 +1713,9 @@ export function createUpperGenerators(
       );
     },
 
-    "function-composition-inverses": (rng) => {
+    "function-composition-inverses": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["function-composition-inverses"].warmup(rng);
+      if (difficulty === 3) return upperRamps["function-composition-inverses"].mastery(rng);
       const m = randInt(rng, 2, 5);
       const b = randInt(rng, 1, 7);
       const k = randInt(rng, 1, 5);
@@ -1635,7 +1777,9 @@ export function createUpperGenerators(
       );
     },
 
-    "vectors-polar-intro": (rng) => {
+    "vectors-polar-intro": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["vectors-polar-intro"].warmup(rng);
+      if (difficulty === 3) return upperRamps["vectors-polar-intro"].mastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const ax = avoidZero(rng, randInt, -5, 6);
@@ -2056,7 +2200,9 @@ export function createUpperGenerators(
       );
     },
 
-    "matrix-operations": (rng) => {
+    "matrix-operations": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["matrix-operations"].warmup(rng);
+      if (difficulty === 3) return upperRamps["matrix-operations"].mastery(rng);
       const mode = randInt(rng, 0, 1);
       const a = randInt(rng, 1, 5);
       const b = randInt(rng, 0, 5);
@@ -2137,7 +2283,9 @@ export function createUpperGenerators(
       );
     },
 
-    "determinants-inverses": (rng) => {
+    "determinants-inverses": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["determinants-inverses"].warmup(rng);
+      if (difficulty === 3) return upperRamps["determinants-inverses"].mastery(rng);
       if (rng() < 0.55) {
         const a = randInt(rng, 1, 6);
         const b = randInt(rng, 0, 5);
@@ -2221,7 +2369,9 @@ export function createUpperGenerators(
       );
     },
 
-    "eigenvalues-transformations": (rng) => {
+    "eigenvalues-transformations": (rng, difficulty) => {
+      if (difficulty === 1) return upperRamps["eigenvalues-transformations"].warmup(rng);
+      if (difficulty === 3) return upperRamps["eigenvalues-transformations"].mastery(rng);
       const mode = randInt(rng, 0, 2);
       if (mode === 0) {
         const small = randInt(rng, 1, 5);

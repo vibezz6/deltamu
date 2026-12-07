@@ -98,9 +98,13 @@ describe("DeltaMu Dynamic Problem Generators", () => {
     const seenAngles = new Set<string>();
 
     for (const [nodeId, kind] of Object.entries(kinds)) {
+      for (const level of [undefined, 1, 2, 3] as const) {
       for (let seed = 1; seed <= 24; seed += 1) {
-        const problem = generateProblem(nodeId, seed * 17);
-        expect(problem.diagram?.kind, nodeId).toBe(kind);
+        const problem =
+          level === undefined
+            ? generateProblem(nodeId, seed * 17)
+            : generateProblem(nodeId, seed * 17, level);
+        expect(problem.diagram?.kind, `${nodeId} d${level ?? "core"}`).toBe(kind);
         if (problem.diagram?.kind === "unit-circle") {
           const spec = problem.diagram as UnitCircleSpec;
           seenAngles.add(problem.patternId ?? "");
@@ -109,7 +113,9 @@ describe("DeltaMu Dynamic Problem Generators", () => {
           if (
             problem.patternId === "unit-circle-sine" ||
             problem.patternId === "unit-circle-cosine" ||
-            problem.patternId === "degrees-to-radians"
+            problem.patternId === "degrees-to-radians" ||
+            problem.patternId === "straight-angle-radians" ||
+            problem.patternId === "obtuse-radians"
           ) {
             expect(spec.sineLabel).toBeUndefined();
             expect(spec.cosineLabel).toBeUndefined();
@@ -134,7 +140,12 @@ describe("DeltaMu Dynamic Problem Generators", () => {
           const spec = problem.diagram as IntegralAreaSpec;
           expect(spec.power).toBeGreaterThan(0);
           expect(JSON.stringify(spec).includes(`"${problem.answer}"`)).toBe(false);
+          if (problem.patternId === "u-sub-linear") {
+            expect(JSON.stringify(spec).includes(problem.answer)).toBe(false);
+            expect(spec).toMatchObject({ from: 0, power: 1, coeff: 2 });
+          }
         }
+      }
       }
     }
 
@@ -403,12 +414,21 @@ const FLAGSHIP_NODES = [
   "factoring-quadratics",
   "polynomial-operations",
   "quadratic-formula",
+  "rational-radical-expressions",
+  "complex-numbers",
+  "sequences-series",
   "derivatives-power-chain",
   "limits-continuity",
   "exponentials-logarithms",
+  "unit-circle-radians",
   "trig-identities-equations",
+  "function-composition-inverses",
+  "vectors-polar-intro",
   "derivative-applications",
   "definite-integrals",
+  "matrix-operations",
+  "determinants-inverses",
+  "eigenvalues-transformations",
   "graphing-lines",
   "graphing-systems",
 ] as const;
@@ -417,6 +437,7 @@ const GRAPH_PRESET_PATTERNS = new Set([
   "graph-intersection",
   "definite-power",
   "definite-power-bounds",
+  "u-sub-linear",
   "power-rule",
   "exp-solve",
   "exp-solve-shift",
@@ -558,6 +579,26 @@ function assertRampFigure(problem: GeneratedProblem) {
   expect(JSON.stringify(diagram), problem.prompt).not.toContain("$");
 }
 
+function expectHiddenUnitCircle(problem: GeneratedProblem) {
+  expect(problem.diagram?.kind, problem.prompt).toBe("unit-circle");
+  if (problem.diagram?.kind !== "unit-circle") return;
+  expect(problem.diagram.sineLabel).toBeUndefined();
+  expect(problem.diagram.cosineLabel).toBeUndefined();
+  expect(problem.diagram.showLabels).not.toBe(true);
+  expect(problem.diagram.sineLabel).not.toBe(problem.answer);
+  expect(problem.diagram.cosineLabel).not.toBe(problem.answer);
+}
+
+function expectSafeVector(problem: GeneratedProblem) {
+  expect(problem.diagram?.kind, problem.prompt).toBe("vector");
+  if (problem.diagram?.kind !== "vector") return;
+  for (const label of [problem.diagram.label, problem.diagram.label2]) {
+    if (!label) continue;
+    expect(label, problem.prompt).not.toBe(problem.answer);
+    expect(label.includes(problem.answer), `${problem.prompt} :: ${label}`).toBe(false);
+  }
+}
+
 function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(problem: T) {
   const copy = { ...problem };
   delete copy.id;
@@ -598,6 +639,16 @@ describe("mastery difficulty ramps", () => {
           expect(problem.choices).toHaveLength(4);
           expect(new Set(problem.choices).size).toBe(4);
           expect(problem.choices).toContain(problem.answer);
+          expect(problem.steps.length, `${node.id} d${level} seed ${s}`).toBeGreaterThanOrEqual(2);
+          expect(
+            checkMathAnswer(
+              problem.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${node.id} d${level} ${problem.prompt}`,
+          ).toBe(true);
           expectCleanMath(problem.prompt);
           expectCleanMath(problem.hint);
           for (const step of problem.steps) expectCleanMath(step);
@@ -615,6 +666,7 @@ describe("mastery difficulty ramps", () => {
 
   it("leaves non-flagship problems unchanged across the three levels", () => {
     const flagship = new Set<string>(FLAGSHIP_NODES);
+    expect([...flagship].sort()).toEqual(KNOWLEDGE_GRAPH.map((node) => node.id).sort());
     for (const node of KNOWLEDGE_GRAPH) {
       if (flagship.has(node.id)) continue;
       const seed = 1013 + node.id.length * 37;
@@ -626,6 +678,8 @@ describe("mastery difficulty ramps", () => {
 
   it("separates warm-up from the mastery check on every flagship node", () => {
     const factoringModes = new Set<string>();
+    const derivativeModes = new Set<string>();
+    const integralModes = new Set<string>();
     for (const nodeId of FLAGSHIP_NODES) {
       for (let s = 1; s <= 25; s++) {
         const seed = s * 1013 + nodeId.length * 37;
@@ -1108,9 +1162,34 @@ describe("mastery difficulty ramps", () => {
           expect(warm.patternId).toBe("power-rule");
           expect(warm.prompt).toContain("\\dfrac{d}{dx}");
           expect(warm.prompt).not.toContain("f'");
-          expect(hard.patternId).toBe("chain-rule-point");
           expect(hard.prompt).toContain("f'");
-          expect(hard.prompt).toContain("^3");
+          expect(hard.graphPreset).toBeUndefined();
+          derivativeModes.add(hard.patternId ?? "");
+          if (hard.patternId === "chain-rule-point") {
+            expect(hard.prompt).toContain("^3");
+            const parsed = hard.prompt.match(/\(x\^2 \+ (\d+)\)\^3[\s\S]*f'\((\d+)\)/);
+            expect(parsed, hard.prompt).toBeTruthy();
+            const k = Number(parsed?.[1]);
+            const at = Number(parsed?.[2]);
+            const inside = at * at + k;
+            expect(hard.answer).toBe(String(6 * at * inside * inside));
+          } else if (hard.patternId === "product-rule-point") {
+            const parsed = hard.prompt.match(/\(x\+(\d+)\)\(x\+(\d+)\)[\s\S]*f'\((\d+)\)/);
+            expect(parsed, hard.prompt).toBeTruthy();
+            const left = Number(parsed?.[1]);
+            const right = Number(parsed?.[2]);
+            const at = Number(parsed?.[3]);
+            expect(hard.answer).toBe(String(2 * at + left + right));
+          } else {
+            expect(hard.patternId).toBe("quotient-rule-point");
+            const parsed = hard.prompt.match(/\\dfrac\{x\+(\d+)\}\{x\+(\d+)\}[\s\S]*f'\((\d+)\)/);
+            expect(parsed, hard.prompt).toBeTruthy();
+            const left = Number(parsed?.[1]);
+            const right = Number(parsed?.[2]);
+            const at = Number(parsed?.[3]);
+            expect(right).toBeGreaterThan(left);
+            expect(fractionValue(hard.answer)).toBeCloseTo((right - left) / (at + right) ** 2, 8);
+          }
         }
         if (nodeId === "limits-continuity") {
           expect(warm.patternId).toBe("limit-polynomial");
@@ -1173,16 +1252,33 @@ describe("mastery difficulty ramps", () => {
         if (nodeId === "definite-integrals") {
           expect(warm.patternId).toBe("definite-power");
           expect(warm.prompt).toMatch(/\\int_\{0\}\^\{\d+\} x\\,dx/);
-          expect(hard.patternId).toBe("definite-power-bounds");
-          const integral = hard.prompt.match(/\\int_\{1\}\^\{(\d+)\} (\d+)x(?:\^\{(\d+)\})?\\,dx/);
-          expect(integral, hard.prompt).toBeTruthy();
-          const upperBound = Number(integral?.[1]);
-          const coeff = Number(integral?.[2]);
-          const power = integral?.[3] ? Number(integral[3]) : 1;
-          expect(coeff).toBe(power + 1);
-          const upper = upperBound ** (power + 1);
-          expect(hard.answer).toBe(String(upper - 1));
-          expect(hard.mistakePatterns?.map((item) => item.answer)).toEqual([String(upper)]);
+          expect(hard.diagram?.kind).toBe("integral-area");
+          if (hard.diagram?.kind === "integral-area") expect(hard.diagram.power).toBeGreaterThan(0);
+          integralModes.add(hard.patternId ?? "");
+          if (hard.patternId === "u-sub-linear") {
+            const integral = hard.prompt.match(/\\int_\{0\}\^\{([234])\} 2x\(x\^\{2\}\+1\)\\,dx/);
+            expect(integral, hard.prompt).toBeTruthy();
+            const upperBound = Number(integral?.[1]);
+            const numer = (upperBound * upperBound + 1) ** 2 - 1;
+            const expected = numer % 2 === 0 ? String(numer / 2) : `${numer}/2`;
+            expect(hard.answer).toBe(expected);
+            expect(hard.graphPreset).toEqual({ f: "2*x*(x^2+1)" });
+            if (hard.diagram?.kind === "integral-area") {
+              expect(hard.diagram).toMatchObject({ from: 0, to: upperBound, power: 1, coeff: 2 });
+              expect(JSON.stringify(hard.diagram).includes(hard.answer)).toBe(false);
+            }
+          } else {
+            expect(hard.patternId).toBe("definite-power-bounds");
+            const integral = hard.prompt.match(/\\int_\{1\}\^\{(\d+)\} (\d+)x(?:\^\{(\d+)\})?\\,dx/);
+            expect(integral, hard.prompt).toBeTruthy();
+            const upperBound = Number(integral?.[1]);
+            const coeff = Number(integral?.[2]);
+            const power = integral?.[3] ? Number(integral[3]) : 1;
+            expect(coeff).toBe(power + 1);
+            const upper = upperBound ** (power + 1);
+            expect(hard.answer).toBe(String(upper - 1));
+            expect(hard.mistakePatterns?.map((item) => item.answer)).toEqual([String(upper)]);
+          }
         }
         if (nodeId === "graphing-lines") {
           expect(warm.patternId).toBe("graph-equation");
@@ -1201,9 +1297,181 @@ describe("mastery difficulty ramps", () => {
           expect(hard.prompt).toContain("2x");
           expect(hard.prompt).toContain("-x");
         }
+        if (nodeId === "rational-radical-expressions") {
+          expect(warm.patternId).toBe("radical-perfect-square");
+          expect(warm.diagram).toBeUndefined();
+          const root = warm.prompt.match(/Simplify \$\\sqrt\{(\d+)\}\$ to a whole number\./);
+          expect(root, warm.prompt).toBeTruthy();
+          const inside = Number(root?.[1]);
+          const radical = Math.sqrt(inside);
+          expect(Number.isInteger(radical)).toBe(true);
+          expect(warm.answer).toBe(String(radical));
+          expect(hard.patternId).toBe("rational-square-cancel");
+          expect(hard.diagram).toBeUndefined();
+          const cancel = hard.prompt.match(/\\dfrac\{\(x \+ (\d+)\)\^\{2\}\}\{x \+ \1\}/);
+          expect(cancel, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(`x + ${cancel?.[1]}`);
+        }
+        if (nodeId === "complex-numbers") {
+          expect(warm.patternId).toBe("complex-scale");
+          expect(warm.diagram).toBeUndefined();
+          const scaled = warm.prompt.match(/\$(\d+)\((\d+) \+ (\d+)i\)\$/);
+          expect(scaled, warm.prompt).toBeTruthy();
+          const factor = Number(scaled?.[1]);
+          const real = Number(scaled?.[2]);
+          const imag = Number(scaled?.[3]);
+          expect(warm.answer).toBe(`${factor * real} + ${factor * imag}i`);
+          expect(hard.patternId).toBe("complex-conjugate-product");
+          expect(hard.diagram).toBeUndefined();
+          const conjugate = hard.prompt.match(/\$\((\d+) \+ (\d+)i\)\((\d+) - (\d+)i\)\$/);
+          expect(conjugate, hard.prompt).toBeTruthy();
+          expect(conjugate?.[1]).toBe(conjugate?.[3]);
+          expect(conjugate?.[2]).toBe(conjugate?.[4]);
+          const left = Number(conjugate?.[1]);
+          const right = Number(conjugate?.[2]);
+          expect(hard.answer).toBe(String(left * left + right * right));
+        }
+        if (nodeId === "sequences-series") {
+          expect(warm.patternId).toBe("arithmetic-next");
+          expect(warm.diagram).toBeUndefined();
+          expect(warm.prompt).toContain("next term");
+          const next = warm.prompt.match(/starts at \$(\d+)\$ and adds \$(\d+)\$/);
+          expect(next, warm.prompt).toBeTruthy();
+          expect(warm.answer).toBe(String(Number(next?.[1]) + Number(next?.[2])));
+          expect(hard.patternId).toBe("geometric-sum");
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.prompt).toContain("sum");
+          const series = hard.prompt.match(
+            /starts at \$(\d+)\$ and multiplies by \$2\$ each step\. What is the sum of the first \$(\d+)\$ terms\?/,
+          );
+          expect(series, hard.prompt).toBeTruthy();
+          const start = Number(series?.[1]);
+          const count = Number(series?.[2]);
+          expect(hard.answer).toBe(String(start * (2 ** count - 1)));
+        }
+        if (nodeId === "unit-circle-radians") {
+          expect(warm.patternId).toBe("straight-angle-radians");
+          expectHiddenUnitCircle(warm);
+          const warmDeg = warm.prompt.match(/\$(\d+)\^\\circ\$/);
+          expect(warmDeg?.[1] === "180" || warmDeg?.[1] === "360", warm.prompt).toBe(true);
+          expect(warm.answer).toBe(warmDeg?.[1] === "180" ? "pi" : "2pi");
+          expect(hard.patternId).toBe("obtuse-radians");
+          expectHiddenUnitCircle(hard);
+          const hardDeg = hard.prompt.match(/\$(\d+)\^\\circ\$/);
+          const radians: Record<string, string> = {
+            "150": "5pi/6",
+            "210": "7pi/6",
+            "300": "5pi/3",
+            "330": "11pi/6",
+          };
+          expect(radians[hardDeg?.[1] ?? ""], hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(radians[hardDeg?.[1] ?? ""]);
+        }
+        if (nodeId === "function-composition-inverses") {
+          expect(warm.patternId).toBe("compose-shifts");
+          expect(warm.diagram).toBeUndefined();
+          expect(warm.prompt).toContain("f(g(x))");
+          const shifts = [
+            ...warm.prompt.matchAll(/(\d+)x \+ (\d+)/g),
+          ];
+          expect(shifts, warm.prompt).toHaveLength(2);
+          expect(shifts[0]?.[1]).toBe("1");
+          expect(shifts[1]?.[1]).toBe("1");
+          const total = Number(shifts[0]?.[2]) + Number(shifts[1]?.[2]);
+          expect(warm.answer).toBe(`1x + ${total}`);
+          expect(hard.patternId).toBe("compose-twice");
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.prompt).toContain("f(f(x))");
+          const rule = hard.prompt.match(/f\(x\) = (\d+)x \+ (\d+)/);
+          expect(rule, hard.prompt).toBeTruthy();
+          const slope = Number(rule?.[1]);
+          const intercept = Number(rule?.[2]);
+          expect(hard.answer).toBe(`${slope * slope}x + ${slope * intercept + intercept}`);
+        }
+        if (nodeId === "vectors-polar-intro") {
+          expect(warm.patternId).toBe("vector-scale");
+          expectSafeVector(warm);
+          const scaled = warm.prompt.match(/\\langle (\d+), (\d+) \\rangle\$ by the scalar \$(\d+)\$/);
+          expect(scaled, warm.prompt).toBeTruthy();
+          const x = Number(scaled?.[1]);
+          const y = Number(scaled?.[2]);
+          const scalar = Number(scaled?.[3]);
+          expect(warm.answer).toBe(`(${scalar * x}, ${scalar * y})`);
+          expect(hard.patternId).toBe("vector-sum-length");
+          expectSafeVector(hard);
+          const legs = hard.prompt.match(/\\langle (\d+), 0 \\rangle \+ \\langle 0, (\d+) \\rangle/);
+          expect(legs, hard.prompt).toBeTruthy();
+          const legX = Number(legs?.[1]);
+          const legY = Number(legs?.[2]);
+          expect(hard.answer).toBe(String(Math.hypot(legX, legY)));
+        }
+        if (nodeId === "matrix-operations") {
+          expect(warm.patternId).toBe("matrix-add-11");
+          expect(warm.diagram).toBeUndefined();
+          expect(warm.prompt).toContain("(1,1)");
+          const added = [
+            ...warm.prompt.matchAll(/\\begin\{pmatrix\} (-?\d+) & (-?\d+) \\\\ (-?\d+) & (-?\d+) \\end\{pmatrix\}/g),
+          ];
+          expect(added, warm.prompt).toHaveLength(2);
+          expect(warm.answer).toBe(String(Number(added[0]?.[1]) + Number(added[1]?.[1])));
+          expect(hard.patternId).toBe("matrix-product-trace");
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.prompt).toContain("trace");
+          const factors = [
+            ...hard.prompt.matchAll(/\\begin\{pmatrix\} (-?\d+) & (-?\d+) \\\\ (-?\d+) & (-?\d+) \\end\{pmatrix\}/g),
+          ];
+          expect(factors, hard.prompt).toHaveLength(2);
+          const a = Number(factors[0]?.[1]);
+          const b = Number(factors[0]?.[2]);
+          const c = Number(factors[0]?.[3]);
+          const d = Number(factors[0]?.[4]);
+          const e = Number(factors[1]?.[1]);
+          const f = Number(factors[1]?.[2]);
+          const g = Number(factors[1]?.[3]);
+          const h = Number(factors[1]?.[4]);
+          expect(hard.answer).toBe(String(a * e + b * g + c * f + d * h));
+        }
+        if (nodeId === "determinants-inverses") {
+          expect(warm.patternId).toBe("determinant-diagonal");
+          expect(warm.diagram).toBeUndefined();
+          const diagonal = warm.prompt.match(/\\begin\{pmatrix\} (\d+) & 0 \\\\ 0 & (\d+) \\end\{pmatrix\}/);
+          expect(diagonal, warm.prompt).toBeTruthy();
+          expect(warm.answer).toBe(String(Number(diagonal?.[1]) * Number(diagonal?.[2])));
+          expect(hard.patternId).toBe("determinant-squared");
+          expect(hard.diagram).toBeUndefined();
+          expect(hard.prompt).toContain("\\det(A^{2})");
+          const matrix = hard.prompt.match(
+            /\\begin\{pmatrix\} (-?\d+) & (-?\d+) \\\\ (-?\d+) & (-?\d+) \\end\{pmatrix\}/,
+          );
+          expect(matrix, hard.prompt).toBeTruthy();
+          const det =
+            Number(matrix?.[1]) * Number(matrix?.[4]) - Number(matrix?.[2]) * Number(matrix?.[3]);
+          expect(hard.answer).toBe(String(det * det));
+        }
+        if (nodeId === "eigenvalues-transformations") {
+          expect(warm.patternId).toBe("scalar-eigenvalue");
+          expectSafeVector(warm);
+          const scalar = warm.prompt.match(/\\begin\{pmatrix\} (\d+) & 0 \\\\ 0 & \1 \\end\{pmatrix\}/);
+          expect(scalar, warm.prompt).toBeTruthy();
+          expect(warm.answer).toBe(scalar?.[1]);
+          expect(hard.patternId).toBe("eigenvalue-product");
+          expectSafeVector(hard);
+          expect(hard.prompt).toContain("product");
+          const triangle = hard.prompt.match(
+            /\\begin\{pmatrix\} (\d+) & (\d+) \\\\ 0 & (\d+) \\end\{pmatrix\}/,
+          );
+          expect(triangle, hard.prompt).toBeTruthy();
+          expect(hard.answer).toBe(String(Number(triangle?.[1]) * Number(triangle?.[3])));
+        }
       }
     }
     expect([...factoringModes].sort()).toEqual(["difference", "gcf", "non-monic"]);
+    expect([...derivativeModes].sort()).toEqual([
+      "chain-rule-point",
+      "product-rule-point",
+      "quotient-rule-point",
+    ]);
+    expect([...integralModes].sort()).toEqual(["definite-power-bounds", "u-sub-linear"]);
   });
 
   it("emits a non-spoiling graph preset only for allowlisted patterns", () => {
@@ -1240,6 +1508,10 @@ describe("mastery difficulty ramps", () => {
           if (problem.patternId === "exp-solve-shift") expect(preset?.f).toBe("2^(x+1)");
           if (problem.patternId === "definite-power" || problem.patternId === "definite-power-bounds") {
             expect(preset?.f, label).toMatch(/^\d*x(\^\d+)?$/);
+          }
+          if (problem.patternId === "u-sub-linear") {
+            expect(preset?.f, label).toBe("2*x*(x^2+1)");
+            expect(preset?.g, label).toBeUndefined();
           }
           if (problem.patternId === "power-rule" || problem.patternId === "quadratic-discriminant") {
             expect(preset?.f, label).toMatch(/x/);
