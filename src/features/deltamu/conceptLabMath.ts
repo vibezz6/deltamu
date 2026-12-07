@@ -18,7 +18,8 @@ export type ConceptLabKind =
   | "systems-lines"
   | "right-triangle"
   | "exp-log"
-  | "composition";
+  | "composition"
+  | "radical-rational";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -48,9 +49,11 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   // Pythagorean theorem keeps its static diagram. Trig gets the interactive lab.
   "right-triangle-trig": "right-triangle",
   "exponentials-logarithms": "exp-log",
-  // Composition is the only new lab. Place value, Pythagorean theorem,
-  // integer exponents, and complex numbers stay on their static lessons.
+  // Composition keeps its own lab. Radicals and rationals are separate.
+  // Exponents and roots keep the tape diagram. Place value, the Pythagorean
+  // theorem, integer exponents, and complex numbers stay on static lessons.
   "function-composition-inverses": "composition",
+  "rational-radical-expressions": "radical-rational",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
@@ -1515,5 +1518,147 @@ export function analyzeComposition(
     primaryCurve: sampleAffine(primaryRule),
     secondaryCurve: secondaryRule ? sampleAffine(secondaryRule) : [],
     marks,
+  };
+}
+
+// ============================================================================
+// 15. RADICALS & RATIONALS
+// ============================================================================
+
+/** Square-free leftovers that can stay inside a simplified square root. */
+export const RADICAL_LEFTOVERS = [1, 2, 3, 5, 6, 7, 10] as const;
+
+/** Line window for the canceled rational. y = x + p stays inside it for p in [2, 8]. */
+export const RATIONAL_WINDOW = { xMin: -8, xMax: 8, yMin: -10, yMax: 16 } as const;
+
+export type RationalCancelPreset = "difference" | "square";
+
+export interface RadicalAnalysis {
+  k: number;
+  leftover: number;
+  /** k² · leftover. The factor pulled out is k, never k². */
+  inside: number;
+  simplifiedText: string;
+  isWhole: boolean;
+  statusText: string;
+}
+
+export interface RationalCurvePoint {
+  x: number;
+  y: number;
+}
+
+export interface RationalCancelAnalysis {
+  preset: RationalCancelPreset;
+  p: number;
+  probeX: number;
+  holeX: number;
+  simplifiedText: string;
+  rawExprText: string;
+  isUndefined: boolean;
+  /** Null on the hole. Otherwise probeX + p. */
+  y: number | null;
+  statusText: string;
+  /** Samples of y = x + p from x = -8 to x = 8. All finite and inside the window. */
+  curve: RationalCurvePoint[];
+  /** Open circle on the simplified line at x = holeX. */
+  hole: RationalCurvePoint;
+}
+
+function clampRounded(raw: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(raw)) return fallback;
+  const rounded = Math.round(raw);
+  if (!Number.isFinite(rounded)) return fallback;
+  if (rounded < min) return min;
+  if (rounded > max) return max;
+  return rounded;
+}
+
+function normalizeLeftover(raw: number): number {
+  if (!Number.isFinite(raw)) return 2;
+  const rounded = Math.round(raw);
+  if ((RADICAL_LEFTOVERS as readonly number[]).includes(rounded)) return rounded;
+  // 4 and every other integer fall back to the default square-free leftover.
+  return 2;
+}
+
+function rationalCurve(p: number): RationalCurvePoint[] {
+  const { xMin, xMax, yMin, yMax } = RATIONAL_WINDOW;
+  const samples = 17;
+  const points: RationalCurvePoint[] = [];
+  for (let i = 0; i < samples; i += 1) {
+    const x = xMin + ((xMax - xMin) * i) / (samples - 1);
+    const y = x + p;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (x < xMin || x > xMax || y < yMin || y > yMax) continue;
+    points.push({ x, y });
+  }
+  return points;
+}
+
+/**
+ * Simplify √(k² · n). k rounds into [2, 7] and defaults to 5.
+ * n stays in {1, 2, 3, 5, 6, 7, 10}; anything else, including 4, becomes 2.
+ * The pulled-out factor is k, never k².
+ */
+export function analyzeRadical(rawK: number, rawLeftover: number): RadicalAnalysis {
+  const k = clampRounded(rawK, 2, 7, 5);
+  const leftover = normalizeLeftover(rawLeftover);
+  const inside = k * k * leftover;
+  const isWhole = leftover === 1;
+  const simplifiedText = isWhole
+    ? formatLabNum(k)
+    : `${formatLabNum(k)}√${formatLabNum(leftover)}`;
+  const statusText = isWhole
+    ? `Whole number · √${formatLabNum(inside)} = ${simplifiedText}`
+    : `Simplest radical · √${formatLabNum(inside)} = ${simplifiedText}`;
+
+  return { k, leftover, inside, simplifiedText, isWhole, statusText };
+}
+
+/**
+ * Cancel a shared factor in (x² − p²)/(x − p) or (x + p)²/(x + p).
+ * The graph is the line y = x + p, with a hole where the original expression
+ * is undefined. Non-finite p becomes 3. Non-finite probe x becomes 3.
+ * An unknown preset becomes "difference".
+ */
+export function analyzeRationalCancel(
+  rawP: number,
+  preset: RationalCancelPreset,
+  rawProbeX: number,
+): RationalCancelAnalysis {
+  const safePreset: RationalCancelPreset = preset === "square" ? "square" : "difference";
+  const p = clampRounded(rawP, 2, 8, 3);
+  const probeX = clampRounded(rawProbeX, -8, 8, 3);
+  const holeX = safePreset === "square" ? -p : p;
+  const simplifiedText = `x + ${formatLabNum(p)}`;
+  const rawExprText =
+    safePreset === "square"
+      ? `(x + ${p})²/(x + ${p})`
+      : `(x² − ${p * p})/(x − ${p})`;
+  const isUndefined = probeX === holeX;
+  const lineY = probeX + p;
+  const definedY = Number.isFinite(lineY) ? lineY : 0;
+  const y = isUndefined ? null : definedY;
+  const holeY = holeX + p;
+  const statusText = isUndefined
+    ? `Undefined at x = ${formatLabNum(holeX)}`
+    : `Defined · y = ${formatLabNum(definedY)}`;
+
+  return {
+    preset: safePreset,
+    p,
+    probeX,
+    holeX,
+    simplifiedText,
+    rawExprText,
+    isUndefined,
+    y,
+    statusText,
+    curve: rationalCurve(p),
+    hole: {
+      x: holeX,
+      y: Number.isFinite(holeY) ? holeY : 0,
+    },
   };
 }

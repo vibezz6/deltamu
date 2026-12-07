@@ -3016,4 +3016,116 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("rational-radical-expressions lab shows radicals and canceled rationals inside the viewport", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of [
+      { width: 375, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/session/rational-radical-expressions");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Rational & Radical Expressions" }),
+      ).toBeVisible();
+      const lab = page.getByRole("region", { name: "Interactive lab: Radicals & Rationals" });
+      await expect(lab).toBeVisible();
+      const figure = lab.getByRole("img");
+      await expect(figure).toHaveCount(1);
+      const figureLabel = (await figure.getAttribute("aria-label")) ?? "";
+      expect(figureLabel).toMatch(/Root/);
+      expect(figureLabel).toMatch(/5√2/);
+
+      await expect(lab.getByRole("button", { name: "Root", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab.getByRole("button", { name: "2", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("5√2");
+      await expect(lab).toContainText("50");
+      await expect(lab).toContainText("Simplest radical");
+
+      if (size.width === 1280) {
+        const scratchpad = page.getByRole("button", { name: "Scratchpad", exact: true });
+        await expect(scratchpad).toBeVisible();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "false");
+        await scratchpad.click();
+        await expect(scratchpad).toHaveAttribute("aria-pressed", "true");
+      }
+      await expectMetricFits(lab, "5√2");
+
+      await lab.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Cancel", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab.getByRole("button", { name: "Difference", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("x + 3");
+      await expect(lab).toContainText("x = 3");
+      await expect(lab).toContainText("Undefined");
+      const cancelLabel = (await figure.getAttribute("aria-label")) ?? "";
+      expect(cancelLabel).toMatch(/Cancel/);
+      expect(cancelLabel).toMatch(/x \+ 3/);
+      expect(cancelLabel).toMatch(/hole x = 3/);
+
+      const probe = lab.getByRole("slider", { name: "Probe (x)" });
+      await expect(probe).toHaveAttribute("min", "-8");
+      await expect(probe).toHaveAttribute("max", "8");
+      await expect(probe).toHaveAttribute("step", "1");
+      await fillRange(probe, "1", lab, "y = 4");
+      await expect(lab).toContainText("Defined");
+      await expect(lab).toContainText("4");
+      await expect(lab).not.toContainText("Undefined");
+
+      await lab.getByRole("button", { name: "Square", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Square", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("-3");
+      await expect(lab).toContainText("x + 3");
+      expect(await figure.getAttribute("aria-label")).toMatch(/hole x = -3/);
+
+      await lab.getByRole("button", { name: "Reset", exact: true }).click();
+      await expect(lab.getByRole("button", { name: "Root", exact: true })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(lab).toContainText("5√2");
+      await expect(lab).toContainText("50");
+      await expect(lab).not.toContainText("x + 3");
+      expect(await figure.getAttribute("aria-label")).toMatch(/Root/);
+
+      await figure.scrollIntoViewIfNeeded();
+      const box = await figure.boundingBox();
+      expect(box).toBeTruthy();
+      expect(box!.x).toBeGreaterThanOrEqual(-1);
+      expect(box!.y).toBeGreaterThanOrEqual(-1);
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeLessThanOrEqual(241);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(size.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

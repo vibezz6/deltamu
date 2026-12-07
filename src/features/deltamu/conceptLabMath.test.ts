@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   analyzeComposition,
   analyzeExpLog,
+  analyzeRadical,
+  analyzeRationalCancel,
   analyzeExtremaParabola,
   analyzeFractionBars,
   analyzeLinear,
@@ -18,10 +20,12 @@ import {
   formatLabNum,
   getConceptLabKind,
   hasConceptLab,
+  RADICAL_LEFTOVERS,
   initialBalance,
   snapNonZeroA,
   type CompositionPreset,
   type ExpLogBase,
+  type RationalCancelPreset,
   type RatioTapeMode,
 } from "./conceptLabMath";
 
@@ -762,6 +766,170 @@ describe("conceptLabMath", () => {
     expect(analyzeComposition(1, "scale").clipped).toBe(true);
     expect(analyzeComposition(-2, "scale").clipped).toBe(false);
     expect(analyzeComposition(-2, "scale").y).toBe(7);
+  });
+
+  it("maps radicals and rationals without taking the tape diagram or static neighbors", () => {
+    expect(getConceptLabKind("rational-radical-expressions")).toBe("radical-rational");
+    expect(hasConceptLab("rational-radical-expressions")).toBe(true);
+    // Exponents and roots keep the tape diagram, so they stay off this lab.
+    expect(getConceptLabKind("exponents-roots")).toBeNull();
+    expect(hasConceptLab("exponents-roots")).toBe(false);
+    expect(getConceptLabKind("place-value")).toBeNull();
+    expect(getConceptLabKind("integer-exponents")).toBeNull();
+    expect(getConceptLabKind("pythagorean-theorem")).toBeNull();
+    expect(getConceptLabKind("complex-numbers")).toBeNull();
+    expect(hasConceptLab("complex-numbers")).toBe(false);
+    expect(getConceptLabKind("function-composition-inverses")).toBe("composition");
+  });
+
+  it("pulls the square factor out of a radical and sanitizes junk inputs", () => {
+    const root = analyzeRadical(5, 2);
+    expect(root).toMatchObject({
+      k: 5,
+      leftover: 2,
+      inside: 50,
+      simplifiedText: "5√2",
+      isWhole: false,
+    });
+    expect(root.statusText).toContain("Simplest radical");
+    expect(root.simplifiedText.startsWith("5")).toBe(true);
+    expect(root.simplifiedText).not.toContain("25");
+
+    const whole = analyzeRadical(7, 1);
+    expect(whole).toMatchObject({
+      k: 7,
+      leftover: 1,
+      inside: 49,
+      simplifiedText: "7",
+      isWhole: true,
+    });
+    expect(whole.statusText).toContain("Whole number");
+    expect(whole.statusText).toContain("√49 = 7");
+
+    expect(analyzeRadical(0, 2)).toMatchObject({
+      k: 2,
+      leftover: 2,
+      inside: 8,
+      simplifiedText: "2√2",
+      isWhole: false,
+    });
+    expect(analyzeRadical(9, 10).k).toBe(7);
+    expect(analyzeRadical(1.2, 2).k).toBe(2);
+
+    const snapped = analyzeRadical(5, 4);
+    expect(snapped.k).toBe(5);
+    expect(RADICAL_LEFTOVERS).toContain(snapped.leftover);
+    expect(snapped.leftover).toBe(2);
+    expect(snapped.inside).toBe(25 * snapped.leftover);
+    expect(snapped.simplifiedText).toBe("5√2");
+    expect(snapped.isWhole).toBe(false);
+
+    for (const raw of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const row = analyzeRadical(raw, raw);
+      expect(row.k).toBe(5);
+      expect(row.leftover).toBe(2);
+      expect(row.inside).toBe(50);
+      expect(row.simplifiedText).toBe("5√2");
+      expectFiniteNumbers(row);
+      expect(`${row.simplifiedText} ${row.statusText}`).not.toMatch(/NaN|Infinity|\$|\bGED\b/);
+    }
+  });
+
+  it("cancels the shared factor and keeps the hole off the defined probe", () => {
+    const onHole = analyzeRationalCancel(3, "difference", 3);
+    expect(onHole).toMatchObject({
+      preset: "difference",
+      p: 3,
+      probeX: 3,
+      holeX: 3,
+      simplifiedText: "x + 3",
+      rawExprText: "(x² − 9)/(x − 3)",
+      isUndefined: true,
+      y: null,
+    });
+    expect(onHole.statusText).toContain("Undefined");
+    expect(onHole.statusText).not.toContain("Defined");
+    expect(onHole.hole).toEqual({ x: 3, y: 6 });
+
+    const offHole = analyzeRationalCancel(3, "difference", 1);
+    expect(offHole.isUndefined).toBe(false);
+    expect(offHole.y).toBe(4);
+    expect(offHole.holeX).toBe(3);
+    expect(offHole.simplifiedText).toBe("x + 3");
+    expect(offHole.statusText).toContain("Defined");
+    expect(offHole.statusText).toContain("y = 4");
+    expect(offHole.statusText).not.toContain("Undefined");
+
+    const squareHole = analyzeRationalCancel(3, "square", -3);
+    expect(squareHole).toMatchObject({
+      preset: "square",
+      p: 3,
+      probeX: -3,
+      holeX: -3,
+      simplifiedText: "x + 3",
+      rawExprText: "(x + 3)²/(x + 3)",
+      isUndefined: true,
+      y: null,
+    });
+    expect(squareHole.statusText).toContain("Undefined");
+    expect(squareHole.hole).toEqual({ x: -3, y: 0 });
+
+    const squareOff = analyzeRationalCancel(3, "square", 1);
+    expect(squareOff.isUndefined).toBe(false);
+    expect(squareOff.y).toBe(4);
+    expect(squareOff.holeX).toBe(-3);
+
+    const badPreset = analyzeRationalCancel(4, "bogus" as RationalCancelPreset, 0);
+    expect(badPreset.preset).toBe("difference");
+    expect(badPreset.holeX).toBe(4);
+    expect(badPreset.y).toBe(4);
+
+    expect(analyzeRationalCancel(1, "square", 9)).toMatchObject({
+      p: 2,
+      probeX: 8,
+      holeX: -2,
+      y: 10,
+      isUndefined: false,
+    });
+    expect(analyzeRationalCancel(20, "difference", -20)).toMatchObject({
+      p: 8,
+      probeX: -8,
+      holeX: 8,
+      y: 0,
+      isUndefined: false,
+    });
+
+    for (const raw of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const row = analyzeRationalCancel(raw, "square", raw);
+      expect(row.p).toBe(3);
+      expect(row.probeX).toBe(3);
+      expect(row.holeX).toBe(-3);
+      expect(row.y).toBe(6);
+      expect(row.isUndefined).toBe(false);
+      expectFiniteNumbers(row);
+      expect(`${row.simplifiedText} ${row.rawExprText} ${row.statusText}`).not.toMatch(
+        /NaN|Infinity|\$|\bGED\b/,
+      );
+    }
+
+    for (let nextP = 2; nextP <= 8; nextP += 1) {
+      for (const form of ["difference", "square"] as const) {
+        const row = analyzeRationalCancel(nextP, form, 0);
+        expect(row.curve.length).toBeGreaterThan(1);
+        expectFiniteNumbers(row);
+        for (const pt of row.curve) {
+          expect(pt.x).toBeGreaterThanOrEqual(-8);
+          expect(pt.x).toBeLessThanOrEqual(8);
+          expect(pt.y).toBeGreaterThanOrEqual(-10);
+          expect(pt.y).toBeLessThanOrEqual(16);
+          expect(pt.y).toBeCloseTo(pt.x + row.p, 8);
+        }
+        expect(row.hole.x).toBe(row.holeX);
+        expect(row.hole.y).toBeCloseTo(row.holeX + row.p, 8);
+        expect(row.hole.y).toBeGreaterThanOrEqual(-10);
+        expect(row.hole.y).toBeLessThanOrEqual(16);
+      }
+    }
   });
 });
 
