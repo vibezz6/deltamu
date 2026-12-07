@@ -7,9 +7,12 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { DEFAULT_DAILY_GOAL_XP, retrievability } from "./mastery";
+import { activeMistakeSlips } from "./storage";
 import type { DeltaMuState, KnowledgeNode, StudyEvent, TaskItem } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const REVIEW_ITEM_MINUTES = 3;
+const UPCOMING_REVIEW_LIMIT = 3;
 
 export interface DueReviewNode {
   node: KnowledgeNode;
@@ -291,6 +294,120 @@ export function calculusTrackStats(state: DeltaMuState): CalculusTrackStats {
 export function formatCalculusReadiness(stats: CalculusTrackStats): string {
   const next = stats.bottleneck ? `Next: ${stats.bottleneck.title}` : "Next: Calculus ready";
   return `0 → Calculus readiness · ${stats.readinessPct}% · ${stats.mastered} / ${stats.total} topics · ${next}`;
+}
+
+export type DeskFocus =
+  | "diagnostic"
+  | "slip-repair"
+  | "spaced-review"
+  | "frontier-lesson"
+  | "mixed-check";
+
+export interface UpcomingReview {
+  nodeId: string;
+  title: string;
+  dueAt: number;
+  href: string;
+}
+
+export interface QueueCheckpoint {
+  tier: number;
+  href: string;
+}
+
+export interface DailyQueueSummary {
+  queueMinutes: number;
+  queueXp: number;
+  taskCount: number;
+  dueReviewCount: number;
+  openSlipCount: number;
+  todayXp: number;
+  dailyGoalXp: number;
+  xpProgressPct: number;
+  goalMet: boolean;
+  focus: DeskFocus;
+  sittingMinutes: number;
+  nextCheckpoint: QueueCheckpoint | null;
+  upcomingReviews: UpcomingReview[];
+}
+
+/** Diagnostic, then open slips, then due reviews, then the frontier, then a mixed check. */
+function deskFocus(tasks: TaskItem[], openSlipCount: number, dueReviewCount: number): DeskFocus {
+  if (tasks.some((task) => task.kind === "diagnostic")) return "diagnostic";
+  if (openSlipCount > 0) return "slip-repair";
+  if (dueReviewCount > 0) return "spaced-review";
+  if (tasks.some((task) => task.kind === "lesson")) return "frontier-lesson";
+  return "mixed-check";
+}
+
+function nextCheckpointFor(state: DeltaMuState): QueueCheckpoint | null {
+  const bottleneck = calculusTrackStats(state).bottleneck;
+  if (!bottleneck || bottleneck.tier < 1 || bottleneck.tier > 9) return null;
+  return {
+    tier: bottleneck.tier,
+    href: `/session/quiz?tier=${bottleneck.tier}`,
+  };
+}
+
+function upcomingReviewsFor(state: DeltaMuState, now: number): UpcomingReview[] {
+  const dueIds = new Set(getDueReviewNodes(state, now).map((item) => item.node.id));
+  const upcoming: UpcomingReview[] = [];
+  for (const node of KNOWLEDGE_GRAPH) {
+    const record = state.mastery[node.id];
+    if (!record || record.status !== "mastered") continue;
+    if (record.dueAt === null || record.dueAt <= now) continue;
+    if (dueIds.has(node.id)) continue;
+    upcoming.push({
+      nodeId: node.id,
+      title: node.title,
+      dueAt: record.dueAt,
+      href: `/session/${node.id}?mode=review`,
+    });
+  }
+  upcoming.sort((a, b) => {
+    if (a.dueAt !== b.dueAt) return a.dueAt - b.dueAt;
+    if (a.nodeId < b.nodeId) return -1;
+    if (a.nodeId > b.nodeId) return 1;
+    return 0;
+  });
+  return upcoming.slice(0, UPCOMING_REVIEW_LIMIT);
+}
+
+export function formatQueueMinutes(n: number): string {
+  const minutes = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  return `~${minutes} min`;
+}
+
+export function formatXpGain(n: number): string {
+  const xp = Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  return `+${xp} XP`;
+}
+
+export function summarizeDailyQueue(state: DeltaMuState, now = Date.now()): DailyQueueSummary {
+  const tasks = buildTaskFeed(state, now);
+  const stats = getDailyStats(state, now);
+  const openSlipCount = activeMistakeSlips(state).length;
+  const dueReviewCount = stats.dueReviewCount;
+  const xpProgressPct =
+    stats.dailyGoalXp > 0
+      ? Math.min(100, Math.round((stats.todayXp / stats.dailyGoalXp) * 100))
+      : 0;
+
+  return {
+    queueMinutes: tasks.reduce((sum, task) => sum + task.estMinutes, 0),
+    queueXp: tasks.reduce((sum, task) => sum + task.xpReward, 0),
+    taskCount: tasks.length,
+    dueReviewCount,
+    openSlipCount,
+    todayXp: stats.todayXp,
+    dailyGoalXp: stats.dailyGoalXp,
+    xpProgressPct,
+    goalMet: stats.todayXp >= stats.dailyGoalXp,
+    focus: deskFocus(tasks, openSlipCount, dueReviewCount),
+    sittingMinutes: dueReviewCount * REVIEW_ITEM_MINUTES,
+    nextCheckpoint: nextCheckpointFor(state),
+    upcomingReviews: upcomingReviewsFor(state, now),
+  };
 }
 
 function isQuizTierFilter(value: number | undefined): value is number {

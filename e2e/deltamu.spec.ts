@@ -2246,4 +2246,228 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("daily session summary ties today and review into one queue", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackConsoleErrors(page);
+    const day = 86_400_000;
+
+    async function expectClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function openPath(path: string) {
+      const sync = page.waitForResponse(
+        (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+      );
+      await page.goto(path);
+      await sync;
+    }
+
+    function mastered(nodeId: string, now: number, dueAt: number) {
+      return {
+        nodeId,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 40,
+        reps: 5,
+        lapses: 0,
+        lastReviewedAt: now,
+        dueAt,
+        avgResponseMs: 4000,
+        updatedAt: now,
+        everMastered: true,
+      };
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPath("/today");
+    const session = page.getByRole("region", { name: "Daily session" });
+    await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+    await expect(session).toBeVisible();
+    await expect(session).toContainText("0 / 50");
+    await expect(session).toContainText(/~\d+ min/);
+    await expect(session).toContainText("0 due");
+    await expect(session).toContainText("0 open slips");
+    await expect(session.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Tier 1 checkpoint" })).toHaveAttribute(
+      "href",
+      "/session/quiz?tier=1",
+    );
+    await expect(page.getByRole("link", { name: /Stage Checkpoint/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Repair open slips/ })).toHaveCount(0);
+    await expect(page.getByText("0 / 57")).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Daily XP goal" })).toBeVisible();
+    await expect(page.getByText("Saved on this device")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Start Next/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Take Diagnostic" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
+    await expectClean();
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(session).toBeVisible();
+    await expect(session).toContainText("0 open slips");
+    await expectClean();
+
+    const now = Date.now();
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPath("/today");
+    await expect(session.getByRole("link", { name: "Repair slips" })).toHaveAttribute(
+      "href",
+      "/session/slips",
+    );
+    await expect(session).toContainText("1 open slip");
+    await expect(page.getByRole("link", { name: /Repair open slips/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Start Next/ })).toHaveAttribute("href", "/diagnostic");
+    await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
+    await expectClean();
+    await page.setViewportSize({ width: 375, height: 800 });
+    await expect(session.getByRole("link", { name: "Repair slips" })).toBeVisible();
+    await expectClean();
+
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": mastered("place-value", now, now + day),
+        "multi-digit-ops": mastered("multi-digit-ops", now, now + 2 * day),
+        "order-of-ops": mastered("order-of-ops", now, now + 3 * day),
+        "factors-multiples": mastered("factors-multiples", now, now + 4 * day),
+        "integers-negatives": {
+          ...mastered("integers-negatives", now, now - day),
+          stabilityDays: 2,
+          lastReviewedAt: now - 4 * day,
+        },
+      },
+      events: [
+        {
+          id: "today-xp",
+          nodeId: "place-value",
+          kind: "lesson",
+          correct: true,
+          responseMs: 4000,
+          fluency: "fast",
+          xpEarned: 20,
+          createdAt: now,
+        },
+      ],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+        {
+          patternId: "sign-flip",
+          nodeId: "integers-negatives",
+          diagnosis: "The sign flipped before the subtraction.",
+          count: 1,
+          repaired: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await openPath("/today");
+      await expect(session).toContainText("20 / 50");
+      await expect(session).toContainText("1 due");
+      await expect(session).toContainText("1 open slip");
+      await expect(session.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Tier 2 checkpoint" })).toHaveAttribute(
+        "href",
+        "/session/quiz?tier=2",
+      );
+      await expect(page.getByRole("link", { name: /Stage Checkpoint/ })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
+      const repair = page.getByRole("link", { name: /Repair open slips/ });
+      await expect(repair).toHaveAttribute("href", "/session/slips");
+      await expect(repair).toContainText("Slip Repair");
+      await expect(repair).toContainText("~5 min");
+      await expect(repair).toContainText("Start Next");
+      await expect(page.getByRole("link", { name: /Start Next/ })).toHaveCount(1);
+      const feed = page.locator("section").filter({
+        has: page.getByRole("heading", { name: /Up Next/ }),
+      });
+      await expect(feed.getByRole("link", { name: /Start Next/ })).toHaveCount(0);
+      await expect(feed.getByText("Open", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("radiogroup", { name: "Daily XP goal" })).toBeVisible();
+      await expect(page.getByText("Saved on this device")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Retake Diagnostic" })).toBeVisible();
+      await expect(page.getByText("5 / 57")).toBeVisible();
+      await expectClean();
+
+      await openPath("/review");
+      await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Review Next" })).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "Review Next" })).toHaveAttribute(
+        "href",
+        "/session/integers-negatives?mode=review",
+      );
+      await expect(page.getByRole("link", { name: /Start Interleaved Review/ })).toHaveCount(0);
+      await expect(page.getByText("Due now · ~3 min", { exact: true })).toHaveCount(2);
+      await expect(page.getByRole("link", { name: "Repair slips" })).toHaveAttribute(
+        "href",
+        "/session/slips",
+      );
+      await expect(page.getByRole("link", { name: /Today.s Feed/ })).toHaveAttribute("href", "/today");
+      const upcoming = page.getByRole("heading", { name: "Upcoming", exact: true }).locator("..");
+      await expect(upcoming.getByRole("link", { name: /Practice early/ })).toHaveCount(3);
+      await expect(upcoming.getByRole("link", { name: /Practice early/ }).nth(0)).toHaveAttribute(
+        "href",
+        "/session/place-value?mode=review",
+      );
+      await expect(upcoming.getByRole("link", { name: /Practice early/ }).nth(0)).toContainText(
+        "Upcoming · ~3 min",
+      );
+      await expect(upcoming.getByRole("link", { name: /Practice early/ }).nth(1)).toHaveAttribute(
+        "href",
+        "/session/multi-digit-ops?mode=review",
+      );
+      await expect(upcoming.getByRole("link", { name: /Practice early/ }).nth(2)).toHaveAttribute(
+        "href",
+        "/session/order-of-ops?mode=review",
+      );
+      await expect(upcoming).not.toContainText("Factors, Multiples");
+      await expect(upcoming.getByRole("link", { name: /Review Next|Start Interleaved Review/ })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toHaveCount(0);
+      await expectClean();
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
