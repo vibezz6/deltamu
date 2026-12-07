@@ -1,0 +1,1171 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import { MathText } from "@/features/stem/desk/StemMath";
+import {
+  analyzeExtremaParabola,
+  analyzeLinear,
+  analyzeParabola,
+  analyzeRemovableLimit,
+  analyzeRiemannSum,
+  analyzeSecantTangent,
+  analyzeUnitCircle,
+  formatLabNum,
+  getConceptLabKind,
+  PARABOLA_A_VALUES,
+  UNIT_CIRCLE_PRESETS,
+  type RiemannCurveId,
+  type RiemannRule,
+} from "./conceptLabMath";
+import {
+  ConceptLabShell,
+  LabMetricRow,
+  LabPresetButton,
+  LabSlider,
+  SvgPlotGrid,
+} from "./ConceptLabShell";
+
+const PLOT_W = 320;
+const PLOT_H = 220;
+const PAD = 22;
+
+function toPath(
+  points: Array<{ x: number; y: number }>,
+  xToSvg: (x: number) => number,
+  yToSvg: (y: number) => number,
+): string {
+  return points
+    .map((pt, i) => `${i === 0 ? "M" : "L"} ${xToSvg(pt.x).toFixed(1)} ${yToSvg(pt.y).toFixed(1)}`)
+    .join(" ");
+}
+
+/**
+ * Resolves and renders the interactive Concept Lab for a backbone DeltaMu node.
+ * Returns null for nodes that use standard static diagrams.
+ */
+export function ConceptLab({ nodeId }: { nodeId: string }) {
+  const kind = getConceptLabKind(nodeId);
+  switch (kind) {
+    case "slope":
+      return <SlopeLab />;
+    case "parabola":
+      return <ParabolaLab />;
+    case "unit-circle":
+      return <UnitCircleLab />;
+    case "limits":
+      return <LimitsLab />;
+    case "secant-tangent":
+      return <SecantTangentLab />;
+    case "extrema":
+      return <ExtremaLab />;
+    case "riemann":
+      return <RiemannLab />;
+    default:
+      return null;
+  }
+}
+
+// ============================================================================
+// 1. SLOPE & INTERCEPT LAB
+// ============================================================================
+
+function SlopeLab() {
+  const clipId = `slope-${useId().replace(/:/g, "")}`;
+  const [m, setM] = useState(2);
+  const [b, setB] = useState(-1);
+
+  const info = useMemo(() => analyzeLinear(m, b, 6), [m, b]);
+  const xToSvg = (x: number) => PAD + ((x + 6) / 12) * (PLOT_W - 2 * PAD);
+  const yToSvg = (y: number) => PLOT_H - PAD - ((y + 6) / 12) * (PLOT_H - 2 * PAD);
+  const tri = info.stepTriangle;
+
+  const statusText =
+    info.direction === "horizontal"
+      ? "Horizontal (m = 0)"
+      : info.direction === "rising"
+        ? `Rising (+${formatLabNum(info.m)} per +1 x)`
+        : `Falling (${formatLabNum(info.m)} per +1 x)`;
+
+  return (
+    <ConceptLabShell
+      title="Slope & Intercept"
+      statusText={statusText}
+      statusTone={info.direction === "horizontal" ? "neutral" : "accent"}
+      onReset={() => {
+        setM(2);
+        setB(-1);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Interactive slope and intercept graph showing ${info.equationLatex}`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={-6}
+              xMax={6}
+              yMin={-6}
+              yMax={6}
+              xStep={1}
+              yStep={1}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            {Math.abs(info.m) > 1e-6 ? (
+              <g>
+                <line
+                  x1={xToSvg(tri.x0)}
+                  y1={yToSvg(tri.y0)}
+                  x2={xToSvg(tri.x1)}
+                  y2={yToSvg(tri.y0)}
+                  stroke="var(--ok)"
+                  strokeWidth={1.6}
+                  strokeDasharray="4 2"
+                />
+                <line
+                  x1={xToSvg(tri.x1)}
+                  y1={yToSvg(tri.y0)}
+                  x2={xToSvg(tri.x1)}
+                  y2={yToSvg(tri.y1)}
+                  stroke="var(--accent)"
+                  strokeWidth={1.6}
+                  strokeDasharray="4 2"
+                />
+              </g>
+            ) : null}
+            <line
+              x1={xToSvg(info.lineSegment.x1)}
+              y1={yToSvg(info.lineSegment.y1)}
+              x2={xToSvg(info.lineSegment.x2)}
+              y2={yToSvg(info.lineSegment.y2)}
+              stroke="var(--accent)"
+              strokeWidth={2.25}
+            />
+            <circle cx={xToSvg(0)} cy={yToSvg(info.b)} r={4.2} fill="var(--accent)" />
+            {info.xIntercept !== null && Math.abs(info.xIntercept) <= 6 ? (
+              <circle cx={xToSvg(info.xIntercept)} cy={yToSvg(0)} r={3.6} fill="var(--ok)" />
+            ) : null}
+          </g>
+          <text
+            x={Math.min(PLOT_W - 64, xToSvg(0) + 8)}
+            y={Math.max(PAD + 12, Math.min(PLOT_H - PAD - 6, yToSvg(info.b) - 8))}
+            className="fill-[var(--ink)] font-mono text-[10px]"
+          >
+            (0, {formatLabNum(info.b)})
+          </text>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm font-medium text-[var(--ink)]">
+            <MathText text={`$${info.equationLatex}$`} />
+          </div>
+          <LabMetricRow
+            items={[
+              { label: "Rise / Run", value: `${formatLabNum(info.m)} / 1`, tone: "accent" },
+              {
+                label: "x-intercept",
+                value: info.xIntercept === null ? "None" : `(${formatLabNum(info.xIntercept)}, 0)`,
+                tone: "ok",
+              },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-slope-m"
+            label="Slope (m)"
+            valueText={formatLabNum(m)}
+            min={-4}
+            max={4}
+            step={0.5}
+            value={m}
+            onChange={setM}
+          />
+          <LabSlider
+            id="lab-slope-b"
+            label="y-intercept (b)"
+            valueText={formatLabNum(b)}
+            min={-5}
+            max={5}
+            step={0.5}
+            value={b}
+            onChange={setB}
+          />
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 2. PARABOLA & ROOTS LAB (smoothly skips a = 0 via discrete non-zero index)
+// ============================================================================
+
+const DEFAULT_A_INDEX = 5; // PARABOLA_A_VALUES[5] === 1
+
+function ParabolaLab() {
+  const clipId = `para-${useId().replace(/:/g, "")}`;
+  const [aIndex, setAIndex] = useState(DEFAULT_A_INDEX);
+  const [b, setB] = useState(-2);
+  const [c, setC] = useState(-3);
+
+  const aVal = PARABOLA_A_VALUES[aIndex] ?? 1;
+  const info = useMemo(() => analyzeParabola(aVal, b, c, aVal), [aVal, b, c]);
+
+  const xMin = -6;
+  const xMax = 6;
+  const yMin = -8;
+  const yMax = 8;
+  const xToSvg = (x: number) => PAD + ((x - xMin) / (xMax - xMin)) * (PLOT_W - 2 * PAD);
+  const yToSvg = (y: number) => PLOT_H - PAD - ((y - yMin) / (yMax - yMin)) * (PLOT_H - 2 * PAD);
+
+  return (
+    <ConceptLabShell
+      title="Parabola & Discriminant"
+      statusText={info.rootStatusLabel}
+      statusTone={
+        info.rootStatus === "two-real"
+          ? "ok"
+          : info.rootStatus === "one-double"
+            ? "accent"
+            : "warn"
+      }
+      onReset={() => {
+        setAIndex(DEFAULT_A_INDEX);
+        setB(-2);
+        setC(-3);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Parabola explorer for ${info.equationLatex} with vertex at (${formatLabNum(info.vertex.x)}, ${formatLabNum(info.vertex.y)})`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={xMin}
+              xMax={xMax}
+              yMin={yMin}
+              yMax={yMax}
+              xStep={1}
+              yStep={2}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            <line
+              x1={xToSvg(info.vertex.x)}
+              y1={PAD}
+              x2={xToSvg(info.vertex.x)}
+              y2={PLOT_H - PAD}
+              stroke="var(--muted)"
+              strokeWidth={1}
+              strokeDasharray="4 3"
+              strokeOpacity={0.7}
+            />
+            <path
+              d={toPath(info.points, xToSvg, yToSvg)}
+              stroke="var(--accent)"
+              strokeWidth={2.25}
+            />
+            {info.roots.map((root, idx) => (
+              <circle
+                key={idx}
+                cx={xToSvg(root)}
+                cy={yToSvg(0)}
+                r={4}
+                fill="var(--ok)"
+              />
+            ))}
+            <circle
+              cx={xToSvg(info.vertex.x)}
+              cy={yToSvg(info.vertex.y)}
+              r={4.2}
+              fill="var(--accent)"
+            />
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm font-medium text-[var(--ink)]">
+            <MathText text={`$${info.equationLatex}$`} />
+          </div>
+          <LabMetricRow
+            items={[
+              {
+                label: "Vertex",
+                value: `(${formatLabNum(info.vertex.x)}, ${formatLabNum(info.vertex.y)})`,
+                tone: "accent",
+              },
+              {
+                label: "Discriminant Δ",
+                value: formatLabNum(info.discriminant),
+                tone:
+                  info.discriminant > 0 ? "ok" : info.discriminant === 0 ? "accent" : "warn",
+              },
+              {
+                label: "Roots",
+                value:
+                  info.roots.length === 0
+                    ? "None (real)"
+                    : info.roots.map((r) => formatLabNum(r)).join(", "),
+                tone: info.roots.length > 0 ? "ok" : "warn",
+              },
+              {
+                label: "Opens",
+                value: info.opens === "up" ? "Upward (a > 0)" : "Downward (a < 0)",
+                tone: "ink",
+              },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-para-a"
+            label="Leading coeff (a ≠ 0)"
+            valueText={formatLabNum(aVal)}
+            min={0}
+            max={PARABOLA_A_VALUES.length - 1}
+            step={1}
+            value={aIndex}
+            onChange={(next) => setAIndex(Math.max(0, Math.min(PARABOLA_A_VALUES.length - 1, Math.round(next))))}
+          />
+          <LabSlider
+            id="lab-para-b"
+            label="Linear coeff (b)"
+            valueText={formatLabNum(b)}
+            min={-6}
+            max={6}
+            step={1}
+            value={b}
+            onChange={setB}
+          />
+          <LabSlider
+            id="lab-para-c"
+            label="Constant (c)"
+            valueText={formatLabNum(c)}
+            min={-6}
+            max={6}
+            step={1}
+            value={c}
+            onChange={setC}
+          />
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 3. UNIT CIRCLE EXPLORER LAB
+// ============================================================================
+
+function UnitCircleLab() {
+  const [degrees, setDegrees] = useState(45);
+  const info = useMemo(() => analyzeUnitCircle(degrees), [degrees]);
+
+  const W = 240;
+  const H = 220;
+  const cx = 120;
+  const cy = 110;
+  const r = 78;
+  const px = cx + r * info.cos;
+  const py = cy - r * info.sin;
+
+  const wedge = useMemo(() => {
+    if (info.degrees <= 0 || info.degrees >= 360) return "";
+    const steps = Math.max(16, Math.round(info.degrees / 6));
+    const arcPts = Array.from({ length: steps + 1 }, (_, i) => {
+      const a = ((info.degrees * i) / steps) * (Math.PI / 180);
+      return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy - r * Math.sin(a)).toFixed(1)}`;
+    });
+    return `${cx},${cy} ${arcPts.join(" ")}`;
+  }, [info.degrees]);
+
+  return (
+    <ConceptLabShell
+      title="Unit Circle Explorer"
+      statusText={`${info.degrees}° · ${info.quadrantLabel}`}
+      statusTone="accent"
+      onReset={() => setDegrees(45)}
+      visual={
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={`Interactive unit circle at ${info.degrees} degrees`}
+          className="mx-auto block h-auto w-full max-w-[260px]"
+          fill="none"
+        >
+          {wedge ? <polygon points={wedge} fill="var(--accent-bg)" /> : null}
+          <line x1={22} y1={cy} x2={W - 22} y2={cy} stroke="var(--rule)" strokeWidth={1} />
+          <line x1={cx} y1={16} x2={cx} y2={H - 16} stroke="var(--rule)" strokeWidth={1} />
+          <circle cx={cx} cy={cy} r={r} stroke="var(--ink)" strokeWidth={1.5} />
+
+          {/* cos(θ) horizontal leg */}
+          <line
+            x1={cx}
+            y1={cy}
+            x2={px.toFixed(1)}
+            y2={cy}
+            stroke="var(--ok)"
+            strokeWidth={2.4}
+          />
+          {/* sin(θ) vertical leg */}
+          <line
+            x1={px.toFixed(1)}
+            y1={cy}
+            x2={px.toFixed(1)}
+            y2={py.toFixed(1)}
+            stroke="var(--accent)"
+            strokeWidth={2.4}
+          />
+          {/* radius */}
+          <line
+            x1={cx}
+            y1={cy}
+            x2={px.toFixed(1)}
+            y2={py.toFixed(1)}
+            stroke="var(--ink)"
+            strokeWidth={1.75}
+          />
+          <circle cx={px.toFixed(1)} cy={py.toFixed(1)} r={4.2} fill="var(--accent)" />
+          <text x={W - 18} y={cy + 3} className="fill-[var(--muted)] font-mono text-[9px]">
+            1
+          </text>
+          <text x={cx + 4} y={24} className="fill-[var(--muted)] font-mono text-[9px]">
+            1
+          </text>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--ink)]">
+            <MathText text={`$\\theta = ${info.degrees}^\\circ = ${info.radianLatex}$`} />
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              cos² + sin² = {formatLabNum(info.identitySum, 2)}
+            </span>
+          </div>
+          <LabMetricRow
+            items={[
+              { label: "cos θ (x)", value: formatLabNum(info.cos, 3), tone: "ok" },
+              { label: "sin θ (y)", value: formatLabNum(info.sin, 3), tone: "accent" },
+              {
+                label: "tan θ",
+                value: info.tan === null ? "undefined" : formatLabNum(info.tan, 3),
+                tone: info.tan === null ? "warn" : "ink",
+              },
+              { label: "Point (x, y)", value: `(${formatLabNum(info.cos, 2)}, ${formatLabNum(info.sin, 2)})` },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-unit-theta"
+            label="Angle (θ)"
+            valueText={`${degrees}°`}
+            min={0}
+            max={360}
+            step={5}
+            value={degrees}
+            onChange={setDegrees}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Special angle presets">
+            {UNIT_CIRCLE_PRESETS.map((preset) => (
+              <LabPresetButton
+                key={preset}
+                active={degrees === preset}
+                onClick={() => setDegrees(preset)}
+              >
+                {preset}°
+              </LabPresetButton>
+            ))}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 4. LIMITS & REMOVABLE HOLE LAB
+// ============================================================================
+
+function LimitsLab() {
+  const clipId = `lim-${useId().replace(/:/g, "")}`;
+  const [a, setA] = useState(3);
+  const [offset, setOffset] = useState(-0.5);
+
+  const probeX = a + offset;
+  const info = useMemo(() => analyzeRemovableLimit(a, probeX), [a, probeX]);
+
+  const xMin = a - 2.2;
+  const xMax = a + 2.2;
+  const yCenter = 2 * a;
+  const yMin = yCenter - 3.2;
+  const yMax = yCenter + 3.2;
+  const xToSvg = (x: number) => PAD + ((x - xMin) / (xMax - xMin)) * (PLOT_W - 2 * PAD);
+  const yToSvg = (y: number) => PLOT_H - PAD - ((y - yMin) / (yMax - yMin)) * (PLOT_H - 2 * PAD);
+
+  const holeX = xToSvg(info.a);
+  const holeY = yToSvg(info.limit);
+
+  return (
+    <ConceptLabShell
+      title="Limit & Removable Hole"
+      statusText={info.sideLabel}
+      statusTone={info.isAtHole ? "warn" : info.distance <= 0.1 ? "ok" : "accent"}
+      onReset={() => {
+        setA(3);
+        setOffset(-0.5);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Interactive limit graph approaching hole at x = ${info.a} with limit ${info.limit}`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={xMin}
+              xMax={xMax}
+              yMin={yMin}
+              yMax={yMax}
+              xStep={1}
+              yStep={1}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            {/* Target limit horizontal guide */}
+            <line
+              x1={PAD}
+              y1={holeY}
+              x2={PLOT_W - PAD}
+              y2={holeY}
+              stroke="var(--ok)"
+              strokeWidth={1.1}
+              strokeDasharray="4 3"
+              strokeOpacity={0.75}
+            />
+            {/* Line y = x + a */}
+            <line
+              x1={xToSvg(xMin)}
+              y1={yToSvg(xMin + a)}
+              x2={xToSvg(xMax)}
+              y2={yToSvg(xMax + a)}
+              stroke="var(--accent)"
+              strokeWidth={2.2}
+            />
+            {/* Probe crosshairs & dot */}
+            {!info.isAtHole && info.fx !== null ? (
+              <g>
+                <line
+                  x1={xToSvg(info.x)}
+                  y1={PLOT_H - PAD}
+                  x2={xToSvg(info.x)}
+                  y2={yToSvg(info.fx)}
+                  stroke="var(--muted)"
+                  strokeWidth={1}
+                  strokeDasharray="3 2"
+                />
+                <circle
+                  cx={xToSvg(info.x)}
+                  cy={yToSvg(info.fx)}
+                  r={4.2}
+                  fill="var(--accent)"
+                />
+              </g>
+            ) : null}
+            {/* Open removable hole at (a, 2a) */}
+            <circle
+              cx={holeX}
+              cy={holeY}
+              r={5.2}
+              fill="var(--surface)"
+              stroke="var(--warn)"
+              strokeWidth={2.2}
+            />
+          </g>
+          <text x={PAD + 6} y={holeY - 6} className="fill-[var(--ok)] font-mono text-[10px]">
+            L = {info.limit}
+          </text>
+          <text x={holeX + 8} y={holeY + 14} className="fill-[var(--warn)] font-mono text-[10px]">
+            hole ({info.a}, {info.limit})
+          </text>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={`$${info.formulaLatex}$`} />
+          </div>
+          <LabMetricRow
+            items={[
+              { label: "Probe x", value: formatLabNum(info.x, 3), tone: "accent" },
+              {
+                label: "f(x)",
+                value: info.fx === null ? "0/0 undefined" : formatLabNum(info.fx, 3),
+                tone: info.fx === null ? "warn" : "ink",
+              },
+              { label: "Target limit L", value: String(info.limit), tone: "ok" },
+              { label: "Gap |x − a|", value: formatLabNum(info.distance, 3), tone: "ink" },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-limit-x"
+            label={`Approach x around a = ${a}`}
+            valueText={formatLabNum(info.x, 2)}
+            min={-1.5}
+            max={1.5}
+            step={0.05}
+            value={offset}
+            onChange={setOffset}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Approach presets">
+            {[
+              { label: "a − 0.1", delta: -0.1 },
+              { label: "a − 0.01", delta: -0.01 },
+              { label: "x = a", delta: 0 },
+              { label: "a + 0.01", delta: 0.01 },
+              { label: "a + 0.1", delta: 0.1 },
+            ].map((item) => (
+              <LabPresetButton
+                key={item.label}
+                active={Math.abs(offset - item.delta) < 1e-4}
+                onClick={() => setOffset(item.delta)}
+              >
+                {item.label}
+              </LabPresetButton>
+            ))}
+          </div>
+          <LabSlider
+            id="lab-limit-a"
+            label="Hole center (a)"
+            valueText={String(a)}
+            min={-3}
+            max={3}
+            step={1}
+            value={a}
+            onChange={setA}
+          />
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 5A. SECANT → TANGENT DERIVATIVE LAB
+// ============================================================================
+
+function SecantTangentLab() {
+  const clipId = `sec-${useId().replace(/:/g, "")}`;
+  const [x0, setX0] = useState(1);
+  const [h, setH] = useState(1.5);
+
+  const info = useMemo(() => analyzeSecantTangent(x0, h), [x0, h]);
+
+  const xMin = -3.5;
+  const xMax = 3.5;
+  const yMin = -1;
+  const yMax = 6;
+  const xToSvg = (x: number) => PAD + ((x - xMin) / (xMax - xMin)) * (PLOT_W - 2 * PAD);
+  const yToSvg = (y: number) => PLOT_H - PAD - ((y - yMin) / (yMax - yMin)) * (PLOT_H - 2 * PAD);
+
+  const tanY = (x: number) => info.y0 + info.exactSlope * (x - info.x0);
+  const secY = (x: number) => info.y0 + info.secantSlope * (x - info.x0);
+
+  return (
+    <ConceptLabShell
+      title="Secant → Tangent"
+      statusText={info.statusLabel}
+      statusTone={info.isTangent ? "ok" : "accent"}
+      onReset={() => {
+        setX0(1);
+        setH(1.5);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Interactive derivative graph comparing secant slope ${formatLabNum(info.secantSlope)} to tangent slope ${formatLabNum(info.exactSlope)}`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={xMin}
+              xMax={xMax}
+              yMin={yMin}
+              yMax={yMax}
+              xStep={1}
+              yStep={1}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            <path
+              d={toPath(info.points, xToSvg, yToSvg)}
+              stroke="var(--ink)"
+              strokeWidth={1.85}
+            />
+            {/* Exact tangent line */}
+            <line
+              x1={xToSvg(xMin)}
+              y1={yToSvg(tanY(xMin))}
+              x2={xToSvg(xMax)}
+              y2={yToSvg(tanY(xMax))}
+              stroke="var(--ok)"
+              strokeWidth={info.isTangent ? 2.4 : 1.4}
+              strokeDasharray={info.isTangent ? undefined : "5 3"}
+            />
+            {/* Active secant line + Δx/Δy triangle when h ≠ 0 */}
+            {!info.isTangent ? (
+              <g>
+                <line
+                  x1={xToSvg(info.x0)}
+                  y1={yToSvg(info.y0)}
+                  x2={xToSvg(info.x1)}
+                  y2={yToSvg(info.y0)}
+                  stroke="var(--muted)"
+                  strokeWidth={1.2}
+                  strokeDasharray="3 2"
+                />
+                <line
+                  x1={xToSvg(info.x1)}
+                  y1={yToSvg(info.y0)}
+                  x2={xToSvg(info.x1)}
+                  y2={yToSvg(info.y1)}
+                  stroke="var(--muted)"
+                  strokeWidth={1.2}
+                  strokeDasharray="3 2"
+                />
+                <line
+                  x1={xToSvg(xMin)}
+                  y1={yToSvg(secY(xMin))}
+                  x2={xToSvg(xMax)}
+                  y2={yToSvg(secY(xMax))}
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                />
+                <circle
+                  cx={xToSvg(info.x1)}
+                  cy={yToSvg(info.y1)}
+                  r={3.8}
+                  fill="var(--accent)"
+                />
+              </g>
+            ) : null}
+            <circle cx={xToSvg(info.x0)} cy={yToSvg(info.y0)} r={4.4} fill="var(--ok)" />
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={"$f(x) = \\frac{1}{2}x^2,\\quad f'(x) = x$"} />
+          </div>
+          <LabMetricRow
+            items={[
+              {
+                label: "Secant Δy/Δx",
+                value: formatLabNum(info.secantSlope, 3),
+                tone: info.isTangent ? "ok" : "accent",
+              },
+              {
+                label: "Exact f'(x₀)",
+                value: formatLabNum(info.exactSlope, 3),
+                tone: "ok",
+              },
+              { label: "Step h", value: formatLabNum(info.h, 2) },
+              { label: "Slope gap", value: formatLabNum(info.slopeError, 3) },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-secant-h"
+            label="Step width (h → 0)"
+            valueText={formatLabNum(h, 2)}
+            min={-2}
+            max={2}
+            step={0.05}
+            value={h}
+            onChange={setH}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Step presets">
+            {[
+              { label: "h = 1", value: 1 },
+              { label: "h = 0.2", value: 0.2 },
+              { label: "h = 0.05", value: 0.05 },
+              { label: "Tangent (h = 0)", value: 0 },
+            ].map((item) => (
+              <LabPresetButton
+                key={item.label}
+                active={Math.abs(h - item.value) < 1e-4}
+                onClick={() => setH(item.value)}
+              >
+                {item.label}
+              </LabPresetButton>
+            ))}
+          </div>
+          <LabSlider
+            id="lab-secant-x0"
+            label="Anchor point (x₀)"
+            valueText={formatLabNum(x0, 1)}
+            min={-2}
+            max={2}
+            step={0.5}
+            value={x0}
+            onChange={setX0}
+          />
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 5B. GLIDING TANGENT & EXTREMA LAB (derivative-applications)
+// ============================================================================
+
+function ExtremaLab() {
+  const clipId = `ext-${useId().replace(/:/g, "")}`;
+  const [x, setX] = useState(1.5);
+  const info = useMemo(() => analyzeExtremaParabola(x), [x]);
+
+  const xMin = -0.5;
+  const xMax = 6.5;
+  const yMin = -6;
+  const yMax = 7;
+  const xToSvg = (v: number) => PAD + ((v - xMin) / (xMax - xMin)) * (PLOT_W - 2 * PAD);
+  const yToSvg = (v: number) => PLOT_H - PAD - ((v - yMin) / (yMax - yMin)) * (PLOT_H - 2 * PAD);
+
+  const tanY = (v: number) => info.y + info.slope * (v - info.x);
+  const segHalf = 1.6;
+
+  return (
+    <ConceptLabShell
+      title="Tangent & Critical Point"
+      statusText={info.statusLabel}
+      statusTone={info.state === "minimum" ? "ok" : "accent"}
+      onReset={() => setX(1.5)}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Parabola tangent and minimum explorer at x = ${formatLabNum(info.x)}, slope = ${formatLabNum(info.slope)}`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={xMin}
+              xMax={xMax}
+              yMin={yMin}
+              yMax={yMax}
+              xStep={1}
+              yStep={2}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            <path
+              d={toPath(info.points, xToSvg, yToSvg)}
+              stroke="var(--ink)"
+              strokeWidth={1.85}
+            />
+            {info.roots.map((root) => (
+              <circle key={root} cx={xToSvg(root)} cy={yToSvg(0)} r={3} fill="var(--muted)" />
+            ))}
+            {/* Vertex reference */}
+            <circle
+              cx={xToSvg(info.vertex.x)}
+              cy={yToSvg(info.vertex.y)}
+              r={3.5}
+              fill="var(--ok)"
+              fillOpacity={0.5}
+            />
+            {/* Gliding tangent segment */}
+            <line
+              x1={xToSvg(info.x - segHalf)}
+              y1={yToSvg(tanY(info.x - segHalf))}
+              x2={xToSvg(info.x + segHalf)}
+              y2={yToSvg(tanY(info.x + segHalf))}
+              stroke={info.state === "minimum" ? "var(--ok)" : "var(--accent)"}
+              strokeWidth={2.4}
+            />
+            <circle
+              cx={xToSvg(info.x)}
+              cy={yToSvg(info.y)}
+              r={4.4}
+              fill={info.state === "minimum" ? "var(--ok)" : "var(--accent)"}
+            />
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={"$f(x) = x^2 - 6x + 5,\\quad f'(x) = 2x - 6$"} />
+          </div>
+          <LabMetricRow
+            items={[
+              { label: "Position x", value: formatLabNum(info.x, 2) },
+              { label: "Height f(x)", value: formatLabNum(info.y, 2) },
+              {
+                label: "Slope f'(x)",
+                value: formatLabNum(info.slope, 2),
+                tone: info.state === "minimum" ? "ok" : "accent",
+              },
+              { label: "Minimum", value: "(3, -4)", tone: "ok" },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-extrema-x"
+            label="Slide tangent along x"
+            valueText={formatLabNum(x, 2)}
+            min={0.5}
+            max={5.5}
+            step={0.25}
+            value={x}
+            onChange={setX}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Critical point presets">
+            {[
+              { label: "Falling (x = 1)", value: 1 },
+              { label: "Minimum (x = 3)", value: 3 },
+              { label: "Rising (x = 5)", value: 5 },
+            ].map((item) => (
+              <LabPresetButton
+                key={item.label}
+                active={Math.abs(x - item.value) < 1e-4}
+                onClick={() => setX(item.value)}
+              >
+                {item.label}
+              </LabPresetButton>
+            ))}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 6. RIEMANN SUMS → DEFINITE INTEGRAL LAB
+// ============================================================================
+
+function RiemannLab() {
+  const clipId = `rie-${useId().replace(/:/g, "")}`;
+  const [curveId, setCurveId] = useState<RiemannCurveId>("x2");
+  const [rule, setRule] = useState<RiemannRule>("midpoint");
+  const [b, setB] = useState(3);
+  const [n, setN] = useState(6);
+
+  const info = useMemo(() => analyzeRiemannSum(curveId, 0, b, n, rule), [curveId, b, n, rule]);
+
+  const xMin = -0.3;
+  const xMax = 4.3;
+  const yMin = -0.5;
+  const yMax = curveId === "x2" ? 17 : 9;
+  const xToSvg = (x: number) => PAD + ((x - xMin) / (xMax - xMin)) * (PLOT_W - 2 * PAD);
+  const yToSvg = (y: number) => PLOT_H - PAD - ((y - yMin) / (yMax - yMin)) * (PLOT_H - 2 * PAD);
+
+  const exactPolygon = (() => {
+    const samples = 40;
+    const pts = Array.from({ length: samples + 1 }, (_, i) => {
+      const px = (info.b * i) / samples;
+      const py = curveId === "2x" ? 2 * px : px * px;
+      return `${xToSvg(px).toFixed(1)},${yToSvg(py).toFixed(1)}`;
+    });
+    return `${xToSvg(0).toFixed(1)},${yToSvg(0).toFixed(1)} ${pts.join(" ")} ${xToSvg(info.b).toFixed(1)},${yToSvg(0).toFixed(1)}`;
+  })();
+
+  return (
+    <ConceptLabShell
+      title="Riemann Sums → Integral"
+      statusText={`${info.n} rectangles · ${rule} rule`}
+      statusTone={info.absError < 0.05 ? "ok" : "accent"}
+      onReset={() => {
+        setCurveId("x2");
+        setRule("midpoint");
+        setB(3);
+        setN(6);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Interactive Riemann sum with ${info.n} ${rule} rectangles under ${curveId === "x2" ? "x squared" : "2x"} from 0 to ${formatLabNum(info.b)}`}
+          className="block h-auto w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={PAD} y={PAD} width={PLOT_W - 2 * PAD} height={PLOT_H - 2 * PAD} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <SvgPlotGrid
+              width={PLOT_W}
+              height={PLOT_H}
+              xMin={0}
+              xMax={4}
+              yMin={0}
+              yMax={yMax}
+              xStep={1}
+              yStep={curveId === "x2" ? 4 : 2}
+              xToSvg={xToSvg}
+              yToSvg={yToSvg}
+            />
+            {/* Exact shaded area */}
+            <polygon points={exactPolygon} fill="var(--ok)" fillOpacity={0.14} />
+            {/* Riemann rectangles */}
+            {info.rects.map((rect, idx) => {
+              const rx = xToSvg(rect.x);
+              const rw = Math.max(0.5, xToSvg(rect.x + rect.width) - rx);
+              const ry = yToSvg(rect.height);
+              const rh = Math.max(0, yToSvg(0) - ry);
+              return (
+                <rect
+                  key={idx}
+                  x={rx.toFixed(1)}
+                  y={ry.toFixed(1)}
+                  width={rw.toFixed(1)}
+                  height={rh.toFixed(1)}
+                  fill="var(--accent)"
+                  fillOpacity={0.18}
+                  stroke="var(--accent)"
+                  strokeWidth={1}
+                />
+              );
+            })}
+            {/* Curve */}
+            <path
+              d={toPath(info.curvePoints, xToSvg, yToSvg)}
+              stroke="var(--ink)"
+              strokeWidth={2}
+            />
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <div className="overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={`$${info.integralLatex} = ${formatLabNum(info.exactIntegral, 2)}$`} />
+          </div>
+          <LabMetricRow
+            items={[
+              { label: `Riemann (n=${info.n})`, value: formatLabNum(info.riemannSum, 3), tone: "accent" },
+              { label: "Exact area", value: formatLabNum(info.exactIntegral, 3), tone: "ok" },
+              {
+                label: "|Sₙ − Exact|",
+                value: formatLabNum(info.absError, 3),
+                tone: info.absError < 0.05 ? "ok" : "ink",
+              },
+              { label: "Width Δx", value: formatLabNum(info.b / info.n, 3) },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Riemann rule">
+              {(["left", "midpoint", "right"] as const).map((r) => (
+                <LabPresetButton key={r} active={rule === r} onClick={() => setRule(r)}>
+                  {r[0]!.toUpperCase() + r.slice(1)}
+                </LabPresetButton>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Integrand curve">
+              <LabPresetButton active={curveId === "2x"} onClick={() => setCurveId("2x")}>
+                2x
+              </LabPresetButton>
+              <LabPresetButton active={curveId === "x2"} onClick={() => setCurveId("x2")}>
+                x²
+              </LabPresetButton>
+            </div>
+          </div>
+          <LabSlider
+            id="lab-riemann-n"
+            label="Rectangles (n)"
+            valueText={String(n)}
+            min={2}
+            max={32}
+            step={2}
+            value={n}
+            onChange={setN}
+          />
+          <LabSlider
+            id="lab-riemann-b"
+            label="Upper limit (b)"
+            valueText={formatLabNum(b, 1)}
+            min={1}
+            max={4}
+            step={0.5}
+            value={b}
+            onChange={setB}
+          />
+        </>
+      }
+    />
+  );
+}

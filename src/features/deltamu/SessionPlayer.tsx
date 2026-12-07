@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
+import { ConceptLab } from "./ConceptLab";
+import { hasConceptLab } from "./conceptLabMath";
 import { LessonDiagram } from "./LessonDiagram";
 import { difficultyForMastery, difficultyLabel } from "./difficulty";
 import { generateProblem } from "./generators";
@@ -515,7 +517,11 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 <MathText text={`$$${node.formula}$$`} />
               </div>
             ) : null}
-            {node.diagram ? <LessonDiagram diagram={node.diagram} /> : null}
+            {hasConceptLab(node.id) ? (
+              <ConceptLab key={node.id} nodeId={node.id} />
+            ) : node.diagram ? (
+              <LessonDiagram diagram={node.diagram} />
+            ) : null}
           </div>
 
           <div className="mt-6 space-y-4">

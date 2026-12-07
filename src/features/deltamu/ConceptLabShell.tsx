@@ -1,0 +1,268 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { RotateCcw } from "lucide-react";
+
+interface ConceptLabShellProps {
+  title: string;
+  statusText: string;
+  statusTone?: "neutral" | "accent" | "ok" | "warn";
+  onReset: () => void;
+  visual: ReactNode;
+  controls: ReactNode;
+  readout: ReactNode;
+}
+
+const TONE_CLASS: Record<NonNullable<ConceptLabShellProps["statusTone"]>, string> = {
+  neutral: "text-[var(--muted)]",
+  accent: "text-[var(--accent)]",
+  ok: "text-[var(--ok)]",
+  warn: "text-[var(--warn)]",
+};
+
+/**
+ * Calm Lamplight container for DeltaMu's interactive Learn-card labs.
+ * Uses only semantic CSS variables and collapses cleanly down to 375px.
+ */
+export function ConceptLabShell({
+  title,
+  statusText,
+  statusTone = "neutral",
+  onReset,
+  visual,
+  controls,
+  readout,
+}: ConceptLabShellProps) {
+  return (
+    <div
+      role="region"
+      aria-label={`Interactive lab: ${title}`}
+      className="mt-4 min-w-0 max-w-full border-t border-[var(--hairline)] pt-4"
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="flex min-w-0 items-start justify-between gap-2">
+          <p className="min-w-0 font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-[var(--muted)]">
+            Interactive Lab · {title}
+          </p>
+
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden />
+            <span>Reset</span>
+          </button>
+        </div>
+        <p className={`text-xs font-medium ${TONE_CLASS[statusTone]}`}>{statusText}</p>
+      </div>
+
+      <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start">
+        <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-2">
+          {visual}
+        </div>
+
+        <div className="min-w-0 max-w-full space-y-3">
+          <div className="min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
+            {readout}
+          </div>
+          <div className="min-w-0 max-w-full space-y-3">{controls}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface LabSliderProps {
+  id: string;
+  label: string;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (next: number) => void;
+}
+
+export function LabSlider({
+  id,
+  label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: LabSliderProps) {
+  return (
+    <div className="min-w-0 max-w-full">
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <label htmlFor={id} className="font-medium text-[var(--ink)]">
+          {label}
+        </label>
+        <span className="font-mono font-semibold tabular-nums text-[var(--accent)]">
+          {valueText}
+        </span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-valuetext={valueText}
+        onChange={(event) => {
+          const parsed = Number(event.target.value);
+          if (Number.isFinite(parsed)) onChange(parsed);
+        }}
+        className="mt-1.5 block h-2 w-full min-w-0 cursor-pointer accent-[var(--accent)]"
+      />
+    </div>
+  );
+}
+
+interface LabPresetButtonProps {
+  active?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}
+
+export function LabPresetButton({ active = false, onClick, children }: LabPresetButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={
+        active
+          ? "whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--ink)]"
+          : "whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+interface LabMetricRowProps {
+  items: Array<{
+    label: string;
+    value: ReactNode;
+    tone?: "ink" | "accent" | "ok" | "warn";
+  }>;
+}
+
+export function LabMetricRow({ items }: LabMetricRowProps) {
+  return (
+    <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[var(--hairline)] pt-2">
+      {items.map((item) => (
+        <div key={item.label} className="min-w-0">
+          <dt className="truncate font-mono text-[11px] text-[var(--muted)]">
+            {item.label}
+          </dt>
+          <dd
+            className={[
+              "mt-0.5 truncate font-mono text-xs font-semibold tabular-nums",
+              item.tone === "accent"
+                ? "text-[var(--accent)]"
+                : item.tone === "ok"
+                  ? "text-[var(--ok)]"
+                  : item.tone === "warn"
+                    ? "text-[var(--warn)]"
+                    : "text-[var(--ink)]",
+            ].join(" ")}
+          >
+            {item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+interface SvgGridProps {
+  width: number;
+  height: number;
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+  xStep?: number;
+  yStep?: number;
+  xToSvg: (x: number) => number;
+  yToSvg: (y: number) => number;
+}
+
+export function SvgPlotGrid({
+  width,
+  height,
+  xMin,
+  xMax,
+  yMin,
+  yMax,
+  xStep = 1,
+  yStep = 1,
+  xToSvg,
+  yToSvg,
+}: SvgGridProps) {
+  const xs: number[] = [];
+  for (let x = Math.ceil(xMin / xStep) * xStep; x <= xMax + 1e-9; x += xStep) {
+    xs.push(Math.round(x * 1e4) / 1e4);
+  }
+  const ys: number[] = [];
+  for (let y = Math.ceil(yMin / yStep) * yStep; y <= yMax + 1e-9; y += yStep) {
+    ys.push(Math.round(y * 1e4) / 1e4);
+  }
+  const axisX = xToSvg(0);
+  const axisY = yToSvg(0);
+
+  return (
+    <g>
+      {xs.map((x) => (
+        <line
+          key={`gx-${x}`}
+          x1={xToSvg(x).toFixed(1)}
+          y1={0}
+          x2={xToSvg(x).toFixed(1)}
+          y2={height}
+          stroke="var(--hairline)"
+          strokeWidth={0.8}
+        />
+      ))}
+      {ys.map((y) => (
+        <line
+          key={`gy-${y}`}
+          x1={0}
+          y1={yToSvg(y).toFixed(1)}
+          x2={width}
+          y2={yToSvg(y).toFixed(1)}
+          stroke="var(--hairline)"
+          strokeWidth={0.8}
+        />
+      ))}
+      {yMin <= 0 && yMax >= 0 ? (
+        <line
+          x1={0}
+          y1={axisY.toFixed(1)}
+          x2={width}
+          y2={axisY.toFixed(1)}
+          stroke="var(--ink)"
+          strokeWidth={1.25}
+          strokeOpacity={0.7}
+        />
+      ) : null}
+      {xMin <= 0 && xMax >= 0 ? (
+        <line
+          x1={axisX.toFixed(1)}
+          y1={0}
+          x2={axisX.toFixed(1)}
+          y2={height}
+          stroke="var(--ink)"
+          strokeWidth={1.25}
+          strokeOpacity={0.7}
+        />
+      ) : null}
+    </g>
+  );
+}
