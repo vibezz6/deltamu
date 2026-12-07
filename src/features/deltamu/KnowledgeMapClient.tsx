@@ -26,10 +26,11 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { retrievability } from "./mastery";
-import { calculusTrackStats, formatCalculusReadiness } from "./taskFeed";
+import { calculusTrackStats, formatCalculusReadiness, getDueReviewNodes } from "./taskFeed";
 import { activeMistakeSlips } from "./storage";
-import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain } from "./types";
+import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain, type MathTier } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
+import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
 type FilterMode = "all" | "ready" | "mastered" | "due";
 
@@ -43,20 +44,24 @@ interface EdgeCoord {
 }
 
 export function KnowledgeMapClient() {
-  const { state } = useDeltaMuState();
+  const { state, ready } = useDeltaMuState();
   const [filter, setFilter] = useState<FilterMode>("all");
   const [branch, setBranch] = useState<MathDomain | "all">("all");
+  const [tierFilter, setTierFilter] = useState<"all" | MathTier>("all");
+  const [query, setQuery] = useState("");
   const [bonusOpen, setBonusOpen] = useState(false);
-  const linearAlgebraFocused = branch === "matrices-linear-algebra";
-  const bonusShelfOpen = linearAlgebraFocused || bonusOpen;
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const userPicked = useRef(false);
+  const pendingScrollId = useRef<string | null>(null);
   const [edges, setEdges] = useState<EdgeCoord[]>([]);
   const [svgSize, setSvgSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+
+  const now = Date.now();
 
   const focusId = hoveredId ?? selectedId;
 
@@ -71,19 +76,10 @@ export function KnowledgeMapClient() {
     return map;
   }, [state.mastery]);
 
-  const dueSet = useMemo(() => {
-    const now = Date.now();
-    const s = new Set<string>();
-    for (const n of KNOWLEDGE_GRAPH) {
-      const rec = state.mastery[n.id];
-      if (rec?.status === "mastered") {
-        if ((rec.dueAt !== null && rec.dueAt <= now) || retrievability(rec, now) < 0.78) {
-          s.add(n.id);
-        }
-      }
-    }
-    return s;
-  }, [state.mastery]);
+  const dueNodes = useMemo(() => getDueReviewNodes(state, now), [state, now]);
+  const dueSet = useMemo(() => new Set(dueNodes.map((item) => item.node.id)), [dueNodes]);
+  const vaultNext = useMemo(() => pickVaultNext(state, now), [state, now]);
+  const vaultNextId = vaultNext.kind === "node" ? vaultNext.nodeId : null;
 
   const focusPrereqIds = useMemo(() => {
     const node = getNode(focusId);
@@ -126,6 +122,8 @@ export function KnowledgeMapClient() {
   }, [state.mastery, statusMap]);
 
   const matchesFilter = (node: KnowledgeNode): boolean => {
+    if (tierFilter !== "all" && node.tier !== tierFilter) return false;
+    if (!vaultQueryMatches(query, node, DOMAIN_LABELS[node.domain])) return false;
     if (branch !== "all" && node.domain !== branch) return false;
     const st = statusMap.get(node.id) ?? "locked";
     if (filter === "all") return true;
@@ -134,6 +132,26 @@ export function KnowledgeMapClient() {
     if (filter === "due") return dueSet.has(node.id);
     return true;
   };
+
+  const linearAlgebraFocused = branch === "matrices-linear-algebra";
+  const nextNode =
+    vaultNext.kind === "node" && vaultNext.nodeId ? (getNode(vaultNext.nodeId) ?? null) : null;
+  const tier10SearchHit =
+    query.trim().length > 0 && (nodesByTier[10] ?? []).some((node) => matchesFilter(node));
+  const bonusLockedOpen =
+    linearAlgebraFocused || tierFilter === 10 || tier10SearchHit || nextNode?.tier === 10;
+  const bonusShelfOpen = bonusLockedOpen || bonusOpen;
+  const nextHidden = Boolean(nextNode && !matchesFilter(nextNode));
+  const visibleNodeCount = KNOWLEDGE_GRAPH.filter((node) => matchesFilter(node)).length;
+
+  const tierChips: { id: "all" | MathTier; label: string; name: string }[] = [
+    { id: "all", label: "All", name: "All" },
+    ...ALL_TIERS.map((tier) =>
+      tier === 10
+        ? { id: tier, label: "Bonus", name: "Bonus" }
+        : { id: tier, label: String(tier), name: `Tier ${tier}` },
+    ),
+  ];
 
   const recomputeEdges = useCallback(() => {
     const container = containerRef.current;
@@ -167,7 +185,16 @@ export function KnowledgeMapClient() {
 
   useLayoutEffect(() => {
     recomputeEdges();
-  }, [filter, branch, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
+  }, [filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
+
+  useLayoutEffect(() => {
+    const id = pendingScrollId.current;
+    if (!id) return;
+    const el = nodeRefs.current[id];
+    if (!el) return;
+    pendingScrollId.current = null;
+    el.scrollIntoView({ block: "nearest" });
+  }, [filter, branch, tierFilter, query, bonusShelfOpen, selectedId]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -186,6 +213,11 @@ export function KnowledgeMapClient() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!ready || userPicked.current || !vaultNextId) return;
+    setSelectedId(vaultNextId);
+  }, [ready, vaultNextId]);
+
   const selected = getNode(selectedId) ?? KNOWLEDGE_GRAPH[0]!;
   const selectedStatus = statusMap.get(selected.id) ?? "locked";
   const selectedRec = state.mastery[selected.id];
@@ -202,9 +234,24 @@ export function KnowledgeMapClient() {
   }).length;
 
   const selectNode = (id: string, openSheetOnMobile = true) => {
+    userPicked.current = true;
     setSelectedId(id);
     if (openSheetOnMobile) setMobileOpen(true);
   };
+
+  const revealNext = () => {
+    if (!nextNode) return;
+    userPicked.current = true;
+    setQuery("");
+    setTierFilter("all");
+    setBranch("all");
+    setFilter("all");
+    if (nextNode.tier === 10) setBonusOpen(true);
+    setSelectedId(nextNode.id);
+    pendingScrollId.current = nextNode.id;
+  };
+
+  const selectedFreshness = freshnessLabel(selectedRec, now);
 
   const renderInspectorBody = (showCloseButton: boolean) => (
     <>
@@ -285,26 +332,33 @@ export function KnowledgeMapClient() {
       </div>
 
       {selectedRec ? (
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
-          <div>
-            <div className="text-[10px] text-[var(--muted)]">Reps</div>
-            <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
-          </div>
-          <div>
-            <div className="text-[10px] text-[var(--muted)]">Stability</div>
-            <div className="font-semibold text-[var(--ink)]">
-              {Math.round(selectedRec.stabilityDays)}d
+        <>
+          <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Reps</div>
+              <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Stability</div>
+              <div className="font-semibold text-[var(--ink)]">
+                {Math.round(selectedRec.stabilityDays)}d
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Avg Pace</div>
+              <div className="font-semibold text-[var(--ink)]">
+                {selectedRec.avgResponseMs
+                  ? `${(selectedRec.avgResponseMs / 1000).toFixed(1)}s`
+                  : `${selected.targetSeconds}s`}
+              </div>
             </div>
           </div>
-          <div>
-            <div className="text-[10px] text-[var(--muted)]">Avg Pace</div>
-            <div className="font-semibold text-[var(--ink)]">
-              {selectedRec.avgResponseMs
-                ? `${(selectedRec.avgResponseMs / 1000).toFixed(1)}s`
-                : `${selected.targetSeconds}s`}
-            </div>
-          </div>
-        </div>
+          {selectedFreshness ? (
+            <p className="mt-2 text-center font-mono text-xs tabular-nums text-[var(--ink)]">
+              {selectedFreshness}
+            </p>
+          ) : null}
+        </>
       ) : (
         <div className="mt-4 flex items-center gap-2 text-xs text-[var(--muted)]">
           <Clock className="h-3.5 w-3.5" aria-hidden />
@@ -501,7 +555,7 @@ export function KnowledgeMapClient() {
                   className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[var(--ink)]">{node.shortTitle}</p>
+                    <p className="break-words text-sm font-semibold text-[var(--ink)]">{node.shortTitle}</p>
                     <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
                       Tier {node.tier} · {DOMAIN_LABELS[node.domain]}
                     </p>
@@ -643,6 +697,73 @@ export function KnowledgeMapClient() {
         </ul>
       </section>
 
+      <div className="min-w-0 space-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="min-w-0 basis-full sm:basis-80 sm:flex-1">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label="Find a topic"
+              placeholder="Find a topic"
+              autoComplete="off"
+              className="w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
+            />
+          </div>
+          {vaultNext.kind === "diagnostic" ? (
+            <Link
+              href="/diagnostic"
+              className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+            >
+              Placement diagnostic
+            </Link>
+          ) : null}
+          {dueNodes.length >= 2 ? (
+            <Link
+              href="/session/review"
+              className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+            >
+              Mix the due topics
+            </Link>
+          ) : null}
+        </div>
+        <div role="group" aria-label="Tier filter" className="flex min-w-0 flex-wrap gap-1.5">
+          {tierChips.map((chip) => {
+            const pressed = tierFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={pressed}
+                aria-label={chip.name}
+                onClick={() => setTierFilter(chip.id)}
+                className={
+                  pressed
+                    ? "rounded-[var(--radius)] bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-fg)]"
+                    : "rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                }
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+        {nextHidden ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2">
+            <p className="min-w-0 flex-1 text-sm text-[var(--muted)]">
+              Next is hidden by the current filters
+            </p>
+            <button
+              type="button"
+              onClick={revealNext}
+              className="rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              Show next
+            </button>
+          </div>
+        ) : null}
+      </div>
+
       <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-1 text-xs">
         {(
           [
@@ -760,6 +881,10 @@ export function KnowledgeMapClient() {
             </svg>
           ) : null}
 
+          {visibleNodeCount === 0 ? (
+            <p className="relative z-10 text-sm text-[var(--muted)]">No topics match.</p>
+          ) : null}
+
           {tiers.map((tier) => {
             const allInTier = nodesByTier[tier];
             const tierNodes = allInTier.filter(matchesFilter);
@@ -811,7 +936,9 @@ export function KnowledgeMapClient() {
                     const isPrereqOfFocus = focusPrereqIds.has(node.id);
                     const isDependentOfFocus = focusDependentIds.has(node.id);
                     const isDue = dueSet.has(node.id);
+                    const isNext = vaultNext.kind === "node" && vaultNext.nodeId === node.id;
                     const score = state.mastery[node.id]?.masteryScore ?? 0;
+                    const freshLabel = freshnessLabel(state.mastery[node.id], now);
 
                     return (
                       <button
@@ -827,22 +954,30 @@ export function KnowledgeMapClient() {
                           "flex flex-col justify-between rounded-[var(--radius)] border p-3 text-left transition-colors",
                           isSelected
                             ? "border-[var(--accent)] bg-[var(--bg)] ring-1 ring-[var(--accent)]"
-                            : isPrereqOfFocus
-                              ? "border-[var(--ok)]/70 bg-[var(--bg)]"
-                              : isDependentOfFocus
-                                ? "border-[var(--accent)]/60 bg-[var(--bg)]"
-                                : st === "mastered"
-                                  ? "border-[var(--ok)]/40 bg-[var(--bg)] hover:border-[var(--ok)]"
-                                  : st === "locked"
-                                    ? "border-[var(--hairline)] bg-[var(--bg)]/50 opacity-75 hover:opacity-100"
-                                    : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]",
+                            : isNext
+                              ? "border-[var(--accent)] bg-[var(--bg)]"
+                              : isPrereqOfFocus
+                                ? "border-[var(--ok)]/70 bg-[var(--bg)]"
+                                : isDependentOfFocus
+                                  ? "border-[var(--accent)]/60 bg-[var(--bg)]"
+                                  : st === "mastered"
+                                    ? "border-[var(--ok)]/40 bg-[var(--bg)] hover:border-[var(--ok)]"
+                                    : st === "locked"
+                                      ? "border-[var(--hairline)] bg-[var(--bg)]/50 opacity-75 hover:opacity-100"
+                                      : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]",
                         ].join(" ")}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold leading-snug text-[var(--ink)]">
+                          <span className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--ink)]">
                             {node.shortTitle}
                           </span>
-                          {st === "mastered" ? (
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            {isNext ? (
+                              <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)]">
+                                Next
+                              </span>
+                            ) : null}
+                            {st === "mastered" ? (
                             isDue ? (
                               <RefreshCw className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-label="Due for review" />
                             ) : (
@@ -853,6 +988,7 @@ export function KnowledgeMapClient() {
                           ) : (
                             <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-label="Ready" />
                           )}
+                          </span>
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
@@ -869,6 +1005,11 @@ export function KnowledgeMapClient() {
                                   : "Locked"}
                           </span>
                         </div>
+                        {freshLabel ? (
+                          <span className="mt-1.5 block font-mono text-[11px] tabular-nums text-[var(--ink)]">
+                            {freshLabel}
+                          </span>
+                        ) : null}
                       </button>
                     );
                   })}
@@ -882,7 +1023,7 @@ export function KnowledgeMapClient() {
                 key={tier}
                 open={bonusShelfOpen}
                 onToggle={(event) => {
-                  if (linearAlgebraFocused) return;
+                  if (bonusLockedOpen) return;
                   setBonusOpen(event.currentTarget.open);
                 }}
                 className="relative z-10 min-w-0"
@@ -890,7 +1031,7 @@ export function KnowledgeMapClient() {
                 <summary
                   className="cursor-pointer font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]"
                   onClick={(event) => {
-                    if (linearAlgebraFocused) event.preventDefault();
+                    if (bonusLockedOpen) event.preventDefault();
                   }}
                 >
                   Bonus: Beyond Calculus
