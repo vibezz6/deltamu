@@ -63,7 +63,7 @@ export function ConceptLabShell({
         </div>
 
         <div className="min-w-0 max-w-full space-y-3">
-          <div className="min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
+          <div className="@container min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
             {readout}
           </div>
           <div className="min-w-0 max-w-full space-y-3">{controls}</div>
@@ -155,15 +155,15 @@ interface LabMetricRowProps {
 
 export function LabMetricRow({ items }: LabMetricRowProps) {
   return (
-    <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[var(--hairline)] pt-2">
+    <dl className="mt-2 grid grid-cols-1 gap-x-3 gap-y-2 border-t border-[var(--hairline)] pt-2 @[16rem]:grid-cols-2">
       {items.map((item) => (
         <div key={item.label} className="min-w-0">
-          <dt className="truncate font-mono text-[11px] text-[var(--muted)]">
+          <dt className="whitespace-normal break-words font-mono text-[11px] text-[var(--muted)]">
             {item.label}
           </dt>
           <dd
             className={[
-              "mt-0.5 truncate font-mono text-xs font-semibold tabular-nums",
+              "mt-0.5 whitespace-normal break-words font-mono text-xs font-semibold tabular-nums",
               item.tone === "accent"
                 ? "text-[var(--accent)]"
                 : item.tone === "ok"
