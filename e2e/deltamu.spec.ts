@@ -2166,4 +2166,84 @@ test.describe("DeltaMu core UI", () => {
     await expectQuietSession(page);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("tier 1–8 calculus bridges and stepped worked examples stay inside the viewport", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    const learn = page.locator("section").filter({
+      has: page.getByRole("heading", { level: 1, name: "Place Value & Expanded Form" }),
+    });
+    await expect(learn.getByText("Why Calculus needs this")).toBeVisible();
+    await expect(learn.getByRole("heading", { name: "Worked Examples" })).toBeVisible();
+    await expect(learn.getByText("Example 1")).toBeVisible();
+    await expect(learn.getByText("Answer:").first()).toBeVisible();
+    await expect(learn.getByRole("button", { name: "Step through" }).first()).toBeVisible();
+    await expect(learn.getByRole("button", { name: "Reveal next step" })).toHaveCount(0);
+
+    const example1 = learn
+      .locator("p", { hasText: "Example 1 · Read a digit's true value" })
+      .locator("..");
+    await expect(example1.getByRole("button", { name: "Step through" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await example1.getByRole("button", { name: "Step through" }).click();
+    await expect(example1.getByRole("button", { name: "Reveal next step" })).toBeVisible();
+    await expect(example1.getByText("Answer:")).toHaveCount(0);
+    await expect(example1.getByRole("button", { name: "Show all steps" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    for (let guard = 0; guard < 6; guard += 1) {
+      const next = example1.getByRole("button", { name: "Reveal next step" });
+      if ((await next.count()) === 0) break;
+      await next.click();
+    }
+    await expect(example1.getByRole("button", { name: "Reveal answer" })).toBeVisible();
+    await expect(example1.getByText("Answer:")).toHaveCount(0);
+    await example1.getByRole("button", { name: "Reveal answer" }).click();
+    await expect(example1.getByText("Answer:")).toBeVisible();
+    await expect(example1.getByRole("button", { name: "Reveal answer" })).toHaveCount(0);
+    await example1.getByRole("button", { name: "Show all steps" }).click();
+    await expect(example1.getByRole("button", { name: "Step through" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(example1.getByText("Answer:")).toBeVisible();
+    await expect(example1.getByText("hundreds place")).toBeVisible();
+    await expect(learn.getByRole("button", { name: "Reveal next step" })).toHaveCount(0);
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await assertClean(size);
+    }
+
+    for (const nodeId of ["limits-continuity", "matrix-operations"]) {
+      await page.goto(`/session/${nodeId}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByText("Why Calculus needs this")).toHaveCount(0);
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await assertClean(size);
+      }
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

@@ -315,9 +315,14 @@ describe("DeltaMu Knowledge Graph", () => {
     }
   });
 
-  it("adds a calculus bridge on eight tier 1–8 nodes and nowhere else", () => {
+  it("gives every tier 1–8 node an inline calculus bridge and omits tiers 9–10", () => {
     expect(KNOWLEDGE_GRAPH.length).toBe(57);
-    const bridgedIds = [
+    const tierOneToEight = KNOWLEDGE_GRAPH.filter((node) => node.tier <= 8);
+    const tierNineAndTen = KNOWLEDGE_GRAPH.filter((node) => node.tier >= 9);
+    expect(tierOneToEight).toHaveLength(50);
+    expect(tierNineAndTen).toHaveLength(7);
+
+    const originalIds = [
       "fraction-meaning",
       "fraction-mul-div",
       "integer-exponents",
@@ -327,20 +332,35 @@ describe("DeltaMu Knowledge Graph", () => {
       "exponentials-logarithms",
       "unit-circle-radians",
     ] as const;
-    for (const id of bridgedIds) {
+
+    for (const node of tierOneToEight) {
+      expect(node.calculusBridge, node.id).toEqual(expect.any(String));
+      const bridge = node.calculusBridge ?? "";
+      expect(bridge, node.id).not.toContain("$$");
+      expect(bridge, node.id).not.toContain("\\dfrac");
+      expect(bridge, node.id).not.toMatch(/\bGED\b/i);
+      const mathParts = splitMath(bridge).filter((part) => part.kind === "math");
+      expect(
+        mathParts.some((part) => part.display === false),
+        node.id,
+      ).toBe(true);
+      expect(
+        mathParts.every((part) => part.display === false),
+        node.id,
+      ).toBe(true);
+      expectCleanMath(bridge);
+    }
+
+    for (const node of tierNineAndTen) {
+      expect(node.calculusBridge, node.id).toBeUndefined();
+    }
+
+    for (const id of originalIds) {
       const node = getNode(id);
       expect(node?.tier, id).toBeLessThanOrEqual(8);
-      expect(node?.calculusBridge, id).toEqual(expect.any(String));
       expect(node?.calculusBridge, id).toContain("\\frac");
-      expect(node?.calculusBridge, id).not.toContain("\\dfrac");
-      expect(node?.calculusBridge, id).not.toMatch(/\bGED\b/i);
-      expectCleanMath(node?.calculusBridge ?? "");
     }
-    for (const node of KNOWLEDGE_GRAPH) {
-      if (!(bridgedIds as readonly string[]).includes(node.id)) {
-        expect(node.calculusBridge, node.id).toBeUndefined();
-      }
-    }
+
     expect(JSON.stringify(KNOWLEDGE_GRAPH)).not.toMatch(/\bGED\b/i);
   });
 
