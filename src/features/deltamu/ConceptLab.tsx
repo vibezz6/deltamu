@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from "react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
+  analyzeExpLog,
   analyzeExtremaParabola,
   analyzeLinear,
   analyzeParabola,
@@ -13,8 +14,10 @@ import {
   analyzeUnitCircle,
   formatLabNum,
   getConceptLabKind,
+  EXP_LOG_WINDOW,
   PARABOLA_A_VALUES,
   UNIT_CIRCLE_PRESETS,
+  type ExpLogBase,
   type RiemannCurveId,
   type RiemannRule,
   type RightTrianglePreset,
@@ -81,6 +84,8 @@ export function ConceptLab({ nodeId }: { nodeId: string }) {
       return <SystemsLinesLab />;
     case "right-triangle":
       return <RightTriangleLab />;
+    case "exp-log":
+      return <ExpLogLab />;
     default:
       return null;
   }
@@ -1412,6 +1417,174 @@ function RightTriangleLab() {
                   setMode(preset.id);
                   setDegrees(preset.id === "3-4-5" ? 37 : Number(preset.id));
                 }}
+              >
+                {preset.label}
+              </LabPresetButton>
+            ))}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+// ============================================================================
+// 13. EXPONENTIAL & LOG MIRROR
+// ============================================================================
+
+const EXP_LOG_PRESETS: Array<{ id: ExpLogBase; label: string }> = [
+  { id: 2, label: "Base 2" },
+  { id: "e", label: "Base e" },
+  { id: 10, label: "Base 10" },
+];
+
+function ExpLogLab() {
+  const clipId = `exp-log-${useId().replace(/:/g, "")}`;
+  const [base, setBase] = useState<ExpLogBase>(2);
+  const [x, setX] = useState(1);
+  const info = useMemo(() => analyzeExpLog(x, base), [x, base]);
+
+  const { xMin, xMax, yMin, yMax } = EXP_LOG_WINDOW;
+  const xSpan = xMax - xMin;
+  const ySpan = yMax - yMin;
+  const innerW = PLOT_W - 2 * PAD;
+  const innerH = PLOT_H - 2 * PAD;
+  const scale = Math.min(innerW / xSpan, innerH / ySpan);
+  const plotW = scale * xSpan;
+  const plotH = scale * ySpan;
+  const originX = PAD + (innerW - plotW) / 2;
+  const originY = PAD + (innerH - plotH) / 2;
+  const xToSvg = (px: number) => originX + ((px - xMin) / xSpan) * plotW;
+  const yToSvg = (py: number) => originY + plotH - ((py - yMin) / ySpan) * plotH;
+
+  const expInside =
+    info.x >= xMin && info.x <= xMax && info.y >= yMin && info.y <= yMax;
+  const mirrorInside =
+    info.y >= xMin && info.y <= xMax && info.x >= yMin && info.x <= yMax;
+  const ticks: number[] = [];
+  for (let tick = xMin; tick <= xMax; tick += 1) ticks.push(tick);
+  const baseName = info.base === "e" ? "e" : String(info.base);
+
+  return (
+    <ConceptLabShell
+      title="Exponential & Log"
+      statusText={info.statusText}
+      statusTone={info.clipped ? "warn" : "accent"}
+      onReset={() => {
+        setBase(2);
+        setX(1);
+      }}
+      visual={
+        <svg
+          viewBox={`0 0 ${PLOT_W} ${PLOT_H}`}
+          role="img"
+          aria-label={`Exponential and log curves for base ${baseName} at x = ${formatLabNum(info.x)}`}
+          className="block h-auto max-h-[240px] w-full min-w-0 max-w-full"
+          fill="none"
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={originX} y={originY} width={plotW} height={plotH} />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            {ticks.map((tick) => (
+              <g key={tick}>
+                <line
+                  x1={xToSvg(tick)}
+                  y1={yToSvg(yMin)}
+                  x2={xToSvg(tick)}
+                  y2={yToSvg(yMax)}
+                  stroke="var(--hairline)"
+                  strokeWidth={0.7}
+                />
+                <line
+                  x1={xToSvg(xMin)}
+                  y1={yToSvg(tick)}
+                  x2={xToSvg(xMax)}
+                  y2={yToSvg(tick)}
+                  stroke="var(--hairline)"
+                  strokeWidth={0.7}
+                />
+              </g>
+            ))}
+            <line
+              x1={xToSvg(xMin)}
+              y1={yToSvg(0)}
+              x2={xToSvg(xMax)}
+              y2={yToSvg(0)}
+              stroke="var(--hairline)"
+              strokeWidth={1.5}
+            />
+            <line
+              x1={xToSvg(0)}
+              y1={yToSvg(yMin)}
+              x2={xToSvg(0)}
+              y2={yToSvg(yMax)}
+              stroke="var(--hairline)"
+              strokeWidth={1.5}
+            />
+            <line
+              x1={xToSvg(Math.max(xMin, yMin))}
+              y1={yToSvg(Math.max(xMin, yMin))}
+              x2={xToSvg(Math.min(xMax, yMax))}
+              y2={yToSvg(Math.min(xMax, yMax))}
+              stroke="var(--muted)"
+              strokeWidth={1.25}
+              strokeDasharray="5 4"
+            />
+            <path
+              d={toPath(info.logCurve, xToSvg, yToSvg)}
+              stroke="var(--ok)"
+              strokeWidth={2.25}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <path
+              d={toPath(info.expCurve, xToSvg, yToSvg)}
+              stroke="var(--accent)"
+              strokeWidth={2.25}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            {mirrorInside ? (
+              <circle cx={xToSvg(info.y)} cy={yToSvg(info.x)} r={4.2} fill="var(--ok)" />
+            ) : null}
+            {expInside ? (
+              <circle cx={xToSvg(info.x)} cy={yToSvg(info.y)} r={4.2} fill="var(--accent)" />
+            ) : null}
+          </g>
+        </svg>
+      }
+      readout={
+        <div>
+          <p className="text-sm font-medium text-[var(--ink)]">{info.powerText}</p>
+          <LabMetricRow
+            items={[
+              { label: "Power", value: info.powerText, tone: "accent" },
+              { label: "Inverse", value: info.inverseText, tone: "ok" },
+            ]}
+          />
+        </div>
+      }
+      controls={
+        <>
+          <LabSlider
+            id="lab-exp-log-input"
+            label="Input (x)"
+            valueText={formatLabNum(info.x)}
+            min={-2}
+            max={2}
+            step={0.5}
+            value={info.x}
+            onChange={setX}
+          />
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Exponential base">
+            {EXP_LOG_PRESETS.map((preset) => (
+              <LabPresetButton
+                key={String(preset.id)}
+                active={base === preset.id}
+                onClick={() => setBase(preset.id)}
               >
                 {preset.label}
               </LabPresetButton>

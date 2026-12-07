@@ -16,7 +16,8 @@ export type ConceptLabKind =
   | "ratio-tape"
   | "balance-scale"
   | "systems-lines"
-  | "right-triangle";
+  | "right-triangle"
+  | "exp-log";
 
 const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "slope-intercept": "slope",
@@ -45,6 +46,7 @@ const NODE_LAB_MAP: Readonly<Record<string, ConceptLabKind>> = {
   "graphing-systems": "systems-lines",
   // Pythagorean theorem keeps its static diagram. Trig gets the interactive lab.
   "right-triangle-trig": "right-triangle",
+  "exponentials-logarithms": "exp-log",
 };
 
 export function getConceptLabKind(nodeId: string): ConceptLabKind | null {
@@ -1057,4 +1059,132 @@ export function analyzeRightTriangle(
   if (preset === "3-4-5") return rightTriangle345();
   if (preset === "30" || preset === "45" || preset === "60") return rightTriangleSpecial(preset);
   return rightTriangleFree(rawDegrees);
+}
+
+// ============================================================================
+// 13. EXPONENTIAL & LOG MIRROR LAB
+// ============================================================================
+
+export type ExpLogBase = 2 | "e" | 10;
+
+/** Shared plot window. Y is clipped at 8; logs only exist for positive x. */
+export const EXP_LOG_WINDOW = { xMin: -4, xMax: 8, yMin: -4, yMax: 8 } as const;
+
+const EXP_LOG_SAMPLES = 24;
+
+export interface ExpLogAnalysis {
+  base: ExpLogBase;
+  x: number;
+  y: number;
+  logValue: number;
+  identityHolds: boolean;
+  clipped: boolean;
+  powerText: string;
+  inverseText: string;
+  statusText: string;
+  expCurve: Array<{ x: number; y: number }>;
+  logCurve: Array<{ x: number; y: number }>;
+}
+
+function normalizeExpLogBase(base: ExpLogBase): ExpLogBase {
+  if (base === "e" || base === 2 || base === 10) return base;
+  return 2;
+}
+
+function expLogY(base: ExpLogBase, x: number): number {
+  return base === "e" ? Math.exp(x) : Math.pow(base, x);
+}
+
+function expLogInverse(base: ExpLogBase, y: number): number {
+  return base === "e" ? Math.log(y) : Math.log(y) / Math.log(base);
+}
+
+function formatPowerText(base: ExpLogBase, x: number, y: number): string {
+  const xText = formatLabNum(x);
+  const exponent = x < 0 ? `(${xText})` : xText;
+  const head = base === "e" ? "e" : formatLabNum(base);
+  return `${head}^${exponent} = ${formatLabNum(y)}`;
+}
+
+function formatInverseText(base: ExpLogBase, x: number, y: number): string {
+  const result = formatLabNum(x);
+  const argument = formatLabNum(y);
+  if (base === "e") return `ln(${argument}) = ${result}`;
+  if (base === 10) return `log₁₀(${argument}) = ${result}`;
+  return `log₂(${argument}) = ${result}`;
+}
+
+function expLogStatus(base: ExpLogBase, clipped: boolean): string {
+  const story =
+    base === "e"
+      ? "Base e · e^x matters in Calculus because its slope equals its height, so it is its own derivative"
+      : base === 10
+        ? "Base 10 · each +1 in x multiplies the height by 10"
+        : "Base 2 · each +1 in x doubles the height";
+  return clipped ? `${story} · value above the window` : story;
+}
+
+function sampleExponential(base: ExpLogBase): Array<{ x: number; y: number }> {
+  const { yMin, yMax } = EXP_LOG_WINDOW;
+  const atBound = base === "e" ? Math.log(yMax) : Math.log(yMax) / Math.log(base);
+  const xMax = Number.isFinite(atBound) && atBound < 2 ? atBound : 2;
+  const xMin = -2;
+  const points: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < EXP_LOG_SAMPLES; i += 1) {
+    const x = xMin + ((xMax - xMin) * i) / (EXP_LOG_SAMPLES - 1);
+    let y = expLogY(base, x);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (y > yMax && y <= yMax + 1e-6) y = yMax;
+    if (y < yMin || y > yMax) continue;
+    points.push({ x, y });
+  }
+  return points;
+}
+
+function sampleLogarithm(base: ExpLogBase): Array<{ x: number; y: number }> {
+  const { xMax, yMin, yMax } = EXP_LOG_WINDOW;
+  const floor = base === "e" ? Math.exp(yMin) : Math.pow(base, yMin);
+  const xStart = Number.isFinite(floor) && floor > 0 ? floor * 1.02 : 0.05;
+  if (!(xStart > 0) || !(xMax > xStart)) return [];
+  const points: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < EXP_LOG_SAMPLES; i += 1) {
+    const t = i / (EXP_LOG_SAMPLES - 1);
+    const x = xStart * Math.pow(xMax / xStart, t);
+    if (!(x > 0) || !Number.isFinite(x) || x > xMax) continue;
+    let y = expLogInverse(base, x);
+    if (!Number.isFinite(y)) continue;
+    if (y < yMin && y >= yMin - 1e-6) y = yMin;
+    if (y > yMax && y <= yMax + 1e-6) y = yMax;
+    if (y < yMin || y > yMax) continue;
+    points.push({ x, y });
+  }
+  return points;
+}
+
+/**
+ * Exponential and its inverse log. Non-finite x becomes 1. Anything other than
+ * base 2, e, or 10 — including non-positive, 1, and non-finite bases — becomes 2.
+ * x is clamped to [-2, 2]. The readout stays plain text; the curves stay in the window.
+ */
+export function analyzeExpLog(rawX: number, base: ExpLogBase): ExpLogAnalysis {
+  const safeBase = normalizeExpLogBase(base);
+  const x = Number.isFinite(rawX) ? Math.max(-2, Math.min(2, rawX)) : 1;
+  const y = safeBase === "e" ? Math.exp(x) : Math.pow(safeBase, x);
+  const logValue = safeBase === "e" ? Math.log(y) : Math.log(y) / Math.log(safeBase);
+  const identityHolds = Math.abs(logValue - x) < 1e-9;
+  const clipped = y > 8;
+
+  return {
+    base: safeBase,
+    x,
+    y,
+    logValue,
+    identityHolds,
+    clipped,
+    powerText: formatPowerText(safeBase, x, y),
+    inverseText: formatInverseText(safeBase, x, y),
+    statusText: expLogStatus(safeBase, clipped),
+    expCurve: sampleExponential(safeBase),
+    logCurve: sampleLogarithm(safeBase),
+  };
 }
