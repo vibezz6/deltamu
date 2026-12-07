@@ -65,6 +65,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: [],
     lessonSlug: "prep-whole-numbers",
     idea: "Every digit in a number gets its true size from its position. Moving one column left multiplies value by $10$.",
+    calculusBridge:
+      "A derivative scales a change in $y$ by one unit of $x$, the same place-value idea that moves a digit one column and multiplies it by $10$.",
     formula: "\\text{value} = \\text{digit} \\times \\text{place}",
     workedExamples: [
       {
@@ -99,6 +101,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 15,
     prerequisites: ["place-value"],
     idea: "Line up digits by place value for addition and subtraction, or split multiplication into tens and ones.",
+    calculusBridge:
+      "The product rule splits $(uv)'$ into $u'v+uv'$, the same tens-and-ones breakup used to compute $23\\times 14$.",
     formula: "a \\times (b + c) = a \\times b + a \\times c",
     workedExamples: [
       {
@@ -133,6 +137,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 15,
     prerequisites: ["multi-digit-ops"],
     idea: "Everyone evaluates math in the same order: Parentheses first, then Exponents, then Multiply/Divide left to right, then Add/Subtract left to right.",
+    calculusBridge:
+      "The chain rule respects grouping: for $(x^2+1)^3$ the outer power is differentiated first, then multiplied by the derivative of the inside.",
     formula: "\\text{P} \\to \\text{E} \\to \\text{MD (L}\\to\\text{R)} \\to \\text{AS (L}\\to\\text{R)}",
     workedExamples: [
       {
@@ -166,6 +172,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 18,
     prerequisites: ["multi-digit-ops"],
     idea: "Factors divide evenly into a number (smaller or equal); multiples are skip-counts of a number (larger or equal). GCF shrinks fractions; LCM builds common denominators.",
+    calculusBridge:
+      "Before a limit is taken, a shared factor cancels, the same GCF step that reduces $\\frac{12}{18}$ to $\\frac{2}{3}$.",
     workedExamples: [
       {
         title: "Find the Greatest Common Factor (GCF)",
@@ -200,6 +208,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["place-value"],
     lessonSlug: "number-line-negatives",
     idea: "Numbers live on a line centered at $0$. Moving right adds value; moving left subtracts it — so $-2$ is warmer (greater) than $-8$.",
+    calculusBridge:
+      "Negative means the opposite direction: subtracting a positive moves left, and $f'(x)<0$ means the graph is falling.",
     formula: "a < b \\iff a \\text{ is to the left of } b",
     diagram: {
       kind: "number-line",
@@ -291,6 +301,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["fraction-meaning"],
     lessonSlug: "prep-equivalent-fractions",
     idea: "You can only add or subtract pieces of the same size. Convert to a common denominator first, then add or subtract the numerators.",
+    calculusBridge:
+      "Partial fractions undo an addition: $\\frac{1}{x(x+1)}=\\frac{1}{x}-\\frac{1}{x+1}$, which is how many rational integrals begin.",
     formula: "\\frac{a}{c} + \\frac{b}{c} = \\frac{a + b}{c}",
     diagram: {
       kind: "fraction-bar",
@@ -374,6 +386,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["place-value", "fraction-meaning"],
     lessonSlug: "prep-decimals-fractions",
     idea: "Each place right of the decimal point divides by $10$: tenths ($0.1$), hundredths ($0.01$), thousandths ($0.001$). Line up decimal points to add/subtract; count total decimal digits when multiplying.",
+    calculusBridge:
+      "Moving one decimal place divides by $10$, and a limit is the value those successively smaller steps approach.",
     diagram: {
       kind: "number-line",
       min: 0,
@@ -414,6 +428,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 18,
     prerequisites: ["fraction-mul-div", "decimal-place-ops"],
     idea: "A fraction is division: $\\frac{a}{b} = a \\div b$. Memorizing benchmarks ($\\frac{1}{4} = 0.25$, $\\frac{1}{5} = 0.2$, $\\frac{1}{8} = 0.125$) makes mental math effortless.",
+    calculusBridge:
+      "Dividing $a$ by $b$ is the fraction $\\frac{a}{b}$, and the derivative of $\\ln x$ is the fraction $\\frac{1}{x}$.",
     formula: "\\frac{a}{b} = a \\div b",
     diagram: {
       kind: "fraction-bar",
@@ -453,6 +469,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 20,
     prerequisites: ["integers-negatives", "order-of-ops"],
     idea: "Subtracting a negative adds: $a - (-b) = a + b$. For multiplication and division, two matching signs give positive; opposite signs give negative.",
+    calculusBridge:
+      "The sign of a derivative is a direction: $f'(x)>0$ means $f$ is increasing and $f'(x)<0$ means $f$ is decreasing.",
     formula: "|x| = \\text{distance of } x \\text{ from } 0",
     diagram: {
       kind: "number-line",
@@ -500,6 +518,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["fraction-mul-div"],
     lessonSlug: "prep-ratios-rates",
     idea: "A ratio compares two quantities; a unit rate scales the second quantity down to $1$ so you can compare speeds, wages, or prices fairly.",
+    calculusBridge:
+      "A derivative is an instantaneous unit rate, $f'(a)=\\frac{dy}{dx}$, rise per one single unit of run.",
     formula: "\\text{unit rate} = \\frac{\\text{total amount}}{\\text{number of units}}",
     diagram: {
       kind: "tape-diagram",
@@ -542,6 +562,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["ratios-rates"],
     lessonSlug: "prep-proportions",
     idea: "A proportion says two ratios are equal. Keep matching units in the same positions (top-to-top, bottom-to-bottom), then scale or cross-multiply.",
+    calculusBridge:
+      "If $y=kx$, related rates keep the proportion: $\\frac{dy}{dt}=k\\frac{dx}{dt}$.",
     formula: "\\frac{a}{b} = \\frac{c}{d} \\implies a \\cdot d = b \\cdot c",
     diagram: {
       kind: "tape-diagram",
@@ -586,6 +608,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["fractions-decimals-conv"],
     lessonSlug: "prep-percents",
     idea: "Percent literally means 'per $100$'. Find $10\\%$ by dividing by $10$, or convert the percent to a decimal and multiply.",
+    calculusBridge:
+      "Relative growth is a percent rate, and $\\frac{f'(x)}{f(x)}$ compares the derivative with the current size of $f$.",
     formula: "p\\% \\text{ of } W = \\frac{p}{100} \\times W",
     diagram: {
       kind: "tape-diagram",
@@ -627,6 +651,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["percent-basics"],
     idea: "Always measure percent change against the ORIGINAL amount, never the new amount. For a $p\\%$ discount, pay $(100 - p)\\%$; for a $p\\%$ markup/tax, multiply by $1 + \\frac{p}{100}$.",
+    calculusBridge:
+      "Continuous percent growth means $\\frac{dP}{dt}=rP$, so the rate stays in proportion to the current amount.",
     formula: "\\%\\text{ change} = \\frac{\\text{new} - \\text{old}}{\\text{old}} \\times 100\\%",
     diagram: {
       kind: "tape-diagram",
@@ -668,6 +694,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["proportions", "percent-change"],
     idea: "Break multi-step word problems into two clear moves: first compute the unit rate or subtotal, then apply the tax, discount, or time multiplier.",
+    calculusBridge:
+      "Constant speed is the model $s=vt$, and calculus reads the rate straight off it: $\\frac{ds}{dt}=v$.",
     diagram: {
       kind: "tape-diagram",
       whole: "distance",
@@ -714,6 +742,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 20,
     prerequisites: ["signed-arithmetic"],
     idea: "An exponent counts repeated multiplication ($2^4 = 2 \\cdot 2 \\cdot 2 \\cdot 2$). A square root undoes squaring: $\\sqrt{49} = 7$ because $7^2 = 49$.",
+    calculusBridge:
+      "A square root is the power $x^{1/2}$, so the power rule gives $\\frac{d}{dx}\\sqrt{x}=\\frac{1}{2}x^{-1/2}$.",
     formula: "a^n = \\underbrace{a \\cdot a \\cdots a}_{n\\text{ times}}, \\quad \\sqrt{a^2} = a \\;(a \\ge 0)",
     diagram: {
       kind: "tape-diagram",
@@ -758,6 +788,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["exponents-roots", "decimal-place-ops"],
     idea: "Scientific notation writes huge or tiny numbers as $a \\times 10^n$ where $1 \\le a < 10$. Positive $n$ moves the decimal right; negative $n$ moves it left.",
+    calculusBridge:
+      "Powers of ten are exponential, and $\\frac{d}{dx}10^x=10^x\\ln 10$ grows in proportion to the value itself.",
     formula: "a \\times 10^n \\quad (1 \\le |a| < 10)",
     workedExamples: [
       {
@@ -791,6 +823,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     prerequisites: ["signed-arithmetic", "order-of-ops"],
     lessonSlug: "prep-intro-letters",
     idea: "A letter (variable) is just a placeholder for a number that can change. To evaluate an expression, plug in the given number inside parentheses and follow PEMDAS.",
+    calculusBridge:
+      "Plugging $x=a$ into an expression gives the height $f(a)$, and differentiating that expression gives the slope $f'(a)$.",
     workedExamples: [
       {
         title: "Evaluate a two-term expression",
@@ -823,6 +857,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["algebra-expressions"],
     idea: "Only like terms (same variable and power) can combine. The distributive property multiplies the outside factor across every term inside parentheses.",
+    calculusBridge:
+      "Distribute, combine like terms, then differentiate: $\\frac{d}{dx}[3(2x-4)+5]=6$.",
     formula: "a(b + c) = ab + ac",
     workedExamples: [
       {
@@ -894,6 +930,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 20,
     prerequisites: ["algebra-expressions"],
     idea: "An equation is a balanced scale. Whatever you do to one side, do to the other, using the inverse (opposite) operation to isolate $x$.",
+    calculusBridge:
+      "To solve $f'(x)=0$ you undo each operation until $x$ is alone, the same balance that turns $x+3=7$ into $x=4$.",
     workedExamples: [
       {
         title: "Undo addition or subtraction",
@@ -925,6 +963,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["one-step-equations", "like-terms-distributive"],
     idea: "Peel off operations in reverse PEMDAS order: undo addition/subtraction first, then undo multiplication/division.",
+    calculusBridge:
+      "The vertex equation $2ax+b=0$ is two steps, and its solution $x=-\\frac{b}{2a}$ is where the derivative of $ax^2+bx+c$ is $0$.",
     formula: "ax + b = c \\implies x = \\frac{c - b}{a}",
     workedExamples: [
       {
@@ -957,6 +997,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 26,
     prerequisites: ["two-step-equations"],
     idea: "Distribute and combine like terms on each side first, collect all $x$-terms onto one side, then finish as a two-step equation.",
+    calculusBridge:
+      "Implicit differentiation leaves $y'$ on both sides, and gathering those terms is a multi-step equation solve.",
     workedExamples: [
       {
         title: "Variables on both sides",
@@ -990,6 +1032,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["two-step-equations"],
     idea: "Solve inequalities just like equations — with one iron rule: multiplying or dividing both sides by a NEGATIVE number flips the inequality sign.",
+    calculusBridge:
+      "Sign charts solve $f'(x)>0$, and dividing that inequality by a negative still flips the sign.",
     formula: "-ax < b \\implies x > -\\frac{b}{a}",
     workedExamples: [
       {
@@ -1066,6 +1110,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["multi-step-equations", "slope-intercept"],
     idea: "A solution $(x, y)$ satisfies BOTH equations at once — geometrically, it's where the two lines cross. Solve by substitution or adding/subtracting equations to eliminate a variable.",
+    calculusBridge:
+      "Linearization replaces curves by tangent lines $y=f(a)+f'(a)(x-a)$ and solves those lines as a system.",
     diagram: {
       kind: "coordinate",
       points: [{ x: 2, y: 3 }],
@@ -1111,6 +1157,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["decimal-place-ops", "algebra-expressions"],
     idea: "Perimeter walks around the outer border (add side lengths). Area fills the flat space inside (rectangles: $l \\cdot w$; triangles: $\\frac{1}{2} b \\cdot h$).",
+    calculusBridge:
+      "A rectangle with fixed perimeter $P$ has area $A=\\ell(P/2-\\ell)$, maximized where the derivative $A'$ is $0$.",
     formula: "A_{\\text{rect}} = lw, \\quad A_{\\text{tri}} = \\frac{1}{2}bh",
     diagram: { kind: "rectangle", w: 8, h: 5, wLabel: "8", hLabel: "5" },
     workedExamples: [
@@ -1144,6 +1192,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 24,
     prerequisites: ["perimeter-area"],
     idea: "Radius $r$ goes from center to edge (half of diameter $d$). Use $C = 2\\pi r$ for the rim and $A = \\pi r^2$ for the inside.",
+    calculusBridge:
+      "Differentiating the disk $A=\\pi r^2$ returns the circumference: $\\frac{dA}{dr}=2\\pi r$.",
     formula: "C = 2\\pi r = \\pi d, \\quad A = \\pi r^2",
     diagram: { kind: "circle", radius: 5, label: "radius" },
     workedExamples: [
@@ -1177,6 +1227,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["one-step-equations", "perimeter-area"],
     idea: "A straight line totals $180^\\circ$ (supplementary); a right corner totals $90^\\circ$ (complementary); all three inside angles of ANY triangle sum to $180^\\circ$.",
+    calculusBridge:
+      "Angle sums use degrees here, but calculus differentiates sine only in radians, where a straight angle is $\\pi$.",
     formula: "\\angle A + \\angle B + \\angle C = 180^\\circ",
     diagram: { kind: "angle", degrees: 65, label: "65°" },
     workedExamples: [
@@ -1210,6 +1262,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 26,
     prerequisites: ["exponents-roots", "angles-triangles"],
     idea: "In any right triangle, the squares of the two legs add up to the square of the longest side (the hypotenuse $c$, across from the $90^\\circ$ angle).",
+    calculusBridge:
+      "Differentiating $a^2+b^2=c^2$ with respect to time gives the related-rate link $aa'+bb'=cc'$.",
     formula: "a^2 + b^2 = c^2",
     diagram: {
       kind: "right-triangle",
@@ -1248,6 +1302,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 22,
     prerequisites: ["fractions-decimals-conv", "percent-basics"],
     idea: "Mean is the fair share (sum $\\div$ count); median is the middle value after sorting; probability is favorable outcomes divided by total equally likely outcomes.",
+    calculusBridge:
+      "Basic probability is a ratio of counts, and a density turns that idea into area $\\int_a^b f(x)\\,dx$.",
     formula: "\\text{mean} = \\frac{\\sum x}{n}, \\quad P(E) = \\frac{\\text{favorable}}{\\text{total}}",
     workedExamples: [
       {
@@ -1344,6 +1400,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["slope-intercept"],
     idea: "A line is drawn from its y-intercept, then one run right and one rise up, repeated. Reading the graph means recovering $m$ and $b$, or the height at a new $x$.",
+    calculusBridge:
+      "The tangent line at $a$ is $y=f(a)+f'(a)(x-a)$, graphed from the point $(a,f(a))$ with slope $f'(a)$.",
     formula: "y = mx + b",
     diagram: {
       kind: "coordinate",
@@ -1405,6 +1463,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["graphing-lines", "linear-systems"],
     idea: "Each equation is a line. The solution is the single point that lies on both, the place the drawings cross. Algebra and the picture have to agree.",
+    calculusBridge:
+      "Graph $y=f(x)$ and $y=f'(x)$ together: the curve turns where the derivative graph crosses $y=0$.",
     formula: "y_1 = y_2 \\implies (x, y)",
     diagram: {
       kind: "coordinate",
@@ -1467,6 +1527,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["pythagorean-theorem", "slope-intercept"],
     idea: "The straight-line distance between two points is the hypotenuse of the right triangle formed by the horizontal and vertical changes. The midpoint averages each coordinate.",
+    calculusBridge:
+      "Arc length adds the distance formula along the curve: $L=\\int_a^b\\sqrt{1+(f'(x))^2}\\,dx$.",
     formula: "d = \\sqrt{(x_2-x_1)^2 + (y_2-y_1)^2},\\quad M = \\left(\\frac{x_1+x_2}{2}, \\frac{y_1+y_2}{2}\\right)",
     diagram: {
       kind: "coordinate",
@@ -1527,6 +1589,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 26,
     prerequisites: ["angles-triangles"],
     idea: "When a transversal cuts parallel lines, corresponding angles match, alternate interior angles match, and consecutive interior angles add to $180^\\circ$.",
+    calculusBridge:
+      "A transversal makes equal corresponding angles only when the lines are parallel, which means the slopes agree: $m_1=m_2$.",
     formula: "\\text{corresponding} = \\text{given},\\quad \\text{consecutive} = 180^\\circ - \\text{given}",
     diagram: {
       kind: "transversal",
@@ -1567,6 +1631,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["proportions", "angles-triangles"],
     idea: "Similar triangles have the same angles and proportional sides. One scale factor, found from a known pair of matching sides, stretches every other side.",
+    calculusBridge:
+      "Similar triangles share a scale factor $k$, so their related rates scale the same way: $\\frac{dy}{dt}=k\\frac{dx}{dt}$.",
     formula: "\\frac{a_1}{a_2} = \\frac{b_1}{b_2}",
     diagram: {
       kind: "similar",
@@ -1620,6 +1686,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["perimeter-area", "circles"],
     idea: "Volume fills the inside of a solid. Surface area covers the outside. For a rectangular prism, volume multiplies the three edges, and surface area doubles each of the three face areas.",
+    calculusBridge:
+      "The sphere $V=\\frac{4}{3}\\pi r^3$ has derivative $4\\pi r^2$, which is exactly its surface area.",
     formula: "V = lwh,\\quad SA = 2(lw + lh + wh),\\quad V_{\\text{cyl}} = \\pi r^2 h",
     diagram: { kind: "prism", length: "4", width: "3", height: "2" },
     workedExamples: [
@@ -1655,6 +1723,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["pythagorean-theorem", "ratios-rates"],
     idea: "For an acute angle in a right triangle, sine is opposite over hypotenuse, cosine is adjacent over hypotenuse, and tangent is opposite over adjacent. In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle the hypotenuse is twice the short leg.",
+    calculusBridge:
+      "Sine is opposite over hypotenuse, and in radians that ratio has derivative $\\frac{d}{d\\theta}\\sin\\theta=\\cos\\theta$.",
     formula: "\\sin A = \\frac{\\text{opp}}{\\text{hyp}},\\ \\cos A = \\frac{\\text{adj}}{\\text{hyp}},\\ \\tan A = \\frac{\\text{opp}}{\\text{adj}}",
     diagram: {
       kind: "right-triangle",
@@ -1712,6 +1782,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["factoring-quadratics", "integer-exponents"],
     idea: "Polynomials add by combining like powers, and they multiply by distributing every term. Factoring reverses a multiplication: a common factor or a difference of squares pulls the expression back into pieces.",
+    calculusBridge:
+      "Combine like powers first, then differentiate term by term: $\\frac{d}{dx}(x^3+2x)=3x^2+2$.",
     formula: "a(b+c)=ab+ac,\\quad x^2-n^2=(x-n)(x+n)",
     workedExamples: [
       {
@@ -1745,6 +1817,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 32,
     prerequisites: ["factoring-quadratics", "exponents-roots"],
     idea: "Every quadratic $ax^2 + bx + c = 0$ with $a \\neq 0$ can be solved with the quadratic formula. The discriminant $b^2 - 4ac$ counts the real solutions: positive for two, zero for one repeated root, and negative for none.",
+    calculusBridge:
+      "Roots come from the quadratic formula, and the turning point between them is the critical point $x=-\\frac{b}{2a}$ where $f'(x)=0$.",
     formula: "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
     diagram: {
       kind: "parabola",
@@ -1876,6 +1950,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["quadratic-formula"],
     idea: "A complex number $a + bi$ pairs a real part with an imaginary part, where $i^2 = -1$. Add by combining like parts. Multiply by distributing, then replace every $i^2$ with $-1$.",
+    calculusBridge:
+      "Because $i^2=-1$, the exponential $e^{ix}=\\cos x+i\\sin x$ has derivative $ie^{ix}$.",
     formula: "i^2=-1,\\quad (a+bi)(c+di)=(ac-bd)+(ad+bc)i",
     workedExamples: [
       {
@@ -1910,6 +1986,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 28,
     prerequisites: ["exponentials-logarithms", "algebra-expressions"],
     idea: "An arithmetic sequence adds the same difference each step. A geometric sequence multiplies by the same ratio. A series is the sum of the terms, and the arithmetic-sum formula averages the first and last terms.",
+    calculusBridge:
+      "A Riemann sum is a series of rectangle areas, and the integral is the limit of those sums as the widths tend to $0$.",
     formula: "a_n=a+(n-1)d,\\quad S_n=\\frac{n}{2}\\bigl(2a+(n-1)d\\bigr)",
     workedExamples: [
       {
@@ -2001,6 +2079,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 32,
     prerequisites: ["unit-circle-radians", "two-step-equations"],
     idea: "The Pythagorean identity $\\sin^2\\theta + \\cos^2\\theta = 1$ ties the two coordinates together. Tangent is their ratio, and the double-angle formula builds $\\sin 2\\theta$ from a single angle.",
+    calculusBridge:
+      "Differentiating the square gives the double angle: $\\frac{d}{d\\theta}\\sin^2\\theta=\\sin 2\\theta$.",
     formula: "\\tan\\theta=\\frac{\\sin\\theta}{\\cos\\theta},\\quad \\sin 2\\theta=2\\sin\\theta\\cos\\theta",
     diagram: {
       kind: "unit-circle",
@@ -2054,6 +2134,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["graphing-lines", "exponentials-logarithms"],
     idea: "Composition feeds the output of one function into another: $(f \\circ g)(x) = f(g(x))$. An inverse undoes a function, so applying $f$ and then $f^{-1}$ returns the original input.",
+    calculusBridge:
+      "The chain rule differentiates a composition, $(f\\circ g)'(x)=f'(g(x))g'(x)$, and the inverse rule is $(f^{-1})'(x)=\\frac{1}{f'(f^{-1}(x))}$.",
     formula: "(f\\circ g)(x)=f(g(x)),\\quad f(f^{-1}(x))=x",
     workedExamples: [
       {
@@ -2086,6 +2168,8 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     xpValue: 30,
     prerequisites: ["distance-midpoint", "right-triangle-trig"],
     idea: "A $2$D vector $\\langle u, v \\rangle$ is a displacement. Vectors add component by component. Their dot product $u_1 u_2 + v_1 v_2$ is a single number, and the length of a vector is the Pythagorean distance $\\sqrt{u^2 + v^2}$.",
+    calculusBridge:
+      "Velocity is the derivative of a position vector: $\\vec{r}(t)=\\langle x(t),y(t)\\rangle$ gives $\\vec{r}'(t)=\\langle x'(t),y'(t)\\rangle$.",
     formula: "\\langle u_1,v_1\\rangle\\cdot\\langle u_2,v_2\\rangle=u_1u_2+v_1v_2",
     diagram: {
       kind: "vector",

@@ -18,6 +18,7 @@ import { checkMathAnswer } from "./answerCheck";
 import { ConceptLab } from "./ConceptLab";
 import { hasConceptLab } from "./conceptLabMath";
 import { LessonDiagram } from "./LessonDiagram";
+import { WorkedExampleCard } from "./WorkedExampleCard";
 import { difficultyForMastery, difficultyLabel } from "./difficulty";
 import { generateProblem } from "./generators";
 import { QuickCheck } from "./QuickCheck";
@@ -614,28 +615,11 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               Worked Examples
             </h2>
             {node.workedExamples.map((ex, i) => (
-              <div
+              <WorkedExampleCard
                 key={ex.title}
-                className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4"
-              >
-                <p className="font-mono text-[11px] text-[var(--muted)]">
-                  Example {i + 1} · {ex.title}
-                </p>
-                <p className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
-                  <MathText text={ex.prompt} />
-                </p>
-                {ex.diagram ? <LessonDiagram diagram={ex.diagram} /> : null}
-                <ol className="mt-3 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--muted)]">
-                  {ex.steps.map((step, sIdx) => (
-                    <li key={sIdx}>
-                      <MathText text={step} />
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-3 font-mono text-xs font-semibold text-[var(--ok)]">
-                  Answer: <MathText text={formatChoiceToMath(ex.answer)} />
-                </p>
-              </div>
+                example={ex}
+                kicker={`Example ${i + 1} · ${ex.title}`}
+              />
             ))}
           </div>
 
@@ -727,22 +711,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               <p className="prep-meta">Knowledge Point 2</p>
               <h1 className="prep-display mt-2">Worked Example 2</h1>
               <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
-              <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
-                <p className="font-mono text-[11px] text-[var(--muted)]">{example.title}</p>
-                <p className="mt-1.5 text-sm font-semibold text-[var(--ink)]">
-                  <MathText text={example.prompt} />
-                </p>
-                {example.diagram ? <LessonDiagram diagram={example.diagram} /> : null}
-                <ol className="mt-3 min-w-0 space-y-1.5 border-l-2 border-[var(--hairline)] pl-3 text-sm text-[var(--muted)]">
-                  {example.steps.map((step, stepIndex) => (
-                    <li key={stepIndex} className="min-w-0 max-w-full overflow-x-auto">
-                      <MathText text={step} />
-                    </li>
-                  ))}
-                </ol>
-                <p className="mt-3 min-w-0 max-w-full overflow-x-auto font-mono text-xs font-semibold text-[var(--ok)]">
-                  Answer: <MathText text={formatChoiceToMath(example.answer)} />
-                </p>
+              <div className="mt-5 min-w-0">
+                <WorkedExampleCard example={example} kicker={example.title} />
               </div>
               <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
                 Take one calm pass through this example. The next problems use the same move.
