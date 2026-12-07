@@ -64,6 +64,19 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("4,706", "(4, 706)")).toBe(false);
   });
 
+  it("accepts a reordered place sum and rejects a collapsed integer", () => {
+    const canonical = "5000 + 80 + 2";
+    expect(checkMathAnswer("80 + 5000 + 2", canonical, [], "place-sum")).toBe(true);
+    expect(checkMathAnswer("5,000 + 80 + 2", canonical, [], "place-sum")).toBe(true);
+    expect(checkMathAnswer("5000+80+2", canonical, [], "place-sum")).toBe(true);
+    expect(checkMathAnswer("5082", canonical, [], "place-sum")).toBe(false);
+    expect(checkMathAnswer("5,082", canonical, [], "place-sum")).toBe(false);
+    expect(checkMathAnswer("5000 + 0 + 80 + 2", canonical, [], "place-sum")).toBe(false);
+    expect(checkMathAnswer("5000 + 82", canonical, [], "place-sum")).toBe(false);
+    expect(checkMathAnswer("5000 - 80 + 2", canonical, [], "place-sum")).toBe(false);
+    expect(checkMathAnswer("5082", canonical)).toBe(true);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);

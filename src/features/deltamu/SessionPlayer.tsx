@@ -21,6 +21,7 @@ import { LessonDiagram } from "./LessonDiagram";
 import { WorkedExampleCard } from "./WorkedExampleCard";
 import { difficultyForMastery, difficultyLabel } from "./difficulty";
 import { generateProblem } from "./generators";
+import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { QuickCheck } from "./QuickCheck";
 import { drillProblemSeed } from "./quickCheckSeeds";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
@@ -181,6 +182,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const [fireSummary, setFireSummary] = useState<string[]>([]);
   const [seedBase] = useState(() => Math.floor(Math.random() * 100000) + 1);
   const [twin, setTwin] = useState<GeneratedProblem | null>(null);
+  const [pinnedPatternId, setPinnedPatternId] = useState<string | null>(null);
   const [stepCursor, setStepCursor] = useState(1);
   const [guideCursor, setGuideCursor] = useState(0);
   const startTimeRef = useRef<number>(Date.now());
@@ -238,8 +240,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       activeNodeId,
       drillProblemSeed(seedBase, activeNodeId, questionIndex),
       questionDifficulty,
+      pinnedPatternId ?? undefined,
     );
-  }, [activeNodeId, questionIndex, seedBase, questionDifficulty]);
+  }, [activeNodeId, pinnedPatternId, questionIndex, seedBase, questionDifficulty]);
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
 
@@ -338,18 +341,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     });
 
     if (advance.kind === "complete") {
+      setPinnedPatternId(null);
       setGuideCursor(0);
       setPhase("complete");
       return;
     }
 
     if (advance.kind === "interlude") {
+      setPinnedPatternId(null);
       setSeenInterludes(advance.seen);
       setInterludeStage(advance.stage);
       setPhase("interlude");
       return;
     }
 
+    setPinnedPatternId(null);
     setGuideCursor(0);
     setTwin(null);
     setStepCursor(1);
@@ -360,6 +366,11 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   }, [activeNodeId, goalReached, mode, seenInterludes, state.mastery]);
 
   const handleContinueInterlude = useCallback(() => {
+    const core =
+      mode === "lesson" && interludeStage === 2 && activeNodeId
+        ? LESSON_TRANSFER_PATTERNS[activeNodeId]?.core
+        : undefined;
+    setPinnedPatternId(core ?? null);
     setTwin(null);
     setFeedback(null);
     setShowHint(false);
@@ -368,7 +379,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setGuideCursor(0);
     setQuestionIndex((i) => i + 1);
     setPhase("drill");
-  }, []);
+  }, [activeNodeId, interludeStage, mode]);
 
   const handleFreshTwin = useCallback(() => {
     twinSalt.current += 1;

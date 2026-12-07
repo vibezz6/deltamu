@@ -33,7 +33,14 @@ export function diagnoseMistake(
 
   const patterns: MistakePattern[] = problem.mistakePatterns ?? [];
   for (const pattern of patterns) {
-    if (checkMathAnswer(pattern.answer, problem.answer, problem.acceptableAnswers)) {
+    if (
+      checkMathAnswer(
+        pattern.answer,
+        problem.answer,
+        problem.acceptableAnswers,
+        problem.formatConstraint,
+      )
+    ) {
       continue;
     }
     if (checkMathAnswer(trimmed, pattern.answer)) {
@@ -55,11 +62,24 @@ export function generateFreshTwin(
   let differentPrompt: GeneratedProblem | null = null;
 
   for (let i = 1; i <= 80; i++) {
-    const next = generateProblem(problem.nodeId, (base + i * 7919) >>> 0, problem.difficulty);
+    const next = generateProblem(
+      problem.nodeId,
+      (base + i * 7919) >>> 0,
+      problem.difficulty,
+      problem.patternId,
+    );
     if (next.prompt === problem.prompt) continue;
     if (!problem.patternId || next.patternId === problem.patternId) return next;
     if (!differentPrompt) differentPrompt = next;
   }
 
-  return differentPrompt ?? generateProblem(problem.nodeId, (base + 104729) >>> 0, problem.difficulty);
+  return (
+    differentPrompt ??
+    generateProblem(
+      problem.nodeId,
+      (base + 104729) >>> 0,
+      problem.difficulty,
+      problem.patternId,
+    )
+  );
 }

@@ -3,9 +3,14 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KNOWLEDGE_GRAPH } from "./graph";
 import { generateProblem } from "./generators";
+import { LESSON_TRANSFER_PATTERNS } from "./lessonTransfer";
 import { formatChoiceToMath } from "./MathFormat";
 import { QuickCheck } from "./QuickCheck";
 import { drillProblemSeed, gradeQuickCheck, quickCheckSeed } from "./quickCheckSeeds";
+
+function learnProblem(nodeId: string) {
+  return generateProblem(nodeId, quickCheckSeed(nodeId), 1, LESSON_TRANSFER_PATTERNS[nodeId]?.learn);
+}
 
 const STATE_KEY = "deltamu_state_v1";
 
@@ -66,6 +71,17 @@ describe("quick check seeds", () => {
     }
   });
 
+  it("keeps every quick-check seed at or above 200,000 and pins the learn pattern", () => {
+    expect(quickCheckSeed("place-value")).toBeGreaterThanOrEqual(200_000);
+    const problem = learnProblem("place-value");
+    expect(problem.patternId).toBe("place-value-hundreds");
+    expect(problem.difficulty).toBe(1);
+    render(<QuickCheck nodeId="place-value" />);
+    const region = screen.getByRole("region", { name: "Quick check" });
+    expect(region.textContent).toMatch(/value of the digit/i);
+    expect(region.textContent).not.toMatch(/expanded form/i);
+  });
+
   it("grades an empty, wrong, and matching answer", () => {
     const problem = generateProblem("fraction-meaning", quickCheckSeed("fraction-meaning"));
     expect(gradeQuickCheck("   ", problem)).toBe("empty");
@@ -87,7 +103,7 @@ describe("QuickCheck", () => {
 
   function renderCheck() {
     window.localStorage.setItem(STATE_KEY, saved);
-    const problem = generateProblem("fraction-meaning", quickCheckSeed("fraction-meaning"));
+    const problem = learnProblem("fraction-meaning");
     render(<QuickCheck nodeId="fraction-meaning" />);
     return problem;
   }

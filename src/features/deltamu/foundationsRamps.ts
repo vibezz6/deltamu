@@ -23,6 +23,17 @@ export interface FoundationsRamp {
   mastery: (rng: Rng) => ProblemDraft;
 }
 
+/** Families the random pool never draws. Callers pin them by pattern id. */
+export interface ForcedFoundationFamilies {
+  "place-value-expanded": (rng: Rng) => ProblemDraft;
+  "equivalent-numerator": (rng: Rng) => ProblemDraft;
+}
+
+export interface FoundationsRampSet {
+  ramps: Record<string, FoundationsRamp>;
+  forced: ForcedFoundationFamilies;
+}
+
 function withCommas(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -55,9 +66,7 @@ function distinctDigits(rng: Rng, count: number): number[] {
   return pool.slice(0, count);
 }
 
-export function createFoundationsRamps(
-  tools: FoundationsTools,
-): Record<string, FoundationsRamp> {
+export function createFoundationsRamps(tools: FoundationsTools): FoundationsRampSet {
   const { gcd, lcm, randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
   function placeQuestion(
@@ -1195,7 +1204,123 @@ export function createFoundationsRamps(
     );
   }
 
-  return {
+  function placeValueExpanded(rng: Rng): ProblemDraft {
+    const width = rng() < 0.5 ? 3 : 4;
+    const zeroCount = width === 4 && rng() < 0.5 ? 2 : 1;
+    const zeroAt = new Set<number>();
+    const slots = [1, 2, 3].slice(0, width - 1);
+    for (let i = slots.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const current = slots[i]!;
+      slots[i] = slots[j]!;
+      slots[j] = current;
+    }
+    for (const slot of slots.slice(0, zeroCount)) zeroAt.add(slot);
+    const nonzero = distinctDigits(rng, width - zeroCount);
+    const digits: number[] = [];
+    let cursor = 0;
+    for (let i = 0; i < width; i += 1) {
+      digits.push(zeroAt.has(i) ? 0 : nonzero[cursor++]!);
+    }
+    const placeValues = width === 4 ? [1000, 100, 10, 1] : [100, 10, 1];
+    const placeNames = width === 4
+      ? ["Thousands", "Hundreds", "Tens", "Ones"]
+      : ["Hundreds", "Tens", "Ones"];
+    let n = 0;
+    const terms: string[] = [];
+    const steps: string[] = [];
+    for (let i = 0; i < width; i += 1) {
+      const digit = digits[i]!;
+      const place = placeValues[i]!;
+      n += digit * place;
+      if (digit === 0) {
+        steps.push(`${placeNames[i]}: $0$ (skip).`);
+        continue;
+      }
+      const value = digit * place;
+      terms.push(String(value));
+      steps.push(
+        `${placeNames[i]}: $${digit} \\times ${latexInt(place)} = ${latexInt(value)}$.`,
+      );
+    }
+    const answer = terms.join(" + ");
+    steps.push(`Combine the non-zero places: $${answer}$.`);
+    const collapsed = String(n);
+    const partial =
+      terms.length >= 3
+        ? [
+            ...terms.slice(0, -2),
+            String(Number(terms[terms.length - 2]) + Number(terms[terms.length - 1])),
+          ].join(" + ")
+        : `${terms[0]} + ${terms[0]}`;
+    const shifted = [String(Number(terms[0]) / 10), ...terms.slice(1)].join(" + ");
+    return {
+      patternId: "place-value-expanded",
+      prompt: `Write $${latexInt(n)}$ in expanded form.`,
+      answer,
+      acceptableAnswers: [answer],
+      choices: makeChoices(rng, answer, [collapsed, partial, shifted, terms[0]!]),
+      formatConstraint: "place-sum",
+      hint: "Skip every zero. Multiply each other digit by its place, then add those values.",
+      steps,
+      mistakePatterns: [
+        {
+          id: "collapsed-expanded-form",
+          answer: collapsed,
+          diagnosis: `The digits were collapsed into the whole number $${latexInt(n)}$ instead of a sum of place values. Expanded form keeps each non-zero place as its own addend: $${answer}$.`,
+        },
+      ],
+    };
+  }
+
+  function equivalentNumeratorCore(rng: Rng): ProblemDraft {
+    const rows: readonly (readonly [number, number, number])[] = [
+      [3, 4, 5],
+      [2, 3, 6],
+      [3, 5, 4],
+      [1, 2, 8],
+      [2, 5, 4],
+      [5, 6, 3],
+      [3, 8, 3],
+      [4, 5, 4],
+      [5, 8, 2],
+      [7, 10, 2],
+    ];
+    const row = pick(rng, rows);
+    const n = row[0];
+    const d = row[1];
+    const k = row[2];
+    const target = d * k;
+    const numerator = n * k;
+    const ans = String(numerator);
+    return attachMentor(
+      "equivalent-numerator",
+      {
+        prompt: `What numerator makes $\\frac{?}{${target}} = \\frac{${n}}{${d}}$?`,
+        answer: ans,
+        acceptableAnswers: [ans],
+        choices: makeChoices(rng, ans, [String(n), String(target), String(n * d), String(numerator + d)]),
+        hint: `$${d} \\times ${k} = ${target}$, so multiply the numerator by $${k}$ as well.`,
+        steps: [
+          `The denominator grew by a factor of $${k}$: $${d} \\times ${k} = ${target}$.`,
+          `Multiply the numerator by the same factor: $${n} \\times ${k} = ${numerator}$.`,
+        ],
+        diagram: {
+          kind: "fraction-bar",
+          bars: [{ parts: d, filled: n }],
+        },
+      },
+      [
+        {
+          id: "copied-numerator",
+          answer: String(n),
+          diagnosis: `The numerator $${n}$ was copied onto the new denominator. The denominator was multiplied by $${k}$, so the numerator is multiplied by $${k}$ too: $${numerator}$.`,
+        },
+      ],
+    );
+  }
+
+  const ramps: Record<string, FoundationsRamp> = {
     "place-value": { warmup: placeValueWarmup, mastery: placeValueMastery },
     "multi-digit-ops": { warmup: multiDigitWarmup, mastery: multiDigitMastery },
     "factors-multiples": { warmup: factorsWarmup, mastery: factorsMastery },
@@ -1212,5 +1337,13 @@ export function createFoundationsRamps(
     "percent-basics": { warmup: percentWarmup, mastery: percentMastery },
     "percent-change": { warmup: percentChangeWarmup, mastery: percentChangeMastery },
     "word-problem-modeling": { warmup: wordWarmup, mastery: wordMastery },
+  };
+
+  return {
+    ramps,
+    forced: {
+      "place-value-expanded": placeValueExpanded,
+      "equivalent-numerator": equivalentNumeratorCore,
+    },
   };
 }

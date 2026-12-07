@@ -1,7 +1,8 @@
-type FormatConstraint = "simplified-fraction" | "decimal";
+type FormatConstraint = "simplified-fraction" | "decimal" | "place-sum";
 
 const SIMPLIFIED_FRACTION = "Format: simplified fraction";
 const DECIMAL = "Format: decimal";
+const PLACE_SUM = "Format: expanded sum";
 const ORDERED_PAIR = "Format: ordered pair (x, y)";
 const VECTOR = "Format: vector ⟨a, b⟩";
 const INEQUALITY = "Format: inequality";
@@ -46,6 +47,7 @@ export function describeExpectedFormat(problem: {
 }): string | null {
   if (problem.formatConstraint === "simplified-fraction") return SIMPLIFIED_FRACTION;
   if (problem.formatConstraint === "decimal") return DECIMAL;
+  if (problem.formatConstraint === "place-sum") return PLACE_SUM;
 
   const answer = typeof problem.answer === "string" ? problem.answer : "";
   if (isDelimitedTuple(answer, "(", ")")) return ORDERED_PAIR;
