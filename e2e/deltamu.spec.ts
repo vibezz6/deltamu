@@ -1789,4 +1789,34 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
   });
+
+  test("interactive concept labs update smoothly on limits and integrals without overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/limits-continuity");
+    const limitLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(limitLab.getByRole("img", { name: /interactive limit graph/i })).toBeVisible();
+    await limitLab.getByRole("button", { name: "x = a", exact: true }).click();
+    await expect(limitLab).toContainText(/undefined|hole/i);
+    await limitLab.getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(limitLab).toContainText(/target limit/i);
+    await expect(limitLab).toContainText(/approaching from left/i);
+    const limitOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(limitOverflow).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/definite-integrals");
+    const riemannLab = page.getByRole("region", { name: /interactive lab/i });
+    await expect(riemannLab.getByRole("img", { name: /interactive riemann sum/i })).toBeVisible();
+    const midpoint = riemannLab.getByRole("button", { name: "Midpoint", exact: true });
+    await midpoint.click();
+    await expect(midpoint).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+  });
 });
