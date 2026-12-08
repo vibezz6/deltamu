@@ -1447,6 +1447,7 @@ export function createUpperGenerators(
               `The imaginary part is $${a} \\cdot ${d} + ${b} \\cdot ${c} = ${imag}$.`,
               `The product is $${answer}$.`,
             ],
+            formatConstraint: "standard-complex",
           },
           [
             {
@@ -1454,6 +1455,12 @@ export function createUpperGenerators(
               answer: wrongReal,
               diagnosis:
                 "$i^2 = -1$, so the product of the two imaginary parts is subtracted from the real part. Adding it leaves $i^2$ untreated.",
+            },
+            {
+              id: "complex-left-unsimplified",
+              answer: `(${a} + ${b}i)(${c} + ${d}i)`,
+              diagnosis:
+                "That product is still unmultiplied or still has $i^2$ in it. Distribute the factors, replace $i^2$ with $-1$, and combine the real and imaginary parts.",
             },
           ],
         );
@@ -1483,6 +1490,7 @@ export function createUpperGenerators(
             `Imaginary parts: $${b} + (${d}) = ${imag}$.`,
             `The sum is $${answer}$.`,
           ],
+          formatConstraint: "standard-complex",
         },
         [
           {
@@ -1496,6 +1504,12 @@ export function createUpperGenerators(
             answer: complexText(real, b - d),
             diagnosis:
               "Imaginary parts add, just like real parts. Subtracting the second imaginary part flips its sign and changes the sum.",
+          },
+          {
+            id: "complex-left-unsimplified",
+            answer: `(${complexText(a, b)}) + (${complexText(c, d)})`,
+            diagnosis:
+              "The real and imaginary parts are still split into separate terms. Combine the real parts and combine the imaginary parts into $a + bi$.",
           },
         ],
       );

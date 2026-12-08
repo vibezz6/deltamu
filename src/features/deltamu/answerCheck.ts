@@ -29,7 +29,10 @@ import type { GeneratedProblem } from "./types";
  *    or a numeric GCF of 2 or more such as 3(2x+3), and rejects the expanded
  *    polynomial, a single wrap, a factor of 1, and a power still inside a factor.
  *    "expanded-polynomial" accepts an expanded sum, including compact form,
- *    reordered terms, and one outer wrap, and rejects an unexpanded product)
+ *    reordered terms, and one outer wrap, and rejects an unexpanded product.
+ *    "standard-complex" accepts a real number, a pure imaginary, or one
+ *    a+bi / bi+a term, and rejects an undistributed factor, an uncombined
+ *    sum, a product, and any power such as i^2)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -227,6 +230,21 @@ function isFactoredProduct(userRaw: string): boolean {
   return false;
 }
 
+/** Peel one `(...)` only when that pair wraps the entire string. */
+function peelOneBalancedOuter(value: string): string {
+  if (!value.startsWith("(") || !value.endsWith(")")) return value;
+  let depth = 0;
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value[i]!;
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth < 0 || (depth === 0 && i !== value.length - 1)) return value;
+    }
+  }
+  return depth === 0 ? value.slice(1, -1) : value;
+}
+
 /**
  * An expanded polynomial, not a product of factors.
  * One balanced outer pair may wrap the whole sum. Any factor still inside is unexpanded.
@@ -235,23 +253,29 @@ function isExpandedPolynomial(userRaw: string): boolean {
   let s = stripOuter(userRaw);
   s = s.replace(/\\left|\\right|\\cdot|\\times/g, "");
   s = s.replace(/[\s*·×]+/g, "");
-  if (s.startsWith("(") && s.endsWith(")")) {
-    let depth = 0;
-    let outer = true;
-    for (let i = 0; i < s.length; i += 1) {
-      const ch = s[i]!;
-      if (ch === "(") depth += 1;
-      else if (ch === ")") {
-        depth -= 1;
-        if (depth < 0 || (depth === 0 && i !== s.length - 1)) {
-          outer = false;
-          break;
-        }
-      }
-    }
-    if (outer && depth === 0) s = s.slice(1, -1);
-  }
+  s = peelOneBalancedOuter(s);
   return s.length > 0 && !/[()]/.test(s);
+}
+
+/**
+ * Standard form a+bi: one real number, one pure imaginary, or a single sum of the two.
+ * An outer factor, a second sum, a product, or a power such as i^2 is still unfinished.
+ */
+function isStandardComplex(userRaw: string): boolean {
+  let s = stripOuter(userRaw);
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\\cdot|·/g, "*");
+  s = s.replace(/\s+/g, "");
+  s = peelOneBalancedOuter(s);
+  if (/[\^/\\√()×]/.test(s)) return false;
+  s = s.replace(/(\d+(?:\.\d+)?)\*i(?![a-zA-Z0-9])/g, "$1i");
+  if (s.includes("*")) return false;
+  return (
+    /^[+-]?\d+(?:\.\d+)?$/.test(s) ||
+    /^[+-]?(?:\d+(?:\.\d+)?)?i$/.test(s) ||
+    /^[+-]?\d+(?:\.\d+)?[+-](?:\d+(?:\.\d+)?)?i$/.test(s) ||
+    /^[+-]?(?:\d+(?:\.\d+)?)?i[+-]\d+(?:\.\d+)?$/.test(s)
+  );
 }
 
 function satisfiesFormatConstraint(
@@ -264,6 +288,7 @@ function satisfiesFormatConstraint(
   if (constraint === "canceled-quotient") return !hasUncanceledQuotient(userRaw);
   if (constraint === "factored-product") return isFactoredProduct(userRaw);
   if (constraint === "expanded-polynomial") return isExpandedPolynomial(userRaw);
+  if (constraint === "standard-complex") return isStandardComplex(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

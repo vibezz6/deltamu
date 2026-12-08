@@ -445,6 +445,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: canceled quotient",
       "Format: factored product",
       "Format: expanded polynomial",
+      "Format: standard form",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2510,6 +2511,152 @@ describe("mastery difficulty ramps", () => {
     expect(omittedHits).toBeGreaterThan(0);
     expect([...seen].sort()).toEqual(["poly-add", "poly-difference-of-squares", "poly-expand"]);
   });
+
+  function unsimplifiedComplexAttempts(problem: GeneratedProblem): string[] {
+    if (problem.patternId === "complex-scale") {
+      const match = problem.prompt.match(/Write \$(\d+)\((\d+) \+ (\d+)i\)\$ in the form \$a \+ bi\$\./);
+      if (!match) throw new Error(`Unparsed scale prompt: ${problem.prompt}`);
+      const copy = `${match[1]}(${match[2]} + ${match[3]}i)`;
+      expect(problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified")?.answer).toBe(
+        copy,
+      );
+      expect(
+        problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified")?.diagnosis,
+      ).toBe(
+        `The factor $${match[1]}$ is still outside the parentheses. Distribute it across both the real and imaginary parts.`,
+      );
+      return [copy];
+    }
+    if (problem.patternId === "complex-multiply") {
+      const match = problem.prompt.match(
+        /Write \$\((\d+) \+ (\d+)i\)\((\d+) \+ (\d+)i\)\$ in the form \$a \+ bi\$\./,
+      );
+      if (!match) throw new Error(`Unparsed multiply prompt: ${problem.prompt}`);
+      const a = Number(match[1]);
+      const b = Number(match[2]);
+      const c = Number(match[3]);
+      const d = Number(match[4]);
+      const copy = `(${a} + ${b}i)(${c} + ${d}i)`;
+      expect(problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified")?.answer).toBe(
+        copy,
+      );
+      return [copy, `${a * c} + ${a * d + b * c}i + ${b * d}i^2`];
+    }
+    if (problem.patternId === "complex-add") {
+      const match = problem.prompt.match(/^Add \$\(([^()]*)\) \+ \(([^()]*)\)\$\.$/);
+      if (!match) throw new Error(`Unparsed add prompt: ${problem.prompt}`);
+      const copy = `(${match[1]}) + (${match[2]})`;
+      expect(problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified")?.answer).toBe(
+        copy,
+      );
+      return [copy];
+    }
+    if (problem.patternId === "complex-conjugate-product") {
+      const match = problem.prompt.match(
+        /Write \$\((\d+) \+ (\d+)i\)\((\d+) - (\d+)i\)\$ as a real number\./,
+      );
+      if (!match) throw new Error(`Unparsed conjugate prompt: ${problem.prompt}`);
+      expect(match[1]).toBe(match[3]);
+      expect(match[2]).toBe(match[4]);
+      const real = Number(match[1]);
+      const imag = Number(match[2]);
+      const copy = `(${real} + ${imag}i)(${real} - ${imag}i)`;
+      expect(problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified")?.answer).toBe(
+        copy,
+      );
+      return [copy, `${real * real} - ${imag * imag}i^2`, `${real * real}-${imag * imag}i^2`];
+    }
+    throw new Error(`Unexpected complex pattern ${problem.patternId}`);
+  }
+
+  function expectStandardComplex(problem: GeneratedProblem, label: string, twinSeed: number) {
+    expect(problem.formatConstraint, label).toBe("standard-complex");
+    const cue = describeExpectedFormat(problem);
+    expect(cue, label).toBe("Format: standard form");
+    expect(cue, label).not.toMatch(/\d/);
+    expect(
+      checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      label,
+    ).toBe(true);
+    for (const accepted of problem.acceptableAnswers) {
+      expect(
+        checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        `${label} ${accepted}`,
+      ).toBe(true);
+      expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+    }
+    expect(diagnoseMistake(problem, problem.answer), label).toBeNull();
+
+    const slip = problem.mistakePatterns?.find((item) => item.id === "complex-left-unsimplified");
+    expect(slip, label).toBeTruthy();
+    const compactSlip = (slip?.answer ?? "").replace(/\s+/g, "");
+    expect(compactSlip, label).not.toBe("");
+    expect(compactSlip, label).not.toBe(problem.answer.replace(/\s+/g, ""));
+    expectCleanMath(slip?.diagnosis ?? "");
+
+    for (const mistake of problem.mistakePatterns ?? []) {
+      expect(
+        checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        `${label} ${mistake.id} ${mistake.answer}`,
+      ).toBe(false);
+      if (mistake.id === "complex-left-unsimplified") continue;
+      expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(mistake.id);
+      expectCleanMath(mistake.diagnosis);
+    }
+
+    for (const attempt of unsimplifiedComplexAttempts(problem)) {
+      expect(
+        checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        `${label} constrained ${attempt}`,
+      ).toBe(false);
+      expect(
+        checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers),
+        `${label} unconstrained ${attempt}`,
+      ).toBe(true);
+      const diagnosed = diagnoseMistake(problem, attempt);
+      expect(diagnosed?.patternId, `${label} ${attempt}`).toBe("complex-left-unsimplified");
+      expectCleanMath(diagnosed?.diagnosis ?? "");
+    }
+
+    const twin = generateFreshTwin(problem, twinSeed);
+    expect(twin.patternId, label).toBe(problem.patternId);
+    expect(twin.formatConstraint, label).toBe("standard-complex");
+    expect(twin.prompt, label).not.toBe(problem.prompt);
+  }
+
+  it("requires standard form on every complex-numbers builder", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      if (node.id === "complex-numbers") continue;
+      for (const level of levels) {
+        const other = generateProblem(node.id, 7, level);
+        expect(other.formatConstraint, `${node.id} d${level ?? "omitted"}`).not.toBe("standard-complex");
+      }
+    }
+
+    const seen = new Map<string, Set<string>>();
+    for (const level of levels) {
+      const key = level === undefined ? "omitted" : String(level);
+      seen.set(key, new Set());
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem =
+          level === undefined
+            ? generateProblem("complex-numbers", seed)
+            : generateProblem("complex-numbers", seed, level);
+        const label = `complex-numbers d${key} seed ${seed} ${problem.patternId}`;
+        if (level === 1) expect(problem.patternId, label).toBe("complex-scale");
+        else if (level === 3) expect(problem.patternId, label).toBe("complex-conjugate-product");
+        else expect(["complex-add", "complex-multiply"], label).toContain(problem.patternId);
+        seen.get(key)!.add(problem.patternId ?? "");
+        expectStandardComplex(problem, label, 11000 + seed * 10 + (level ?? 0));
+      }
+    }
+    expect([...(seen.get("1") ?? [])]).toEqual(["complex-scale"]);
+    expect([...(seen.get("3") ?? [])]).toEqual(["complex-conjugate-product"]);
+    expect([...(seen.get("2") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
+    expect([...(seen.get("omitted") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
+  }, 30_000);
 
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
