@@ -4791,4 +4791,106 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("triangle figures stay inside the viewport on desktop and mobile", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function expectFigureFits(figure: Locator) {
+      await expect(figure).toBeVisible();
+      const fit = await figure.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const texts = [...node.querySelectorAll("text")].map((text) => {
+          const rect = text.getBoundingClientRect();
+          const clipped =
+            rect.width > 0 &&
+            (rect.left < box.left - 1 ||
+              rect.right > box.right + 1 ||
+              rect.top < box.top - 1 ||
+              rect.bottom > box.bottom + 1);
+          return { clipped };
+        });
+        const marked = [...node.querySelectorAll("*")].some((el) =>
+          [...el.attributes].some(
+            (attr) => /#[0-9a-fA-F]{3,8}\b/.test(attr.value) || attr.value.includes("currentColor"),
+          ),
+        );
+        return {
+          height: box.height,
+          offLeft: box.left < -1,
+          offRight: box.right > vw + 1,
+          clipped: texts.some((text) => text.clipped),
+          marked,
+        };
+      });
+      expect(fit.height).toBeLessThanOrEqual(241);
+      expect(fit.offLeft).toBe(false);
+      expect(fit.offRight).toBe(false);
+      expect(fit.clipped).toBe(false);
+      expect(fit.marked).toBe(false);
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+
+      await page.goto("/session/angles-triangles");
+      await expect(page.getByRole("heading", { name: "Angles & Triangle Properties" })).toBeVisible();
+      const learn = page.locator("svg[aria-label='Triangle with labeled angles']");
+      await expect(learn).toHaveCount(2);
+      for (const figure of [learn.nth(0), learn.nth(1)]) {
+        await expect(figure).toContainText("45°");
+        await expect(figure).toContainText("65°");
+        await expect(figure).toContainText("?");
+        await expect(figure).not.toContainText("70");
+        await expectFigureFits(figure);
+      }
+      const example1 = page
+        .getByText("Example 1 · Missing angle in a triangle", { exact: true })
+        .locator("xpath=..");
+      await expect(example1.locator("svg[role='img']")).toBeVisible();
+      await assertClean();
+
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      const drill = page.locator("section svg[role='img']");
+      await expect(drill).toHaveCount(1);
+      await expectFigureFits(drill);
+      await assertClean();
+
+      await page.goto("/session/perimeter-area");
+      await expect(page.getByRole("heading", { name: "Perimeter & Area of Polygons" })).toBeVisible();
+      const areaCard = page
+        .getByText("Example 2 · Triangle area", { exact: true })
+        .locator("xpath=..");
+      const area = areaCard.locator("svg[role='img']");
+      await expect(area).toContainText("10");
+      await expect(area).toContainText("6");
+      await expect(area).not.toContainText("30");
+      await expectFigureFits(area);
+      await assertClean();
+
+      await page.goto("/session/similar-triangles");
+      await expect(page.getByRole("heading", { name: "Similar Triangles" })).toBeVisible();
+      const pairs = page.locator("svg[aria-label='Two similar right triangles']");
+      await expect(pairs).toHaveCount(3);
+      for (let index = 0; index < 3; index += 1) {
+        await expectFigureFits(pairs.nth(index));
+      }
+      await assertClean();
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

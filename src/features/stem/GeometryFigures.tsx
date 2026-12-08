@@ -5,6 +5,7 @@ import type {
   TransversalCorner,
   TransversalSpec,
 } from "@/features/stem/sampleLessons";
+import { RightTriangleAdapter, SimilarTrianglesPair } from "@/features/stem/TriangleFigure";
 
 /**
  * Extra geometry figures for DeltaMu lessons. Same ink-and-paper SVG language
@@ -95,30 +96,7 @@ export function TransversalVisual({ spec }: { spec: TransversalSpec }) {
 }
 
 export function SimilarTrianglesVisual({ spec }: { spec: SimilarTrianglesSpec }) {
-  return (
-    <svg
-      viewBox="0 0 240 120"
-      className="mt-3 w-full max-w-[240px]"
-      role="img"
-      aria-label="Two similar right triangles"
-      fill="none"
-    >
-      <polygon points="28,96 78,96 28,52" fill="var(--accent-bg)" stroke="var(--accent-border)" strokeWidth={1.5} />
-      <polygon points="118,100 206,100 118,36" fill="var(--bg-sunken)" stroke="var(--rule-strong)" strokeWidth={1.5} />
-      <text x={53} y={112} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-        {spec.leftBase}
-      </text>
-      <text x={16} y={76} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-        {spec.leftHeight}
-      </text>
-      <text x={162} y={114} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-        {spec.rightBase}
-      </text>
-      <text x={228} y={70} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-        {spec.rightHeight}
-      </text>
-    </svg>
-  );
+  return <SimilarTrianglesPair spec={spec} />;
 }
 
 export function PrismVisual({ spec }: { spec: PrismSpec }) {
@@ -171,54 +149,5 @@ export function PrismVisual({ spec }: { spec: PrismSpec }) {
 }
 
 export function RightTriangleVisual({ spec }: { spec: RightTriangleSpec }) {
-  const x = 36;
-  const y = 108;
-  const leg = 108;
-  const rise = 72;
-  return (
-    <svg
-      viewBox="0 0 200 140"
-      className="mt-3 w-full max-w-[200px]"
-      role="img"
-      aria-label="Right triangle"
-      fill="none"
-    >
-      <polygon
-        points={`${x},${y} ${x + leg},${y} ${x},${y - rise}`}
-        fill="var(--accent-bg)"
-        stroke="var(--rule-strong)"
-        strokeWidth={1.5}
-      />
-      <polyline
-        points={`${x + 12},${y} ${x + 12},${y - 12} ${x},${y - 12}`}
-        stroke="var(--accent)"
-        strokeWidth={1.25}
-      />
-      {spec.adjacent ? (
-        <text x={x + leg / 2} y={y + 16} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-          {spec.adjacent}
-        </text>
-      ) : null}
-      {spec.opposite ? (
-        <text x={x - 14} y={y - rise / 2} textAnchor="middle" className="fill-[var(--text-heading)] font-mono text-[10px]">
-          {spec.opposite}
-        </text>
-      ) : null}
-      {spec.hypotenuse ? (
-        <text
-          x={x + leg / 2 + 8}
-          y={y - rise / 2 - 6}
-          textAnchor="middle"
-          className="fill-[var(--text-heading)] font-mono text-[10px]"
-        >
-          {spec.hypotenuse}
-        </text>
-      ) : null}
-      {spec.angle ? (
-        <text x={x + leg - 22} y={y - 14} textAnchor="middle" className="fill-[var(--accent)] font-mono text-[10px]">
-          {spec.angle}
-        </text>
-      ) : null}
-    </svg>
-  );
+  return <RightTriangleAdapter spec={spec} />;
 }

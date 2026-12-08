@@ -660,6 +660,17 @@ function diagramLabels(diagram: NonNullable<GeneratedProblem["diagram"]>): strin
       return diagram.label ? [diagram.label] : [`${diagram.degrees}°`];
     case "right-triangle":
       return [diagram.adjacent, diagram.opposite, diagram.hypotenuse, diagram.angle ?? ""].filter((label) => label.length > 0);
+    case "triangle":
+      return [
+        diagram.angles?.top,
+        diagram.angles?.left,
+        diagram.angles?.right,
+        diagram.exteriorAngle,
+        diagram.sides?.base,
+        diagram.sides?.left,
+        diagram.sides?.right,
+        diagram.altitude,
+      ].filter((label): label is string => Boolean(label));
     case "similar":
       return [diagram.leftBase, diagram.leftHeight, diagram.rightBase, diagram.rightHeight];
     case "prism":
@@ -667,6 +678,19 @@ function diagramLabels(diagram: NonNullable<GeneratedProblem["diagram"]>): strin
     default:
       return [];
   }
+}
+
+function givenAngleMatchesPrompt(problem: GeneratedProblem, label: string): boolean {
+  if (problem.diagram?.kind !== "triangle") return false;
+  const diagram = problem.diagram;
+  const unknownMarked =
+    diagram.angles?.top === "?" ||
+    diagram.angles?.left === "?" ||
+    diagram.angles?.right === "?" ||
+    diagram.exteriorAngle === "?";
+  if (!unknownMarked) return false;
+  const given = [...problem.prompt.matchAll(/\$(\d+)\^\\circ\$/g)].map((match) => `${match[1]}°`);
+  return given.includes(label);
 }
 
 function assertCleanDiagram(problem: GeneratedProblem) {
@@ -678,9 +702,13 @@ function assertCleanDiagram(problem: GeneratedProblem) {
   expect(raw, problem.prompt).not.toContain("currentColor");
   expect(raw, problem.prompt).not.toMatch(/#[0-9A-Fa-f]{3,8}/);
   const labels = diagramLabels(diagram);
-  expect(labels, problem.prompt).not.toContain(problem.answer);
-  for (const accepted of problem.acceptableAnswers ?? []) {
-    expect(labels, `${problem.prompt} :: ${accepted}`).not.toContain(accepted);
+  const secret = new Set([problem.answer, ...(problem.acceptableAnswers ?? [])]);
+  for (const label of labels) {
+    if (!secret.has(label)) continue;
+    // An isosceles triangle can show a given angle that equals the unknown
+    // third angle (60°, 60°, 60°). That label is the given measure from the
+    // prompt. The unknown slot itself stays "?".
+    expect(givenAngleMatchesPrompt(problem, label), `${problem.prompt} :: ${label}`).toBe(true);
   }
   if (diagram.kind === "transversal") {
     expect(diagram.ask, problem.prompt).not.toBe(diagram.given);
@@ -824,6 +852,7 @@ describe("mastery difficulty ramps", () => {
     const factoringModes = new Set<string>();
     const derivativeModes = new Set<string>();
     const integralModes = new Set<string>();
+    let triangleAreaFigures = 0;
     for (const nodeId of FLAGSHIP_NODES) {
       for (let s = 1; s <= 25; s++) {
         const seed = s * 1013 + nodeId.length * 37;
@@ -1189,6 +1218,21 @@ describe("mastery difficulty ramps", () => {
           expect(warm.prompt).toContain("perimeter");
           expect(hard.prompt).toContain("width");
           if (hard.diagram?.kind === "rectangle") expect(hard.diagram.hLabel).toBe("?");
+          const core = generateProblem(nodeId, seed, 2);
+          if (core.patternId === "triangle-area") {
+            triangleAreaFigures += 1;
+            expect(core.diagram?.kind, core.prompt).toBe("triangle");
+            if (core.diagram?.kind === "triangle") {
+              const base = core.prompt.match(/base \$(\d+)\$/);
+              const height = core.prompt.match(/height \$(\d+)\$/);
+              expect(base, core.prompt).toBeTruthy();
+              expect(height, core.prompt).toBeTruthy();
+              expect(core.diagram.sides?.base).toBe(base?.[1]);
+              expect(core.diagram.altitude).toBe(height?.[1]);
+              expect(core.diagram.altitude).not.toBe(core.answer);
+              expect(core.diagram.sides?.base).not.toBe(core.answer);
+            }
+          }
         }
         if (nodeId === "circles") {
           expect(warm.prompt).toContain("diameter");
@@ -1217,6 +1261,25 @@ describe("mastery difficulty ramps", () => {
         if (nodeId === "angles-triangles") {
           expect(warm.prompt).toContain("complement");
           expect(hard.prompt).toContain("exterior");
+          expect(hard.diagram?.kind).toBe("triangle");
+          if (hard.diagram?.kind === "triangle") {
+            expect(hard.diagram.exteriorAngle).toBe("?");
+            const given = [...hard.prompt.matchAll(/\$(\d+)\^\\circ\$/g)].map((match) => `${match[1]}°`);
+            expect(given, hard.prompt).toContain(hard.diagram.angles?.top);
+            expect(given, hard.prompt).toContain(hard.diagram.angles?.left);
+          }
+          const core = generateProblem(nodeId, seed, 2);
+          expect(core.patternId).toBe("triangle-third-angle");
+          expect(core.diagram?.kind).toBe("triangle");
+          if (core.diagram?.kind === "triangle") {
+            expect(core.diagram.angles?.top).toBe("?");
+            expect(core.diagram.angles?.top).not.toBe(core.answer);
+            expect(core.diagram.angles?.top).not.toBe(`${core.answer}°`);
+            const given = [...core.prompt.matchAll(/\$(\d+)\^\\circ\$/g)].map((match) => `${match[1]}°`);
+            expect(given, core.prompt).toHaveLength(2);
+            expect(given, core.prompt).toContain(core.diagram.angles?.left);
+            expect(given, core.prompt).toContain(core.diagram.angles?.right);
+          }
         }
         if (nodeId === "pythagorean-theorem") {
           expect(warm.prompt).toContain("hypotenuse");
@@ -1637,6 +1700,7 @@ describe("mastery difficulty ramps", () => {
         }
       }
     }
+    expect(triangleAreaFigures).toBeGreaterThan(0);
     expect([...factoringModes].sort()).toEqual(["difference", "gcf", "non-monic"]);
     expect([...derivativeModes].sort()).toEqual([
       "chain-rule-point",
