@@ -384,6 +384,40 @@ describe("checkMathAnswer", () => {
     }
   });
 
+  it("requires an evaluated exponent and still accepts an uncombined sum unconstrained", () => {
+    const accepted = [
+      ["8", "8"],
+      ["-2", "-2"],
+      ["0", "0"],
+      ["+8", "8"],
+      ["(8)", "8"],
+      ["n = 8", "8"],
+      ["n=8", "8"],
+      ["x^8", "x^8"],
+      ["x^{8}", "x^8"],
+      ["x^{-2}", "x^-2"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-exponent"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["3+5", "8"],
+      ["3 + 5", "8"],
+      ["2*4", "8"],
+      ["1*8", "8"],
+      ["x^{3+5}", "x^8"],
+      ["x^(8)", "x^8"],
+      ["((8))", "8"],
+      ["08", "8"],
+      ["8.0", "8"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-exponent"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
@@ -489,6 +523,10 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2")).toBe(true);
     expect(checkMathAnswer("2pi/2", "pi")).toBe(true);
     expect(checkMathAnswer("2pi/12", "pi/6")).toBe(true);
+    expect(checkMathAnswer("3+5", "8")).toBe(true);
+    expect(checkMathAnswer("x^{3+5}", "x^8")).toBe(true);
+    expect(checkMathAnswer("3+5", "8", [], "evaluated-exponent")).toBe(false);
+    expect(checkMathAnswer("x^{3+5}", "x^8", [], "evaluated-exponent")).toBe(false);
     expect(checkMathAnswer("0.5", "1/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("2pi/2", "pi", [], "exact-radian")).toBe(false);

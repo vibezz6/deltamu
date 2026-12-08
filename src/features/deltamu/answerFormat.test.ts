@@ -11,6 +11,7 @@ const CUES = [
   "Format: simplified radical",
   "Format: exact value",
   "Format: exact radian",
+  "Format: evaluated exponent",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -48,6 +49,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "pi/6", formatConstraint: "exact-radian" })).toBe(
       "Format: exact radian",
+    );
+    expect(describeExpectedFormat({ answer: "8", formatConstraint: "evaluated-exponent" })).toBe(
+      "Format: evaluated exponent",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
@@ -89,6 +93,13 @@ describe("describeExpectedFormat", () => {
     expect(cue).not.toMatch(/\d/);
     expect(cue).not.toContain("sqrt");
     expect(cue).not.toContain("2");
+  });
+
+  it("names an evaluated exponent without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "12", formatConstraint: "evaluated-exponent" });
+    expect(cue).toBe("Format: evaluated exponent");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("12");
   });
 
   it("names an exact radian without leaking its digits", () => {

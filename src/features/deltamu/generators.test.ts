@@ -449,6 +449,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: simplified radical",
       "Format: exact value",
       "Format: exact radian",
+      "Format: evaluated exponent",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2567,6 +2568,68 @@ describe("mastery difficulty ramps", () => {
       const sine = generateProblem("unit-circle-radians", seed, 2, "unit-circle-sine");
       expect(sine.formatConstraint, `sine ${seed}`).toBe("exact-trig");
       expect(sine.formatConstraint, `sine ${seed}`).not.toBe("exact-radian");
+    }
+  }, 20_000);
+
+  it("requires an evaluated exponent on integer-exponent patterns only", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const exponentPatterns = new Set(["product-of-powers", "exponent-laws", "power-of-a-power"]);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 19, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (exponentPatterns.has(other.patternId ?? "")) {
+          expect(node.id, label).toBe("integer-exponents");
+          expect(other.formatConstraint, label).toBe("evaluated-exponent");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("evaluated-exponent");
+      }
+    }
+
+    const specs = [
+      { patternId: "product-of-powers", level: 1 as const },
+      { patternId: "exponent-laws", level: 2 as const },
+      { patternId: "power-of-a-power", level: 3 as const },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("integer-exponents", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-exponent");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated exponent");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "exponent-left-uncombined");
+        expect(slip?.answer, label).toMatch(/\d+[+*]?\d+/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expect(slip?.diagnosis ?? "", label).toMatch(/still an expression/);
+        expectCleanMath(slip?.diagnosis ?? "");
+        for (const accepted of [problem.answer, `n = ${problem.answer}`, `x^${problem.answer}`]) {
+          expect(
+            checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "exponent-left-uncombined",
+        );
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        const twin = generateFreshTwin(problem, 6000 + seed * 11 + spec.level);
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.formatConstraint, label).toBe("evaluated-exponent");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
     }
   }, 20_000);
 
