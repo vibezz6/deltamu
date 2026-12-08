@@ -2616,3 +2616,50 @@ export function buildDifferenceQuotient(rng: Rng): ProblemDraft {
     mistakePatterns: mistakes,
   };
 }
+
+/**
+ * Forced family for limits: cancel the removable factor, then substitute.
+ * The first `rng()` call picks `a` in [3, 8] so a fresh twin changes the numbers.
+ * `2` is excluded so `a^2` is never the same integer as `2a`.
+ */
+export function buildCanceledLimit(rng: Rng): ProblemDraft {
+  const a = Math.floor(rng() * (8 - 3 + 1)) + 3;
+  const answer = String(2 * a);
+  const stopped = `x + ${a}`;
+  const reported = String(a);
+  const mistakes: MistakePattern[] = [
+    {
+      id: "limit-plugged-hole",
+      answer: "0",
+      diagnosis:
+        "Plugging $x = a$ directly makes the denominator zero. Factor and cancel $(x - a)$ first, then substitute $x = a$.",
+    },
+    {
+      id: "limit-stopped-at-factor",
+      answer: stopped,
+      diagnosis:
+        "That is the simplified expression after canceling $(x - a)$, before taking the limit. Substitute $x = a$ to finish.",
+    },
+    {
+      id: "limit-reported-the-input",
+      answer: reported,
+      diagnosis:
+        "That is the approach value $a$, not the limit $2a$ after substituting $x = a$ into $x + a$.",
+    },
+  ];
+  return {
+    patternId: "canceled-limit",
+    formatConstraint: "canceled-quotient",
+    prompt: `Evaluate $\\lim_{x \\to ${a}} \\dfrac{x^2 - ${a * a}}{x - ${a}}$ as an integer, with no fraction remaining.`,
+    answer,
+    acceptableAnswers: [answer],
+    choices: shuffleDraft(rng, [answer, "0", stopped, reported]),
+    hint: `Factor $x^2 - ${a * a}$ as $(x - ${a})(x + ${a})$, cancel $(x - ${a})$ for $x \\neq ${a}$, then substitute $x = ${a}$.`,
+    steps: [
+      `$x^2 - ${a * a} = (x - ${a})(x + ${a})$.`,
+      `Cancel $(x - ${a})$ for $x \\neq ${a}$. The quotient equals $x + ${a}$.`,
+      `Substitute $x = ${a}$: $${a} + ${a} = ${answer}$.`,
+    ],
+    mistakePatterns: mistakes,
+  };
+}
