@@ -162,6 +162,19 @@ async function readSimplifiedRadical(page: Page): Promise<{ unsimplified: string
   };
 }
 
+/** Warm-up exponent prompts ask for the combined exponent of x^p * x^q. */
+async function readProductOfPowers(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/exponent of/i.test(text)) throw new Error(`Expected an exponent prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const powers = [...source.matchAll(/x\^\{(\d+)\}/g)];
+  if (powers.length < 2) throw new Error(`Unparsed product of powers: ${source}`);
+  const left = Number(powers[0]?.[1]);
+  const right = Number(powers[1]?.[1]);
+  return { unfinished: `${left}+${right}`, simplified: String(left + right) };
+}
+
 /** Warm-up radian prompts ask for 180° or 360° as a reduced multiple of pi. */
 async function readStraightRadians(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4397,6 +4410,59 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: exact radian")).toBeVisible();
 
       const twin = await readStraightRadians(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("exponent warm-up rejects an uncombined sum at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/integer-exponents");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated exponent")).toBeVisible();
+
+      const first = await readProductOfPowers(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/still an expression/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated exponent")).toBeVisible();
+
+      const twin = await readProductOfPowers(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");

@@ -26,6 +26,14 @@ function pair(x: number, y: number): string {
   return `(${x}, ${y})`;
 }
 
+export function uncombinedExponentSlip(expression: string): MistakePattern {
+  return {
+    id: "exponent-left-uncombined",
+    answer: expression,
+    diagnosis: "That value matches, but the exponent is still an expression. Write one integer.",
+  };
+}
+
 export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraRamp> {
   const { randInt, pick, makeChoices, attachMentor, formatLinear } = tools;
 
@@ -304,8 +312,10 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}}$.`,
           `The exponent is $${net}$.`,
         ],
+        formatConstraint: "evaluated-exponent",
       },
       [
+        uncombinedExponentSlip(`${p}+${q}`),
         {
           id: "multiplied-exponents",
           answer: String(p * q),
@@ -349,8 +359,10 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$(x^{${p}})^{${q}} = x^{${p} \\cdot ${q}} = x^{${product}}$.`,
           `Divide by $x^{${r}}$: $x^{${product}-${r}} = x^{${net}}$.`,
         ],
+        formatConstraint: "evaluated-exponent",
       },
       [
+        uncombinedExponentSlip(`${p}*${q}-${r}`),
         {
           id: "forgot-to-divide",
           answer: String(product),

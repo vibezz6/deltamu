@@ -4,7 +4,7 @@ import {
   createDepthGenerators,
   DEPTH_TARGET_SECONDS,
 } from "./depthGenerators";
-import { createAlgebraRamps } from "./algebraRamps";
+import { createAlgebraRamps, uncombinedExponentSlip } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
 import { createGeometryRamps } from "./geometryRamps";
 import {
@@ -1668,8 +1668,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Numerator: $x^{${p}} \\cdot x^{${q}} = x^{${p}+${q}} = x^{${p + q}}$.`,
           `Divide by $x^{${r}}$: $x^{${p + q}-${r}} = x^{${net}}$, so $n = ${net}$.`,
         ],
+        formatConstraint: "evaluated-exponent",
       },
       [
+        uncombinedExponentSlip(`${p}+${q}-${r}`),
         {
           id: "multiplied-exponents",
           answer: multiplied,

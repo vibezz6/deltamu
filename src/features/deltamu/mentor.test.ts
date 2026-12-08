@@ -664,6 +664,33 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("names an uncombined exponent and accepts the integer", () => {
+    const specs = [
+      { patternId: "product-of-powers", level: 1 as const },
+      { patternId: "exponent-laws", level: 2 as const },
+      { patternId: "power-of-a-power", level: 3 as const },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("integer-exponents", seed, spec.level, spec.patternId);
+        expect(problem.formatConstraint).toBe("evaluated-exponent");
+        expect(describeExpectedFormat(problem)).toBe("Format: evaluated exponent");
+        const slip = problem.mistakePatterns?.find((item) => item.id === "exponent-left-uncombined");
+        expect(slip).toBeTruthy();
+        expect(slip?.diagnosis ?? "").not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId).toBe("exponent-left-uncombined");
+        expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+        expect(diagnoseMistake(problem, `x^${problem.answer}`)).toBeNull();
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers)).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        ).toBe(false);
+        expectCleanMath(slip?.diagnosis ?? "");
+      }
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

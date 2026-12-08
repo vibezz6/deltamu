@@ -63,7 +63,8 @@ export type FormatConstraint =
   | "standard-complex"
   | "simplified-radical"
   | "exact-trig"
-  | "exact-radian";
+  | "exact-radian"
+  | "evaluated-exponent";
 
 /** A recognizable wrong answer, with a calm note on what slipped and why. */
 export interface MistakePattern {

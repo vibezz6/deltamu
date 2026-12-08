@@ -46,7 +46,11 @@ import type { GeneratedProblem } from "./types";
  *    "exact-radian" accepts pi, a whole multiple such as 2pi, or a reduced
  *    kpi/n, including π and \frac{2\pi}{3}. It rejects a decimal, an
  *    unreduced multiple, an explicit factor of 1, a denominator of 1, and
- *    a second wrap. Unconstrained checks still treat 2pi/2 as pi)
+ *    a second wrap. Unconstrained checks still treat 2pi/2 as pi.
+ *    "evaluated-exponent" accepts one integer, n = that integer, or x
+ *    raised to that integer. It rejects an uncombined sum or product,
+ *    a decimal, a leading zero, and a second wrap. Unconstrained checks
+ *    still treat 3+5 as 8)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -448,6 +452,31 @@ function isExactRadian(userRaw: string): boolean {
   return gcd(coeff, den) === 1;
 }
 
+function isPlainInteger(token: string): boolean {
+  return /^[+-]?(?:0|[1-9]\d*)$/.test(token);
+}
+
+/**
+ * One evaluated exponent: a plain integer, n = that integer, or x to that power.
+ * An uncombined sum or product, a decimal, a leading zero, and a second wrap
+ * stay unfinished.
+ */
+function isEvaluatedExponent(userRaw: string): boolean {
+  let s = stripOuter(userRaw).toLowerCase();
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\s+/g, "");
+  if (s.startsWith("+")) s = s.slice(1);
+  const peeled = peelOneBalancedOuter(s);
+  if (peeled !== s) s = peeled;
+  if (s.length === 0 || (s.startsWith("(") && s.endsWith(")"))) return false;
+  if (isPlainInteger(s)) return true;
+  const named = s.match(/^n=([+-]?(?:0|[1-9]\d*))$/);
+  if (named) return true;
+  const power = s.match(/^x\^(\{)?([+-]?(?:0|[1-9]\d*))(\})?$/);
+  if (!power) return false;
+  return Boolean(power[1]) === Boolean(power[3]);
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -462,6 +491,7 @@ function satisfiesFormatConstraint(
   if (constraint === "simplified-radical") return isSimplifiedRadical(userRaw);
   if (constraint === "exact-trig") return isExactTrig(userRaw);
   if (constraint === "exact-radian") return isExactRadian(userRaw);
+  if (constraint === "evaluated-exponent") return isEvaluatedExponent(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);
