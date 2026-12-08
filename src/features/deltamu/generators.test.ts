@@ -1452,7 +1452,8 @@ describe("mastery difficulty ramps", () => {
         }
         if (nodeId === "graphing-lines") {
           expect(warm.patternId).toBe("graph-equation");
-          expect(warm.answer).toMatch(/^[1-9]\d*x \+ [1-9]\d*$/);
+          expect(warm.answer).toMatch(/^(?:[2-9]\d*x|x) \+ [1-9]\d*$/);
+          expect(warm.answer).not.toMatch(/1x/);
           expect(hard.patternId).toBe("graph-read-y");
           expect(hard.prompt).toContain("$x = 3$");
           const points = [...hard.prompt.matchAll(/\((\d+), (\d+)\)/g)];
@@ -1541,14 +1542,12 @@ describe("mastery difficulty ramps", () => {
           expect(warm.patternId).toBe("compose-shifts");
           expect(warm.diagram).toBeUndefined();
           expect(warm.prompt).toContain("f(g(x))");
-          const shifts = [
-            ...warm.prompt.matchAll(/(\d+)x \+ (\d+)/g),
-          ];
+          const shifts = [...warm.prompt.matchAll(/(?<!\d)x \+ (\d+)/g)];
           expect(shifts, warm.prompt).toHaveLength(2);
-          expect(shifts[0]?.[1]).toBe("1");
-          expect(shifts[1]?.[1]).toBe("1");
-          const total = Number(shifts[0]?.[2]) + Number(shifts[1]?.[2]);
-          expect(warm.answer).toBe(`1x + ${total}`);
+          const total = Number(shifts[0]?.[1]) + Number(shifts[1]?.[1]);
+          expect(warm.answer).toBe(`x + ${total}`);
+          expect(warm.prompt).not.toMatch(/1x/);
+          expect(checkMathAnswer(`1x + ${total}`, warm.answer, warm.acceptableAnswers)).toBe(true);
           expect(hard.patternId).toBe("compose-twice");
           expect(hard.diagram).toBeUndefined();
           expect(hard.prompt).toContain("f(f(x))");
@@ -2783,6 +2782,26 @@ describe("mastery difficulty ramps", () => {
     expect([...(seen.get("2") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
     expect([...(seen.get("omitted") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
   }, 30_000);
+
+  it("writes a unit coefficient as x instead of 1x", () => {
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const warm = generateProblem("function-composition-inverses", seed, 1);
+      expect(warm.patternId, `compose ${seed}`).toBe("compose-shifts");
+      expect(warm.answer, warm.answer).toMatch(/^x \+ [1-9]\d*$/);
+      expect(warm.prompt).not.toMatch(/1x/);
+      expect(warm.answer).not.toMatch(/1x/);
+      for (const choice of warm.choices) expect(choice).not.toMatch(/1x/);
+      const total = Number(warm.answer.slice(4));
+      expect(checkMathAnswer(`1x + ${total}`, warm.answer, warm.acceptableAnswers)).toBe(true);
+      expect(checkMathAnswer(`1x+${total}`, warm.answer, warm.acceptableAnswers)).toBe(true);
+      expect(checkMathAnswer(`-x + ${total}`, warm.answer, warm.acceptableAnswers)).toBe(false);
+
+      const line = generateProblem("graphing-lines", seed, 1);
+      expect(line.answer).not.toMatch(/1x/);
+      expect(line.prompt).not.toMatch(/1x/);
+      expect(line.answer).toMatch(/^(?:[2-9]\d*x|x) \+ [1-9]\d*$/);
+    }
+  });
 
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);

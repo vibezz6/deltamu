@@ -162,6 +162,19 @@ async function readSimplifiedRadical(page: Page): Promise<{ unsimplified: string
   };
 }
 
+/** Warm-up composition prompts ask for f(x) = x + a and g(x) = x + b. */
+async function readShiftComposition(page: Page): Promise<string> {
+  const text = await promptText(page);
+  if (!/f\(g\(x\)\)/i.test(text)) throw new Error(`Expected a composition prompt: ${text}`);
+  if (/1x/.test(text)) throw new Error(`Unit slope still printed as 1x: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  if (/1x/.test(source)) throw new Error(`Unit slope still printed as 1x: ${source}`);
+  const shifts = [...source.matchAll(/x \+ (\d+)/g)];
+  if (shifts.length !== 2) throw new Error(`Unparsed shift composition: ${source}`);
+  return `x + ${Number(shifts[0]?.[1]) + Number(shifts[1]?.[1])}`;
+}
+
 /** Warm-up complex prompts ask for k(a + bi) written as a + bi. */
 async function readComplexScale(page: Page): Promise<{ unsimplified: string; simplified: string }> {
   const text = await promptText(page);
@@ -4121,7 +4134,7 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
-  test("radical-simplify review rejects an unsimplified root at desktop and phone", async ({
+  test("radical-simplify core practice rejects an unsimplified root at desktop and phone", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -4140,13 +4153,17 @@ test.describe("DeltaMu core UI", () => {
     }
 
     async function openRadicalSimplify() {
-      for (let attempt = 0; attempt < 12; attempt += 1) {
-        await page.goto("/session/rational-radical-expressions?mode=review");
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        await page.goto("/session/rational-radical-expressions");
+        await page.getByRole("button", { name: /start mastery practice/i }).click();
         await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+        await expect(page.getByText("Core", { exact: true })).toBeVisible();
         const text = await promptText(page);
-        if (/exact radical/i.test(text)) return;
+        if (!/exact radical/i.test(text)) continue;
+        if ((await page.getByText("Format: simplified radical").count()) === 0) continue;
+        if ((await promptText(page)) === text) return;
       }
-      throw new Error("radical-simplify did not appear in the core review pool");
+      throw new Error("radical-simplify did not appear in the core pool");
     }
 
     await seedLessonMastery(page, "rational-radical-expressions", 50);
@@ -4180,6 +4197,41 @@ test.describe("DeltaMu core UI", () => {
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("composition warm-up writes a unit slope as x at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+      expect(await page.locator("body").innerText()).not.toContain("1x");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/function-composition-inverses");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+      const answer = await readShiftComposition(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(answer);
+      await input.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }

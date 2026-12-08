@@ -72,9 +72,16 @@ function formatFrac(num: number, den: number): string {
   return `${sign < 0 ? "-" : ""}${n}/${d}`;
 }
 
+function linearTerm(coeff: number): string {
+  if (coeff === 1) return "x";
+  if (coeff === -1) return "-x";
+  return `${coeff}x`;
+}
+
 function formatLinear(coeff: number, constant: number): string {
-  if (constant === 0) return `${coeff}x`;
-  return `${coeff}x ${constant > 0 ? "+" : "-"} ${Math.abs(constant)}`;
+  const term = linearTerm(coeff);
+  if (constant === 0) return term;
+  return `${term} ${constant > 0 ? "+" : "-"} ${Math.abs(constant)}`;
 }
 
 /** Integer quotient when it divides evenly, otherwise a simplified fraction. */
@@ -119,7 +126,7 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
   // Type-aware fallback padding if distractors ever collide
   const ineqMatch = answer.match(/^([a-z])\s*(>=|<=|>|<)\s*(-?\d+)$/);
   const fracMatch = answer.match(/^(-?\d+)\/(\d+)$/);
-  const linMatch = answer.match(/^(-?\d+)x(?:\s*([+-])\s*(\d+))?$/);
+  const linMatch = answer.match(/^(?:(-?\d+)|(-))?x(?:\s*([+-])\s*(\d+))?$/);
   let pad = 1;
   while (pool.length < 4) {
     const num = Number(answer);
@@ -137,8 +144,8 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
       const alt = formatFrac(n, d + pad);
       cand = alt.includes("/") ? alt : `${n}/${d + pad + 1}`;
     } else if (linMatch) {
-      const a = Number(linMatch[1]);
-      const b = linMatch[3] ? (linMatch[2] === "-" ? -Number(linMatch[3]) : Number(linMatch[3])) : 0;
+      const a = linMatch[1] ? Number(linMatch[1]) : linMatch[2] === "-" ? -1 : 1;
+      const b = linMatch[4] ? (linMatch[3] === "-" ? -Number(linMatch[4]) : Number(linMatch[4])) : 0;
       cand = formatLinear(a + (pad % 2 === 0 ? 1 : 0), b + pad);
     } else {
       cand = `${answer} · alt ${pad}`;
