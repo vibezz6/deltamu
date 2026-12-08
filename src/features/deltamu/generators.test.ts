@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
 import { describeExpectedFormat } from "./answerFormat";
 import { checkMathAnswer } from "./answerCheck";
+import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import { formatChoiceToMath } from "./MathFormat";
 import type { DifficultyLevel } from "./difficulty";
 import { evaluateNumeric, sampleFunction } from "./mathEval";
@@ -39,6 +40,37 @@ const UPPER_NODE_IDS = [
   "determinants-inverses",
   "eigenvalues-transformations",
 ] as const;
+
+function unfactoredFromPrompt(prompt: string): string {
+  const match = prompt.match(/^Factor \$(.+)\$\.$/);
+  if (!match?.[1]) throw new Error(`Unparsed factor prompt: ${prompt}`);
+  return match[1];
+}
+
+/** Move the first term behind the next one so the slip is not a string copy. */
+function reorderedUnfactored(expr: string): string {
+  const linear = expr.match(/^(\d+)x \+ (\d+)$/);
+  if (linear) return `${linear[2]} + ${linear[1]}x`;
+
+  const difference = expr.match(/^x\^2 - (\d+)$/);
+  if (difference) return `-${difference[1]} + x^2`;
+
+  const trinomial = expr.match(/^(\d*)x\^2 ([+-]) (?:(\d+)x|x) ([+-]) (\d+)$/);
+  if (!trinomial) throw new Error(`Cannot reorder ${expr}`);
+  const lead = trinomial[1] ? `${trinomial[1]}x^2` : "x^2";
+  const midCoeff = trinomial[3] ?? "";
+  const mid =
+    trinomial[2] === "+"
+      ? midCoeff
+        ? `${midCoeff}x`
+        : "x"
+      : midCoeff
+        ? `-${midCoeff}x`
+        : "-x";
+  const constant = trinomial[4] === "+" ? trinomial[5]! : `-${trinomial[5]}`;
+  if (constant.startsWith("-")) return `${mid} + ${lead} - ${constant.slice(1)}`;
+  return `${mid} + ${lead} + ${constant}`;
+}
 
 function expectCleanMath(text: string) {
   for (const part of splitMath(text)) {
@@ -312,6 +344,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: simplified fraction",
       "Format: decimal",
       "Format: canceled quotient",
+      "Format: factored product",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -1140,10 +1173,21 @@ describe("mastery difficulty ramps", () => {
           ).toBe(true);
           expect(hard.mistakePatterns?.length ?? 0, hard.answer).toBeGreaterThanOrEqual(1);
           for (const mistake of hard.mistakePatterns ?? []) {
-            expect(
-              checkMathAnswer(mistake.answer, hard.answer, hard.acceptableAnswers),
-              `${mistake.answer} ~ ${hard.answer}`,
-            ).toBe(false);
+            const equivalent = checkMathAnswer(mistake.answer, hard.answer, hard.acceptableAnswers);
+            if (mistake.id === "left-unfactored") {
+              expect(equivalent, mistake.answer).toBe(true);
+              expect(
+                checkMathAnswer(
+                  mistake.answer,
+                  hard.answer,
+                  hard.acceptableAnswers,
+                  hard.formatConstraint,
+                ),
+                mistake.answer,
+              ).toBe(false);
+            } else {
+              expect(equivalent, `${mistake.answer} ~ ${hard.answer}`).toBe(false);
+            }
           }
           if (hard.diagram?.kind === "rectangle") {
             expect(hard.diagram.wLabel).toBe("?");
@@ -2116,6 +2160,73 @@ describe("mastery difficulty ramps", () => {
         }
       }
       expect([...seen].sort()).toEqual(["radical-simplify", "rational-cancel", "rational-product"]);
+    }
+  });
+
+  it("requires a factored product on every factoring-quadratics builder", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      if (node.id === "factoring-quadratics") continue;
+      for (const level of levels) {
+        const other = generateProblem(node.id, 7, level);
+        expect(other.formatConstraint, `${node.id} d${level ?? "omitted"}`).not.toBe(
+          "factored-product",
+        );
+      }
+    }
+
+    for (const level of levels) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem("factoring-quadratics", seed, level);
+        const label = `d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        const unfactored = unfactoredFromPrompt(problem.prompt);
+        const reordered = reorderedUnfactored(unfactored);
+        expect(problem.formatConstraint, label).toBe("factored-product");
+        expect(describeExpectedFormat(problem), label).toBe("Format: factored product");
+        expect(problem.mistakePatterns?.[0]?.id, label).toBe("left-unfactored");
+        expect(problem.mistakePatterns?.[0]?.answer, label).toBe(unfactored);
+        expect(
+          checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(true);
+        for (const accepted of problem.acceptableAnswers) {
+          expect(
+            checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+        }
+        expect(
+          checkMathAnswer(unfactored, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(checkMathAnswer(unfactored, problem.answer, problem.acceptableAnswers), label).toBe(true);
+        expect(reordered, label).not.toBe(unfactored);
+        if (/^x\^2 \+ (\d+)x \+ (\d+)$/.test(unfactored)) {
+          const parts = unfactored.match(/^x\^2 \+ (\d+)x \+ (\d+)$/);
+          expect(reordered, label).toBe(`${parts?.[1]}x + x^2 + ${parts?.[2]}`);
+        }
+        expect(diagnoseMistake(problem, unfactored)?.patternId, label).toBe("left-unfactored");
+        expect(diagnoseMistake(problem, reordered)?.patternId, label).toBe("left-unfactored");
+        expectCleanMath(diagnoseMistake(problem, unfactored)?.diagnosis ?? "");
+        expectCleanMath(diagnoseMistake(problem, reordered)?.diagnosis ?? "");
+
+        for (const mistake of problem.mistakePatterns ?? []) {
+          if (mistake.id === "left-unfactored") continue;
+          expect(
+            checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+
+        const twin = generateFreshTwin(problem, 5000 + seed * 10 + (level ?? 0));
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.formatConstraint, label).toBe("factored-product");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
     }
   });
 

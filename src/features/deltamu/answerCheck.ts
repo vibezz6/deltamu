@@ -24,7 +24,10 @@ import type { GeneratedProblem } from "./types";
  *    a reordering of the canonical place addends, each a single non-zero digit
  *    followed by zeros, so a collapsed integer or a partial collapse fails.
  *    "canceled-quotient" rejects any input that still contains /, ÷, ⁄, \frac,
- *    or \dfrac, including 4/1, before multi-variable equivalence runs)
+ *    or \dfrac, including 4/1, before multi-variable equivalence runs.
+ *    "factored-product" accepts two letter-containing factors (x+2)(x+3),
+ *    or a numeric GCF of 2 or more such as 3(2x+3), and rejects the expanded
+ *    polynomial, a single wrap, a factor of 1, and a power still inside a factor)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -194,6 +197,34 @@ function hasUncanceledQuotient(raw: string): boolean {
   return /[/÷⁄]|\\dfrac|\\frac/.test(raw);
 }
 
+/**
+ * A product of factors, not the expanded polynomial.
+ * Two parenthesized factors that each contain a letter, or a numeric GCF of 2 or more.
+ * Powers, nested parentheses, and a multiplier of 0 or 1 stay unfactored.
+ */
+function isFactoredProduct(userRaw: string): boolean {
+  let s = stripOuter(userRaw);
+  s = s.replace(/\\left|\\right|\\cdot|\\times/g, "");
+  s = s.replace(/[\s*·×]+/g, "");
+
+  const two = s.match(/^\(([^()^]+)\)\(([^()^]+)\)$/);
+  if (two) {
+    return /[a-zA-Z]/.test(two[1] ?? "") && /[a-zA-Z]/.test(two[2] ?? "");
+  }
+
+  const prefix = s.match(/^([1-9]\d*)\(([^()^]+)\)$/);
+  if (prefix) {
+    const k = Number(prefix[1]);
+    return k >= 2 && /[a-zA-Z]/.test(prefix[2] ?? "");
+  }
+  const suffix = s.match(/^\(([^()^]+)\)([1-9]\d*)$/);
+  if (suffix) {
+    const k = Number(suffix[2]);
+    return k >= 2 && /[a-zA-Z]/.test(suffix[1] ?? "");
+  }
+  return false;
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -202,6 +233,7 @@ function satisfiesFormatConstraint(
   if (!constraint) return true;
   if (constraint === "place-sum") return samePlaceSum(userRaw, canonical);
   if (constraint === "canceled-quotient") return !hasUncanceledQuotient(userRaw);
+  if (constraint === "factored-product") return isFactoredProduct(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

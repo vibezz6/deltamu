@@ -121,6 +121,41 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("\\frac{12}{1}", "12", ["12"], "canceled-quotient")).toBe(false);
   });
 
+  it("requires a product of factors and still accepts the expanded polynomial unconstrained", () => {
+    expect(checkMathAnswer("(x+2)(x+3)", "(x+2)(x+3)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("(x+3)(x+2)", "(x+2)(x+3)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("(x + 3)*(x + 2)", "(x+2)(x+3)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("(2x+1)(x+2)", "(2x+1)(x+2)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("(x-4)(x+4)", "(x-4)(x+4)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("3(2x+3)", "3(2x+3)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("(2x+3)3", "3(2x+3)", [], "factored-product")).toBe(true);
+    expect(checkMathAnswer("3*(2x+3)", "3(2x+3)", [], "factored-product")).toBe(true);
+
+    const rejected = [
+      ["x^2+5x+6", "(x+2)(x+3)"],
+      ["2x^2+5x+2", "(2x+1)(x+2)"],
+      ["x^2-16", "(x-4)(x+4)"],
+      ["6x+9", "3(2x+3)"],
+      ["(x^2+5x+6)", "(x+2)(x+3)"],
+      ["1(6x+9)", "3(2x+3)"],
+      ["(1)(x^2+5x+6)", "(x+2)(x+3)"],
+      ["((x+2)(x+3))", "(x+2)(x+3)"],
+      ["2(x^2+5x+6)", "(x+2)(x+3)"],
+      ["0(6x+9)", "6x+9"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "factored-product"), input).toBe(false);
+    }
+    expect(checkMathAnswer("x^2+5x+6", "(x+2)(x+3)")).toBe(true);
+    expect(checkMathAnswer("2x^2+5x+2", "(2x+1)(x+2)")).toBe(true);
+    expect(checkMathAnswer("x^2-16", "(x-4)(x+4)")).toBe(true);
+    expect(checkMathAnswer("6x+9", "3(2x+3)")).toBe(true);
+    expect(checkMathAnswer("(x^2+5x+6)", "(x+2)(x+3)")).toBe(true);
+    expect(checkMathAnswer("1(6x+9)", "6x+9")).toBe(true);
+    expect(checkMathAnswer("(1)(x^2+5x+6)", "x^2+5x+6")).toBe(true);
+    expect(checkMathAnswer("((x+2)(x+3))", "(x+2)(x+3)")).toBe(true);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);

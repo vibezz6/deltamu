@@ -109,6 +109,27 @@ export function createDepthGenerators(
   tools: DepthTools,
 ): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
+
+  function attachFactored(
+    patternId: string,
+    draft: ProblemDraft,
+    mistakes: MistakePattern[],
+    unfactored: string,
+  ): ProblemDraft {
+    draft.formatConstraint = "factored-product";
+    return attachMentor(
+      patternId,
+      draft,
+      [
+        {
+          id: "left-unfactored",
+          answer: unfactored,
+          diagnosis: `That is still $${unfactored}$. Factor it into a product of factors.`,
+        },
+        ...mistakes,
+      ],
+    );
+  }
   const geometryRamps = createGeometryRamps({
     randInt,
     pick,
@@ -133,7 +154,7 @@ export function createDepthGenerators(
     const answer = factored(p, q);
     const expr = quadTex(b, c);
     const flipped = factored(-p, -q);
-    return attachMentor(
+    return attachFactored(
       "factor-monic-trinomial",
       {
         prompt: `Factor $${expr}$.`,
@@ -162,6 +183,7 @@ export function createDepthGenerators(
           diagnosis: `Both constants were given minus signs. In $${expr}$ the numbers $${p}$ and $${q}$ are positive: they multiply to $${c}$ and add to $${b}$.`,
         },
       ],
+      expr,
     );
   }
 
@@ -175,7 +197,7 @@ export function createDepthGenerators(
     const answer = `(2x+${p})(x+${q})`;
     const flipped = `(2x-${p})(x-${q})`;
     const swapped = `(2x+${q})(x+${p})`;
-    return attachMentor(
+    return attachFactored(
       "factor-non-monic",
       {
         prompt: `Factor $${expr}$.`,
@@ -209,6 +231,7 @@ export function createDepthGenerators(
           diagnosis: `The $2$ was paired with the wrong constant. $(2x + ${p})(x + ${q})$ is the split whose cross terms add to $${middle}x$.`,
         },
       ],
+      expr,
     );
   }
 
@@ -220,7 +243,7 @@ export function createDepthGenerators(
     const reversed = `(x+${n})(x-${n})`;
     const bothMinus = `(x-${n})(x-${n})`;
     const bothPlus = `(x+${n})(x+${n})`;
-    return attachMentor(
+    return attachFactored(
       "factor-difference-of-squares",
       {
         prompt: `Factor $${expr}$.`,
@@ -253,6 +276,7 @@ export function createDepthGenerators(
           diagnosis: `$(x + ${n})^2$ expands to $x^2 + ${2 * n}x + ${square}$, which is not $${expr}$.`,
         },
       ],
+      expr,
     );
   }
 
@@ -281,7 +305,7 @@ export function createDepthGenerators(
     const reversed = `(${a}x+${b})${g}`;
     const missedConstant = `${g}(${a}x+${constant})`;
     const wrongFactor = `${g + 1}(${a}x+${b})`;
-    return attachMentor(
+    return attachFactored(
       "factor-gcf",
       {
         prompt: `Factor $${coeff}x + ${constant}$.`,
@@ -314,6 +338,7 @@ export function createDepthGenerators(
           diagnosis: `$${g + 1}$ is not the greatest common factor of $${coeff}$ and $${constant}$. The shared factor is $${g}$, which gives $${answer}$.`,
         },
       ],
+      `${coeff}x + ${constant}`,
     );
   }
 
@@ -550,7 +575,7 @@ export function createDepthGenerators(
       const flipped = factored(-fp, -fq);
       const oneSign = factored(fp, -fq);
       const expr = quadTex(b, c);
-      return attachMentor(
+      return attachFactored(
         "factor-monic-trinomial",
         {
           prompt: `Factor $${expr}$.`,
@@ -584,6 +609,7 @@ export function createDepthGenerators(
             diagnosis: `That pair multiplies to the constant $${c}$, but the two numbers do not add to the middle coefficient $${b}$. Both the product and the sum have to match before the trinomial is factored.`,
           },
         ],
+        expr,
       );
     },
 
