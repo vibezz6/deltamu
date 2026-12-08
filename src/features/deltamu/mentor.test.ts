@@ -275,6 +275,48 @@ describe("mentor mistake diagnosis", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it("names each interval-extremum slip on its own id", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const problem = generateProblem("derivative-applications", seed, 2, "interval-extremum");
+      expect(problem.patternId).toBe("interval-extremum");
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      seen.add(problem.prompt);
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips.map((item) => item.id)).toEqual([
+        "reported-critical-x",
+        "reported-the-other-extreme",
+        "reported-left-endpoint",
+      ]);
+      for (const mistake of slips) {
+        expect(
+          checkMathAnswer(
+            mistake.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            "canceled-quotient",
+          ),
+          `${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId).toBe(mistake.id);
+        expect(diagnoseMistake(problem, mistake.answer)?.diagnosis).toBe(mistake.diagnosis);
+        expect(mistake.diagnosis.length).toBeGreaterThan(40);
+        expectCleanMath(mistake.diagnosis);
+      }
+      for (let left = 0; left < slips.length; left += 1) {
+        for (let right = left + 1; right < slips.length; right += 1) {
+          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
+          expect(checkMathAnswer(slips[left]!.answer, problem.answer, problem.acceptableAnswers)).toBe(
+            false,
+          );
+        }
+      }
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expectCleanMath(problem.prompt);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
@@ -399,6 +441,25 @@ describe("fresh twin problems", () => {
       expect(checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint)).toBe(
         true,
       );
+    }
+  });
+
+  it("keeps an interval-extremum fresh twin on the same pattern with a new prompt", () => {
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("derivative-applications", seed, level, "interval-extremum");
+        const twin = generateFreshTwin(problem, 900 + level * 20 + seed);
+        expect(twin.nodeId).toBe("derivative-applications");
+        expect(twin.patternId).toBe("interval-extremum");
+        expect(twin.formatConstraint).toBe("canceled-quotient");
+        expect(twin.difficulty).toBe(level);
+        expect(twin.prompt).not.toBe(problem.prompt);
+        expect(twin.graphPreset).toBeUndefined();
+        expect(twin.diagram).toBeUndefined();
+        expect(
+          checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint),
+        ).toBe(true);
+      }
     }
   });
 

@@ -11,6 +11,7 @@ import {
   buildBothBoundsIntegral,
   buildCanceledLimit,
   buildDifferenceQuotient,
+  buildIntervalExtremum,
   createUpperGenerators,
   UPPER_TARGET_SECONDS,
 } from "./upperGenerators";
@@ -2297,6 +2298,7 @@ const FORCED_PATTERN_NODE: Record<string, string> = {
   "difference-quotient": "derivatives-power-chain",
   "canceled-limit": "limits-continuity",
   "ftc-both-bounds": "definite-integrals",
+  "interval-extremum": "derivative-applications",
 };
 
 function finishProblem(
@@ -2344,6 +2346,9 @@ function generateForced(
   }
   if (patternId === "ftc-both-bounds") {
     return finishProblem(nodeId, seed, difficulty, buildBothBoundsIntegral(createRng(seed)));
+  }
+  if (patternId === "interval-extremum") {
+    return finishProblem(nodeId, seed, difficulty, buildIntervalExtremum(createRng(seed)));
   }
   const build = forcedFoundationDrafts[patternId as keyof typeof forcedFoundationDrafts];
   if (!build) return null;

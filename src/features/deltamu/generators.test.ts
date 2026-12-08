@@ -1858,6 +1858,148 @@ describe("mastery difficulty ramps", () => {
     expect(prompts.size).toBeGreaterThanOrEqual(2);
   });
 
+  it("forces an interval extremum without touching the unfiltered derivative-applications pools", () => {
+    for (const level of [undefined, 1, 2, 3] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const omitted =
+          level === undefined
+            ? generateProblem("derivative-applications", seed)
+            : generateProblem("derivative-applications", seed, level);
+        expect(omitted.patternId, `d${level ?? "omitted"} seed ${seed}`).not.toBe("interval-extremum");
+        expect(omitted.formatConstraint).not.toBe("canceled-quotient");
+        if (level === 1) expect(omitted.patternId).toBe("vertex-x");
+      }
+    }
+
+    const asks = new Set<string>();
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 16; seed += 1) {
+        const problem = generateProblem("derivative-applications", seed, level, "interval-extremum");
+        expect(problem.id).toBe(`derivative-applications-d${level}-${seed.toString(36)}`);
+        expect(problem.difficulty).toBe(level);
+        expect(problem.patternId).toBe("interval-extremum");
+        expect(problem.formatConstraint).toBe("canceled-quotient");
+        expect(problem.graphPreset).toBeUndefined();
+        expect(problem.diagram).toBeUndefined();
+        expect(describeExpectedFormat(problem)).toBe("Format: canceled quotient");
+
+        const parsed = problem.prompt.match(
+          /Find the absolute \$\\text\{(maximum|minimum)\}\$ value of \$f\(x\) = x\^2 - (\d+)x \+ (\d+)\$ on the closed interval \$\[0, (\d+)\]\$ as an integer, with no fraction remaining\./,
+        );
+        expect(parsed, problem.prompt).toBeTruthy();
+        const ask = parsed?.[1];
+        const s = Number(parsed?.[2]);
+        const c = Number(parsed?.[3]);
+        const right = Number(parsed?.[4]);
+        expect(ask === "maximum" || ask === "minimum").toBe(true);
+        asks.add(ask ?? "");
+        expect([4, 6, 8, 10]).toContain(s);
+        expect(c).toBe((s * s) / 4 + s / 2 + 1);
+        expect(right).toBe(s + 1);
+        const criticalX = s / 2;
+        const criticalVal = s / 2 + 1;
+        const leftVal = c;
+        const rightVal = right * right - s * right + c;
+        expect(criticalX).toBeLessThan(criticalVal);
+        expect(criticalVal).toBeLessThan(leftVal);
+        expect(leftVal).toBeLessThan(rightVal);
+        const answerNum = ask === "maximum" ? rightVal : criticalVal;
+        const otherExtreme = ask === "maximum" ? criticalVal : rightVal;
+        expect(problem.answer).toBe(String(answerNum));
+        expect(problem.acceptableAnswers).toEqual([String(answerNum)]);
+
+        expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+          "reported-critical-x",
+          "reported-the-other-extreme",
+          "reported-left-endpoint",
+        ]);
+        expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+          String(criticalX),
+          String(otherExtreme),
+          String(leftVal),
+        ]);
+        expect(problem.mistakePatterns?.[0]?.diagnosis).toMatch(/where the extremum happens/);
+        expect(problem.mistakePatterns?.[0]?.diagnosis).toMatch(/both endpoints/);
+        if (ask === "maximum") {
+          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/low point/);
+          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/higher endpoint/);
+        } else {
+          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/endpoint exceeds/);
+          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/upward parabola/);
+          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/minimum/);
+        }
+        expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/x = 0/);
+        expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/neither extreme/);
+        expect(new Set(problem.choices).size).toBe(4);
+        expect(new Set(problem.choices)).toEqual(
+          new Set([String(answerNum), String(criticalX), String(otherExtreme), String(leftVal)]),
+        );
+        expect(problem.steps).toHaveLength(3);
+        expect(problem.hint).toContain(`2x - ${s} = 0`);
+        expect(problem.hint).toContain("f(0)");
+        expect(problem.hint).toContain(`f(${criticalX})`);
+        expect(problem.hint).toContain(`f(${right})`);
+        expect(problem.steps[0]).toContain(`2x - ${s} = 0`);
+        expect(problem.steps[1]).toContain(`f(0) = ${leftVal}`);
+        expect(problem.steps[1]).toContain(`f(${criticalX}) = ${criticalVal}`);
+        expect(problem.steps[1]).toContain(`f(${right}) = ${rightVal}`);
+        expect(problem.steps[2]).toContain(ask);
+        expect(problem.steps[2]).toContain(String(answerNum));
+        expectCleanMath(problem.prompt);
+        expectCleanMath(problem.hint);
+        for (const step of problem.steps) expectCleanMath(step);
+
+        expect(
+          checkMathAnswer(
+            problem.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(true);
+        expect(
+          checkMathAnswer(
+            `${problem.answer}/1`,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        expect(
+          checkMathAnswer(
+            `\\frac{${problem.answer}}{1}`,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+
+        const slips = problem.mistakePatterns ?? [];
+        const values = [problem.answer, ...slips.map((item) => item.answer)];
+        expect(new Set(values).size).toBe(4);
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length).toBeGreaterThan(40);
+          expect(
+            checkMathAnswer(
+              mistake.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+          ).toBe(false);
+          expectCleanMath(mistake.diagnosis);
+        }
+        for (let left = 0; left < values.length; left += 1) {
+          for (let right = left + 1; right < values.length; right += 1) {
+            expect(checkMathAnswer(values[left]!, values[right]!)).toBe(false);
+            expect(checkMathAnswer(values[right]!, values[left]!)).toBe(false);
+          }
+        }
+      }
+    }
+    expect([...asks].sort()).toEqual(["maximum", "minimum"]);
+  });
+
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
     expect(batch).toHaveLength(4);
