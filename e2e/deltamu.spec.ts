@@ -45,6 +45,21 @@ async function readSimplifiedFraction(page: Page): Promise<string> {
   return `${numerator}/${denominator}`;
 }
 
+/** Both-bounds FTC prompts ask for b^{n+1} - a^{n+1} with a nonzero lower limit. */
+async function readBothBoundsIntegral(page: Page): Promise<string> {
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\\int_\{(\d+)\}\^\{(\d+)\} (\d+)x(?:\^(\d+))?\\,dx/);
+  if (!match) throw new Error(`Unparsed both-bounds integral: ${source}`);
+  const lower = Number(match[1]);
+  const upper = Number(match[2]);
+  const coeff = Number(match[3]);
+  const power = match[4] ? Number(match[4]) : 1;
+  if (lower === 0) throw new Error(`Lower limit is zero: ${source}`);
+  if (coeff !== power + 1) throw new Error(`Integrand coefficient is not the new exponent: ${source}`);
+  return String(upper ** (power + 1) - lower ** (power + 1));
+}
+
 /** Place-value prompts ask for one digit's value inside a 4-digit number. */
 async function readPlaceValueAnswer(page: Page): Promise<string> {
   const text = await promptText(page);
@@ -3434,6 +3449,54 @@ test.describe("DeltaMu core UI", () => {
       await page.goto("/session/limits-continuity?mode=review");
       await expect(page.getByText(/spaced review/i)).toBeVisible();
       await missTheHole();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("definite-integrals lesson grades both FTC bounds at desktop and phone", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/definite-integrals");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      await expect(answer).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      const opener = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+      expect(opener.join(" ")).toMatch(/\\int_\{[1-9]/);
+      await readBothBoundsIntegral(page);
+
+      await answer.fill("8/1");
+      await answer.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await assertClean(size);
+
+      const missed = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin" }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(missed);
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      const exact = await readBothBoundsIntegral(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(exact);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }
 

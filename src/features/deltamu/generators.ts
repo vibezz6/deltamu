@@ -8,6 +8,7 @@ import { createAlgebraRamps } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
 import { createGeometryRamps } from "./geometryRamps";
 import {
+  buildBothBoundsIntegral,
   buildCanceledLimit,
   buildDifferenceQuotient,
   createUpperGenerators,
@@ -2295,6 +2296,7 @@ const FORCED_PATTERN_NODE: Record<string, string> = {
   "equivalent-numerator": "fraction-meaning",
   "difference-quotient": "derivatives-power-chain",
   "canceled-limit": "limits-continuity",
+  "ftc-both-bounds": "definite-integrals",
 };
 
 function finishProblem(
@@ -2339,6 +2341,9 @@ function generateForced(
   }
   if (patternId === "canceled-limit") {
     return finishProblem(nodeId, seed, difficulty, buildCanceledLimit(createRng(seed)));
+  }
+  if (patternId === "ftc-both-bounds") {
+    return finishProblem(nodeId, seed, difficulty, buildBothBoundsIntegral(createRng(seed)));
   }
   const build = forcedFoundationDrafts[patternId as keyof typeof forcedFoundationDrafts];
   if (!build) return null;

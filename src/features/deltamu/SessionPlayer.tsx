@@ -101,6 +101,7 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
 const FORCED_OPENER_PATTERN: Record<string, string> = {
   "derivatives-power-chain": "difference-quotient",
   "limits-continuity": "canceled-limit",
+  "definite-integrals": "ftc-both-bounds",
 };
 
 const EMPTY_PROBLEM: GeneratedProblem = {
