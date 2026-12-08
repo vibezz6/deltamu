@@ -3502,4 +3502,78 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("an unassisted limits lapse shows Review next for rescued prerequisites", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const now = Date.now();
+    const day = 86_400_000;
+    const mastered = (nodeId: string) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 30,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now,
+      dueAt: now + 7 * day,
+      avgResponseMs: 4000,
+      updatedAt: now,
+      everMastered: true,
+    });
+    const backup = {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "rational-radical-expressions": mastered("rational-radical-expressions"),
+        "function-composition-inverses": mastered("function-composition-inverses"),
+        "limits-continuity": mastered("limits-continuity"),
+      },
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    };
+
+    await page.goto("/settings");
+    const mathImport = page.locator("#deltamu-import-file");
+    await expect(mathImport.locator("xpath=..").getByRole("button", { name: "Import backup" })).toBeVisible();
+    await mathImport.setInputFiles({
+      name: "deltamu-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByRole("status")).toContainText(/Restored backup/);
+
+    await page.goto("/session/limits-continuity?mode=review");
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    await answer.fill("0");
+    await answer.press("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await expect(
+      page.getByText("Review next: Radicals & Rationals, Composition & Inverses."),
+    ).toBeVisible();
+
+    for (const size of [
+      { width: 375, height: 844 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/today");
+      await expect(
+        page.locator('a[href="/session/rational-radical-expressions?mode=review"]'),
+      ).toBeVisible();
+      await expect(
+        page.locator('a[href="/session/function-composition-inverses?mode=review"]'),
+      ).toBeVisible();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

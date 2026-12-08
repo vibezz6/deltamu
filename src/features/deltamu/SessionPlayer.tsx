@@ -68,6 +68,7 @@ interface FeedbackState {
   userAnswer: string;
   fireCredited: string[];
   assisted: boolean;
+  rescuedTitles?: string[];
 }
 
 const PACE_LABELS: Record<FluencyBand, string> = {
@@ -364,6 +365,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       }
 
       setStepCursor(1);
+      const rescuedTitles: string[] = [];
+      if (!correct && outcome.rescuedNodeIds.length > 0) {
+        for (const id of outcome.rescuedNodeIds) {
+          const title = getNode(id)?.shortTitle.trim() ?? "";
+          if (!title || rescuedTitles.includes(title)) continue;
+          rescuedTitles.push(title);
+        }
+      }
       setFeedback({
         correct,
         fluency: outcome.fluency,
@@ -373,6 +382,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         userAnswer: rawInput,
         fireCredited: outcome.fireCreditedNodeIds,
         assisted,
+        ...(rescuedTitles.length > 0 ? { rescuedTitles } : {}),
       });
     },
     [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, isSlips, problem, state],
@@ -1489,6 +1499,12 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
               {attemptMemoryLine ? (
                 <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">{attemptMemoryLine}</p>
+              ) : null}
+
+              {!feedback.correct && feedback.rescuedTitles && feedback.rescuedTitles.length > 0 ? (
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+                  {`Review next: ${feedback.rescuedTitles.join(", ")}.`}
+                </p>
               ) : null}
 
               {feedback.correct && feedback.assisted ? (

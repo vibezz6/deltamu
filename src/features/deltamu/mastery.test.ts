@@ -5,6 +5,7 @@ import {
   recordAttempt,
   retrievability,
 } from "./mastery";
+import type { NodeMastery } from "./types";
 
 describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
   it("masters a concept faster on fast accurate answers and drops on misses", () => {
@@ -438,5 +439,204 @@ describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
     expect(assistedLapse.updatedNode.status).toBe("learning");
     expect(assistedLapse.updatedNode.everMastered).toBe(true);
     expect(assistedLapse.fireCreditedNodeIds).toEqual([]);
+  });
+});
+
+const RESCUE_DAY = 86_400_000;
+const LIMIT_PARENTS = ["rational-radical-expressions", "function-composition-inverses"] as const;
+
+function masteredAt(
+  nodeId: string,
+  now: number,
+  overrides: Partial<NodeMastery> = {},
+): NodeMastery {
+  return {
+    nodeId,
+    status: "mastered",
+    masteryScore: 100,
+    stabilityDays: 30,
+    reps: 4,
+    lapses: 2,
+    lastReviewedAt: now,
+    dueAt: now + 7 * RESCUE_DAY,
+    avgResponseMs: 4000,
+    updatedAt: now - RESCUE_DAY,
+    everMastered: true,
+    ...overrides,
+  };
+}
+
+describe("downward FIRe prerequisite rescue", () => {
+  it("pulls both fresh parents due on an unassisted limits lapse without dropping mastery", () => {
+    const now = 20_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const lapse = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+
+    expect(lapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+    expect(lapse.state.updatedAt).toBe(now);
+    expect(lapse.updatedNode.status).toBe("learning");
+    expect(lapse.updatedNode.masteryScore).toBe(80);
+    expect(lapse.fireCreditedNodeIds).toEqual([]);
+
+    for (const id of LIMIT_PARENTS) {
+      const rec = lapse.state.mastery[id]!;
+      const before = state.mastery[id]!;
+      expect(rec.status).toBe("mastered");
+      expect(rec.masteryScore).toBe(100);
+      expect(rec.lapses).toBe(before.lapses);
+      expect(rec.reps).toBe(before.reps);
+      expect(rec.everMastered).toBe(true);
+      expect(rec.avgResponseMs).toBe(before.avgResponseMs);
+      expect(rec.stabilityDays).toBe(1);
+      expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
+      expect(rec.dueAt).toBeLessThanOrEqual(now);
+      expect(rec.updatedAt).toBe(now);
+      expect(retrievability(rec, now)).toBeLessThan(0.78);
+    }
+  });
+
+  it("does not touch parents on an assisted miss", () => {
+    const now = 21_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const assisted = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      assisted: true,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+
+    expect(assisted.rescuedNodeIds).toEqual([]);
+    expect(assisted.updatedNode.status).toBe("learning");
+    expect(assisted.updatedNode.masteryScore).toBe(80);
+    for (const id of LIMIT_PARENTS) {
+      expect(assisted.state.mastery[id]).toBe(state.mastery[id]);
+    }
+  });
+
+  it("leaves an already-due parent unchanged", () => {
+    const now = 22_000_000_000;
+    const state = createInitialState(now);
+    state.mastery["limits-continuity"] = masteredAt("limits-continuity", now);
+    state.mastery["rational-radical-expressions"] = masteredAt("rational-radical-expressions", now, {
+      lastReviewedAt: now,
+      stabilityDays: 30,
+      dueAt: now,
+    });
+    state.mastery["function-composition-inverses"] = masteredAt(
+      "function-composition-inverses",
+      now,
+      {
+        stabilityDays: 1,
+        lastReviewedAt: now - 3 * RESCUE_DAY,
+        dueAt: now + 7 * RESCUE_DAY,
+      },
+    );
+    expect(retrievability(state.mastery["rational-radical-expressions"], now)).toBeGreaterThanOrEqual(
+      0.78,
+    );
+    expect(retrievability(state.mastery["function-composition-inverses"], now)).toBeLessThan(0.78);
+
+    const lapse = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+
+    expect(lapse.rescuedNodeIds).toEqual([]);
+    expect(lapse.state.mastery["rational-radical-expressions"]).toBe(
+      state.mastery["rational-radical-expressions"],
+    );
+    expect(lapse.state.mastery["function-composition-inverses"]).toBe(
+      state.mastery["function-composition-inverses"],
+    );
+  });
+
+  it("returns no rescued nodes for a root unassisted miss", () => {
+    const now = 23_000_000_000;
+    const state = createInitialState(now);
+    state.mastery["place-value"] = masteredAt("place-value", now);
+
+    const lapse = recordAttempt(state, "place-value", {
+      correct: false,
+      responseMs: 8_000,
+      kind: "review",
+      now,
+    });
+
+    expect(lapse.rescuedNodeIds).toEqual([]);
+    expect(lapse.updatedNode.status).toBe("learning");
+    expect(lapse.updatedNode.masteryScore).toBe(80);
+  });
+
+  it("schedules the parents again after a fast remaster and a second unassisted miss", () => {
+    const now = 24_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const first = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+    expect(first.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+
+    const now2 = now + 60_000;
+    const remastered = recordAttempt(first.state, "limits-continuity", {
+      correct: true,
+      responseMs: 8_000,
+      kind: "lesson",
+      now: now2,
+    });
+    expect(remastered.newlyMastered).toBe(true);
+    expect(remastered.rescuedNodeIds).toEqual([]);
+    expect(remastered.updatedNode.status).toBe("mastered");
+    for (const id of LIMIT_PARENTS) {
+      const parent = remastered.state.mastery[id]!;
+      expect(parent.status).toBe("mastered");
+      expect(parent.dueAt).toBeGreaterThan(now2);
+      expect(retrievability(parent, now2)).toBeGreaterThanOrEqual(0.78);
+    }
+
+    const now3 = now2 + 60_000;
+    const second = recordAttempt(remastered.state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now: now3,
+    });
+    expect(second.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+    expect(second.updatedNode.status).toBe("learning");
+    expect(second.updatedNode.masteryScore).toBe(80);
+    for (const id of LIMIT_PARENTS) {
+      const parent = second.state.mastery[id]!;
+      const before = state.mastery[id]!;
+      expect(parent.status).toBe("mastered");
+      expect(parent.masteryScore).toBe(100);
+      expect(parent.lapses).toBe(before.lapses);
+      expect(parent.reps).toBe(before.reps);
+      expect(parent.stabilityDays).toBe(1);
+      expect(parent.lastReviewedAt).toBe(now3 - 2 * RESCUE_DAY);
+      expect(parent.dueAt).toBe(now3);
+      expect(parent.updatedAt).toBe(now3);
+      expect(retrievability(parent, now3)).toBeLessThan(0.78);
+    }
   });
 });
