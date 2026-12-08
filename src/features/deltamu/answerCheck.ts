@@ -22,7 +22,9 @@ import type { GeneratedProblem } from "./types";
  *    still requires a plain integer. "decimal" rejects mixed numbers and
  *    fraction inputs like 1/4 and 1÷4; ÷ counts as /. "place-sum" accepts only
  *    a reordering of the canonical place addends, each a single non-zero digit
- *    followed by zeros, so a collapsed integer or a partial collapse fails)
+ *    followed by zeros, so a collapsed integer or a partial collapse fails.
+ *    "canceled-quotient" rejects any input that still contains /, ÷, ⁄, \frac,
+ *    or \dfrac, including 4/1, before multi-variable equivalence runs)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -187,6 +189,11 @@ function samePlaceSum(userRaw: string, canonical: string): boolean {
   return userTerms.every((term, index) => term === canonTerms[index]);
 }
 
+/** A fraction bar is still present, so the quotient has not been canceled. */
+function hasUncanceledQuotient(raw: string): boolean {
+  return /[/÷⁄]|\\dfrac|\\frac/.test(raw);
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -194,6 +201,7 @@ function satisfiesFormatConstraint(
 ): boolean {
   if (!constraint) return true;
   if (constraint === "place-sum") return samePlaceSum(userRaw, canonical);
+  if (constraint === "canceled-quotient") return !hasUncanceledQuotient(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

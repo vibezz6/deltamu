@@ -71,7 +71,7 @@ export interface GeneratedProblem {
   hint: string;
   steps: string[];
   targetSeconds: number;
-  formatConstraint?: "simplified-fraction" | "decimal" | "place-sum";
+  formatConstraint?: "simplified-fraction" | "decimal" | "place-sum" | "canceled-quotient";
   /** Same-move family so a fresh twin keeps the identical pattern. */
   patternId?: string;
   /** Known slips for this exact problem, most specific first. */

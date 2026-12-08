@@ -1522,6 +1522,127 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
+  it("forces a canceled difference quotient without touching the unfiltered derivative pools", () => {
+    const legacy = [
+      {
+        seed: 1,
+        patternId: "power-rule-at-point",
+        prompt: "If $f(x) = x^{3}$, what is $f'(3)$?",
+        answer: "27",
+      },
+      {
+        seed: 17,
+        patternId: "chain-rule-point",
+        prompt: "If $f(x) = (x^2 + 3)^2$, what is $f'(1)$?",
+        answer: "16",
+      },
+      {
+        seed: 42,
+        patternId: "power-rule-at-point",
+        prompt: "If $f(x) = 2x^{4}$, what is $f'(3)$?",
+        answer: "216",
+      },
+    ] as const;
+
+    for (const row of legacy) {
+      const omitted = generateProblem("derivatives-power-chain", row.seed);
+      expect(omitted.patternId).toBe(row.patternId);
+      expect(omitted.prompt).toBe(row.prompt);
+      expect(omitted.answer).toBe(row.answer);
+      expect(omitted.formatConstraint).toBeUndefined();
+      expect(omitted).not.toHaveProperty("difficulty");
+
+      const warm = generateProblem("derivatives-power-chain", row.seed, 1);
+      expect(warm.patternId).toBe("power-rule");
+      expect(warm.formatConstraint).toBeUndefined();
+      expect(warm.prompt).toContain("\\dfrac{d}{dx}");
+      expect(warm.patternId).not.toBe("difference-quotient");
+
+      const hard = generateProblem("derivatives-power-chain", row.seed, 3);
+      expect(hard.formatConstraint).toBeUndefined();
+      expect(hard.patternId).not.toBe("difference-quotient");
+      expect(["chain-rule-point", "product-rule-point", "quotient-rule-point"]).toContain(
+        hard.patternId,
+      );
+    }
+
+    const families = new Set<string>();
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 16; seed += 1) {
+        const problem = generateProblem(
+          "derivatives-power-chain",
+          seed,
+          level,
+          "difference-quotient",
+        );
+        expect(problem.id).toBe(`derivatives-power-chain-d${level}-${seed.toString(36)}`);
+        expect(problem.difficulty).toBe(level);
+        expect(problem.patternId).toBe("difference-quotient");
+        expect(problem.formatConstraint).toBe("canceled-quotient");
+        expect(problem.graphPreset).toBeUndefined();
+        expect(problem.diagram).toBeUndefined();
+        expect(describeExpectedFormat(problem)).toBe("Format: canceled quotient");
+        expect(problem.steps.length).toBeGreaterThanOrEqual(4);
+        expect(problem.steps.join(" ")).toMatch(/Expand/);
+        expect(problem.steps.join(" ")).toMatch(/Subtract/);
+        expect(problem.steps.join(" ")).toMatch(/[Cc]ancel/);
+        expectCleanMath(problem.prompt);
+        expectCleanMath(problem.hint);
+        for (const step of problem.steps) expectCleanMath(step);
+        expect(new Set(problem.choices).size).toBe(4);
+        expect(problem.choices).toContain(problem.answer);
+
+        if (problem.prompt.includes("x^2")) {
+          families.add("quadratic");
+          const coeff = problem.prompt.match(/x\^2(?: \+ (\d+)x)?/);
+          expect(coeff, problem.prompt).toBeTruthy();
+          const b = coeff?.[1] ? Number(coeff[1]) : 0;
+          expect(b).toBeGreaterThanOrEqual(0);
+          expect(b).toBeLessThanOrEqual(5);
+          const answer = b === 0 ? "2x + h" : `2x + h + ${b}`;
+          const dropped = b === 0 ? "2x" : `2x + ${b}`;
+          const undivided = b === 0 ? "2xh + h^2" : `2xh + h^2 + ${b}h`;
+          expect(problem.answer).toBe(answer);
+          expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+            "0",
+            dropped,
+            undivided,
+          ]);
+        } else {
+          families.add("linear");
+          const parsed = problem.prompt.match(/f\(x\) = (\d+)x \+ (\d+)/);
+          expect(parsed, problem.prompt).toBeTruthy();
+          const m = Number(parsed?.[1]);
+          const b = Number(parsed?.[2]);
+          expect(m).toBeGreaterThanOrEqual(2);
+          expect(m).toBeLessThanOrEqual(6);
+          expect(b).toBeGreaterThanOrEqual(1);
+          expect(b).toBeLessThanOrEqual(8);
+          expect(problem.answer).toBe(String(m));
+          expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+            "0",
+            `${m}h`,
+            `${m}x + ${b}`,
+          ]);
+        }
+
+        for (const mistake of problem.mistakePatterns ?? []) {
+          expect(mistake.diagnosis.length).toBeGreaterThan(40);
+          expect(
+            checkMathAnswer(
+              mistake.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+          ).toBe(false);
+          expectCleanMath(mistake.diagnosis);
+        }
+      }
+    }
+    expect([...families].sort()).toEqual(["linear", "quadratic"]);
+  });
+
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
     expect(batch).toHaveLength(4);

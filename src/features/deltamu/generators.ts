@@ -7,7 +7,11 @@ import {
 import { createAlgebraRamps } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
 import { createGeometryRamps } from "./geometryRamps";
-import { createUpperGenerators, UPPER_TARGET_SECONDS } from "./upperGenerators";
+import {
+  buildDifferenceQuotient,
+  createUpperGenerators,
+  UPPER_TARGET_SECONDS,
+} from "./upperGenerators";
 import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
 
@@ -2288,6 +2292,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
 const FORCED_PATTERN_NODE: Record<string, string> = {
   "place-value-expanded": "place-value",
   "equivalent-numerator": "fraction-meaning",
+  "difference-quotient": "derivatives-power-chain",
 };
 
 function finishProblem(
@@ -2327,6 +2332,9 @@ function generateForced(
   patternId: string,
 ): GeneratedProblem | null {
   if (FORCED_PATTERN_NODE[patternId] !== nodeId) return null;
+  if (patternId === "difference-quotient") {
+    return finishProblem(nodeId, seed, difficulty, buildDifferenceQuotient(createRng(seed)));
+  }
   const build = forcedFoundationDrafts[patternId as keyof typeof forcedFoundationDrafts];
   if (!build) return null;
   return finishProblem(nodeId, seed, difficulty, build(createRng(seed)));

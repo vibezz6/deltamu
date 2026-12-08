@@ -77,6 +77,31 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("5082", canonical)).toBe(true);
   });
 
+  it("rejects an uncanceled quotient and still grades a canceled multi-variable quotient", () => {
+    const m = 4;
+    expect(checkMathAnswer(String(m), String(m), [], "canceled-quotient")).toBe(true);
+    expect(checkMathAnswer(`${m}/1`, String(m), [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer(`${m}÷1`, String(m), [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer(`${m}⁄1`, String(m), [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer(`\\frac{${m}}{1}`, String(m), [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer(`\\dfrac{${m}}{1}`, String(m), [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer(`${m}/1`, String(m))).toBe(true);
+
+    const canonical = "2x + h";
+    for (const accepted of ["2x+h", "h+2x", "2*x+h", "(2x+h)", "2x + h"]) {
+      expect(checkMathAnswer(accepted, canonical, [], "canceled-quotient"), accepted).toBe(true);
+    }
+    expect(checkMathAnswer("((2x+h)*h)/h", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("(2xh + h^2)/h", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("\\frac{2x+h}{1}", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("\\dfrac{((2x+h)*h)}{h}", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("2x", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("0", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("4/1", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("2x+b", canonical, [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("((2x+h)*h)/h", canonical)).toBe(true);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
