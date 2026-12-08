@@ -6,6 +6,7 @@ const CUES = [
   "Format: simplified fraction",
   "Format: decimal",
   "Format: factored product",
+  "Format: expanded polynomial",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -28,6 +29,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "(x+2)(x+3)", formatConstraint: "factored-product" })).toBe(
       "Format: factored product",
+    );
+    expect(describeExpectedFormat({ answer: "x^2 + 5x + 6", formatConstraint: "expanded-polynomial" })).toBe(
+      "Format: expanded polynomial",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");

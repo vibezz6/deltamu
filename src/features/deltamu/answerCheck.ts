@@ -27,7 +27,9 @@ import type { GeneratedProblem } from "./types";
  *    or \dfrac, including 4/1, before multi-variable equivalence runs.
  *    "factored-product" accepts two letter-containing factors (x+2)(x+3),
  *    or a numeric GCF of 2 or more such as 3(2x+3), and rejects the expanded
- *    polynomial, a single wrap, a factor of 1, and a power still inside a factor)
+ *    polynomial, a single wrap, a factor of 1, and a power still inside a factor.
+ *    "expanded-polynomial" accepts an expanded sum, including compact form,
+ *    reordered terms, and one outer wrap, and rejects an unexpanded product)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -225,6 +227,33 @@ function isFactoredProduct(userRaw: string): boolean {
   return false;
 }
 
+/**
+ * An expanded polynomial, not a product of factors.
+ * One balanced outer pair may wrap the whole sum. Any factor still inside is unexpanded.
+ */
+function isExpandedPolynomial(userRaw: string): boolean {
+  let s = stripOuter(userRaw);
+  s = s.replace(/\\left|\\right|\\cdot|\\times/g, "");
+  s = s.replace(/[\s*·×]+/g, "");
+  if (s.startsWith("(") && s.endsWith(")")) {
+    let depth = 0;
+    let outer = true;
+    for (let i = 0; i < s.length; i += 1) {
+      const ch = s[i]!;
+      if (ch === "(") depth += 1;
+      else if (ch === ")") {
+        depth -= 1;
+        if (depth < 0 || (depth === 0 && i !== s.length - 1)) {
+          outer = false;
+          break;
+        }
+      }
+    }
+    if (outer && depth === 0) s = s.slice(1, -1);
+  }
+  return s.length > 0 && !/[()]/.test(s);
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -234,6 +263,7 @@ function satisfiesFormatConstraint(
   if (constraint === "place-sum") return samePlaceSum(userRaw, canonical);
   if (constraint === "canceled-quotient") return !hasUncanceledQuotient(userRaw);
   if (constraint === "factored-product") return isFactoredProduct(userRaw);
+  if (constraint === "expanded-polynomial") return isExpandedPolynomial(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

@@ -5,6 +5,7 @@ const DECIMAL = "Format: decimal";
 const PLACE_SUM = "Format: expanded sum";
 const CANCELED_QUOTIENT = "Format: canceled quotient";
 const FACTORED_PRODUCT = "Format: factored product";
+const EXPANDED_POLYNOMIAL = "Format: expanded polynomial";
 const ORDERED_PAIR = "Format: ordered pair (x, y)";
 const VECTOR = "Format: vector ⟨a, b⟩";
 const INEQUALITY = "Format: inequality";
@@ -52,6 +53,7 @@ export function describeExpectedFormat(problem: {
   if (problem.formatConstraint === "place-sum") return PLACE_SUM;
   if (problem.formatConstraint === "canceled-quotient") return CANCELED_QUOTIENT;
   if (problem.formatConstraint === "factored-product") return FACTORED_PRODUCT;
+  if (problem.formatConstraint === "expanded-polynomial") return EXPANDED_POLYNOMIAL;
 
   const answer = typeof problem.answer === "string" ? problem.answer : "";
   if (isDelimitedTuple(answer, "(", ")")) return ORDERED_PAIR;

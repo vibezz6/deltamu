@@ -58,7 +58,8 @@ export type FormatConstraint =
   | "decimal"
   | "place-sum"
   | "canceled-quotient"
-  | "factored-product";
+  | "factored-product"
+  | "expanded-polynomial";
 
 /** A recognizable wrong answer, with a calm note on what slipped and why. */
 export interface MistakePattern {

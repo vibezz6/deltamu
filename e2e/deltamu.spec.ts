@@ -139,6 +139,23 @@ async function readPolyAdd(page: Page): Promise<string> {
   return `${left === 1 ? "x" : `${left}x`} + ${constant}`;
 }
 
+/** Mastery-check prompts ask for the expanded form of (2x + p)(x + q). */
+async function readNonmonicExpand(page: Page): Promise<{ product: string; expanded: string }> {
+  const text = await promptText(page);
+  if (!/^Expand /i.test(text)) throw new Error(`Expected an expand prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\(2x\s*\+\s*(\d+)\)\s*\(x\s*\+\s*(\d+)\)/);
+  if (!match) throw new Error(`Unparsed nonmonic expand: ${source}`);
+  const p = Number(match[1]);
+  const q = Number(match[2]);
+  const middle = 2 * q + p;
+  return {
+    product: `(2x + ${p})(x + ${q})`,
+    expanded: `2x^2 + ${middle}x + ${p * q}`,
+  };
+}
+
 /** Core difference-of-squares prompts ask for (x - n)(x + n) of x^2 - n^2. */
 async function readDifferenceOfSquares(page: Page): Promise<{ unfactored: string; factored: string }> {
   const text = await promptText(page);
@@ -3947,6 +3964,61 @@ test.describe("DeltaMu core UI", () => {
       const twin = await readDifferenceOfSquares(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.factored);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("polynomial-operations mastery check rejects an unexpanded product at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    await seedLessonMastery(page, "polynomial-operations", 90);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/polynomial-operations");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: expanded polynomial")).toBeVisible();
+
+      const first = await readNonmonicExpand(page);
+      const missed = page.getByRole("textbox", { name: "Answer input" });
+      await missed.fill(first.product);
+      await missed.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/still unexpanded/)).toBeVisible();
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Mastery check", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: expanded polynomial")).toBeVisible();
+
+      const twin = await readNonmonicExpand(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.expanded);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
