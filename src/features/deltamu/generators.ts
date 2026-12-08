@@ -2301,7 +2301,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
   }),
 };
 
-const FORCED_PATTERN_NODE: Record<string, string> = {
+export const FORCED_PATTERN_NODE: Record<string, string> = {
   "place-value-expanded": "place-value",
   "equivalent-numerator": "fraction-meaning",
   "difference-quotient": "derivatives-power-chain",
