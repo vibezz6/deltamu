@@ -156,6 +156,25 @@ export interface RightTriangleSpec {
   angle?: string;
 }
 
+/** General triangle: angle sum, exterior angle, altitude, or a right triangle. */
+export interface TriangleSpec {
+  kind: "triangle";
+  angles?: {
+    top?: string;
+    left?: string;
+    right?: string;
+  };
+  exteriorAngle?: string;
+  sides?: {
+    base?: string;
+    left?: string;
+    right?: string;
+  };
+  altitude?: string;
+  rightAngle?: boolean;
+  ariaLabel?: string;
+}
+
 export interface StackDollarsSpec {
   kind: "stackdollars";
   units: number;
@@ -265,6 +284,7 @@ export type TeachVisualSpec =
   | SimilarTrianglesSpec
   | PrismSpec
   | RightTriangleSpec
+  | TriangleSpec
   | StackDollarsSpec
   | RBarSpec
   | UnitCircleSpec

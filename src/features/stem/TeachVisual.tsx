@@ -12,6 +12,7 @@ import {
   SimilarTrianglesVisual,
   TransversalVisual,
 } from "@/features/stem/GeometryFigures";
+import { TriangleFigure } from "@/features/stem/TriangleFigure";
 import { StackDollars } from "@/features/stem/StackDollars";
 import { RBar } from "@/features/stem/RBar";
 import {
@@ -61,6 +62,8 @@ export function TeachVisual({ visual }: { visual: TeachVisualSpec }) {
       return <PrismVisual spec={visual} />;
     case "right-triangle":
       return <RightTriangleVisual spec={visual} />;
+    case "triangle":
+      return <TriangleFigure spec={visual} />;
     case "stackdollars":
       return <StackDollars spec={visual} />;
     case "rbar":

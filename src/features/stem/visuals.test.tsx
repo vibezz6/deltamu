@@ -27,6 +27,11 @@ import { StackDollars } from "@/features/stem/StackDollars";
 import { generateProblem } from "@/features/deltamu/generators";
 import { getNode } from "@/features/deltamu/graph";
 import { LessonDiagram } from "@/features/deltamu/LessonDiagram";
+import {
+  RightTriangleAdapter,
+  SimilarTrianglesPair,
+  TriangleFigure,
+} from "@/features/stem/TriangleFigure";
 
 afterEach(cleanup);
 
@@ -297,6 +302,109 @@ describe("teach visuals", () => {
     expect(source).not.toContain("currentColor");
   });
 
+  it("TriangleFigure draws angle sums, exterior angles, altitudes, and adapters", () => {
+    const sum = render(
+      <TriangleFigure spec={{ kind: "triangle", angles: { left: "45°", right: "65°", top: "?" } }} />,
+    );
+    const sumSvg = sum.container.querySelector("svg");
+    expect(sumSvg?.getAttribute("role")).toBe("img");
+    expect(sumSvg?.getAttribute("aria-label")).toBe("Triangle with labeled angles");
+    expect(sum.container.textContent).toContain("45°");
+    expect(sum.container.textContent).toContain("65°");
+    expect(sum.container.textContent).toContain("?");
+    expect(sum.container.textContent).not.toContain("70");
+    expect(sum.container.querySelectorAll("polyline").length).toBe(3);
+    const unknown = [...sum.container.querySelectorAll("text")].find((node) => node.textContent === "?");
+    expect(unknown?.getAttribute("class")).toContain("fill-[var(--accent)]");
+    expectTextInset(sumSvg, 14);
+    cleanup();
+
+    const exterior = render(
+      <TriangleFigure
+        spec={{ kind: "triangle", angles: { top: "35°", left: "70°" }, exteriorAngle: "?" }}
+      />,
+    );
+    expect(exterior.container.textContent).toContain("35°");
+    expect(exterior.container.textContent).toContain("70°");
+    expect(exterior.container.textContent).toContain("?");
+    expect(exterior.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Triangle with exterior angle marked",
+    );
+    const ray = [...exterior.container.querySelectorAll("line")].some(
+      (line) => Number(line.getAttribute("x2")) >= 220,
+    );
+    expect(ray).toBe(true);
+    expectTextInset(exterior.container.querySelector("svg"), 14);
+    cleanup();
+
+    const altitude = render(
+      <TriangleFigure spec={{ kind: "triangle", sides: { base: "10" }, altitude: "6" }} />,
+    );
+    expect(altitude.container.textContent).toContain("10");
+    expect(altitude.container.textContent).toContain("6");
+    expect(altitude.container.textContent).not.toContain("30");
+    expect(altitude.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Triangle with base 10 and height 6",
+    );
+    const dashed = [...altitude.container.querySelectorAll("line")].find(
+      (line) => line.getAttribute("stroke-dasharray") === "4 3",
+    );
+    expect(dashed?.getAttribute("stroke")).toBe("var(--accent)");
+    expectTextInset(altitude.container.querySelector("svg"), 14);
+    cleanup();
+
+    const right = render(
+      <RightTriangleAdapter
+        spec={{ kind: "right-triangle", adjacent: "6", opposite: "8", hypotenuse: "?" }}
+      />,
+    );
+    expect(right.container.textContent).toContain("6");
+    expect(right.container.textContent).toContain("8");
+    expect(right.container.textContent).toContain("?");
+    expect(right.container.querySelector("svg")?.getAttribute("aria-label")).toBe("Right triangle");
+    expect(right.container.querySelector("polyline")?.getAttribute("stroke")).toBe("var(--accent)");
+    expectTextInset(right.container.querySelector("svg"), 14);
+    cleanup();
+
+    const similar = render(
+      <SimilarTrianglesPair
+        spec={{ kind: "similar", leftBase: "3", leftHeight: "4", rightBase: "6", rightHeight: "?" }}
+      />,
+    );
+    const similarSvg = similar.container.querySelector("svg");
+    expect(similarSvg?.getAttribute("viewBox")).toBe("0 0 240 132");
+    expect(similarSvg?.getAttribute("aria-label")).toBe("Two similar right triangles");
+    expect(similar.container.querySelectorAll("polyline").length).toBe(2);
+    const rightHeight = [...similar.container.querySelectorAll("text")].find((node) => node.textContent === "?");
+    expect(Number(rightHeight?.getAttribute("x"))).toBeLessThanOrEqual(220);
+    expect(rightHeight?.getAttribute("class")).toContain("fill-[var(--accent)]");
+    expectTextInset(similarSvg, 16);
+    cleanup();
+
+    const source = readFileSync(join(process.cwd(), "src/features/stem/TriangleFigure.tsx"), "utf8");
+    expect(source).not.toContain("use client");
+    expect(source).not.toMatch(/\buse[A-Z]/);
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(source).not.toContain("currentColor");
+
+    const node = getNode("angles-triangles");
+    expect(node?.diagram?.kind).toBe("triangle");
+    const learn = render(<TeachVisual visual={node!.diagram!} />);
+    expect(learn.container.querySelector("svg")?.getAttribute("role")).toBe("img");
+    expect(learn.container.textContent).toContain("45°");
+    expect(learn.container.textContent).toContain("65°");
+    expect(learn.container.textContent).toContain("?");
+    expect(learn.container.textContent).not.toContain("70");
+    cleanup();
+
+    const example = node?.workedExamples[0]?.diagram;
+    expect(example?.kind).toBe("triangle");
+    const worked = render(<LessonDiagram diagram={example!} />);
+    expect(worked.container.querySelector("svg")?.getAttribute("role")).toBe("img");
+    expect(worked.container.textContent).toContain("?");
+    expect(worked.container.textContent).not.toContain("70");
+  });
+
   it("StackDollars shows four nanos under the cap versus a micro", () => {
     const { container } = render(
       <StackDollars spec={{ kind: "stackdollars", units: 4, unitDollars: 6.5, cap: 30, rejectDollars: 65 }} />,
@@ -322,6 +430,27 @@ const FOUNDATIONAL_FIGURES = [
   ["word-problem-modeling", "tape-diagram"],
   ["exponents-roots", "tape-diagram"],
 ] as const;
+
+function expectTextInset(svg: Element | null, margin: number) {
+  expect(svg).toBeTruthy();
+  const parts = (svg?.getAttribute("viewBox") ?? "").split(" ").map(Number);
+  const width = parts[2] ?? 0;
+  const height = parts[3] ?? 0;
+  expect(height).toBeLessThanOrEqual(240);
+  expect(svg?.getAttribute("class")).toContain("mt-3 w-full max-w-[240px]");
+  expect(svg?.getAttribute("fill")).toBe("none");
+  const texts = [...(svg?.querySelectorAll("text") ?? [])];
+  expect(texts.length).toBeGreaterThan(0);
+  for (const text of texts) {
+    const x = Number(text.getAttribute("x"));
+    const y = Number(text.getAttribute("y"));
+    const label = text.textContent ?? "";
+    expect(x, label).toBeGreaterThanOrEqual(margin);
+    expect(y, label).toBeGreaterThanOrEqual(margin);
+    expect(x, label).toBeLessThanOrEqual(width - margin);
+    expect(y, label).toBeLessThanOrEqual(height - margin);
+  }
+}
 
 function textNodes(container: HTMLElement): string[] {
   return [...container.querySelectorAll("text")].map((node) => (node.textContent ?? "").trim());

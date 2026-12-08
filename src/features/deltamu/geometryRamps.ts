@@ -251,7 +251,11 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           `The exterior angle equals $${a}^\\circ + ${b}^\\circ$.`,
           `$${a} + ${b} = ${exterior}$.`,
         ],
-        diagram: { kind: "angle", degrees: a, label: `${a}°` },
+        diagram: {
+          kind: "triangle",
+          angles: { top: `${a}°`, left: `${b}°` },
+          exteriorAngle: "?",
+        },
       },
       [
         {

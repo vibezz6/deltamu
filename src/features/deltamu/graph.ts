@@ -1179,6 +1179,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$A = 5 \\times 6 = 30$.",
         ],
         answer: "30",
+        diagram: { kind: "triangle", sides: { base: "10" }, altitude: "6" },
       },
     ],
   },
@@ -1230,7 +1231,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     calculusBridge:
       "Angle sums use degrees here, but calculus differentiates sine only in radians, where a straight angle is $\\pi$.",
     formula: "\\angle A + \\angle B + \\angle C = 180^\\circ",
-    diagram: { kind: "angle", degrees: 65, label: "65°" },
+    diagram: { kind: "triangle", angles: { left: "45°", right: "65°", top: "?" } },
     workedExamples: [
       {
         title: "Missing angle in a triangle",
@@ -1240,6 +1241,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "Subtract from $180^\\circ$: $180 - 110 = 70^\\circ$.",
         ],
         answer: "70",
+        diagram: { kind: "triangle", angles: { left: "45°", right: "65°", top: "?" } },
       },
       {
         title: "Supplementary angle pair",
@@ -1249,6 +1251,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$180 - 128 = 52^\\circ$.",
         ],
         answer: "52",
+        diagram: { kind: "angle", degrees: 128, label: "128°" },
       },
     ],
   },
@@ -1280,6 +1283,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$c = \\sqrt{100} = 10$.",
         ],
         answer: "10",
+        diagram: { kind: "right-triangle", adjacent: "6", opposite: "8", hypotenuse: "?" },
       },
       {
         title: "Find a missing leg",
@@ -1289,6 +1293,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$b^2 = 169 - 25 = 144 \\implies b = 12$.",
         ],
         answer: "12",
+        diagram: { kind: "right-triangle", adjacent: "5", opposite: "?", hypotenuse: "13" },
       },
     ],
   },

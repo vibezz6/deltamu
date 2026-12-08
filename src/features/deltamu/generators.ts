@@ -2017,12 +2017,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$A = \\frac{1}{2}bh = \\frac{1}{2}(${b})(${h})$.`,
           `$A = ${b / 2} \\times ${h} = ${area}$.`,
         ],
-        diagram: {
-          kind: "right-triangle",
-          adjacent: String(b),
-          opposite: String(h),
-          hypotenuse: "",
-        },
+        diagram: { kind: "triangle", sides: { base: String(b) }, altitude: String(h) },
       },
       [
         {
@@ -2124,7 +2119,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Known sum: $${a1} + ${a2} = ${a1 + a2}^\\circ$.`,
           `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
         ],
-        diagram: { kind: "angle", degrees: a1, label: `${a1}°` },
+        diagram: { kind: "triangle", angles: { left: `${a1}°`, right: `${a2}°`, top: "?" } },
       },
       [
         {
