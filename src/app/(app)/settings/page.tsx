@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
 import { ThemeToggle } from "@/lib/theme/ThemeToggle";
+import { FlaggedProblemsSection } from "@/features/deltamu/FlaggedProblemsSection";
 import { LEGACY_COOKIE, legacyOpen } from "@/features/prep/gate";
 import { formatAuthDisplayLabel } from "@/lib/auth/username";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -88,6 +89,9 @@ export default async function SettingsPage() {
         <a href="#data" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Data
         </a>
+        <a href="#flagged" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+          Flagged
+        </a>
         <a href="#archive" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Archive
         </a>
@@ -129,6 +133,15 @@ export default async function SettingsPage() {
             configured={viewer.configured}
             signedIn={viewer.signedIn}
           />
+        </Section>
+        </div>
+
+        <div id="flagged" className="scroll-mt-20">
+        <Section
+          title="Flagged problems"
+          description="Problems you flag during practice stay on this device, ready to copy when something looks off."
+        >
+          <FlaggedProblemsSection />
         </Section>
         </div>
 

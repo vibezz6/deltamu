@@ -22,6 +22,8 @@ export interface SessionKeyTarget {
   insideLinkOrButton?: boolean;
   /** The event target sits inside `[data-workbench]`. */
   insideWorkbench?: boolean;
+  /** The event target sits inside `[data-flag-note]`. */
+  insideFlagNote?: boolean;
 }
 
 export interface SessionKeyInput {
@@ -74,6 +76,13 @@ function isHintKey(key: string): boolean {
 export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   if (input.metaKey || input.ctrlKey || input.altKey) return "ignore";
   if (input.repeat || input.isComposing) return "ignore";
+
+  if (
+    input.target?.insideFlagNote &&
+    (input.key === "Enter" || isChoiceKey(input.key) || isHintKey(input.key))
+  ) {
+    return "ignore";
+  }
 
   if (input.phase === "interlude") {
     if (isChoiceKey(input.key) || isHintKey(input.key)) return "ignore";

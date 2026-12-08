@@ -7,6 +7,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Flag,
   Flame,
   Lightbulb,
   Sparkles,
@@ -48,6 +49,11 @@ import {
   type SessionKeyTarget,
   type SessionPhase,
 } from "./sessionKeys";
+import {
+  parseSeedFromProblemId,
+  readFlaggedProblems,
+  upsertFlaggedProblem,
+} from "./flaggedProblems";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
@@ -81,6 +87,7 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
   if (!(target instanceof HTMLElement)) return null;
   const insideLinkOrButton = target.closest("a, button") !== null;
   const insideWorkbench = target.closest("[data-workbench]") !== null;
+  const insideFlagNote = target.closest("[data-flag-note]") !== null;
   if (target instanceof HTMLInputElement) {
     return {
       tagName: target.tagName,
@@ -88,6 +95,7 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
       isContentEditable: target.isContentEditable,
       insideLinkOrButton,
       insideWorkbench,
+      insideFlagNote,
     };
   }
   return {
@@ -95,6 +103,7 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
     isContentEditable: target.isContentEditable,
     insideLinkOrButton,
     insideWorkbench,
+    insideFlagNote,
   };
 }
 
@@ -117,6 +126,79 @@ const EMPTY_PROBLEM: GeneratedProblem = {
   steps: [],
   targetSeconds: 30,
 };
+
+function FlagProblemBar({
+  flagged,
+  note,
+  noteStatus,
+  onFlag,
+  onNoteChange,
+  onSaveNote,
+}: {
+  flagged: boolean;
+  note: string;
+  noteStatus: string | null;
+  onFlag: () => void;
+  onNoteChange: (value: string) => void;
+  onSaveNote: () => void;
+}) {
+  if (!flagged) {
+    return (
+      <div
+        data-flag-problem=""
+        className="mt-4 min-w-0 max-w-full border-t border-[var(--hairline)] pt-3"
+      >
+        <button
+          type="button"
+          onClick={onFlag}
+          className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Flag problem
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-flag-problem=""
+      className="mt-4 flex min-w-0 max-w-full flex-wrap items-center gap-2 border-t border-[var(--hairline)] pt-3"
+    >
+      <p aria-live="polite" className="text-xs text-[var(--muted)]">
+        Flagged
+      </p>
+      <input
+        type="text"
+        data-flag-note="true"
+        aria-label="Flag note"
+        placeholder="Optional note (what looked off?)"
+        maxLength={160}
+        value={note}
+        onChange={(event) => onNoteChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onSaveNote();
+        }}
+        className="min-w-0 w-full max-w-full flex-1 basis-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] sm:basis-64 sm:w-auto"
+      />
+      <button
+        type="button"
+        onClick={onSaveNote}
+        className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+      >
+        Save note
+      </button>
+      {noteStatus ? (
+        <p aria-live="polite" className="text-xs text-[var(--muted)]">
+          {noteStatus}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 function KnowledgePointStrip({ active }: { active: KnowledgePoint }) {
   return (
@@ -199,6 +281,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const [pinnedPatternId, setPinnedPatternId] = useState<string | null>(null);
   const [stepCursor, setStepCursor] = useState(1);
   const [guideCursor, setGuideCursor] = useState(0);
+  const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
+  const [flagNoteDraft, setFlagNoteDraft] = useState("");
+  const [flagNoteStatus, setFlagNoteStatus] = useState<string | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const focusAnswerRef = useRef(false);
@@ -288,6 +373,15 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   ]);
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
+
+  useEffect(() => {
+    setFlaggedIds(new Set(readFlaggedProblems().map((item) => item.id)));
+  }, []);
+
+  useEffect(() => {
+    setFlagNoteDraft("");
+    setFlagNoteStatus(null);
+  }, [problem.id]);
 
   useEffect(() => {
     if (phase === "drill" && !feedback) {
@@ -441,6 +535,27 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setQuestionIndex((i) => i + 1);
     setPhase("drill");
   }, [activeNodeId, clearSubmitGesture, interludeStage, mode]);
+
+  const saveFlag = useCallback(
+    (note: string) => {
+      if (!activeNodeId || problem.id === EMPTY_PROBLEM.id) return;
+      const difficulty = problem.difficulty ?? questionDifficulty;
+      const next = upsertFlaggedProblem({
+        id: problem.id,
+        nodeId: problem.nodeId,
+        patternId: problem.patternId ?? null,
+        seed: parseSeedFromProblemId(problem.id, problem.nodeId, difficulty),
+        difficulty,
+        prompt: problem.prompt,
+        answer: problem.answer,
+        userAnswer: feedback ? feedback.userAnswer : typed,
+        note,
+        createdAt: Date.now(),
+      });
+      setFlaggedIds(new Set(next.map((item) => item.id)));
+    },
+    [activeNodeId, feedback, problem, questionDifficulty, typed],
+  );
 
   const handleFreshTwin = useCallback(() => {
     clearSubmitGesture();
@@ -1614,6 +1729,22 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </div>
           </div>
         )}
+        {phase === "drill" && activeNodeId && problem.id !== EMPTY_PROBLEM.id ? (
+          <FlagProblemBar
+            flagged={flaggedIds.has(problem.id)}
+            note={flagNoteDraft}
+            noteStatus={flagNoteStatus}
+            onFlag={() => saveFlag("")}
+            onNoteChange={(value) => {
+              setFlagNoteDraft(value);
+              setFlagNoteStatus(null);
+            }}
+            onSaveNote={() => {
+              saveFlag(flagNoteDraft);
+              setFlagNoteStatus("Note saved");
+            }}
+          />
+        ) : null}
       </section>
     </WorkbenchLayout>
   );

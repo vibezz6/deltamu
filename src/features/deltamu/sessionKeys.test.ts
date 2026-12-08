@@ -227,6 +227,28 @@ describe("sessionKeyAction", () => {
     ).toBe("check");
   });
 
+  it("ignores Enter, 1, and h inside a flag note before and after feedback", () => {
+    const target = { tagName: "input", inputType: "text", insideFlagNote: true };
+    for (const hasFeedback of [false, true]) {
+      expect(
+        sessionKeyAction(key({ key: "Enter", answerMode: "type", hasFeedback, target })),
+      ).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "1", hasFeedback, target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "h", hasFeedback, target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "H", hasFeedback, target }))).toBe("ignore");
+      expect(sessionKeyAction(key({ key: "4", hasFeedback, target }))).toBe("ignore");
+    }
+    expect(
+      sessionKeyAction(
+        key({
+          key: "Enter",
+          answerMode: "type",
+          target: { tagName: "input", inputType: "text", insideFlagNote: false },
+        }),
+      ),
+    ).toBe("check");
+  });
+
   it("treats detail 0 as keyboard activation only while the gesture is open", () => {
     expect(isKeyboardActivation(0, true)).toBe(true);
     expect(isKeyboardActivation(1, true)).toBe(false);

@@ -4472,4 +4472,156 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("flag problem stays out of grading and lists on settings", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function readState(): Promise<string | null> {
+      return page.evaluate(() => localStorage.getItem("deltamu_state_v1"));
+    }
+
+    async function expectAnswersHidden(region: Locator) {
+      const visible = await region.innerText();
+      expect(visible).not.toMatch(/\bcorrect answer\b/i);
+      const sentinel = "sentinel-hidden-answer-948271";
+      await page.evaluate((token) => {
+        const raw = localStorage.getItem("deltamu_flagged_problems_v1");
+        const items = raw ? (JSON.parse(raw) as { answer?: string }[]) : [];
+        if (items[0]) items[0].answer = token;
+        localStorage.setItem("deltamu_flagged_problems_v1", JSON.stringify(items));
+      }, sentinel);
+      await page.reload();
+      await expect(region.getByText("2 flagged", { exact: true })).toBeVisible();
+      await expect(region).not.toContainText(sentinel);
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/place-value");
+      await page.evaluate(() => localStorage.removeItem("deltamu_flagged_problems_v1"));
+      await page.reload();
+      await expect(page.getByRole("button", { name: /start mastery practice/i })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Flag problem", exact: true })).toHaveCount(0);
+
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      const flag = page.getByRole("button", { name: "Flag problem", exact: true });
+      await expect(flag).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      const stateBefore = await readState();
+      await flag.click();
+      await expect(page.getByText("Flagged", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Flag note" })).toBeVisible();
+      await expect(page.getByText(/correct answer is/i)).toHaveCount(0);
+      expect(await readState()).toBe(stateBefore);
+
+      const storedAnswer = await page.evaluate(() => {
+        const raw = localStorage.getItem("deltamu_flagged_problems_v1");
+        const items = raw ? (JSON.parse(raw) as { answer?: string }[]) : [];
+        return items[0]?.answer ?? "";
+      });
+      expect(storedAnswer.length).toBeGreaterThan(0);
+      await expect(page.locator("[data-flag-problem]")).not.toContainText(storedAnswer);
+
+      const answerInput = page.getByRole("textbox", { name: "Answer input" });
+      await answerInput.fill("nope");
+      const note = page.getByRole("textbox", { name: "Flag note" });
+      await note.fill("the digit looked off");
+      await note.press("Enter");
+      await expect(page.getByText("Note saved", { exact: true })).toBeVisible();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+      await expect(answerInput).toBeVisible();
+      await expect(answerInput).toHaveValue("nope");
+      expect(await readState()).toBe(stateBefore);
+      await assertClean();
+
+      await page.getByRole("button", { name: "Check Answer", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Flag problem", exact: true })).toBeVisible();
+      await expect(page.getByText("Flagged", { exact: true })).toHaveCount(0);
+
+      await page.getByRole("textbox", { name: "Answer input" }).fill("nope");
+      await page.getByRole("button", { name: "Check Answer", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Flag problem", exact: true })).toBeVisible();
+
+      await page.goto("/session/place-value?mode=review");
+      await expect(page.getByRole("button", { name: /start mastery practice/i })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Flag problem", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Flag problem", exact: true }).click();
+      await expect(page.getByText("Flagged", { exact: true })).toBeVisible();
+
+      await page.goto("/session/quiz");
+      await expect(page.getByRole("button", { name: /start mastery practice/i })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Flag problem", exact: true })).toBeVisible();
+      await assertClean();
+
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: new URL(page.url()).origin,
+      });
+      await page.goto("/settings");
+      const region = page.getByRole("region", { name: "Flagged problems" });
+      await expect(region.getByText("2 flagged", { exact: true })).toBeVisible();
+      await expect(region.locator(".katex").first()).toBeVisible();
+      await expect(region).toContainText("the digit looked off");
+      await expect(region.locator("time").first()).toBeVisible();
+      await expect(region).toContainText("Place Value & Expanded Form");
+      await expectAnswersHidden(region);
+      await assertClean();
+
+      await region.getByRole("button", { name: "Copy JSON for fixing", exact: true }).click();
+      await expect(page.getByText("Copied JSON for fixing.", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Flagged problems JSON" })).toHaveCount(0);
+      const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as {
+        answer: string;
+        seed: number | null;
+        nodeId: string;
+        prompt: string;
+        note: string;
+        createdAt: number;
+      }[];
+      expect(copied).toHaveLength(2);
+      expect(copied.some((item) => item.note === "the digit looked off")).toBe(true);
+      expect(copied[0]?.answer).toBe("sentinel-hidden-answer-948271");
+      for (const item of copied) {
+        expect(item.answer.length).toBeGreaterThan(0);
+        expect(typeof item.seed).toBe("number");
+        expect(item.nodeId).toBe("place-value");
+        expect(item.prompt.length).toBeGreaterThan(0);
+        expect(typeof item.createdAt).toBe("number");
+      }
+      expect(await page.locator("body").innerText()).not.toContain("$");
+
+      await region.getByRole("button", { name: "Remove", exact: true }).first().click();
+      await expect(region.getByText("1 flagged", { exact: true })).toBeVisible();
+      await region.getByRole("button", { name: "Clear all", exact: true }).click();
+      await expect(region.getByRole("button", { name: "Confirm clear", exact: true })).toBeVisible();
+      await region.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect(region.getByText("1 flagged", { exact: true })).toBeVisible();
+      await region.getByRole("button", { name: "Clear all", exact: true }).click();
+      await region.getByRole("button", { name: "Confirm clear", exact: true }).click();
+      await expect(region.getByText("0 flagged", { exact: true })).toBeVisible();
+      await expect(region.getByRole("button", { name: "Copy JSON for fixing" })).toHaveCount(0);
+      await assertClean();
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
