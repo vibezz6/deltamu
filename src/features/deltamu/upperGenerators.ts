@@ -324,8 +324,15 @@ export function createUpperGenerators(
           `Cross terms: $2x \\cdot ${q} + ${p} \\cdot x = ${middle}x$.`,
           `Constants: $${p} \\cdot ${q} = ${p * q}$. So $${expr} = ${answer}$.`,
         ],
+        formatConstraint: "expanded-polynomial",
       },
       [
+        {
+          id: "left-unexpanded",
+          answer: expr,
+          diagnosis:
+            "That product is still unexpanded. Distribute each factor and combine like powers.",
+        },
         {
           id: "poly-added-constants",
           answer: wrongMiddle,
@@ -1068,8 +1075,15 @@ export function createUpperGenerators(
               `The cross terms add to $${p + safeQ}x$, and the constants multiply to $${p * safeQ}$.`,
               `So $${expr} = ${answer}$.`,
             ],
+            formatConstraint: "expanded-polynomial",
           },
           [
+            {
+              id: "left-unexpanded",
+              answer: expr,
+              diagnosis:
+                "That product is still unexpanded. Distribute each factor and combine like powers.",
+            },
             {
               id: "poly-added-constants",
               answer: formatPoly([1, p + safeQ, p + safeQ]),

@@ -63,6 +63,105 @@ function reorderedUnfactored(expr: string): string {
   return `${mid} + ${lead} + ${constant}`;
 }
 
+function productFromExpandPrompt(prompt: string): string {
+  const match = prompt.match(/^Expand \$(.+)\$\.$/);
+  if (!match?.[1]) throw new Error(`Unparsed expand prompt: ${prompt}`);
+  return match[1];
+}
+
+function swappedProduct(expr: string): string {
+  let depth = 0;
+  for (let i = 0; i < expr.length - 1; i += 1) {
+    if (expr[i] === "(") depth += 1;
+    else if (expr[i] === ")") {
+      depth -= 1;
+      if (depth === 0 && expr[i + 1] === "(") {
+        return `${expr.slice(i + 1)}${expr.slice(0, i + 1)}`;
+      }
+    }
+  }
+  throw new Error(`Cannot swap ${expr}`);
+}
+
+function formatQuadratic(a: number, b: number, c: number): string {
+  const highToLow = [a, b, c];
+  const parts: string[] = [];
+  highToLow.forEach((coeff, index) => {
+    if (coeff === 0) return;
+    const power = 2 - index;
+    const abs = Math.abs(coeff);
+    const body =
+      power === 0 ? String(abs) : power === 1 ? (abs === 1 ? "x" : `${abs}x`) : abs === 1 ? `x^${power}` : `${abs}x^${power}`;
+    if (parts.length === 0) parts.push(coeff < 0 ? `-${body}` : body);
+    else parts.push(coeff < 0 ? `- ${body}` : `+ ${body}`);
+  });
+  return parts.length === 0 ? "0" : parts.join(" ");
+}
+
+function addedConstantsAnswer(expr: string): string {
+  const monic = expr.match(/^\(x([+-]\d+)\)\(x([+-]\d+)\)$/);
+  if (monic) {
+    const middle = Number(monic[1]) + Number(monic[2]);
+    return formatQuadratic(1, middle, middle);
+  }
+  const nonmonic = expr.match(/^\(2x \+ (\d+)\)\(x \+ (\d+)\)$/);
+  if (!nonmonic) throw new Error(`Unparsed product ${expr}`);
+  const p = Number(nonmonic[1]);
+  const q = Number(nonmonic[2]);
+  return formatQuadratic(2, p + q, p * q);
+}
+
+function expectExpandedProduct(problem: GeneratedProblem, label: string, twinSeed: number) {
+  expect(problem.formatConstraint, label).toBe("expanded-polynomial");
+  expect(describeExpectedFormat(problem), label).toBe("Format: expanded polynomial");
+  const product = productFromExpandPrompt(problem.prompt);
+  const swapped = swappedProduct(product);
+  expect(
+    checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+    label,
+  ).toBe(true);
+  for (const accepted of problem.acceptableAnswers) {
+    expect(
+      checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      `${label} ${accepted}`,
+    ).toBe(true);
+  }
+  for (const attempt of [product, swapped]) {
+    expect(
+      checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      `${label} constrained ${attempt}`,
+    ).toBe(false);
+    expect(
+      checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers),
+      `${label} unconstrained ${attempt}`,
+    ).toBe(true);
+    expect(diagnoseMistake(problem, attempt)?.patternId, `${label} ${attempt}`).toBe("left-unexpanded");
+    expectCleanMath(diagnoseMistake(problem, attempt)?.diagnosis ?? "");
+  }
+  expect(problem.mistakePatterns?.[0]?.id, label).toBe("left-unexpanded");
+  expect(problem.mistakePatterns?.[0]?.answer, label).toBe(product);
+  expect(problem.mistakePatterns?.[0]?.diagnosis, label).toBe(
+    "That product is still unexpanded. Distribute each factor and combine like powers.",
+  );
+  const slip = addedConstantsAnswer(product);
+  const added = problem.mistakePatterns?.find((item) => item.id === "poly-added-constants");
+  if (checkMathAnswer(slip, problem.answer, problem.acceptableAnswers)) {
+    expect(added, label).toBeUndefined();
+  } else {
+    expect(added?.answer, label).toBe(slip);
+    expect(
+      checkMathAnswer(slip, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      label,
+    ).toBe(false);
+    expect(diagnoseMistake(problem, slip)?.patternId, label).toBe("poly-added-constants");
+    expectCleanMath(added?.diagnosis ?? "");
+  }
+  const twin = generateFreshTwin(problem, twinSeed);
+  expect(twin.patternId, label).toBe(problem.patternId);
+  expect(twin.formatConstraint, label).toBe("expanded-polynomial");
+  expect(twin.prompt, label).not.toBe(problem.prompt);
+}
+
 function expectCleanMath(text: string) {
   for (const part of splitMath(text)) {
     if (part.kind === "text") {
@@ -295,6 +394,29 @@ describe("mentor mistake diagnosis", () => {
       expectFactoredDifference(problem, `omitted seed ${seed}`, 9000 + seed);
     }
     expect(omittedHits).toBeGreaterThan(0);
+  });
+
+  it("names an unexpanded product on polynomial expand problems", () => {
+    for (const level of [2, undefined] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem("polynomial-operations", seed, level, "poly-expand");
+        expectExpandedProduct(
+          problem,
+          `poly-expand d${level ?? "omitted"} seed ${seed}`,
+          6000 + seed * 10 + (level ?? 0),
+        );
+      }
+    }
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const problem = generateProblem("polynomial-operations", seed, 3);
+      expect(problem.patternId, `d3 seed ${seed}`).toBe("poly-expand-nonmonic");
+      expectExpandedProduct(problem, `poly-expand-nonmonic d3 seed ${seed}`, 7000 + seed);
+    }
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const warm = generateProblem("polynomial-operations", seed, 1);
+      expect(warm.patternId, `d1 seed ${seed}`).toBe("poly-add");
+      expect(warm.formatConstraint, `d1 seed ${seed}`).toBeUndefined();
+    }
   });
 
   it("explains a sign error while factoring", () => {

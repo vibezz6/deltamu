@@ -156,6 +156,38 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("((x+2)(x+3))", "(x+2)(x+3)")).toBe(true);
   });
 
+  it("requires an expanded polynomial and still accepts an unexpanded product unconstrained", () => {
+    const accepted = [
+      ["x^2 + 5x + 6", "x^2 + 5x + 6"],
+      ["2x^2 + 7x + 3", "2x^2 + 7x + 3"],
+      ["x^2 - 2x - 8", "x^2 - 2x - 8"],
+      ["x^2+5x+6", "x^2 + 5x + 6"],
+      ["5x + x^2 + 6", "x^2 + 5x + 6"],
+      ["(x^2 + 5x + 6)", "x^2 + 5x + 6"],
+      ["\\left(x^2 + 5x + 6\\right)", "x^2 + 5x + 6"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "expanded-polynomial"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["(x+2)(x+3)", "x^2 + 5x + 6"],
+      ["(x+3)*(x+2)", "x^2 + 5x + 6"],
+      ["(2x+1)(x+2)", "2x^2 + 5x + 2"],
+      ["((x+2)(x+3))", "x^2 + 5x + 6"],
+      ["(x+2)^2", "x^2 + 4x + 4"],
+      ["2(x+1)(x+3)", "2x^2 + 8x + 6"],
+      ["2(x^2+2x+1)", "2x^2 + 4x + 2"],
+      ["1(x^2+5x+6)", "x^2 + 5x + 6"],
+      ["x(x+5)+6", "x^2 + 5x + 6"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "expanded-polynomial"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+    expect(checkMathAnswer("(x+2)(x+3)", "x^2+5x+6")).toBe(true);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
