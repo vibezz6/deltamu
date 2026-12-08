@@ -1256,13 +1256,20 @@ export function createUpperGenerators(
               `$${inside} = ${k * k} \\cdot ${n}$, and $${k * k}$ is a perfect square.`,
               `$\\sqrt{${inside}} = ${k}\\sqrt{${n}}$.`,
             ],
+            formatConstraint: "simplified-radical",
           },
           [
+            {
+              id: "radical-left-unsimplified",
+              answer: `√${inside}`,
+              diagnosis:
+                "A perfect-square factor is still inside the radical. Simplest form moves that square outside and leaves a square-free number under the root.",
+            },
             {
               id: "radical-left-square-outside",
               answer: `${k * k}√${n}`,
               diagnosis:
-                `The factor pulled out of the root is the square root of $${k * k}$, which is $${k}$, not $${k * k}$ itself.`,
+                "That coefficient is the perfect square itself. Simplest form uses the square root of that square as the number outside, and keeps the square-free factor under the radical.",
             },
           ],
         );

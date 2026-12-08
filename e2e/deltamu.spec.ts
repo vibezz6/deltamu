@@ -139,6 +139,29 @@ async function readPolyAdd(page: Page): Promise<string> {
   return `${left === 1 ? "x" : `${left}x`} + ${constant}`;
 }
 
+/** Core radical prompts ask for √(k²n) written as k√n. */
+async function readSimplifiedRadical(page: Page): Promise<{ unsimplified: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/exact radical/i.test(text)) throw new Error(`Expected a radical simplify prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\\sqrt\{(\d+)\}/);
+  if (!match) throw new Error(`Unparsed radical simplify: ${source}`);
+  let radicand = Number(match[1]);
+  let coeff = 1;
+  for (let factor = 2; factor * factor <= radicand; factor += 1) {
+    while (radicand % (factor * factor) === 0) {
+      radicand /= factor * factor;
+      coeff *= factor;
+    }
+  }
+  if (coeff < 2 || radicand < 2) throw new Error(`Not a simplified radical: ${source}`);
+  return {
+    unsimplified: `sqrt(${match[1]})`,
+    simplified: `${coeff}√${radicand}`,
+  };
+}
+
 /** Warm-up complex prompts ask for k(a + bi) written as a + bi. */
 async function readComplexScale(page: Page): Promise<{ unsimplified: string; simplified: string }> {
   const text = await promptText(page);
@@ -4088,6 +4111,72 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: standard form")).toBeVisible();
 
       const twin = await readComplexScale(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("radical-simplify review rejects an unsimplified root at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function openRadicalSimplify() {
+      for (let attempt = 0; attempt < 12; attempt += 1) {
+        await page.goto("/session/rational-radical-expressions?mode=review");
+        await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+        const text = await promptText(page);
+        if (/exact radical/i.test(text)) return;
+      }
+      throw new Error("radical-simplify did not appear in the core review pool");
+    }
+
+    await seedLessonMastery(page, "rational-radical-expressions", 50);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await openRadicalSimplify();
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: simplified radical")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+      const first = await readSimplifiedRadical(page);
+      const missed = page.getByRole("textbox", { name: "Answer input" });
+      await missed.fill(first.unsimplified);
+      await missed.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/still inside the radical/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: simplified radical")).toBeVisible();
+
+      const twin = await readSimplifiedRadical(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");

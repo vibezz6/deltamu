@@ -60,7 +60,8 @@ export type FormatConstraint =
   | "canceled-quotient"
   | "factored-product"
   | "expanded-polynomial"
-  | "standard-complex";
+  | "standard-complex"
+  | "simplified-radical";
 
 /** A recognizable wrong answer, with a calm note on what slipped and why. */
 export interface MistakePattern {

@@ -105,6 +105,7 @@ describe("checkMathAnswer", () => {
   it("keeps an equivalent radical or uncanceled rational when no format is required", () => {
     expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3")).toBe(true);
     expect(checkMathAnswer("sqrt(18)", "3√2")).toBe(true);
+    expect(checkMathAnswer("sqrt(18)", "3√2", [], "simplified-radical")).toBe(false);
     expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3", [], "canceled-quotient")).toBe(false);
     expect(checkMathAnswer("(x-3)(x+3)/(x-3)", "x+3", [], "canceled-quotient")).toBe(false);
     expect(checkMathAnswer("(x+3)/1", "x+3", [], "canceled-quotient")).toBe(false);
@@ -225,6 +226,59 @@ describe("checkMathAnswer", () => {
     ] as const;
     for (const [input, canonical] of rejected) {
       expect(checkMathAnswer(input, canonical, [], "standard-complex"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
+  it("requires a simplified radical and still accepts an unsimplified radical unconstrained", () => {
+    const accepted = [
+      ["3√2", "3√2"],
+      ["3√(2)", "3√2"],
+      ["3*sqrt(2)", "3√2"],
+      ["3sqrt(2)", "3√2"],
+      ["√2*3", "3√2"],
+      ["(3√2)", "3√2"],
+      ["\\left(3\\sqrt{2}\\right)", "3√2"],
+      ["3 \\cdot \\sqrt{2}", "3√2"],
+      ["+3√2", "3√2"],
+      ["6√10", "6√10"],
+      ["2√6", "2√6"],
+      ["√5", "√5"],
+      ["√(6)", "√6"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "simplified-radical"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["sqrt(18)", "3√2"],
+      ["√18", "3√2"],
+      ["\\sqrt{18}", "3√2"],
+      ["√(18)", "3√2"],
+      ["3√8", "6√2"],
+      ["2√18", "6√2"],
+      ["√4*√2", "2√2"],
+      ["√9*√2", "3√2"],
+      ["√(4*2)", "2√2"],
+      ["1√2", "√2"],
+      ["1*√2", "√2"],
+      ["√2*1", "√2"],
+      ["0√5", "0"],
+      ["((3√2))", "3√2"],
+      ["√4", "2"],
+      ["3√4", "6"],
+      ["3√12", "6√3"],
+      ["3√1", "3"],
+      ["9√2", "3√2"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "simplified-radical"), input).toBe(false);
+    }
+    for (const [input, canonical] of rejected) {
+      if (input === "9√2") {
+        expect(checkMathAnswer(input, canonical), input).toBe(false);
+        continue;
+      }
       expect(checkMathAnswer(input, canonical), input).toBe(true);
     }
   });

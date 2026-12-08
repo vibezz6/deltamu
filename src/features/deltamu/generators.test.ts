@@ -446,6 +446,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: factored product",
       "Format: expanded polynomial",
       "Format: standard form",
+      "Format: simplified radical",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2179,7 +2180,8 @@ describe("mastery difficulty ramps", () => {
 
       const radical = generateProblem(nodeId, seed, 2, "radical-simplify");
       expect(radical.patternId).toBe("radical-simplify");
-      expect(radical.formatConstraint).toBeUndefined();
+      expect(radical.formatConstraint).toBe("simplified-radical");
+      expect(describeExpectedFormat(radical)).toBe("Format: simplified radical");
       expect(radical.mistakePatterns?.some((item) => item.id === "rational-left-uncanceled")).toBe(
         false,
       );
@@ -2269,7 +2271,10 @@ describe("mastery difficulty ramps", () => {
             : generateProblem(nodeId, seed, level);
         seen.add(problem.patternId ?? "");
         if (problem.patternId === "radical-simplify") {
-          expect(problem.formatConstraint, `d${level ?? "omitted"} seed ${seed}`).toBeUndefined();
+          expect(problem.formatConstraint, `d${level ?? "omitted"} seed ${seed}`).toBe(
+            "simplified-radical",
+          );
+          expect(describeExpectedFormat(problem)).toBe("Format: simplified radical");
         }
         if (problem.patternId === "rational-cancel" || problem.patternId === "rational-product") {
           expect(problem.formatConstraint).toBe("canceled-quotient");
@@ -2281,6 +2286,127 @@ describe("mastery difficulty ramps", () => {
       expect([...seen].sort()).toEqual(["radical-simplify", "rational-cancel", "rational-product"]);
     }
   });
+
+  it("requires a simplified radical on radical-simplify only", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 11, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (other.patternId === "radical-simplify") {
+          expect(node.id, label).toBe("rational-radical-expressions");
+          expect(other.formatConstraint, label).toBe("simplified-radical");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("simplified-radical");
+      }
+    }
+
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const warm = generateProblem("rational-radical-expressions", seed, 1);
+      expect(warm.formatConstraint, `warmup ${seed}`).toBeUndefined();
+      const hard = generateProblem("rational-radical-expressions", seed, 3);
+      expect(hard.formatConstraint, `mastery ${seed}`).toBe("canceled-quotient");
+    }
+
+    function unfinishedRadicals(k: number, n: number, inside: number): string[] {
+      const attempts = [`√${inside}`, `sqrt(${inside})`, `\\sqrt{${inside}}`, `1√${inside}`];
+      for (let coeff = 2; coeff < k; coeff += 1) {
+        if (k % coeff !== 0) continue;
+        const reduced = k / coeff;
+        attempts.push(`${coeff}√${reduced * reduced * n}`);
+      }
+      return attempts;
+    }
+
+    for (const level of [2, undefined] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem(
+          "rational-radical-expressions",
+          seed,
+          level,
+          "radical-simplify",
+        );
+        const label = `radical-simplify d${level ?? "omitted"} seed ${seed}`;
+        expect(problem.patternId, label).toBe("radical-simplify");
+        expect(problem.formatConstraint, label).toBe("simplified-radical");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: simplified radical");
+        expect(cue, label).not.toMatch(/\d/);
+        const parsed = problem.answer.match(/^([2-6])√(2|3|5|6|7|10)$/);
+        expect(parsed, `${label} ${problem.answer}`).toBeTruthy();
+        const k = Number(parsed?.[1]);
+        const n = Number(parsed?.[2]);
+        const inside = k * k * n;
+        expect(problem.prompt, label).toContain(`\\sqrt{${inside}}`);
+
+        for (const accepted of [problem.answer, ...problem.acceptableAnswers]) {
+          expect(
+            checkMathAnswer(
+              accepted,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+
+        const unsimplified = problem.mistakePatterns?.find(
+          (item) => item.id === "radical-left-unsimplified",
+        );
+        expect(unsimplified?.answer, label).toBe(`√${inside}`);
+        expect(unsimplified?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(unsimplified?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expect(unsimplified?.diagnosis ?? "", label).toMatch(/inside the radical/);
+        expectCleanMath(unsimplified?.diagnosis ?? "");
+
+        const outside = problem.mistakePatterns?.find(
+          (item) => item.id === "radical-left-square-outside",
+        );
+        expect(outside?.answer, label).toBe(`${k * k}√${n}`);
+        expect(outside?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(outside?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expectCleanMath(outside?.diagnosis ?? "");
+        expect(diagnoseMistake(problem, outside?.answer ?? "")?.patternId, label).toBe(
+          "radical-left-square-outside",
+        );
+        expect(
+          checkMathAnswer(outside?.answer ?? "", problem.answer, problem.acceptableAnswers),
+          label,
+        ).toBe(false);
+
+        for (const attempt of unfinishedRadicals(k, n, inside)) {
+          expect(
+            checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers),
+            `${label} unconstrained ${attempt}`,
+          ).toBe(true);
+          expect(
+            checkMathAnswer(
+              attempt,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${label} constrained ${attempt}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, attempt)?.patternId, `${label} ${attempt}`).toBe(
+            "radical-left-unsimplified",
+          );
+          const note = diagnoseMistake(problem, attempt)?.diagnosis ?? "";
+          expect(note, label).not.toMatch(/\d/);
+          expect(note, label).not.toContain(problem.answer);
+        }
+
+        const twin = generateFreshTwin(problem, 9000 + seed * 17 + (level ?? 0));
+        expect(twin.patternId, label).toBe("radical-simplify");
+        expect(twin.formatConstraint, label).toBe("simplified-radical");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+  }, 20_000);
 
   it("requires a factored product on every factoring-quadratics builder", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
