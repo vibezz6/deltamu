@@ -4624,4 +4624,171 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("timed mastery quiz hides aids, accepts 1–4 outside text fields, and schedules the miss", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+    const reviewByShort: Record<string, { title: string; rescued: string[] }> = {
+      "Radicals & Rationals": {
+        title: "Rational & Radical Expressions",
+        rescued: [],
+      },
+      "Composition & Inverses": {
+        title: "Function Composition & Inverses",
+        rescued: [],
+      },
+      Limits: {
+        title: "Limits & Continuity",
+        rescued: [
+          "Rational & Radical Expressions",
+          "Function Composition & Inverses",
+        ],
+      },
+    };
+
+    async function assertClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function readTopicShort(): Promise<string> {
+      const text = await page
+        .locator("span")
+        .filter({ hasText: /^Tier \d+ · / })
+        .first()
+        .textContent();
+      const short = text?.split(" · ")[1]?.trim() ?? "";
+      if (!reviewByShort[short]) throw new Error(`Unexpected quiz topic: ${text}`);
+      return short;
+    }
+
+    async function expectDue(title: string) {
+      await expect(
+        page.getByRole("link", { name: new RegExp(`${title}[\\s\\S]*Due now`) }),
+      ).toBeVisible();
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      const now = Date.now();
+      const day = 86_400_000;
+      const mastered = (nodeId: string) => ({
+        nodeId,
+        status: "mastered",
+        masteryScore: 100,
+        stabilityDays: 30,
+        reps: 4,
+        lapses: 0,
+        lastReviewedAt: now,
+        dueAt: now + 7 * day,
+        avgResponseMs: 4000,
+        updatedAt: now,
+        everMastered: true,
+      });
+      await page.goto("/today");
+      await page.evaluate((saved) => {
+        localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+      }, {
+        version: 1,
+        dailyGoalXp: 50,
+        diagnosticCompletedAt: now,
+        mastery: {
+          "rational-radical-expressions": mastered("rational-radical-expressions"),
+          "function-composition-inverses": mastered("function-composition-inverses"),
+          "limits-continuity": mastered("limits-continuity"),
+        },
+        events: [],
+        mistakeHistory: [],
+        updatedAt: now,
+      });
+      await page.goto("/session/quiz");
+      await expect(page.getByText(/Mixed Mastery Quiz/)).toBeVisible();
+      await expect(page.getByText(/Problem 1 of 5/)).toBeVisible();
+      await expect(
+        page.getByText(/Tier [789] · (Radicals & Rationals|Composition & Inverses|Limits)/),
+      ).toBeVisible();
+
+      const timer = page.getByRole("timer", { name: "Time remaining" });
+      await expect(timer).toBeVisible();
+      const startedAt = (await timer.innerText()).trim();
+      expect(startedAt).toMatch(/^\d+:\d{2}$/);
+      await expect
+        .poll(async () => (await timer.innerText()).trim(), { timeout: 8_000 })
+        .not.toBe(startedAt);
+
+      await expect(page.getByText("Need a hint?", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Hint", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Walk me through", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("View Examples", { exact: true })).toHaveCount(0);
+      await page.getByText(/^Tier \d+ · /).click();
+      await page.keyboard.press("h");
+      await page.keyboard.press("H");
+      await expect(page.getByText(/Hint:/)).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+      const workbench = page.getByRole("region", { name: "Workbench" });
+      await expect(workbench).toBeVisible();
+      const reference = workbench.getByRole("tab", { name: "Reference" });
+      await expect(reference).toBeDisabled();
+      await expect(workbench.getByRole("tab", { name: "Draw" })).toBeEnabled();
+      await expect(workbench.getByText("Worked Examples")).toHaveCount(0);
+      await expect(workbench.getByText("Core Idea")).toHaveCount(0);
+      await page.getByRole("button", { name: "Scratchpad", exact: true }).click();
+      await expect(workbench).toHaveCount(0);
+
+      const choiceShort = await readTopicShort();
+      await page.getByRole("button", { name: "Choices", exact: true }).click();
+      await expect(page.getByText("1–4", { exact: true })).toBeVisible();
+      await expect(page.getByText("Hint", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Walk me through", { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Flag problem", exact: true }).click();
+      const note = page.getByRole("textbox", { name: "Flag note" });
+      await note.click();
+      await note.press("1");
+      await expect(note).toHaveValue("1");
+      await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+      await expect(page.getByText(/Not quite/i)).toHaveCount(0);
+
+      await page.getByText(/^Tier \d+ · /).click();
+      await page.keyboard.press("1");
+      const correct = page.getByText("Correct", { exact: true });
+      const notQuite = page.getByText(/Not quite/i);
+      await expect(correct.or(notQuite)).toBeVisible();
+      const choiceMissed = (await notQuite.count()) > 0;
+      await expect(page.getByText("Try a fresh twin", { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+
+      await page.getByRole("button", { name: "Type", exact: true }).click();
+      const typedShort = await readTopicShort();
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      await answer.fill("not-a-number-999999");
+      await page.getByRole("button", { name: "Check Answer", exact: true }).click();
+      await expect(page.getByText(/not quite/i)).toBeVisible();
+      await expect(page.getByText("Scheduled for review", { exact: true })).toBeVisible();
+      await expect(page.getByText("Try a fresh twin", { exact: true })).toHaveCount(0);
+      await assertClean();
+
+      await page.goto("/review");
+      await expect(page.getByRole("heading", { name: /ready for review/i })).toBeVisible();
+      const missed = new Set<string>([typedShort]);
+      if (choiceMissed) missed.add(choiceShort);
+      for (const short of missed) {
+        const topic = reviewByShort[short];
+        if (!topic) throw new Error(`Unexpected missed topic: ${short}`);
+        await expectDue(topic.title);
+        for (const parent of topic.rescued) await expectDue(parent);
+      }
+      await assertClean();
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
