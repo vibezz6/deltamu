@@ -188,6 +188,47 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("(x+2)(x+3)", "x^2+5x+6")).toBe(true);
   });
 
+  it("requires standard form and still accepts an unsimplified complex unconstrained", () => {
+    const accepted = [
+      ["6+8i", "6 + 8i"],
+      ["8i+6", "6 + 8i"],
+      ["6+8*i", "6 + 8i"],
+      ["(6+8i)", "6 + 8i"],
+      ["6 + 8i", "6 + 8i"],
+      ["\\left(6+8i\\right)", "6 + 8i"],
+      ["6+8\\cdot i", "6 + 8i"],
+      ["25", "25"],
+      ["0", "0"],
+      ["-3", "-3"],
+      ["-i", "-i"],
+      ["i", "i"],
+      ["4i", "4i"],
+      ["-10+11i", "-10 + 11i"],
+      ["6-i", "6 - i"],
+      ["3+0i", "3"],
+      ["11i-10", "-10 + 11i"],
+      ["i+6", "6 + i"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "standard-complex"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["2(3+4i)", "6+8i"],
+      ["(2+3i)+(1+4i)", "3+7i"],
+      ["(2+3i)(1+4i)", "-10+11i"],
+      ["i^2", "-1"],
+      ["9-16i^2", "25"],
+      ["2+8i+3i", "2+11i"],
+      ["(6+8i)(1)", "6+8i"],
+      ["((6+8i))", "6+8i"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "standard-complex"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);

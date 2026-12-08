@@ -7,6 +7,7 @@ const CUES = [
   "Format: decimal",
   "Format: factored product",
   "Format: expanded polynomial",
+  "Format: standard form",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -33,6 +34,9 @@ describe("describeExpectedFormat", () => {
     expect(describeExpectedFormat({ answer: "x^2 + 5x + 6", formatConstraint: "expanded-polynomial" })).toBe(
       "Format: expanded polynomial",
     );
+    expect(describeExpectedFormat({ answer: "6 + 8i", formatConstraint: "standard-complex" })).toBe(
+      "Format: standard form",
+    );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "<2, 3>" })).toBe("Format: vector ⟨a, b⟩");
@@ -58,12 +62,24 @@ describe("describeExpectedFormat", () => {
     expect(cue).not.toContain("+");
   });
 
+  it("names standard form without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "-10 + 11i", formatConstraint: "standard-complex" });
+    expect(cue).toBe("Format: standard form");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("10");
+    expect(cue).not.toContain("11");
+    expect(cue).not.toContain("i");
+  });
+
   it("prefers an explicit constraint over the shape of the answer", () => {
     expect(describeExpectedFormat({ answer: "1/2", formatConstraint: "simplified-fraction" })).toBe(
       "Format: simplified fraction",
     );
     expect(describeExpectedFormat({ answer: "x = 2", formatConstraint: "decimal" })).toBe(
       "Format: decimal",
+    );
+    expect(describeExpectedFormat({ answer: "3 + 4i", formatConstraint: "standard-complex" })).toBe(
+      "Format: standard form",
     );
   });
 

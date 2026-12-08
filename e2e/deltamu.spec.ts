@@ -139,6 +139,24 @@ async function readPolyAdd(page: Page): Promise<string> {
   return `${left === 1 ? "x" : `${left}x`} + ${constant}`;
 }
 
+/** Warm-up complex prompts ask for k(a + bi) written as a + bi. */
+async function readComplexScale(page: Page): Promise<{ unsimplified: string; simplified: string }> {
+  const text = await promptText(page);
+  const visible = text.match(/Write (\d+)\((\d+)\+(\d+)i\) in the form a\+bi/i);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const annotated = source.match(/(\d+)\((\d+)\s*\+\s*(\d+)i\)/);
+  const match = visible ?? annotated;
+  if (!match) throw new Error(`Unparsed complex scale: ${text} :: ${source}`);
+  const k = Number(match[1]);
+  const real = Number(match[2]);
+  const imag = Number(match[3]);
+  return {
+    unsimplified: `${k}(${real}+${imag}i)`,
+    simplified: `${k * real} + ${k * imag}i`,
+  };
+}
+
 /** Mastery-check prompts ask for the expanded form of (2x + p)(x + q). */
 async function readNonmonicExpand(page: Page): Promise<{ product: string; expanded: string }> {
   const text = await promptText(page);
@@ -4019,6 +4037,59 @@ test.describe("DeltaMu core UI", () => {
       const twin = await readNonmonicExpand(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.expanded);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("complex-numbers warm-up rejects an undistributed factor at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/complex-numbers");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: standard form")).toBeVisible();
+
+      const first = await readComplexScale(page);
+      const missed = page.getByRole("textbox", { name: "Answer input" });
+      await missed.fill(first.unsimplified);
+      await missed.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/outside the parentheses/)).toBeVisible();
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: standard form")).toBeVisible();
+
+      const twin = await readComplexScale(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);

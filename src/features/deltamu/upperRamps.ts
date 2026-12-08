@@ -151,8 +151,14 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$${k} \\cdot ${real} = ${k * real}$ and $${k} \\cdot ${imag} = ${k * imag}$.`,
           `The product is $${answer}$.`,
         ],
+        formatConstraint: "standard-complex",
       },
       [
+        {
+          id: "complex-left-unsimplified",
+          answer: `${k}(${real} + ${imag}i)`,
+          diagnosis: `The factor $${k}$ is still outside the parentheses. Distribute it across both the real and imaginary parts.`,
+        },
         {
           id: "complex-added-scalar",
           answer: added,
@@ -187,6 +193,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$(${real})^2 - (${imag}i)^2 = ${real * real} - ${imag * imag}i^2$.`,
           `$i^2 = -1$, so the product is $${real * real} + ${imag * imag} = ${sum}$.`,
         ],
+        formatConstraint: "standard-complex",
       },
       [
         {
@@ -198,6 +205,12 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           id: "complex-forgot-i-squared",
           answer: String(second),
           diagnosis: `$i^2 = -1$, so subtracting $(${imag}i)^2$ adds $${imag * imag}$. The product is $${sum}$, not $${difference}$.`,
+        },
+        {
+          id: "complex-left-unsimplified",
+          answer: `(${real} + ${imag}i)(${real} - ${imag}i)`,
+          diagnosis:
+            "That product or $i^2$ term is still unsimplified. Replace $i^2$ with $-1$ and combine into a single real number.",
         },
       ],
     );
