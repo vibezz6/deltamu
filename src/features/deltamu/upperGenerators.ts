@@ -6,7 +6,7 @@ import type {
 } from "@/features/stem/sampleLessons";
 import type { DifficultyLevel } from "./difficulty";
 import type { GeneratedProblem, MistakePattern } from "./types";
-import { createUpperRamps } from "./upperRamps";
+import { createUpperRamps, unreducedRadianSlip } from "./upperRamps";
 
 type Rng = () => number;
 type ProblemDraft = Omit<GeneratedProblem, "id" | "nodeId" | "targetSeconds">;
@@ -1646,6 +1646,7 @@ export function createUpperGenerators(
         showLabels: false,
       };
       if (rng() < 0.5) {
+        const slipped = unreducedRadianSlip(angle.rad);
         return attachMentor(
           "degrees-to-radians",
           {
@@ -1658,14 +1659,16 @@ export function createUpperGenerators(
               `$${angle.deg} \\cdot \\pi / 180$ simplifies in lowest terms.`,
               `The exact radian measure is $${angle.rad.replaceAll("pi", "\\pi")}$.`,
             ],
+            formatConstraint: "exact-radian",
             diagram: circle,
           },
           [
+            ...(slipped ? [slipped] : []),
             {
               id: "radians-used-degrees",
               answer: String(angle.deg),
               diagnosis:
-                "That is still the degree measure. A half turn is $\\pi$ radians, so divide the degrees by $180$ and multiply by $\\pi$.",
+                "That is still the degree measure. Write the angle as a reduced fraction of a half turn.",
             },
           ],
         );

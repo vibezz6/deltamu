@@ -10,6 +10,7 @@ const CUES = [
   "Format: standard form",
   "Format: simplified radical",
   "Format: exact value",
+  "Format: exact radian",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -44,6 +45,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "sqrt(2)/2", formatConstraint: "exact-trig" })).toBe(
       "Format: exact value",
+    );
+    expect(describeExpectedFormat({ answer: "pi/6", formatConstraint: "exact-radian" })).toBe(
+      "Format: exact radian",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
@@ -85,6 +89,15 @@ describe("describeExpectedFormat", () => {
     expect(cue).not.toMatch(/\d/);
     expect(cue).not.toContain("sqrt");
     expect(cue).not.toContain("2");
+  });
+
+  it("names an exact radian without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "5pi/6", formatConstraint: "exact-radian" });
+    expect(cue).toBe("Format: exact radian");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("pi");
+    expect(cue).not.toContain("5");
+    expect(cue).not.toContain("6");
   });
 
   it("names standard form without leaking its digits", () => {

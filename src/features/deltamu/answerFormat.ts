@@ -9,6 +9,7 @@ const EXPANDED_POLYNOMIAL = "Format: expanded polynomial";
 const STANDARD_COMPLEX = "Format: standard form";
 const SIMPLIFIED_RADICAL = "Format: simplified radical";
 const EXACT_VALUE = "Format: exact value";
+const EXACT_RADIAN = "Format: exact radian";
 const ORDERED_PAIR = "Format: ordered pair (x, y)";
 const VECTOR = "Format: vector ⟨a, b⟩";
 const INEQUALITY = "Format: inequality";
@@ -60,6 +61,7 @@ export function describeExpectedFormat(problem: {
   if (problem.formatConstraint === "standard-complex") return STANDARD_COMPLEX;
   if (problem.formatConstraint === "simplified-radical") return SIMPLIFIED_RADICAL;
   if (problem.formatConstraint === "exact-trig") return EXACT_VALUE;
+  if (problem.formatConstraint === "exact-radian") return EXACT_RADIAN;
 
   const answer = typeof problem.answer === "string" ? problem.answer : "";
   if (isDelimitedTuple(answer, "(", ")")) return ORDERED_PAIR;
