@@ -162,6 +162,42 @@ async function readSimplifiedRadical(page: Page): Promise<{ unsimplified: string
   };
 }
 
+/** Core unit-circle prompts ask for sin or cos of an exact special angle. */
+async function readExactTrig(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/(sin|cos)/i.test(text)) throw new Error(`Expected a sine or cosine prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const call = source.match(/\\(sin|cos)\\left\((.+?)\\right\)/);
+  if (!call) throw new Error(`Unparsed exact trig prompt: ${source}`);
+  const askSin = call[1] === "sin";
+  const angles: Array<[string, { sin: string; cos: string }]> = [
+    ["2\\pi/3", { sin: "sqrt(3)/2", cos: "-1/2" }],
+    ["3\\pi/2", { sin: "-1", cos: "0" }],
+    ["2\\pi", { sin: "0", cos: "1" }],
+    ["\\pi/6", { sin: "1/2", cos: "sqrt(3)/2" }],
+    ["\\pi/4", { sin: "sqrt(2)/2", cos: "sqrt(2)/2" }],
+    ["\\pi/3", { sin: "sqrt(3)/2", cos: "1/2" }],
+    ["\\pi/2", { sin: "1", cos: "0" }],
+    ["\\pi", { sin: "0", cos: "-1" }],
+  ];
+  const angle = angles.find(([token]) => call[2] === token);
+  if (!angle) throw new Error(`Unparsed exact angle: ${call[2]}`);
+  const simplified = askSin ? angle[1].sin : angle[1].cos;
+  const unfinishedByValue: Record<string, string> = {
+    "0": "0.0",
+    "1": "1.0",
+    "-1": "-1.0",
+    "1/2": "0.5",
+    "-1/2": "-0.5",
+    "sqrt(2)/2": "sqrt(8)/4",
+    "sqrt(3)/2": "sqrt(12)/4",
+  };
+  const unfinished = unfinishedByValue[simplified];
+  if (!unfinished) throw new Error(`No unfinished form for ${simplified}`);
+  return { unfinished, simplified };
+}
+
 /** Warm-up composition prompts ask for f(x) = x + a and g(x) = x + b. */
 async function readShiftComposition(page: Page): Promise<string> {
   const text = await promptText(page);
@@ -4232,6 +4268,72 @@ test.describe("DeltaMu core UI", () => {
       const input = page.getByRole("textbox", { name: "Answer input" });
       await input.fill(answer);
       await input.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("unit-circle core practice rejects a decimal for an exact value at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function openExactTrig() {
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        await page.goto("/session/unit-circle-radians");
+        await page.getByRole("button", { name: /start mastery practice/i }).click();
+        await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+        await expect(page.getByText("Core", { exact: true })).toBeVisible();
+        const text = await promptText(page);
+        if (!/(sin|cos)/i.test(text)) continue;
+        if ((await page.getByText("Format: exact value").count()) === 0) continue;
+        if ((await promptText(page)) === text) return;
+      }
+      throw new Error("unit-circle sine or cosine did not appear in the core pool");
+    }
+
+    await seedLessonMastery(page, "unit-circle-radians", 50);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await openExactTrig();
+      const first = await readExactTrig(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/simplest exact form/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: exact value")).toBeVisible();
+
+      const twin = await readExactTrig(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }

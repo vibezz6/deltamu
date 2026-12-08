@@ -9,6 +9,7 @@ const CUES = [
   "Format: expanded polynomial",
   "Format: standard form",
   "Format: simplified radical",
+  "Format: exact value",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -40,6 +41,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "3√2", formatConstraint: "simplified-radical" })).toBe(
       "Format: simplified radical",
+    );
+    expect(describeExpectedFormat({ answer: "sqrt(2)/2", formatConstraint: "exact-trig" })).toBe(
+      "Format: exact value",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
@@ -75,6 +79,14 @@ describe("describeExpectedFormat", () => {
     expect(cue).not.toContain("√");
   });
 
+  it("names an exact trig value without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "sqrt(2)/2", formatConstraint: "exact-trig" });
+    expect(cue).toBe("Format: exact value");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("sqrt");
+    expect(cue).not.toContain("2");
+  });
+
   it("names standard form without leaking its digits", () => {
     const cue = describeExpectedFormat({ answer: "-10 + 11i", formatConstraint: "standard-complex" });
     expect(cue).toBe("Format: standard form");
@@ -96,6 +108,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "x = 2", formatConstraint: "simplified-radical" })).toBe(
       "Format: simplified radical",
+    );
+    expect(describeExpectedFormat({ answer: "0.5", formatConstraint: "exact-trig" })).toBe(
+      "Format: exact value",
     );
   });
 

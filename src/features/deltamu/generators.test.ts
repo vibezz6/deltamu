@@ -447,6 +447,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: expanded polynomial",
       "Format: standard form",
       "Format: simplified radical",
+      "Format: exact value",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2403,6 +2404,95 @@ describe("mastery difficulty ramps", () => {
         expect(twin.patternId, label).toBe("radical-simplify");
         expect(twin.formatConstraint, label).toBe("simplified-radical");
         expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+  }, 20_000);
+
+  it("requires an exact trig value on unit-circle sine and cosine only", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 13, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (other.patternId === "unit-circle-sine" || other.patternId === "unit-circle-cosine") {
+          expect(node.id, label).toBe("unit-circle-radians");
+          expect(other.formatConstraint, label).toBe("exact-trig");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("exact-trig");
+      }
+    }
+
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const warm = generateProblem("unit-circle-radians", seed, 1);
+      expect(warm.patternId, `warmup ${seed}`).toBe("straight-angle-radians");
+      expect(warm.formatConstraint, `warmup ${seed}`).toBeUndefined();
+      const hard = generateProblem("unit-circle-radians", seed, 3);
+      expect(hard.patternId, `mastery ${seed}`).toBe("obtuse-radians");
+      expect(hard.formatConstraint, `mastery ${seed}`).toBeUndefined();
+      const degrees = generateProblem("unit-circle-radians", seed, 2, "degrees-to-radians");
+      expect(degrees.formatConstraint, `degrees ${seed}`).toBeUndefined();
+    }
+
+    const unfinished: Record<string, string> = {
+      "0": "0.0",
+      "1": "1.0",
+      "-1": "-1.0",
+      "1/2": "0.5",
+      "-1/2": "-0.5",
+      "sqrt(2)/2": "sqrt(8)/4",
+      "sqrt(3)/2": "sqrt(12)/4",
+    };
+
+    for (const patternId of ["unit-circle-sine", "unit-circle-cosine"] as const) {
+      for (const level of [2, undefined] as const) {
+        for (let seed = 1; seed <= 16; seed += 1) {
+          const problem = generateProblem("unit-circle-radians", seed, level, patternId);
+          const label = `${patternId} d${level ?? "omitted"} seed ${seed}`;
+          expect(problem.patternId, label).toBe(patternId);
+          expect(problem.formatConstraint, label).toBe("exact-trig");
+          const cue = describeExpectedFormat(problem);
+          expect(cue, label).toBe("Format: exact value");
+          expect(cue, label).not.toMatch(/\d/);
+          expect(unfinished[problem.answer], `${label} ${problem.answer}`).toBeTruthy();
+
+          for (const accepted of [problem.answer]) {
+            expect(
+              checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} ${accepted}`,
+            ).toBe(true);
+            expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+          }
+
+          const slip = problem.mistakePatterns?.find((item) => item.id === "trig-left-unsimplified");
+          expect(slip?.answer, label).toBe(unfinished[problem.answer]);
+          expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+          expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+          expect(slip?.diagnosis ?? "", label).toMatch(/simplest exact form/);
+          expectCleanMath(slip?.diagnosis ?? "");
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "trig-left-unsimplified",
+          );
+          expect(
+            checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers),
+            `${label} unconstrained`,
+          ).toBe(true);
+          expect(
+            checkMathAnswer(
+              slip?.answer ?? "",
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${label} constrained`,
+          ).toBe(false);
+
+          const twin = generateFreshTwin(problem, 8000 + seed * 19 + (level ?? 0));
+          expect(twin.patternId, label).toBe(patternId);
+          expect(twin.formatConstraint, label).toBe("exact-trig");
+          expect(twin.prompt, label).not.toBe(problem.prompt);
+        }
       }
     }
   }, 20_000);

@@ -61,7 +61,8 @@ export type FormatConstraint =
   | "factored-product"
   | "expanded-polynomial"
   | "standard-complex"
-  | "simplified-radical";
+  | "simplified-radical"
+  | "exact-trig";
 
 /** A recognizable wrong answer, with a calm note on what slipped and why. */
 export interface MistakePattern {

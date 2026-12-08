@@ -197,6 +197,24 @@ const RADIANS = [
 const RADIAN_POOL = ["pi/6", "pi/4", "pi/3", "pi/2", "2pi/3", "pi", "3pi/2", "2pi", "pi/5"];
 const TRIG_VALUE_POOL = ["0", "1", "-1", "1/2", "-1/2", "sqrt(2)/2", "sqrt(3)/2"];
 
+function exactTrigSlip(answer: string): { answer: string; diagnosis: string } | null {
+  const unfinished: Record<string, string> = {
+    "0": "0.0",
+    "1": "1.0",
+    "-1": "-1.0",
+    "1/2": "0.5",
+    "-1/2": "-0.5",
+    "sqrt(2)/2": "sqrt(8)/4",
+    "sqrt(3)/2": "sqrt(12)/4",
+  };
+  const slipped = unfinished[answer];
+  if (!slipped) return null;
+  return {
+    answer: slipped,
+    diagnosis: "That value matches, but it is not written in simplest exact form.",
+  };
+}
+
 function trigValueLatex(value: string): string {
   if (value === "sqrt(2)/2") return "\\sqrt{2}/2";
   if (value === "sqrt(3)/2") return "\\sqrt{3}/2";
@@ -1655,6 +1673,7 @@ export function createUpperGenerators(
       const askSin = rng() < 0.5;
       const answer = askSin ? angle.sin : angle.cos;
       const name = askSin ? "\\sin" : "\\cos";
+      const slipped = exactTrigSlip(answer);
       return attachMentor(
         askSin ? "unit-circle-sine" : "unit-circle-cosine",
         {
@@ -1667,9 +1686,13 @@ export function createUpperGenerators(
               `$${angle.rad.replaceAll("pi", "\\pi")}$ corresponds to $${angle.deg}^\\circ$.`,
               `The ${askSin ? "vertical" : "horizontal"} coordinate is $${trigValueLatex(answer)}$.`,
             ],
+            formatConstraint: "exact-trig",
             diagram: circle,
         },
         [
+          ...(slipped
+            ? [{ id: "trig-left-unsimplified", answer: slipped.answer, diagnosis: slipped.diagnosis }]
+            : []),
           {
             id: "swapped-sin-cos",
             answer: askSin ? angle.cos : angle.sin,
