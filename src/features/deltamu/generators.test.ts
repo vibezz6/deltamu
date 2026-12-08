@@ -2167,12 +2167,32 @@ describe("mastery difficulty ramps", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
-      if (node.id === "factoring-quadratics") continue;
+      if (node.id === "factoring-quadratics" || node.id === "polynomial-operations") continue;
       for (const level of levels) {
         const other = generateProblem(node.id, 7, level);
         expect(other.formatConstraint, `${node.id} d${level ?? "omitted"}`).not.toBe(
           "factored-product",
         );
+      }
+    }
+
+    for (const level of [1, 3] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem("polynomial-operations", seed, level);
+        expect(
+          problem.formatConstraint,
+          `polynomial-operations d${level} seed ${seed} ${problem.patternId}`,
+        ).toBeUndefined();
+      }
+    }
+    for (const level of [2, undefined] as const) {
+      for (const patternId of ["poly-add", "poly-expand"] as const) {
+        for (let seed = 1; seed <= 24; seed += 1) {
+          const problem = generateProblem("polynomial-operations", seed, level, patternId);
+          const label = `polynomial-operations d${level ?? "omitted"} ${patternId} seed ${seed}`;
+          expect(problem.patternId, label).toBe(patternId);
+          expect(problem.formatConstraint, label).toBeUndefined();
+        }
       }
     }
 
@@ -2228,6 +2248,123 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  });
+
+  it("requires a factored product for a difference of squares", () => {
+    function expectFactoredDifference(problem: GeneratedProblem, label: string, twinSeed: number) {
+      expect(problem.patternId, label).toBe("poly-difference-of-squares");
+      expect(problem.formatConstraint, label).toBe("factored-product");
+      expect(describeExpectedFormat(problem), label).toBe("Format: factored product");
+      const unfactored = unfactoredFromPrompt(problem.prompt);
+      const square = unfactored.match(/^x\^2 - (\d+)$/);
+      expect(square, label).toBeTruthy();
+      const nSquared = Number(square?.[1]);
+      const n = Math.sqrt(nSquared);
+      expect(Number.isInteger(n), label).toBe(true);
+      const reordered = `-${nSquared} + x^2`;
+      const starred = `(x - ${n})*(x + ${n})`;
+      const swapped = `(x + ${n})(x - ${n})`;
+      expect(
+        checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        label,
+      ).toBe(true);
+      for (const accepted of problem.acceptableAnswers) {
+        expect(
+          checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${accepted}`,
+        ).toBe(true);
+      }
+      for (const accepted of [starred, swapped, `(x+${n})*(x-${n})`]) {
+        expect(
+          checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${accepted}`,
+        ).toBe(true);
+      }
+      for (const attempt of [
+        unfactored,
+        reordered,
+        `(x-${n})(x-${n})`,
+        `(x - ${n})(x - ${n})`,
+        `(x-${n})^2`,
+        `(x - ${n})^2`,
+        `(x^2-${nSquared})`,
+        `(${unfactored})`,
+        `1(x^2-${nSquared})`,
+        `1(${unfactored})`,
+      ]) {
+        expect(
+          checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(false);
+      }
+      expect(checkMathAnswer(unfactored, problem.answer, problem.acceptableAnswers), label).toBe(true);
+      expect(checkMathAnswer(reordered, problem.answer, problem.acceptableAnswers), label).toBe(true);
+      expect(problem.mistakePatterns?.map((item) => item.id), label).toEqual([
+        "left-unfactored",
+        "poly-same-sign-factors",
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer, label).toBe(unfactored);
+      const diagnosis = problem.mistakePatterns?.[0]?.diagnosis ?? "";
+      expect(diagnosis, label).toBe(
+        `That is still $${unfactored}$. Factor it into a product of factors.`,
+      );
+      expect(diagnosis, label).not.toContain(problem.answer);
+      expect(diagnosis, label).not.toMatch(/\(x\s*[+-]/);
+      const diagnosed = diagnoseMistake(problem, unfactored);
+      expect(diagnosed?.patternId, label).toBe("left-unfactored");
+      expect(diagnosed?.diagnosis, label).toBe(diagnosis);
+      expectCleanMath(diagnosed?.diagnosis ?? "");
+      const reorderedDiagnosis = diagnoseMistake(problem, reordered);
+      expect(reorderedDiagnosis?.patternId, label).toBe("left-unfactored");
+      expect(reorderedDiagnosis?.diagnosis, label).not.toContain(problem.answer);
+      expect(reorderedDiagnosis?.diagnosis, label).not.toMatch(/\(x\s*[+-]/);
+      expectCleanMath(reorderedDiagnosis?.diagnosis ?? "");
+      const sameSign = problem.mistakePatterns?.find((item) => item.id === "poly-same-sign-factors");
+      expect(sameSign?.answer, label).toBe(`(x-${n})(x-${n})`);
+      expect(
+        checkMathAnswer(
+          sameSign?.answer ?? "",
+          problem.answer,
+          problem.acceptableAnswers,
+          problem.formatConstraint,
+        ),
+        label,
+      ).toBe(false);
+      expect(diagnoseMistake(problem, sameSign?.answer ?? "")?.patternId, label).toBe(
+        "poly-same-sign-factors",
+      );
+      expectCleanMath(sameSign?.diagnosis ?? "");
+      const twin = generateFreshTwin(problem, twinSeed);
+      expect(twin.patternId, label).toBe(problem.patternId);
+      expect(twin.formatConstraint, label).toBe("factored-product");
+      expect(twin.prompt, label).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const problem = generateProblem(
+        "polynomial-operations",
+        seed,
+        2,
+        "poly-difference-of-squares",
+      );
+      expectFactoredDifference(problem, `d2 seed ${seed}`, 8000 + seed);
+    }
+
+    const seen = new Set<string>();
+    let omittedHits = 0;
+    for (let seed = 1; seed <= 48; seed += 1) {
+      const problem = generateProblem("polynomial-operations", seed);
+      seen.add(problem.patternId ?? "");
+      if (problem.patternId === "poly-add" || problem.patternId === "poly-expand") {
+        expect(problem.formatConstraint, `omitted seed ${seed} ${problem.patternId}`).toBeUndefined();
+        continue;
+      }
+      expect(problem.patternId, `omitted seed ${seed}`).toBe("poly-difference-of-squares");
+      omittedHits += 1;
+      expectFactoredDifference(problem, `omitted seed ${seed}`, 9000 + seed);
+    }
+    expect(omittedHits).toBeGreaterThan(0);
+    expect([...seen].sort()).toEqual(["poly-add", "poly-difference-of-squares", "poly-expand"]);
   });
 
   it("stamps a requested difficulty onto a batch", () => {

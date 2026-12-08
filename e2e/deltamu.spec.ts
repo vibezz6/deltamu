@@ -126,6 +126,36 @@ async function readFactoringWarmup(page: Page): Promise<{ expanded: string; fact
   };
 }
 
+/** Warm-up polynomial prompts ask for the sum of two linear polynomials. */
+async function readPolyAdd(page: Page): Promise<string> {
+  const text = await promptText(page);
+  if (!/^Add /i.test(text)) throw new Error(`Expected a polynomial sum: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\((\d*)x\s*\+\s*(\d+)\)\s*\+\s*\((\d*)x\s*\+\s*(\d+)\)/);
+  if (!match) throw new Error(`Unparsed polynomial sum: ${source}`);
+  const left = Number(match[1] || "1") + Number(match[3] || "1");
+  const constant = Number(match[2]) + Number(match[4]);
+  return `${left === 1 ? "x" : `${left}x`} + ${constant}`;
+}
+
+/** Core difference-of-squares prompts ask for (x - n)(x + n) of x^2 - n^2. */
+async function readDifferenceOfSquares(page: Page): Promise<{ unfactored: string; factored: string }> {
+  const text = await promptText(page);
+  if (!/^Factor /i.test(text)) throw new Error(`Expected a factor prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/x\^\{?2\}?\s*-\s*(\d+)/);
+  if (!match) throw new Error(`Unparsed difference of squares: ${source}`);
+  const square = Number(match[1]);
+  const n = Math.sqrt(square);
+  if (!Number.isInteger(n)) throw new Error(`Not a perfect square: ${source}`);
+  return {
+    unfactored: `x^2 - ${square}`,
+    factored: `(x - ${n})(x + ${n})`,
+  };
+}
+
 /** Core rational-cancel prompts ask for (x^2 - p^2)/(x - p) simplified to x + p. */
 async function readRationalCancel(page: Page): Promise<{ unsimplified: string; simplified: string }> {
   const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
@@ -3848,6 +3878,73 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: factored product")).toBeVisible();
 
       const twin = await readFactoringWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.factored);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("polynomial-operations lesson grades an unfactored difference of squares at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    await seedLessonMastery(page, "polynomial-operations", 20);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/polynomial-operations");
+      await expectPointCurrent(page, 1);
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expectPointCurrent(page, 1);
+      await expect(page.getByText("Format: factored product")).toHaveCount(0);
+
+      const warm = page.getByRole("textbox", { name: "Answer input" });
+      await warm.fill(await readPolyAdd(page));
+      await warm.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+
+      await expect(page.getByRole("heading", { name: "Worked Example 2" })).toBeVisible();
+      await expectPointCurrent(page, 2);
+      await page.getByRole("button", { name: "Continue to Core Practice" }).click();
+
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: factored product")).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      const first = await readDifferenceOfSquares(page);
+      const missed = page.getByRole("textbox", { name: "Answer input" });
+      await missed.fill(first.unfactored);
+      await missed.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/product of factors/)).toBeVisible();
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: factored product")).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      const twin = await readDifferenceOfSquares(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.factored);
       await retry.press("Enter");

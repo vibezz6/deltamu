@@ -1084,6 +1084,7 @@ export function createUpperGenerators(
       const wrongSquare = `${binom(-n)}${binom(-n)}`;
       const wrongSum = `${binom(-n)}${binom(n + 1)}`;
       const wrongSign = `${binom(n)}${binom(n)}`;
+      const unfactored = `x^2 - ${n * n}`;
       return attachMentor(
         "poly-difference-of-squares",
         {
@@ -1096,8 +1097,14 @@ export function createUpperGenerators(
             `$${n * n} = ${n}^2$.`,
             `$x^2 - ${n}^2 = (x - ${n})(x + ${n})$.`,
           ],
+          formatConstraint: "factored-product",
         },
         [
+          {
+            id: "left-unfactored",
+            answer: unfactored,
+            diagnosis: `That is still $${unfactored}$. Factor it into a product of factors.`,
+          },
           {
             id: "poly-same-sign-factors",
             answer: wrongSquare,
