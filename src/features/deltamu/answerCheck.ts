@@ -32,7 +32,11 @@ import type { GeneratedProblem } from "./types";
  *    reordered terms, and one outer wrap, and rejects an unexpanded product.
  *    "standard-complex" accepts a real number, a pure imaginary, or one
  *    a+bi / bi+a term, and rejects an undistributed factor, an uncombined
- *    sum, a product, and any power such as i^2)
+ *    sum, a product, and any power such as i^2.
+ *    "simplified-radical" accepts √n or k√n with k ≥ 2 and a square-free
+ *    radicand, including 3*sqrt(2), √2*3, and one outer wrap. It rejects
+ *    a square still inside, a product of radicals, and an explicit factor
+ *    of 0 or 1. Unconstrained checks still treat sqrt(18) as 3√2)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -278,6 +282,49 @@ function isStandardComplex(userRaw: string): boolean {
   );
 }
 
+/** No square factor other than 1. 1, 0, and non-integers are not square-free radicands. */
+function isSquareFreeInteger(n: number): boolean {
+  if (!Number.isInteger(n) || n < 2 || n > 999_999) return false;
+  let value = n;
+  for (let factor = 2; factor * factor <= value; factor += 1) {
+    if (value % (factor * factor) === 0) return false;
+    while (value % factor === 0) value = Math.floor(value / factor);
+  }
+  return true;
+}
+
+/**
+ * One simplified radical: √n, or k√n with k ≥ 2.
+ * The radicand is a square-free integer. An explicit 0 or 1, a second wrap,
+ * and any square still inside the root stay unfinished.
+ */
+function isSimplifiedRadical(userRaw: string): boolean {
+  let s = stripOuter(userRaw).toLowerCase();
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\\cdot|\\times/g, "*");
+  s = s.replace(/[·⋅]/g, "*");
+  s = s.replace(/\s+/g, "");
+  if (s.startsWith("+")) s = s.slice(1);
+  s = peelOneBalancedOuter(s);
+  s = s.replace(/\\sqrt\{([1-9]\d{0,5})\}/g, "√$1");
+  s = s.replace(/sqrt\(([1-9]\d{0,5})\)/g, "√$1");
+  s = s.replace(/√\(([1-9]\d{0,5})\)/g, "√$1");
+  if (/[(){}\\^/+-]/.test(s)) return false;
+  const bare = s.match(/^√([1-9]\d{0,5})$/);
+  if (bare) return isSquareFreeInteger(Number(bare[1]));
+  const left = s.match(/^([1-9]\d{0,5})\*?√([1-9]\d{0,5})$/);
+  if (left) {
+    const coeff = Number(left[1]);
+    return coeff >= 2 && isSquareFreeInteger(Number(left[2]));
+  }
+  const right = s.match(/^√([1-9]\d{0,5})\*([1-9]\d{0,5})$/);
+  if (right) {
+    const coeff = Number(right[2]);
+    return coeff >= 2 && isSquareFreeInteger(Number(right[1]));
+  }
+  return false;
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -289,6 +336,7 @@ function satisfiesFormatConstraint(
   if (constraint === "factored-product") return isFactoredProduct(userRaw);
   if (constraint === "expanded-polynomial") return isExpandedPolynomial(userRaw);
   if (constraint === "standard-complex") return isStandardComplex(userRaw);
+  if (constraint === "simplified-radical") return isSimplifiedRadical(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

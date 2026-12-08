@@ -664,6 +664,39 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("names an unsimplified radical and accepts the square-free form", () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const problem = generateProblem("rational-radical-expressions", seed, 2, "radical-simplify");
+      expect(problem.formatConstraint).toBe("simplified-radical");
+      expect(describeExpectedFormat(problem)).toBe("Format: simplified radical");
+      const parsed = problem.answer.match(/^([2-6])√(2|3|5|6|7|10)$/);
+      expect(parsed, problem.answer).toBeTruthy();
+      const k = Number(parsed?.[1]);
+      const n = Number(parsed?.[2]);
+      const inside = k * k * n;
+      const slipped = problem.mistakePatterns?.find((item) => item.id === "radical-left-unsimplified");
+      expect(slipped?.answer).toBe(`√${inside}`);
+      expect(slipped?.diagnosis ?? "").not.toMatch(/\d/);
+      expect(diagnoseMistake(problem, `sqrt(${inside})`)?.patternId).toBe("radical-left-unsimplified");
+      expect(diagnoseMistake(problem, `√${inside}`)?.patternId).toBe("radical-left-unsimplified");
+      expect(diagnoseMistake(problem, `${k * k}√${n}`)?.patternId).toBe("radical-left-square-outside");
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expect(diagnoseMistake(problem, `${k}*sqrt(${n})`)).toBeNull();
+      expect(
+        checkMathAnswer(`sqrt(${inside})`, problem.answer, problem.acceptableAnswers),
+      ).toBe(true);
+      expect(
+        checkMathAnswer(
+          `sqrt(${inside})`,
+          problem.answer,
+          problem.acceptableAnswers,
+          problem.formatConstraint,
+        ),
+      ).toBe(false);
+      expectCleanMath(slipped?.diagnosis ?? "");
+    }
+  });
+
   it("catches an uncanceled square-quotient slip", () => {
     for (let seed = 1; seed <= 8; seed += 1) {
       const problem = generateProblem("rational-radical-expressions", seed, 3, "rational-square-cancel");
