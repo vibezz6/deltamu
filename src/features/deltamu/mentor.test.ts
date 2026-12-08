@@ -691,6 +691,77 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("names an unevaluated integer expression and accepts the integer", () => {
+    const specs = [
+      { patternId: "exp-evaluate", level: 1 as const, kept: "exp-multiplied-exponent" },
+      { patternId: "exp-evaluate", level: 2 as const, kept: "exp-multiplied-exponent" },
+      { patternId: "log-base-2", level: 2 as const, kept: "log-returned-argument" },
+      { patternId: "exp-solve", level: 2 as const, kept: "exp-solved-as-half" },
+      { patternId: "exp-solve-shift", level: 3 as const, kept: "exp-forgot-shift" },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("exponentials-logarithms", seed, spec.level, spec.patternId);
+        expect(problem.patternId).toBe(spec.patternId);
+        expect(problem.formatConstraint).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip).toBeTruthy();
+        expect(slip?.diagnosis ?? "").not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId).toBe("expression-left-unevaluated");
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers)).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        ).toBe(false);
+        expectCleanMath(slip?.diagnosis ?? "");
+        const kept = problem.mistakePatterns?.find((item) => item.id === spec.kept);
+        expect(kept).toBeTruthy();
+        expect(diagnoseMistake(problem, kept?.answer ?? "")?.patternId).toBe(spec.kept);
+      }
+    }
+
+    let warmup: GeneratedProblem | null = null;
+    for (let seed = 1; seed <= 80 && !warmup; seed += 1) {
+      const problem = generateProblem("exponentials-logarithms", seed, 1);
+      if (problem.prompt.includes("$7 \\cdot 2^{2}$")) warmup = problem;
+    }
+    expect(warmup).toBeTruthy();
+    for (const unfinished of ["7*2^2", "7*4"]) {
+      const noted = diagnoseMistake(warmup!, unfinished);
+      expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+      expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+      expect(noted?.diagnosis ?? "", unfinished).not.toContain("28");
+    }
+    expect(diagnoseMistake(warmup!, "14")?.patternId).toBe("exp-multiplied-exponent");
+
+    let logarithm: GeneratedProblem | null = null;
+    for (let seed = 1; seed <= 400 && !logarithm; seed += 1) {
+      const problem = generateProblem("exponentials-logarithms", seed, 2);
+      if (problem.patternId === "log-base-2" && problem.answer === "2") logarithm = problem;
+    }
+    expect(logarithm).toBeTruthy();
+    for (const unfinished of ["ln(e^2)", "log(4)/log(2)"]) {
+      const noted = diagnoseMistake(logarithm!, unfinished);
+      expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+      expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+      expect(noted?.diagnosis ?? "", unfinished).not.toContain(logarithm!.answer);
+    }
+    expect(diagnoseMistake(logarithm!, "4")?.patternId).toBe("log-returned-argument");
+
+    const mastery = generateProblem("exponentials-logarithms", 1, 3);
+    const shifted = mastery.prompt.match(/2\^\{x\+1\} = 2\^\{(\d+)\}/);
+    expect(shifted).toBeTruthy();
+    const k = shifted?.[1] ?? "";
+    const noted = diagnoseMistake(mastery, `${k}-1`);
+    expect(noted?.patternId).toBe("expression-left-unevaluated");
+    expect(noted?.diagnosis ?? "").not.toMatch(/\d/);
+    expect(noted?.diagnosis ?? "").not.toContain(mastery.answer);
+    expect(diagnoseMistake(mastery, k)?.patternId).toBe("exp-forgot-shift");
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

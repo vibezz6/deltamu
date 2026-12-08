@@ -261,6 +261,15 @@ function intPow(base: number, exp: number): number {
   return value;
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one integer.",
+  };
+}
+
 const UNIMODULAR = [
   [2, 1, 1, 1],
   [3, 1, 2, 1],
@@ -629,8 +638,10 @@ export function createUpperGenerators(
           `$2^{2} = 4$.`,
           `$${coeff} \\cdot 4 = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${coeff}*2^2`),
         {
           id: "exp-multiplied-exponent",
           answer: String(coeff * 2),
@@ -657,8 +668,10 @@ export function createUpperGenerators(
           `$x = ${k} - 1 = ${answer}$.`,
         ],
         graphPreset: { f: "2^(x+1)" },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${k}-1`),
         {
           id: "exp-forgot-shift",
           answer: String(k),
@@ -1379,8 +1392,10 @@ export function createUpperGenerators(
               `$2^{${exp}} = ${power}$.`,
               `$${coeff} \\cdot ${power} = ${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${coeff}*2^${exp}`),
             {
               id: "exp-multiplied-exponent",
               answer: String(coeff * exp),
@@ -1405,8 +1420,10 @@ export function createUpperGenerators(
               `$2^{${exp}} = ${value}$.`,
               `So $\\log_2 ${value} = ${exp}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`ln(${value})/ln(2)`),
             {
               id: "log-returned-argument",
               answer: String(value),
@@ -1431,8 +1448,10 @@ export function createUpperGenerators(
             `The exponents match, so $x = ${exp}$.`,
           ],
           graphPreset: { f: "2^x" },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`ln(${value})/ln(2)`),
           {
             id: "exp-solved-as-half",
             answer: String(value),

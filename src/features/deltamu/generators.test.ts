@@ -450,6 +450,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: exact value",
       "Format: exact radian",
       "Format: evaluated exponent",
+      "Format: evaluated number",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2692,6 +2693,81 @@ describe("mastery difficulty ramps", () => {
         const twin = generateFreshTwin(problem, 6000 + seed * 11 + spec.level);
         expect(twin.patternId, label).toBe(spec.patternId);
         expect(twin.formatConstraint, label).toBe("evaluated-exponent");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on exponentials and logarithms only", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 19, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (node.id === "exponentials-logarithms") {
+          expect(other.formatConstraint, label).toBe("evaluated-integer");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("evaluated-integer");
+      }
+    }
+
+    for (const level of levels) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("exponentials-logarithms", seed, level);
+        const label = `d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip?.answer, label).toMatch(/^(?:\d+\*2\^\d+|\d+-1|ln\(\d+\)\/ln\(2\))$/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+      }
+    }
+
+    const specs = [
+      { patternId: "exp-evaluate", level: 1 as const },
+      { patternId: "exp-evaluate", level: 2 as const },
+      { patternId: "log-base-2", level: 2 as const },
+      { patternId: "exp-solve", level: 2 as const },
+      { patternId: "exp-solve-shift", level: 3 as const },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("exponentials-logarithms", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        for (const accepted of [problem.answer, ...problem.acceptableAnswers]) {
+          expect(
+            checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+        const twin = generateFreshTwin(problem, 6000 + seed * 11 + spec.level);
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
