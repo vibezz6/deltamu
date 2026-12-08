@@ -103,6 +103,7 @@ const FORCED_OPENER_PATTERN: Record<string, string> = {
   "derivatives-power-chain": "difference-quotient",
   "limits-continuity": "canceled-limit",
   "definite-integrals": "ftc-both-bounds",
+  "derivative-applications": "interval-extremum",
 };
 
 const EMPTY_PROBLEM: GeneratedProblem = {

@@ -45,6 +45,32 @@ async function readSimplifiedFraction(page: Page): Promise<string> {
   return `${numerator}/${denominator}`;
 }
 
+/** Closed-interval extremum prompts ask for the absolute max or min of x^2 - sx + c on [0, s + 1]. */
+async function readIntervalExtremum(page: Page): Promise<{ criticalX: string; answer: string }> {
+  const text = await promptText(page);
+  const ask = text.match(/absolute (maximum|minimum)/i);
+  if (!ask || !/closed interval/i.test(text)) {
+    throw new Error(`Expected a closed-interval extremum: ${text}`);
+  }
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const fn = source.match(/x\^\{?2\}?\s*-\s*(\d+)x\s*\+\s*(\d+)/);
+  const bounds = source.match(/\[\s*0\s*,\s*(\d+)\s*\]/);
+  if (!fn || !bounds) throw new Error(`Unparsed interval extremum: ${source}`);
+  const s = Number(fn[1]);
+  const c = Number(fn[2]);
+  const right = Number(bounds[1]);
+  if (c !== (s * s) / 4 + s / 2 + 1) throw new Error(`Constant does not match s: ${source}`);
+  if (right !== s + 1) throw new Error(`Right endpoint does not match s: ${source}`);
+  const criticalVal = s / 2 + 1;
+  const rightVal = right * right - s * right + c;
+  const askMax = ask[1]!.toLowerCase() === "maximum";
+  return {
+    criticalX: String(s / 2),
+    answer: String(askMax ? rightVal : criticalVal),
+  };
+}
+
 /** Both-bounds FTC prompts ask for b^{n+1} - a^{n+1} with a nonzero lower limit. */
 async function readBothBoundsIntegral(page: Page): Promise<string> {
   const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
@@ -3572,6 +3598,87 @@ test.describe("DeltaMu core UI", () => {
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("derivative-applications grades an interval-extremum on the lesson opener and review item 1", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function missCriticalPoint() {
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      await expect(answer).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      expect(await promptText(page)).toMatch(/closed interval/i);
+      expect(await promptText(page)).toMatch(/absolute (maximum|minimum)/i);
+      const opener = await readIntervalExtremum(page);
+      await answer.fill(opener.criticalX);
+      await answer.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/where the extremum happens/i)).toBeVisible();
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/derivative-applications");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await missCriticalPoint();
+      await assertClean(size);
+
+      const missed = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin" }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(missed);
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      const twin = await readIntervalExtremum(page);
+      const fraction = page.getByRole("textbox", { name: "Answer input" });
+      await fraction.fill(`${twin.answer}/1`);
+      await fraction.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin" }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      const exact = await readIntervalExtremum(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(exact.answer);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toHaveCount(0);
+      const followed = await promptText(page);
+      expect(followed).not.toMatch(/closed interval/i);
+      expect(followed).toMatch(/coordinate of the minimum/i);
+      await assertClean(size);
+    }
+
+    await seedLessonMastery(page, "derivative-applications", 40);
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/derivative-applications?mode=review");
+      await expect(page.getByText(/spaced review/i)).toBeVisible();
+      await missCriticalPoint();
+      await assertClean(size);
     }
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);

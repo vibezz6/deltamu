@@ -2734,3 +2734,60 @@ export function buildBothBoundsIntegral(rng: Rng): ProblemDraft {
     mistakePatterns: mistakes,
   };
 }
+
+/**
+ * Forced family for derivative applications: absolute extrema of an upward
+ * parabola on a closed interval. The first `rng()` call picks maximum versus
+ * minimum, and the second picks `s`, so a fresh twin changes the numbers.
+ * `s/2 < f(s/2) < f(0) < f(s + 1)`, so the four reported values stay distinct.
+ */
+export function buildIntervalExtremum(rng: Rng): ProblemDraft {
+  const askMax = rng() < 0.5;
+  const scales = [4, 6, 8, 10] as const;
+  const s = scales[Math.floor(rng() * scales.length)]!;
+  const right = s + 1;
+  const c = (s * s) / 4 + s / 2 + 1;
+  const criticalX = s / 2;
+  const criticalVal = s / 2 + 1;
+  const leftVal = c;
+  const rightVal = right * right - s * right + c;
+  const answerNum = askMax ? rightVal : criticalVal;
+  const answer = String(answerNum);
+  const extreme = askMax ? "maximum" : "minimum";
+  const otherExtreme = String(askMax ? criticalVal : rightVal);
+  const mistakes: MistakePattern[] = [
+    {
+      id: "reported-critical-x",
+      answer: String(criticalX),
+      diagnosis: `That is the critical point $x = ${criticalX}$, where the extremum happens, not the extreme value. Evaluate $f$ there and at both endpoints.`,
+    },
+    {
+      id: "reported-the-other-extreme",
+      answer: otherExtreme,
+      diagnosis: askMax
+        ? "An upward parabola's critical point is the low point, so the absolute maximum is the higher endpoint."
+        : "That endpoint exceeds the interior critical point, where an upward parabola reaches its minimum.",
+    },
+    {
+      id: "reported-left-endpoint",
+      answer: String(leftVal),
+      diagnosis:
+        "The left endpoint $x = 0$ sits between the critical minimum and the higher right endpoint, so it is neither extreme.",
+    },
+  ];
+  return {
+    patternId: "interval-extremum",
+    formatConstraint: "canceled-quotient",
+    prompt: `Find the absolute $\\text{${extreme}}$ value of $f(x) = x^2 - ${s}x + ${c}$ on the closed interval $[0, ${right}]$ as an integer, with no fraction remaining.`,
+    answer,
+    acceptableAnswers: [answer],
+    choices: shuffleDraft(rng, [answer, String(criticalX), otherExtreme, String(leftVal)]),
+    hint: `Solve $f'(x) = 2x - ${s} = 0$, evaluate $f(0)$, $f(${criticalX})$, and $f(${right})$, then select the absolute ${extreme}.`,
+    steps: [
+      `$f'(x) = 2x - ${s} = 0$ gives $x = ${criticalX}$.`,
+      `$f(0) = ${leftVal}$, $f(${criticalX}) = ${criticalVal}$, and $f(${right}) = ${rightVal}$.`,
+      `The absolute ${extreme} is $${answerNum}$.`,
+    ],
+    mistakePatterns: mistakes,
+  };
+}
