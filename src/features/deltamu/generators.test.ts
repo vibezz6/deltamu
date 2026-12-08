@@ -311,6 +311,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       null,
       "Format: simplified fraction",
       "Format: decimal",
+      "Format: canceled quotient",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -363,7 +364,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
         expect(p.mistakePatterns?.length ?? 0, `${node.id} seed ${s}`).toBeGreaterThanOrEqual(1);
         for (const mistake of p.mistakePatterns ?? []) {
           expect(
-            checkMathAnswer(mistake.answer, p.answer, p.acceptableAnswers),
+            checkMathAnswer(mistake.answer, p.answer, p.acceptableAnswers, p.formatConstraint),
             `${node.id} ${p.patternId} ${mistake.id} ${mistake.answer} ~ ${p.answer}`,
           ).toBe(false);
           expectCleanMath(mistake.diagnosis);
@@ -654,7 +655,12 @@ describe("mastery difficulty ramps", () => {
           for (const step of problem.steps) expectCleanMath(step);
           for (const mistake of problem.mistakePatterns ?? []) {
             expect(
-              checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers),
+              checkMathAnswer(
+                mistake.answer,
+                problem.answer,
+                problem.acceptableAnswers,
+                problem.formatConstraint,
+              ),
               `${node.id} d${level} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
             ).toBe(false);
             expectCleanMath(mistake.diagnosis);
@@ -1998,6 +2004,119 @@ describe("mastery difficulty ramps", () => {
       }
     }
     expect([...asks].sort()).toEqual(["maximum", "minimum"]);
+  });
+
+  it("requires a canceled quotient on rational cancel, product, and square cancel", () => {
+    const nodeId = "rational-radical-expressions";
+
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const perfect = generateProblem(nodeId, seed, 1);
+      expect(perfect.patternId).toBe("radical-perfect-square");
+      expect(perfect.formatConstraint).toBeUndefined();
+
+      const radical = generateProblem(nodeId, seed, 2, "radical-simplify");
+      expect(radical.patternId).toBe("radical-simplify");
+      expect(radical.formatConstraint).toBeUndefined();
+      expect(radical.mistakePatterns?.some((item) => item.id === "rational-left-uncanceled")).toBe(
+        false,
+      );
+
+      const cancel = generateProblem(nodeId, seed, 2, "rational-cancel");
+      expect(cancel.patternId).toBe("rational-cancel");
+      expect(cancel.formatConstraint).toBe("canceled-quotient");
+      expect(describeExpectedFormat(cancel)).toBe("Format: canceled quotient");
+      const p = Number(cancel.answer.replace(/^x \+ /, ""));
+      expect(p).toBeGreaterThanOrEqual(2);
+      const uncanceled = cancel.mistakePatterns?.find((item) => item.id === "rational-left-uncanceled");
+      expect(uncanceled?.answer).toBe(`(x^2 - ${p * p})/(x - ${p})`);
+      expect(uncanceled?.diagnosis).toMatch(/shared factor/);
+      expect(uncanceled?.diagnosis).toContain(`$x - ${p}$`);
+      expect(uncanceled?.diagnosis).toContain("denominator of $1$");
+      expect(checkMathAnswer(uncanceled?.answer ?? "", cancel.answer, cancel.acceptableAnswers)).toBe(
+        true,
+      );
+      expect(
+        checkMathAnswer(
+          uncanceled?.answer ?? "",
+          cancel.answer,
+          cancel.acceptableAnswers,
+          cancel.formatConstraint,
+        ),
+      ).toBe(false);
+      expectCleanMath(uncanceled?.diagnosis ?? "");
+
+      const product = generateProblem(nodeId, seed, 2, "rational-product");
+      expect(product.patternId).toBe("rational-product");
+      expect(product.formatConstraint).toBe("canceled-quotient");
+      const productSlip = product.mistakePatterns?.find((item) => item.id === "rational-left-uncanceled");
+      const factors = product.prompt.match(/\\dfrac\{(\d+)x\}\{(\d+)\} \\cdot \\dfrac\{(\d+)\}\{x\}/);
+      expect(factors, product.prompt).toBeTruthy();
+      const a = Number(factors?.[1]);
+      const b = Number(factors?.[2]);
+      const numerator = Number(factors?.[3]);
+      expect(product.answer).toBe(String((a * numerator) / b));
+      expect(productSlip?.answer).toBe(`(${a}x/${b})*(${numerator}/x)`);
+      expect(productSlip?.diagnosis).toMatch(/shared factors/);
+      expect(productSlip?.diagnosis).toContain("$x$");
+      expect(productSlip?.diagnosis).toContain(`$${b}$`);
+      expect(productSlip?.diagnosis).toMatch(/simplified integer/);
+      expect(productSlip?.diagnosis).toMatch(/no denominator remaining/);
+      expect(
+        checkMathAnswer(productSlip?.answer ?? "", product.answer, product.acceptableAnswers),
+      ).toBe(true);
+      expect(
+        checkMathAnswer(
+          productSlip?.answer ?? "",
+          product.answer,
+          product.acceptableAnswers,
+          product.formatConstraint,
+        ),
+      ).toBe(false);
+      expectCleanMath(productSlip?.diagnosis ?? "");
+
+      const square = generateProblem(nodeId, seed, 3, "rational-square-cancel");
+      expect(square.patternId).toBe("rational-square-cancel");
+      expect(square.formatConstraint).toBe("canceled-quotient");
+      const q = Number(square.answer.replace(/^x \+ /, ""));
+      const squareSlip = square.mistakePatterns?.find((item) => item.id === "rational-left-uncanceled");
+      expect(squareSlip?.answer).toBe(`(x + ${q})^2/(x + ${q})`);
+      expect(squareSlip?.diagnosis).toContain(`$x + ${q}$`);
+      expect(squareSlip?.diagnosis).toMatch(/fraction bar/);
+      expect(squareSlip?.diagnosis).toContain("denominator of $1$");
+      expect(checkMathAnswer(squareSlip?.answer ?? "", square.answer, square.acceptableAnswers)).toBe(
+        true,
+      );
+      expect(
+        checkMathAnswer(
+          squareSlip?.answer ?? "",
+          square.answer,
+          square.acceptableAnswers,
+          square.formatConstraint,
+        ),
+      ).toBe(false);
+      expectCleanMath(squareSlip?.diagnosis ?? "");
+    }
+
+    for (const level of [undefined, 2] as const) {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 48; seed += 1) {
+        const problem =
+          level === undefined
+            ? generateProblem(nodeId, seed)
+            : generateProblem(nodeId, seed, level);
+        seen.add(problem.patternId ?? "");
+        if (problem.patternId === "radical-simplify") {
+          expect(problem.formatConstraint, `d${level ?? "omitted"} seed ${seed}`).toBeUndefined();
+        }
+        if (problem.patternId === "rational-cancel" || problem.patternId === "rational-product") {
+          expect(problem.formatConstraint).toBe("canceled-quotient");
+          expect(problem.mistakePatterns?.some((item) => item.id === "rational-left-uncanceled")).toBe(
+            true,
+          );
+        }
+      }
+      expect([...seen].sort()).toEqual(["radical-simplify", "rational-cancel", "rational-product"]);
+    }
   });
 
   it("stamps a requested difficulty onto a batch", () => {

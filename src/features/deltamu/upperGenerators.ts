@@ -1256,6 +1256,7 @@ export function createUpperGenerators(
             answer,
             acceptableAnswers: [answer, `x+${p}`],
             choices: makeChoices(rng, answer, [`x - ${p}`, `x + ${p * p}`, `${p}x`, `x^2 + ${p}`]),
+            formatConstraint: "canceled-quotient",
             hint: "Factor the numerator as a difference of squares, then cancel the shared factor.",
             steps: [
               `$x^2 - ${p * p} = (x - ${p})(x + ${p})$.`,
@@ -1268,6 +1269,11 @@ export function createUpperGenerators(
               answer: `x - ${p}`,
               diagnosis:
                 "After canceling $x - p$, the remaining binomial is $x + p$. The minus sign belonged to the canceled factor.",
+            },
+            {
+              id: "rational-left-uncanceled",
+              answer: `(x^2 - ${p * p})/(x - ${p})`,
+              diagnosis: `The shared factor $x - ${p}$ still needs to be canceled in the quotient, and drop any denominator of $1$.`,
             },
           ],
         );
@@ -1283,6 +1289,7 @@ export function createUpperGenerators(
           answer,
           acceptableAnswers: [answer],
           choices: makeChoices(rng, answer, numericDistractors(a * c, [a, c, a + c, b * c])),
+          formatConstraint: "canceled-quotient",
           hint: "Cancel the shared factors of $x$ and the denominator before multiplying what remains.",
           steps: [
             `The $x$ factors cancel, and $${b}$ cancels as well.`,
@@ -1295,6 +1302,11 @@ export function createUpperGenerators(
             answer: String(a),
             diagnosis:
               "The $x$ and the shared denominator cancel, but the remaining numerator factor still multiplies the other numerator.",
+          },
+          {
+            id: "rational-left-uncanceled",
+            answer: `(${a}x/${b})*(${b * c}/x)`,
+            diagnosis: `The shared factors of $x$ and $${b}$ still need to cancel down to a single simplified integer, with no denominator remaining.`,
           },
         ],
       );

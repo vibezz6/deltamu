@@ -95,7 +95,7 @@ function attachMentor(
   const kept: MistakePattern[] = [];
   for (const mistake of mistakes) {
     if (!mistake.answer.trim()) continue;
-    if (checkMathAnswer(mistake.answer, draft.answer, draft.acceptableAnswers)) continue;
+    if (checkMathAnswer(mistake.answer, draft.answer, draft.acceptableAnswers, draft.formatConstraint)) continue;
     if (kept.some((existing) => checkMathAnswer(mistake.answer, existing.answer))) continue;
     kept.push(mistake);
   }

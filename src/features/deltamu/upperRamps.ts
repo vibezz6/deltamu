@@ -99,6 +99,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         answer,
         acceptableAnswers: [answer, `x+${p}`],
         choices: makeChoices(rng, answer, [`x - ${p}`, expanded, `${p}x + ${p}`, `x + ${p + 1}`]),
+        formatConstraint: "canceled-quotient",
         hint: "A squared binomial is that binomial times itself. Cancel one shared factor.",
         steps: [
           `$(x + ${p})^{2} = (x + ${p})(x + ${p})$.`,
@@ -115,6 +116,11 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           id: "rational-left-expanded",
           answer: expanded,
           diagnosis: `That expands the numerator and stops. One factor of $x + ${p}$ still cancels with the denominator, leaving $${answer}$.`,
+        },
+        {
+          id: "rational-left-uncanceled",
+          answer: `(x + ${p})^2/(x + ${p})`,
+          diagnosis: `One factor of $x + ${p}$ still cancels with the denominator, leaving no fraction bar or denominator of $1$.`,
         },
       ],
     );
