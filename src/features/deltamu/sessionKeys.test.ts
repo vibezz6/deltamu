@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sessionKeyAction, type SessionKeyInput } from "./sessionKeys";
+import { isKeyboardActivation, sessionKeyAction, type SessionKeyInput } from "./sessionKeys";
 
 function key(overrides: Partial<SessionKeyInput> & Pick<SessionKeyInput, "key">): SessionKeyInput {
   return {
@@ -212,5 +212,24 @@ describe("sessionKeyAction", () => {
     expect(
       sessionKeyAction(key({ key: "Enter", answerMode: "type", hasFeedback: true, target })),
     ).toBe("ignore");
+  });
+
+  it("holds Enter advance while a submit gesture is open", () => {
+    expect(
+      sessionKeyAction(key({ key: "Enter", hasFeedback: true, advanceArmed: false })),
+    ).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "Enter", hasFeedback: true }))).toBe("advance");
+    expect(
+      sessionKeyAction(key({ key: "Enter", hasFeedback: true, advanceArmed: true })),
+    ).toBe("advance");
+    expect(
+      sessionKeyAction(key({ key: "Enter", answerMode: "type", advanceArmed: false })),
+    ).toBe("check");
+  });
+
+  it("treats detail 0 as keyboard activation only while the gesture is open", () => {
+    expect(isKeyboardActivation(0, true)).toBe(true);
+    expect(isKeyboardActivation(1, true)).toBe(false);
+    expect(isKeyboardActivation(0, false)).toBe(false);
   });
 });

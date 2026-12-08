@@ -3221,4 +3221,128 @@ test.describe("DeltaMu core UI", () => {
     await expectQuietSession(page);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Enter submit gesture keeps Correct and Not quite until the key is released", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/place-value");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    const warmPrompt = await promptText(page);
+    await answer.fill(await readPlaceValueAnswer(page));
+
+    await page.keyboard.down("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next Problem", exact: true })).toBeVisible();
+    await page.keyboard.up("Enter");
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByText("Enter continues", { exact: true }).first()).toBeVisible();
+    expect(await promptText(page)).toBe(warmPrompt);
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        }),
+    );
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    const secondPrompt = await promptText(page);
+    expect(secondPrompt).not.toBe(warmPrompt);
+    await expect(page.getByText("Correct", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Worked Example 2" })).toHaveCount(0);
+
+    const retry = page.getByRole("textbox", { name: "Answer input" });
+    await retry.fill("999999");
+    await page.keyboard.down("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await expect(page.getByText(/What likely happened/)).toBeVisible();
+    await page.keyboard.up("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await expect(page.getByText(/What likely happened/)).toBeVisible();
+    await expect(page.getByText("Enter continues", { exact: true }).first()).toBeVisible();
+    expect(await promptText(page)).toBe(secondPrompt);
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => resolve());
+        }),
+    );
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Choices", exact: true }).click();
+    const choicePrompt = await promptText(page);
+    const scoreBefore = await page.evaluate(() => {
+      const raw = localStorage.getItem("deltamu_state_v1");
+      const parsed = raw ? (JSON.parse(raw) as { mastery?: Record<string, { masteryScore?: number }> }) : null;
+      return parsed?.mastery?.["place-value"]?.masteryScore ?? 0;
+    });
+    await page.keyboard.down("1");
+    const correct = page.getByText("Correct", { exact: true });
+    const miss = page.getByText(/Not quite/);
+    await expect(correct.or(miss)).toBeVisible();
+    await page.keyboard.up("1");
+    await expect(correct.or(miss)).toBeVisible();
+    expect(await promptText(page)).toBe(choicePrompt);
+    const sawCorrect = await correct.isVisible();
+    if (sawCorrect) {
+      await expect(miss).toHaveCount(0);
+    } else {
+      await expect(miss).toBeVisible();
+      await expect(page.getByText(/What likely happened/)).toBeVisible();
+    }
+
+    const scoreAfter = await page.evaluate(() => {
+      const raw = localStorage.getItem("deltamu_state_v1");
+      const parsed = raw ? (JSON.parse(raw) as { mastery?: Record<string, { masteryScore?: number }> }) : null;
+      return parsed?.mastery?.["place-value"]?.masteryScore ?? 0;
+    });
+    const expectsInterlude = scoreBefore < 35 && scoreAfter >= 35 && scoreAfter < 75;
+
+    const next = page.getByRole("button", { name: /next problem|finish session/i });
+    await next.focus();
+    await page.keyboard.press("Enter");
+
+    const interlude = page.getByRole("heading", { name: "Worked Example 2" });
+    if (expectsInterlude) {
+      await expect(interlude).toBeVisible();
+      await expect(page.getByRole("button", { name: "Continue to Core Practice" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Option 1:/ })).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toHaveCount(0);
+    } else {
+      await expect(interlude).toHaveCount(0);
+      await expect(correct).toHaveCount(0);
+      await expect(miss).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+      expect(await promptText(page)).not.toBe(choicePrompt);
+    }
+
+    const landed = expectsInterlude ? "Worked Example 2" : await promptText(page);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    if (expectsInterlude) {
+      await expect(interlude).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Option 1:/ })).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toHaveCount(0);
+    } else {
+      expect(await promptText(page)).toBe(landed);
+      await expect(correct).toHaveCount(0);
+      await expect(miss).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Option 1:/ })).toBeVisible();
+    }
+
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

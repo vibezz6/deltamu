@@ -42,7 +42,12 @@ import {
   type KnowledgePoint,
   type SeenInterludes,
 } from "./lessonStages";
-import { sessionKeyAction, type SessionKeyTarget, type SessionPhase } from "./sessionKeys";
+import {
+  isKeyboardActivation,
+  sessionKeyAction,
+  type SessionKeyTarget,
+  type SessionPhase,
+} from "./sessionKeys";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
 import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
@@ -191,6 +196,16 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const twinSalt = useRef(0);
   const attemptLock = useRef(false);
   const priorScoreRef = useRef(0);
+  const submitGestureRef = useRef(false);
+  const submitGestureFrameRef = useRef<number | null>(null);
+
+  const clearSubmitGesture = useCallback(() => {
+    submitGestureRef.current = false;
+    if (submitGestureFrameRef.current !== null) {
+      cancelAnimationFrame(submitGestureFrameRef.current);
+      submitGestureFrameRef.current = null;
+    }
+  }, []);
 
   const quizNodes = useMemo(
     () => (isQuiz ? pickMixedQuizNodeIds(state, 5, quizTier) : []),
@@ -250,8 +265,15 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     if (phase === "drill" && !feedback) {
       startTimeRef.current = Date.now();
     }
-    if (!feedback) attemptLock.current = false;
-  }, [phase, questionIndex, feedback]);
+    if (!feedback) {
+      attemptLock.current = false;
+      clearSubmitGesture();
+    }
+  }, [clearSubmitGesture, phase, questionIndex, feedback]);
+
+  useEffect(() => {
+    clearSubmitGesture();
+  }, [clearSubmitGesture, mode, nodeId, tier]);
 
   const currentMastery = node ? state.mastery[node.id] : undefined;
   const masteryPct = currentMastery?.masteryScore ?? 0;
@@ -331,6 +353,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   );
 
   const handleNextProblem = useCallback(() => {
+    clearSubmitGesture();
     const scoreAfter = activeNodeId ? (state.mastery[activeNodeId]?.masteryScore ?? 0) : 0;
     const advance = interludeOnAdvance({
       mode,
@@ -363,9 +386,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setShowHint(false);
     setTyped("");
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, goalReached, mode, seenInterludes, state.mastery]);
+  }, [activeNodeId, clearSubmitGesture, goalReached, mode, seenInterludes, state.mastery]);
 
   const handleContinueInterlude = useCallback(() => {
+    clearSubmitGesture();
     const core =
       mode === "lesson" && interludeStage === 2 && activeNodeId
         ? LESSON_TRANSFER_PATTERNS[activeNodeId]?.core
@@ -379,9 +403,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setGuideCursor(0);
     setQuestionIndex((i) => i + 1);
     setPhase("drill");
-  }, [activeNodeId, interludeStage, mode]);
+  }, [activeNodeId, clearSubmitGesture, interludeStage, mode]);
 
   const handleFreshTwin = useCallback(() => {
+    clearSubmitGesture();
     twinSalt.current += 1;
     const next = generateFreshTwin(
       problem,
@@ -393,7 +418,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setFeedback(null);
     setShowHint(false);
     setTyped("");
-  }, [problem, questionIndex, seedBase]);
+  }, [clearSubmitGesture, problem, questionIndex, seedBase]);
 
   useEffect(() => {
     if (isInterleaved && reviewNodes.length === 0) return;
@@ -410,14 +435,19 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         answerMode,
         choiceCount: problem.choices.length,
         target: describeKeyTarget(e.target),
+        advanceArmed: !submitGestureRef.current,
       });
       if (action === "ignore") return;
       e.preventDefault();
       if (action === "check") {
-        if (typed.trim()) submitAnswer(typed);
+        if (typed.trim()) {
+          submitGestureRef.current = true;
+          submitAnswer(typed);
+        }
         return;
       }
       if (action === "advance") {
+        if (submitGestureRef.current) return;
         handleNextProblem();
         return;
       }
@@ -447,6 +477,32 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     submitAnswer,
     typed,
   ]);
+
+  useEffect(() => {
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key !== "Enter") return;
+      if (submitGestureFrameRef.current !== null) {
+        cancelAnimationFrame(submitGestureFrameRef.current);
+      }
+      submitGestureFrameRef.current = requestAnimationFrame(() => {
+        submitGestureFrameRef.current = null;
+        submitGestureRef.current = false;
+      });
+    };
+    const onBlur = () => {
+      clearSubmitGesture();
+    };
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      if (submitGestureFrameRef.current !== null) {
+        cancelAnimationFrame(submitGestureFrameRef.current);
+        submitGestureFrameRef.current = null;
+      }
+    };
+  }, [clearSubmitGesture]);
 
   useEffect(() => {
     if (!focusAnswerRef.current || answerMode !== "type") return;
@@ -1502,7 +1558,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 <button
                   type="button"
                   autoFocus
-                  onClick={handleNextProblem}
+                  onClick={(event) => {
+                    if (isKeyboardActivation(event.detail, submitGestureRef.current)) return;
+                    handleNextProblem();
+                  }}
                   className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
                   <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
