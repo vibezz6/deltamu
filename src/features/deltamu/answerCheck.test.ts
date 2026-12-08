@@ -333,6 +333,57 @@ describe("checkMathAnswer", () => {
     }
   });
 
+  it("requires an exact radian and still accepts an unreduced multiple unconstrained", () => {
+    const accepted = [
+      ["pi", "pi"],
+      ["π", "pi"],
+      ["\\pi", "pi"],
+      ["2pi", "2pi"],
+      ["2*pi", "2pi"],
+      ["2π", "2pi"],
+      ["pi*2", "2pi"],
+      ["pi/2", "pi/2"],
+      ["pi/6", "pi/6"],
+      ["2pi/3", "2pi/3"],
+      ["5pi/6", "5pi/6"],
+      ["11pi/6", "11pi/6"],
+      ["3pi/2", "3pi/2"],
+      ["(pi)/6", "pi/6"],
+      ["(2pi)/3", "2pi/3"],
+      ["\\frac{\\pi}{6}", "pi/6"],
+      ["\\frac{2\\pi}{3}", "2pi/3"],
+      ["\\frac{5\\pi}{6}", "5pi/6"],
+      ["(2pi)", "2pi"],
+      ["+pi/6", "pi/6"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "exact-radian"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["2pi/2", "pi"],
+      ["4pi/2", "2pi"],
+      ["2pi/4", "pi/2"],
+      ["2pi/12", "pi/6"],
+      ["4pi/6", "2pi/3"],
+      ["10pi/12", "5pi/6"],
+      ["6pi/4", "3pi/2"],
+      ["22pi/12", "11pi/6"],
+      ["1pi", "pi"],
+      ["1*pi", "pi"],
+      ["pi/1", "pi"],
+      ["2pi/1", "2pi"],
+      ["((pi/6))", "pi/6"],
+      ["((pi))/6", "pi/6"],
+      ["3.1416", "pi"],
+      ["0.5236", "pi/6"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "exact-radian"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
@@ -436,8 +487,12 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("0.5", "1/2")).toBe(true);
     expect(checkMathAnswer("0.7071", "sqrt(2)/2")).toBe(true);
     expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2")).toBe(true);
+    expect(checkMathAnswer("2pi/2", "pi")).toBe(true);
+    expect(checkMathAnswer("2pi/12", "pi/6")).toBe(true);
     expect(checkMathAnswer("0.5", "1/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2", [], "exact-trig")).toBe(false);
+    expect(checkMathAnswer("2pi/2", "pi", [], "exact-radian")).toBe(false);
+    expect(checkMathAnswer("2pi/12", "pi/6", [], "exact-radian")).toBe(false);
     expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3")).toBe(true);
     expect(checkMathAnswer("28.27", "9pi")).toBe(false);
     expect(checkMathAnswer("3.14", "pi")).toBe(false);

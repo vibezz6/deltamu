@@ -448,6 +448,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: standard form",
       "Format: simplified radical",
       "Format: exact value",
+      "Format: exact radian",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -2427,12 +2428,12 @@ describe("mastery difficulty ramps", () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const warm = generateProblem("unit-circle-radians", seed, 1);
       expect(warm.patternId, `warmup ${seed}`).toBe("straight-angle-radians");
-      expect(warm.formatConstraint, `warmup ${seed}`).toBeUndefined();
+      expect(warm.formatConstraint, `warmup ${seed}`).toBe("exact-radian");
       const hard = generateProblem("unit-circle-radians", seed, 3);
       expect(hard.patternId, `mastery ${seed}`).toBe("obtuse-radians");
-      expect(hard.formatConstraint, `mastery ${seed}`).toBeUndefined();
+      expect(hard.formatConstraint, `mastery ${seed}`).toBe("exact-radian");
       const degrees = generateProblem("unit-circle-radians", seed, 2, "degrees-to-radians");
-      expect(degrees.formatConstraint, `degrees ${seed}`).toBeUndefined();
+      expect(degrees.formatConstraint, `degrees ${seed}`).toBe("exact-radian");
     }
 
     const unfinished: Record<string, string> = {
@@ -2494,6 +2495,78 @@ describe("mastery difficulty ramps", () => {
           expect(twin.prompt, label).not.toBe(problem.prompt);
         }
       }
+    }
+  }, 20_000);
+
+  it("requires an exact radian on degree-to-radian patterns only", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const radianPatterns = new Set(["straight-angle-radians", "degrees-to-radians", "obtuse-radians"]);
+    const levels = [1, 2, 3, undefined] as const;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 17, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (radianPatterns.has(other.patternId ?? "")) {
+          expect(node.id, label).toBe("unit-circle-radians");
+          expect(other.formatConstraint, label).toBe("exact-radian");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("exact-radian");
+      }
+    }
+
+    function doubled(answer: string): string {
+      const match = answer.match(/^(?:([1-9]\d*))?pi(?:\/([1-9]\d*))?$/);
+      expect(match, answer).toBeTruthy();
+      const coeff = match?.[1] ? Number(match[1]) : 1;
+      const den = match?.[2] ? Number(match[2]) : 1;
+      return `${coeff * 2}pi/${den * 2}`;
+    }
+
+    for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
+      const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("unit-circle-radians", seed, level, patternId);
+        const label = `${patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(patternId);
+        expect(problem.formatConstraint, label).toBe("exact-radian");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: exact radian");
+        expect(cue, label).not.toMatch(/\d/);
+        const unfinished = doubled(problem.answer);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "radians-left-unreduced");
+        expect(slip?.answer, label).toBe(unfinished);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expect(slip?.diagnosis ?? "", label).toMatch(/lowest terms/);
+        expectCleanMath(slip?.diagnosis ?? "");
+        for (const other of problem.mistakePatterns ?? []) {
+          expect(other.diagnosis, `${label} ${other.id}`).not.toContain(problem.answer);
+          expect(other.diagnosis, `${label} ${other.id}`).not.toMatch(/\d/);
+          expectCleanMath(other.diagnosis);
+        }
+        expect(
+          checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, problem.answer), label).toBeNull();
+        expect(diagnoseMistake(problem, unfinished)?.patternId, label).toBe("radians-left-unreduced");
+        expect(checkMathAnswer(unfinished, problem.answer, problem.acceptableAnswers), label).toBe(true);
+        expect(
+          checkMathAnswer(unfinished, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        const twin = generateFreshTwin(problem, 7000 + seed * 13 + level);
+        expect(twin.patternId, label).toBe(patternId);
+        expect(twin.formatConstraint, label).toBe("exact-radian");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const sine = generateProblem("unit-circle-radians", seed, 2, "unit-circle-sine");
+      expect(sine.formatConstraint, `sine ${seed}`).toBe("exact-trig");
+      expect(sine.formatConstraint, `sine ${seed}`).not.toBe("exact-radian");
     }
   }, 20_000);
 

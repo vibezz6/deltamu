@@ -42,7 +42,11 @@ import type { GeneratedProblem } from "./types";
  *    sqrt(2)/2, √(2)/2, and \frac{\sqrt{3}}{2}. It rejects a decimal,
  *    an unreduced fraction, an explicit factor of 1, a second wrap, and
  *    a square still inside the radical. Unconstrained checks still treat
- *    0.5 as 1/2 and sqrt(8)/4 as sqrt(2)/2)
+ *    0.5 as 1/2 and sqrt(8)/4 as sqrt(2)/2.
+ *    "exact-radian" accepts pi, a whole multiple such as 2pi, or a reduced
+ *    kpi/n, including π and \frac{2\pi}{3}. It rejects a decimal, an
+ *    unreduced multiple, an explicit factor of 1, a denominator of 1, and
+ *    a second wrap. Unconstrained checks still treat 2pi/2 as pi)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -386,6 +390,64 @@ function isExactTrig(userRaw: string): boolean {
   return gcd(coeff, den) === 1;
 }
 
+/** Coefficient of a simplified pi term. An explicit 1 is unfinished. */
+function piCoefficient(numerator: string, allowParen: boolean): number | null {
+  let num = numerator;
+  if (num.startsWith("+")) num = num.slice(1);
+  if (num.startsWith("-")) return null;
+  if (allowParen && num.startsWith("(") && num.endsWith(")")) {
+    const peeled = peelOneBalancedOuter(num);
+    if (peeled === num) return null;
+    num = peeled;
+  }
+  if (num.length === 0 || /[()]/.test(num)) return null;
+  if (num === "pi") return 1;
+  const left = num.match(/^([1-9]\d*)\*?pi$/);
+  if (left) {
+    const coeff = Number(left[1]);
+    return coeff >= 2 ? coeff : null;
+  }
+  const right = num.match(/^pi\*([1-9]\d*)$/);
+  if (right) {
+    const coeff = Number(right[1]);
+    return coeff >= 2 ? coeff : null;
+  }
+  return null;
+}
+
+/**
+ * An exact radian: pi, a whole multiple 2pi, or one reduced kpi/n.
+ * A decimal, an unreduced multiple, an explicit factor of 1, a denominator
+ * of 1, and a second wrap stay unfinished.
+ */
+function isExactRadian(userRaw: string): boolean {
+  let s = stripOuter(userRaw).toLowerCase();
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\\cdot|\\times/g, "*");
+  s = s.replace(/[·⋅]/g, "*");
+  s = s.replace(/\s+/g, "");
+  s = s.replace(/\\pi/g, "pi");
+  s = s.replace(/π/g, "pi");
+  if (s.startsWith("+")) s = s.slice(1);
+  const peeledWhole = peelOneBalancedOuter(s);
+  const wrapped = peeledWhole !== s;
+  if (wrapped) s = peeledWhole;
+  const latexFrac = s.match(/^\\d?frac\{([^{}]+)\}\{([^{}]+)\}$/);
+  if (latexFrac) s = `${latexFrac[1]}/${latexFrac[2]}`;
+  if (/[\\^√]/.test(s) || s.length === 0) return false;
+
+  if (!s.includes("/")) return piCoefficient(s, false) !== null;
+  const slash = s.indexOf("/");
+  if (slash <= 0 || s.indexOf("/", slash + 1) !== -1) return false;
+  const denToken = s.slice(slash + 1);
+  if (!/^[1-9]\d*$/.test(denToken)) return false;
+  const den = Number(denToken);
+  if (den <= 1) return false;
+  const coeff = piCoefficient(s.slice(0, slash), !wrapped);
+  if (coeff === null) return false;
+  return gcd(coeff, den) === 1;
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -399,6 +461,7 @@ function satisfiesFormatConstraint(
   if (constraint === "standard-complex") return isStandardComplex(userRaw);
   if (constraint === "simplified-radical") return isSimplifiedRadical(userRaw);
   if (constraint === "exact-trig") return isExactTrig(userRaw);
+  if (constraint === "exact-radian") return isExactRadian(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);

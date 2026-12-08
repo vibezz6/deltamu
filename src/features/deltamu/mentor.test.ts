@@ -664,6 +664,28 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("names an unreduced radian and accepts the reduced form", () => {
+    for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
+      const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("unit-circle-radians", seed, level, patternId);
+        expect(problem.formatConstraint).toBe("exact-radian");
+        expect(describeExpectedFormat(problem)).toBe("Format: exact radian");
+        const slip = problem.mistakePatterns?.find((item) => item.id === "radians-left-unreduced");
+        expect(slip).toBeTruthy();
+        expect(slip?.diagnosis ?? "").not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId).toBe("radians-left-unreduced");
+        expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers)).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        ).toBe(false);
+        expectCleanMath(slip?.diagnosis ?? "");
+      }
+    }
+  });
+
   it("names an unsimplified trig value and accepts the exact form", () => {
     for (const patternId of ["unit-circle-sine", "unit-circle-cosine"] as const) {
       for (let seed = 1; seed <= 8; seed += 1) {

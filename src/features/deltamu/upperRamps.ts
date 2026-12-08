@@ -39,6 +39,21 @@ function radianLatex(rad: string): string {
   return rad.replaceAll("pi", "\\pi");
 }
 
+const RADIAN_DEGREE_DIAGNOSIS =
+  "That is still the degree measure. Write the angle as a reduced fraction of a half turn.";
+
+export function unreducedRadianSlip(answer: string): MistakePattern | null {
+  const match = answer.match(/^(?:([1-9]\d*))?pi(?:\/([1-9]\d*))?$/);
+  if (!match) return null;
+  const coeff = match[1] ? Number(match[1]) : 1;
+  const den = match[2] ? Number(match[2]) : 1;
+  return {
+    id: "radians-left-unreduced",
+    answer: `${coeff * 2}pi/${den * 2}`,
+    diagnosis: "That value matches, but it is not an exact radian measure in lowest terms.",
+  };
+}
+
 const STRAIGHT_ANGLES = [
   { deg: 180, rad: "pi" },
   { deg: 360, rad: "2pi" },
@@ -283,6 +298,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
 
   function radianWarmup(rng: Rng): ProblemDraft {
     const angle = pick(rng, STRAIGHT_ANGLES);
+    const slipped = unreducedRadianSlip(angle.rad);
     const distractors = angle.deg === 180 ? ["180", "pi/2", "2pi"] : ["360", "pi", "pi/2"];
     return attachMentor(
       "straight-angle-radians",
@@ -296,6 +312,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$${angle.deg} \\cdot \\pi / 180$ simplifies in lowest terms.`,
           `The exact radian measure is $${radianLatex(angle.rad)}$.`,
         ],
+        formatConstraint: "exact-radian",
         diagram: {
           kind: "unit-circle",
           degrees: angle.deg,
@@ -303,15 +320,16 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         },
       },
       [
+        ...(slipped ? [slipped] : []),
         {
           id: "radians-used-degrees",
           answer: String(angle.deg),
-          diagnosis: `That is still the degree measure. $${angle.deg}^\\circ$ is $${radianLatex(angle.rad)}$ radians.`,
+          diagnosis: RADIAN_DEGREE_DIAGNOSIS,
         },
         {
           id: "radians-used-quarter-turn",
           answer: "pi/2",
-          diagnosis: `A quarter turn is $\\pi/2$. $${angle.deg}^\\circ$ is $${radianLatex(angle.rad)}$.`,
+          diagnosis: "A quarter turn is a right angle. This angle is a straight angle or a full turn.",
         },
       ],
     );
@@ -319,6 +337,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
 
   function radianMastery(rng: Rng): ProblemDraft {
     const angle = pick(rng, OBTUSE_ANGLES);
+    const slipped = unreducedRadianSlip(angle.rad);
     return attachMentor(
       "obtuse-radians",
       {
@@ -331,6 +350,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$${angle.deg} / 180$ is the fraction of a half turn.`,
           `The exact radian measure is $${radianLatex(angle.rad)}$.`,
         ],
+        formatConstraint: "exact-radian",
         diagram: {
           kind: "unit-circle",
           degrees: angle.deg,
@@ -338,15 +358,16 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         },
       },
       [
+        ...(slipped ? [slipped] : []),
         {
           id: "radians-used-degrees",
           answer: String(angle.deg),
-          diagnosis: `That is still the degree measure. Divide by $180$ and multiply by $\\pi$ to get $${radianLatex(angle.rad)}$.`,
+          diagnosis: RADIAN_DEGREE_DIAGNOSIS,
         },
         {
           id: "radians-used-reference",
           answer: "pi/6",
-          diagnosis: `$\\pi/6$ is $30^\\circ$. $${angle.deg}^\\circ$ is the larger exact value $${radianLatex(angle.rad)}$.`,
+          diagnosis: "That is a smaller reference angle. This turn needs a larger reduced fraction of a half turn.",
         },
       ],
     );
