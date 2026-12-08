@@ -283,6 +283,56 @@ describe("checkMathAnswer", () => {
     }
   });
 
+  it("requires an exact trig value and still accepts a decimal unconstrained", () => {
+    const accepted = [
+      ["0", "0"],
+      ["1", "1"],
+      ["-1", "-1"],
+      ["1/2", "1/2"],
+      ["-1/2", "-1/2"],
+      ["sqrt(2)/2", "sqrt(2)/2"],
+      ["√2/2", "sqrt(2)/2"],
+      ["√(2)/2", "sqrt(2)/2"],
+      ["(sqrt(2))/2", "sqrt(2)/2"],
+      ["\\frac{\\sqrt{2}}{2}", "sqrt(2)/2"],
+      ["\\frac{1}{2}", "1/2"],
+      ["+1/2", "1/2"],
+      ["(1)/2", "1/2"],
+      ["-(1)/2", "-1/2"],
+      ["sqrt(3)/2", "sqrt(3)/2"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "exact-trig"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["0.5", "1/2"],
+      ["-0.5", "-1/2"],
+      ["0.7071", "sqrt(2)/2"],
+      ["0.86603", "sqrt(3)/2"],
+      ["1.0", "1"],
+      ["0.0", "0"],
+      ["-1.0", "-1"],
+      ["2/4", "1/2"],
+      ["2/2", "1"],
+      ["sqrt(8)/4", "sqrt(2)/2"],
+      ["√8/4", "sqrt(2)/2"],
+      ["sqrt(12)/4", "sqrt(3)/2"],
+      ["1*sqrt(2)/2", "sqrt(2)/2"],
+      ["1√2/2", "sqrt(2)/2"],
+      ["((sqrt(2))/2)", "sqrt(2)/2"],
+      ["((sqrt(2)/2))", "sqrt(2)/2"],
+      ["sqrt(4)/2", "1"],
+      ["2√2/4", "sqrt(2)/2"],
+      ["00", "0"],
+      ["sqrt(2)/1", "sqrt(2)"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "exact-trig"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
@@ -383,6 +433,11 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("2πr", "2*pi*r")).toBe(true);
     expect(checkMathAnswer("2\\cdot\\pi\\cdot r", "2πr")).toBe(true);
     expect(checkMathAnswer("\\frac{1}{2}", "0.5")).toBe(true);
+    expect(checkMathAnswer("0.5", "1/2")).toBe(true);
+    expect(checkMathAnswer("0.7071", "sqrt(2)/2")).toBe(true);
+    expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2")).toBe(true);
+    expect(checkMathAnswer("0.5", "1/2", [], "exact-trig")).toBe(false);
+    expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3")).toBe(true);
     expect(checkMathAnswer("28.27", "9pi")).toBe(false);
     expect(checkMathAnswer("3.14", "pi")).toBe(false);

@@ -664,6 +664,34 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("names an unsimplified trig value and accepts the exact form", () => {
+    for (const patternId of ["unit-circle-sine", "unit-circle-cosine"] as const) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("unit-circle-radians", seed, 2, patternId);
+        expect(problem.formatConstraint).toBe("exact-trig");
+        expect(describeExpectedFormat(problem)).toBe("Format: exact value");
+        const slip = problem.mistakePatterns?.find((item) => item.id === "trig-left-unsimplified");
+        expect(slip).toBeTruthy();
+        expect(slip?.diagnosis ?? "").not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId).toBe("trig-left-unsimplified");
+        expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+        expect(
+          checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers),
+        ).toBe(true);
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        expectCleanMath(slip?.diagnosis ?? "");
+      }
+    }
+  });
+
   it("names an unsimplified radical and accepts the square-free form", () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const problem = generateProblem("rational-radical-expressions", seed, 2, "radical-simplify");

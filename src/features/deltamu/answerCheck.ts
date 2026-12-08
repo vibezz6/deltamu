@@ -36,7 +36,13 @@ import type { GeneratedProblem } from "./types";
  *    "simplified-radical" accepts √n or k√n with k ≥ 2 and a square-free
  *    radicand, including 3*sqrt(2), √2*3, and one outer wrap. It rejects
  *    a square still inside, a product of radicals, and an explicit factor
- *    of 0 or 1. Unconstrained checks still treat sqrt(18) as 3√2)
+ *    of 0 or 1. Unconstrained checks still treat sqrt(18) as 3√2.
+ *    "exact-trig" accepts a whole number, a reduced fraction, or one
+ *    square-free radical over an integer in lowest terms, including
+ *    sqrt(2)/2, √(2)/2, and \frac{\sqrt{3}}{2}. It rejects a decimal,
+ *    an unreduced fraction, an explicit factor of 1, a second wrap, and
+ *    a square still inside the radical. Unconstrained checks still treat
+ *    0.5 as 1/2 and sqrt(8)/4 as sqrt(2)/2)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -325,6 +331,61 @@ function isSimplifiedRadical(userRaw: string): boolean {
   return false;
 }
 
+function isUnsignedInteger(token: string): boolean {
+  return /^(?:0|[1-9]\d*)$/.test(token);
+}
+
+/**
+ * An exact trig value: a whole number, a reduced fraction, or one square-free
+ * radical over an integer in lowest terms.
+ * A decimal, an unreduced fraction, an explicit factor of 1, a second wrap,
+ * and any square still inside the radical stay unfinished.
+ */
+function isExactTrig(userRaw: string): boolean {
+  let s = stripOuter(userRaw).toLowerCase();
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\\cdot|\\times/g, "*");
+  s = s.replace(/[·⋅]/g, "*");
+  s = s.replace(/\s+/g, "");
+  if (s.startsWith("+")) s = s.slice(1);
+  const peeledWhole = peelOneBalancedOuter(s);
+  const wrapped = peeledWhole !== s;
+  if (wrapped) s = peeledWhole;
+  s = s.replace(/\\sqrt\{([1-9]\d{0,5})\}/g, "√$1");
+  s = s.replace(/sqrt\(([1-9]\d{0,5})\)/g, "√$1");
+  s = s.replace(/√\(([1-9]\d{0,5})\)/g, "√$1");
+  const latexFrac = s.match(/^\\d?frac\{([^{}]+)\}\{([^{}]+)\}$/);
+  if (latexFrac) s = `${latexFrac[1]}/${latexFrac[2]}`;
+  if (/[\\^]/.test(s) || s.length === 0) return false;
+  if (/^[+-]?(?:0|[1-9]\d*)$/.test(s)) return true;
+
+  const slash = s.indexOf("/");
+  if (slash <= 0 || s.indexOf("/", slash + 1) !== -1) return false;
+  const denToken = s.slice(slash + 1);
+  if (!/^[1-9]\d*$/.test(denToken)) return false;
+  const den = Number(denToken);
+  if (den <= 1) return false;
+
+  let num = s.slice(0, slash);
+  if (num.startsWith("+") || num.startsWith("-")) num = num.slice(1);
+  if (!wrapped && num.startsWith("(") && num.endsWith(")")) {
+    const peeled = peelOneBalancedOuter(num);
+    if (peeled === num) return false;
+    num = peeled;
+  }
+  if (num.startsWith("+") || num.startsWith("-")) num = num.slice(1);
+  if (num.length === 0 || /[()]/.test(num)) return false;
+
+  if (isUnsignedInteger(num)) return gcd(Number(num), den) === 1;
+
+  const radical = num.match(/^(?:([1-9]\d{0,5})\*?)?√([1-9]\d{0,5})$/);
+  if (!radical) return false;
+  const coeff = radical[1] ? Number(radical[1]) : 1;
+  if (radical[1] && coeff < 2) return false;
+  if (!isSquareFreeInteger(Number(radical[2]))) return false;
+  return gcd(coeff, den) === 1;
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -337,6 +398,7 @@ function satisfiesFormatConstraint(
   if (constraint === "expanded-polynomial") return isExpandedPolynomial(userRaw);
   if (constraint === "standard-complex") return isStandardComplex(userRaw);
   if (constraint === "simplified-radical") return isSimplifiedRadical(userRaw);
+  if (constraint === "exact-trig") return isExactTrig(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);
