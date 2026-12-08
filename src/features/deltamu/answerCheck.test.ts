@@ -102,6 +102,16 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("((2x+h)*h)/h", canonical)).toBe(true);
   });
 
+  it("grades a canceled limit integer and rejects the hole, the input, and a leftover fraction", () => {
+    expect(checkMathAnswer("12", "12", ["12"], "canceled-quotient")).toBe(true);
+    expect(checkMathAnswer("12.0", "12", ["12"], "canceled-quotient")).toBe(true);
+    expect(checkMathAnswer("0", "12", ["12"], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("6", "12", ["12"], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("x + 6", "12", ["12"], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("12/1", "12", ["12"], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("\\frac{12}{1}", "12", ["12"], "canceled-quotient")).toBe(false);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);

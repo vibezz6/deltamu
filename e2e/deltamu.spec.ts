@@ -3390,4 +3390,53 @@ test.describe("DeltaMu core UI", () => {
     expect(await page.locator("body").innerText()).not.toContain("$");
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("limits-continuity lesson and review open on a canceled limit", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function missTheHole() {
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      await expect(answer).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await answer.fill("0");
+      await answer.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/denominator zero/i)).toBeVisible();
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toHaveCount(0);
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/limits-continuity");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await missTheHole();
+      await assertClean(size);
+    }
+
+    await seedLessonMastery(page, "limits-continuity", 40);
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/limits-continuity?mode=review");
+      await expect(page.getByText(/spaced review/i)).toBeVisible();
+      await missTheHole();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

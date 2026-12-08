@@ -191,6 +191,48 @@ describe("mentor mistake diagnosis", () => {
     expect([...families].sort()).toEqual(["linear", "quadratic"]);
   });
 
+  it("names each canceled-limit slip on its own id", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const problem = generateProblem("limits-continuity", seed, 1, "canceled-limit");
+      expect(problem.patternId).toBe("canceled-limit");
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      seen.add(problem.prompt);
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips.map((item) => item.id)).toEqual([
+        "limit-plugged-hole",
+        "limit-stopped-at-factor",
+        "limit-reported-the-input",
+      ]);
+      for (const mistake of slips) {
+        expect(
+          checkMathAnswer(
+            mistake.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            "canceled-quotient",
+          ),
+          `${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId).toBe(mistake.id);
+        expect(diagnoseMistake(problem, mistake.answer)?.diagnosis).toBe(mistake.diagnosis);
+        expect(mistake.diagnosis.length).toBeGreaterThan(40);
+        expectCleanMath(mistake.diagnosis);
+      }
+      for (let left = 0; left < slips.length; left += 1) {
+        for (let right = left + 1; right < slips.length; right += 1) {
+          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
+          expect(checkMathAnswer(slips[left]!.answer, problem.answer, problem.acceptableAnswers)).toBe(
+            false,
+          );
+        }
+      }
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expectCleanMath(problem.prompt);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
@@ -266,6 +308,22 @@ describe("fresh twin problems", () => {
     expect(coreTwin.difficulty).toBe(2);
     expect(coreTwin.patternId).toBe(core.patternId);
     expect(coreTwin.id).toContain("-d2-");
+  });
+
+  it("keeps a canceled-limit fresh twin on the same pattern with a new prompt", () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const problem = generateProblem("limits-continuity", seed, 1, "canceled-limit");
+      const twin = generateFreshTwin(problem, 900 + seed);
+      expect(twin.nodeId).toBe("limits-continuity");
+      expect(twin.patternId).toBe("canceled-limit");
+      expect(twin.formatConstraint).toBe("canceled-quotient");
+      expect(twin.difficulty).toBe(1);
+      expect(twin.prompt).not.toBe(problem.prompt);
+      expect(twin.graphPreset).toBeUndefined();
+      expect(checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint)).toBe(
+        true,
+      );
+    }
   });
 
   it("keeps a difference-quotient fresh twin on the same pattern with a new prompt", () => {

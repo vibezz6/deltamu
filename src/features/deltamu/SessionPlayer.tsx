@@ -97,6 +97,12 @@ function describeKeyTarget(target: EventTarget | null): SessionKeyTarget | null 
   };
 }
 
+/** Lesson item 1 and every third review item. A pinned core pattern still wins. */
+const FORCED_OPENER_PATTERN: Record<string, string> = {
+  "derivatives-power-chain": "difference-quotient",
+  "limits-continuity": "canceled-limit",
+};
+
 const EMPTY_PROBLEM: GeneratedProblem = {
   id: "empty",
   nodeId: "",
@@ -251,15 +257,15 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
   const baseProblem: GeneratedProblem = useMemo(() => {
     if (!activeNodeId) return EMPTY_PROBLEM;
-    const opensDifferenceQuotient =
-      activeNodeId === "derivatives-power-chain" &&
+    const opensForcedPattern =
       !isQuiz &&
       !isSlips &&
       !isInterleaved &&
       ((mode === "lesson" && questionIndex === 0) ||
         (mode === "review" && questionIndex % 3 === 0));
     const patternId =
-      pinnedPatternId ?? (opensDifferenceQuotient ? "difference-quotient" : undefined);
+      pinnedPatternId ??
+      (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
     return generateProblem(
       activeNodeId,
       drillProblemSeed(seedBase, activeNodeId, questionIndex),

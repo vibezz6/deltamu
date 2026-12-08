@@ -95,6 +95,10 @@ describe("lesson transfer pins", () => {
       core: "equivalent-numerator",
     });
     expect(LESSON_TRANSFER_PATTERNS["derivatives-power-chain"]?.core).toBe("chain-rule-point");
+    expect(LESSON_TRANSFER_PATTERNS["limits-continuity"]).toEqual({
+      learn: "canceled-limit",
+      core: "limit-polynomial",
+    });
 
     for (const node of KNOWLEDGE_GRAPH) {
       const pair = LESSON_TRANSFER_PATTERNS[node.id];

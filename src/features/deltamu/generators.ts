@@ -8,6 +8,7 @@ import { createAlgebraRamps } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
 import { createGeometryRamps } from "./geometryRamps";
 import {
+  buildCanceledLimit,
   buildDifferenceQuotient,
   createUpperGenerators,
   UPPER_TARGET_SECONDS,
@@ -2293,6 +2294,7 @@ const FORCED_PATTERN_NODE: Record<string, string> = {
   "place-value-expanded": "place-value",
   "equivalent-numerator": "fraction-meaning",
   "difference-quotient": "derivatives-power-chain",
+  "canceled-limit": "limits-continuity",
 };
 
 function finishProblem(
@@ -2334,6 +2336,9 @@ function generateForced(
   if (FORCED_PATTERN_NODE[patternId] !== nodeId) return null;
   if (patternId === "difference-quotient") {
     return finishProblem(nodeId, seed, difficulty, buildDifferenceQuotient(createRng(seed)));
+  }
+  if (patternId === "canceled-limit") {
+    return finishProblem(nodeId, seed, difficulty, buildCanceledLimit(createRng(seed)));
   }
   const build = forcedFoundationDrafts[patternId as keyof typeof forcedFoundationDrafts];
   if (!build) return null;

@@ -1643,6 +1643,80 @@ describe("mastery difficulty ramps", () => {
     expect([...families].sort()).toEqual(["linear", "quadratic"]);
   });
 
+  it("forces a canceled limit without touching the unfiltered limits pools", () => {
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const omitted = generateProblem("limits-continuity", seed, level);
+        expect(omitted.patternId, `d${level} seed ${seed}`).not.toBe("canceled-limit");
+        expect(omitted.formatConstraint).not.toBe("canceled-quotient");
+      }
+    }
+
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const problem = generateProblem("limits-continuity", seed, 1, "canceled-limit");
+      expect(problem.id).toBe(`limits-continuity-d1-${seed.toString(36)}`);
+      expect(problem.difficulty).toBe(1);
+      expect(problem.patternId).toBe("canceled-limit");
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      expect(problem.graphPreset).toBeUndefined();
+      expect(describeExpectedFormat(problem)).toBe("Format: canceled quotient");
+
+      const parsed = problem.prompt.match(
+        /Evaluate \$\\lim_\{x \\to (\d+)\} \\dfrac\{x\^2 - (\d+)\}\{x - \1\}\$ as an integer, with no fraction remaining\./,
+      );
+      expect(parsed, problem.prompt).toBeTruthy();
+      const a = Number(parsed?.[1]);
+      expect(a).toBeGreaterThanOrEqual(3);
+      expect(a).toBeLessThanOrEqual(8);
+      expect(Number(parsed?.[2])).toBe(a * a);
+      expect(problem.answer).toBe(String(2 * a));
+      expect(problem.acceptableAnswers).toEqual([String(2 * a)]);
+      seen.add(a);
+
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "limit-plugged-hole",
+        "limit-stopped-at-factor",
+        "limit-reported-the-input",
+      ]);
+      expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+        "0",
+        `x + ${a}`,
+        String(a),
+      ]);
+      expect(new Set(problem.choices)).toEqual(
+        new Set([String(2 * a), "0", `x + ${a}`, String(a)]),
+      );
+      expect(problem.steps).toHaveLength(3);
+      expect(problem.steps.join(" ")).toMatch(/\(x - \d+\)\(x \+ \d+\)/);
+      expect(problem.steps.join(" ")).toMatch(/Cancel/);
+      expect(problem.steps.join(" ")).toMatch(/Substitute/);
+      expectCleanMath(problem.prompt);
+      expectCleanMath(problem.hint);
+      for (const step of problem.steps) expectCleanMath(step);
+
+      const slips = problem.mistakePatterns ?? [];
+      for (const mistake of slips) {
+        expect(mistake.diagnosis.length).toBeGreaterThan(40);
+        expect(
+          checkMathAnswer(
+            mistake.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        expectCleanMath(mistake.diagnosis);
+      }
+      for (let left = 0; left < slips.length; left += 1) {
+        for (let right = left + 1; right < slips.length; right += 1) {
+          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
     expect(batch).toHaveLength(4);
