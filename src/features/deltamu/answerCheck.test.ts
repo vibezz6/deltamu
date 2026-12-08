@@ -102,6 +102,15 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("((2x+h)*h)/h", canonical)).toBe(true);
   });
 
+  it("keeps an equivalent radical or uncanceled rational when no format is required", () => {
+    expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3")).toBe(true);
+    expect(checkMathAnswer("sqrt(18)", "3√2")).toBe(true);
+    expect(checkMathAnswer("\\frac{x^2-9}{x-3}", "x+3", [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("(x-3)(x+3)/(x-3)", "x+3", [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("(x+3)/1", "x+3", [], "canceled-quotient")).toBe(false);
+    expect(checkMathAnswer("x+3", "x+3", [], "canceled-quotient")).toBe(true);
+  });
+
   it("grades a canceled limit integer and rejects the hole, the input, and a leftover fraction", () => {
     expect(checkMathAnswer("12", "12", ["12"], "canceled-quotient")).toBe(true);
     expect(checkMathAnswer("12.0", "12", ["12"], "canceled-quotient")).toBe(true);

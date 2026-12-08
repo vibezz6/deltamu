@@ -317,6 +317,55 @@ describe("mentor mistake diagnosis", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it("names an uncanceled rational quotient and accepts the simplified binomial", () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const problem = generateProblem("rational-radical-expressions", seed, 2, "rational-cancel");
+      const p = Number(problem.answer.replace(/^x \+ /, ""));
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      const compact = `(x^2-${p * p})/(x-${p})`;
+      const spaced = `(x^2 - ${p * p})/(x - ${p})`;
+      const overOne = `(x+${p})/1`;
+      expect(diagnoseMistake(problem, compact)?.patternId).toBe("rational-left-uncanceled");
+      expect(diagnoseMistake(problem, spaced)?.patternId).toBe("rational-left-uncanceled");
+      expect(diagnoseMistake(problem, overOne)?.patternId).toBe("rational-left-uncanceled");
+      expect(diagnoseMistake(problem, `x+${p}`)).toBeNull();
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expectCleanMath(diagnoseMistake(problem, spaced)?.diagnosis ?? "");
+    }
+  });
+
+  it("rejects an unsimplified rational product and accepts the integer", () => {
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const problem = generateProblem("rational-radical-expressions", seed, 2, "rational-product");
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      const slip = problem.mistakePatterns?.find((item) => item.id === "rational-left-uncanceled");
+      expect(slip).toBeTruthy();
+      expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId).toBe("rational-left-uncanceled");
+      expect(
+        checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      ).toBe(false);
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expect(
+        checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+      ).toBe(true);
+      expectCleanMath(slip?.diagnosis ?? "");
+    }
+  });
+
+  it("catches an uncanceled square-quotient slip", () => {
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const problem = generateProblem("rational-radical-expressions", seed, 3, "rational-square-cancel");
+      const p = Number(problem.answer.replace(/^x \+ /, ""));
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      expect(diagnoseMistake(problem, `(x + ${p})^2/(x + ${p})`)?.patternId).toBe(
+        "rational-left-uncanceled",
+      );
+      expect(diagnoseMistake(problem, `(x+${p})/1`)?.patternId).toBe("rational-left-uncanceled");
+      expect(diagnoseMistake(problem, `x+${p}`)).toBeNull();
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+    }
+  });
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
@@ -459,6 +508,34 @@ describe("fresh twin problems", () => {
         expect(
           checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint),
         ).toBe(true);
+      }
+    }
+  });
+
+  it("keeps a rational canceled-quotient fresh twin on the same pattern", () => {
+    const rows = [
+      { level: 2 as const, patternId: "rational-cancel" },
+      { level: 2 as const, patternId: "rational-product" },
+      { level: 3 as const, patternId: "rational-square-cancel" },
+    ];
+    for (const row of rows) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(
+          "rational-radical-expressions",
+          seed,
+          row.level,
+          row.patternId,
+        );
+        const twin = generateFreshTwin(problem, 900 + row.level * 20 + seed);
+        expect(twin.nodeId).toBe("rational-radical-expressions");
+        expect(twin.patternId).toBe(row.patternId);
+        expect(twin.formatConstraint).toBe("canceled-quotient");
+        expect(twin.difficulty).toBe(row.level);
+        expect(twin.prompt).not.toBe(problem.prompt);
+        expect(
+          checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint),
+        ).toBe(true);
+        expect(twin.mistakePatterns?.some((item) => item.id === "rational-left-uncanceled")).toBe(true);
       }
     }
   });
