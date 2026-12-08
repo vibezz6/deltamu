@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "./graph";
-import { createInitialState } from "./mastery";
+import { createInitialState, recordAttempt } from "./mastery";
 import {
   buildTaskFeed,
   calculusTrackStats,
@@ -698,5 +698,67 @@ describe("summarizeDailyQueue", () => {
     const throughCalculus = createInitialState(now);
     for (const tier of CALCULUS_TRACK_TIERS) masterTier(throughCalculus, tier, now);
     expect(summarizeDailyQueue(throughCalculus, now).nextCheckpoint).toBeNull();
+  });
+});
+
+describe("lapse prerequisite rescue in the task feed", () => {
+  it("places rescued prerequisites ahead of fresher mastered nodes and links them for review", () => {
+    const now = 20_000_000_000;
+    const day = 86_400_000;
+    const state = createInitialState(now);
+    state.diagnosticCompletedAt = now;
+    const fresh = (nodeId: string, overrides: Partial<NodeMastery> = {}): NodeMastery => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 30,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now,
+      dueAt: now + 7 * day,
+      avgResponseMs: 4000,
+      updatedAt: now,
+      everMastered: true,
+      ...overrides,
+    });
+    state.mastery["limits-continuity"] = fresh("limits-continuity");
+    state.mastery["rational-radical-expressions"] = fresh("rational-radical-expressions");
+    state.mastery["function-composition-inverses"] = fresh("function-composition-inverses");
+    state.mastery["quadratic-formula"] = fresh("quadratic-formula", {
+      dueAt: now + 14 * day,
+    });
+    state.mastery["place-value"] = fresh("place-value", {
+      stabilityDays: 30,
+      lastReviewedAt: now - Math.round(0.2 * day),
+      dueAt: now - day,
+    });
+
+    const lapse = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+
+    const due = getDueReviewNodes(lapse.state, now);
+    const dueIds = due.map((item) => item.node.id);
+    expect(dueIds.slice(0, 2)).toEqual([
+      "rational-radical-expressions",
+      "function-composition-inverses",
+    ]);
+    expect(dueIds.indexOf("place-value")).toBeGreaterThan(1);
+    expect(dueIds).not.toContain("quadratic-formula");
+    expect(dueIds).not.toContain("limits-continuity");
+    const placeIndex = dueIds.indexOf("place-value");
+    expect(due[0]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
+    expect(due[1]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
+
+    const reviewLinks = buildTaskFeed(lapse.state, now).filter(
+      (task) => task.kind === "review" && task.nodeId,
+    );
+    expect(reviewLinks.map((task) => task.href)).toEqual([
+      "/session/rational-radical-expressions?mode=review",
+      "/session/function-composition-inverses?mode=review",
+    ]);
   });
 });

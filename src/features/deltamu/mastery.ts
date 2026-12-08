@@ -91,6 +91,8 @@ export interface AttemptOutcome {
   fluency: FluencyBand;
   xpEarned: number;
   fireCreditedNodeIds: string[];
+  /** Direct prerequisites pulled due after an unassisted lapse. Empty otherwise. */
+  rescuedNodeIds: string[];
 }
 
 export function recordAttempt(
@@ -111,7 +113,9 @@ export function recordAttempt(
   const targetSec = nodeDef?.targetSeconds ?? 24;
   const fluency = classifyFluency(params.responseMs, targetSec);
 
-  const prev: NodeMastery = state.mastery[nodeId] ?? {
+  const prevRecord = state.mastery[nodeId];
+  const wasMastered = prevRecord?.status === "mastered";
+  const prev: NodeMastery = prevRecord ?? {
     nodeId,
     status: "learning",
     masteryScore: 0,
@@ -123,8 +127,6 @@ export function recordAttempt(
     avgResponseMs: null,
     updatedAt: now,
   };
-
-  const wasMastered = prev.status === "mastered";
 
   let masteryScore = prev.masteryScore;
   let stabilityDays = prev.stabilityDays;
@@ -207,6 +209,31 @@ export function recordAttempt(
     fireCreditedNodeIds = fire.creditedNodeIds;
   }
 
+  // Unassisted lapse: pull fresh direct prerequisites due without unlocking drop.
+  // status, score, reps, lapses, and everMastered stay put so dependents remain open.
+  const rescuedNodeIds: string[] = [];
+  if (wasMastered && !params.correct && !assisted) {
+    for (const { nodeId: parentId, depth } of getAncestors(nodeId, 1)) {
+      if (depth !== 1) continue;
+      const rec = nextMastery[parentId];
+      if (!rec || rec.status !== "mastered") continue;
+      const notAlreadyDue =
+        (rec.dueAt === null || rec.dueAt > now) && retrievability(rec, now) >= 0.78;
+      if (!notAlreadyDue) continue;
+      nextMastery = {
+        ...nextMastery,
+        [parentId]: {
+          ...rec,
+          stabilityDays: 1,
+          lastReviewedAt: now - 2 * DAY_MS,
+          dueAt: now,
+          updatedAt: now,
+        },
+      };
+      rescuedNodeIds.push(parentId);
+    }
+  }
+
   let xpEarned = 0;
   if (params.correct) {
     if (assisted) {
@@ -245,5 +272,6 @@ export function recordAttempt(
     fluency,
     xpEarned,
     fireCreditedNodeIds,
+    rescuedNodeIds,
   };
 }
