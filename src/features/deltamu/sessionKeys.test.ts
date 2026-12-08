@@ -249,6 +249,32 @@ describe("sessionKeyAction", () => {
     ).toBe("check");
   });
 
+  it("ignores hints when disabled, ignores choice-mode Enter, and holds 1–4 while unarmed", () => {
+    expect(sessionKeyAction(key({ key: "h", hintsEnabled: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "H", hintsEnabled: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "1", hintsEnabled: false }))).toEqual({ choice: 0 });
+    expect(sessionKeyAction(key({ key: "4", hintsEnabled: false }))).toEqual({ choice: 3 });
+    expect(sessionKeyAction(key({ key: "h", hintsEnabled: true }))).toBe("hint");
+    expect(sessionKeyAction(key({ key: "H" }))).toBe("hint");
+
+    expect(
+      sessionKeyAction(key({ key: "Enter", answerMode: "choice", hasFeedback: false })),
+    ).toBe("ignore");
+    expect(
+      sessionKeyAction(key({ key: "Enter", answerMode: "type", hasFeedback: false })),
+    ).toBe("check");
+    expect(
+      sessionKeyAction(key({ key: "Enter", answerMode: "choice", hasFeedback: true })),
+    ).toBe("advance");
+
+    expect(sessionKeyAction(key({ key: "1", advanceArmed: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "2", advanceArmed: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "3", advanceArmed: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "4", advanceArmed: false }))).toBe("ignore");
+    expect(sessionKeyAction(key({ key: "2", advanceArmed: true }))).toEqual({ choice: 1 });
+    expect(sessionKeyAction(key({ key: "3" }))).toEqual({ choice: 2 });
+  });
+
   it("treats detail 0 as keyboard activation only while the gesture is open", () => {
     expect(isKeyboardActivation(0, true)).toBe(true);
     expect(isKeyboardActivation(1, true)).toBe(false);

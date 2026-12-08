@@ -29,8 +29,24 @@ import { formatChoiceToMath } from "./MathFormat";
 import { MathKeypad } from "./MathKeypad";
 import { MathWorkbench, ScratchpadToggle, WorkbenchLayout } from "./MathWorkbench";
 import type { DiagnosticResult } from "./types";
+import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
+
+function diagnosticKeyTarget(target: EventTarget | null): SessionKeyTarget | null {
+  if (!(target instanceof HTMLElement)) return null;
+  if (target instanceof HTMLInputElement) {
+    return {
+      tagName: target.tagName,
+      inputType: target.type,
+      isContentEditable: target.isContentEditable,
+    };
+  }
+  return {
+    tagName: target.tagName,
+    isContentEditable: target.isContentEditable,
+  };
+}
 
 export function DiagnosticClient() {
   const { state, commitState } = useDeltaMuState();
@@ -133,7 +149,9 @@ export function DiagnosticClient() {
     if (result || answerMode !== "choice" || !problem) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat || e.isComposing) return;
       if (e.target instanceof Element && e.target.closest("[data-workbench]")) return;
+      if (isTextEntryTarget(diagnosticKeyTarget(e.target))) return;
       if (["1", "2", "3", "4"].includes(e.key)) {
         const idx = Number(e.key) - 1;
         const ch = problem.choices[idx];

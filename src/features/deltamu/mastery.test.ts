@@ -5,6 +5,7 @@ import {
   recordAttempt,
   retrievability,
 } from "./mastery";
+import { getDueReviewNodes } from "./taskFeed";
 import type { NodeMastery } from "./types";
 
 describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
@@ -638,5 +639,118 @@ describe("downward FIRe prerequisite rescue", () => {
       expect(parent.updatedAt).toBe(now3);
       expect(retrievability(parent, now3)).toBeLessThan(0.78);
     }
+  });
+});
+
+describe("timed quiz miss scheduling", () => {
+  it("keeps a mastered quiz miss mastered, due now, and rescues fresh parents", () => {
+    const now = 25_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const quiz = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "quiz",
+      now,
+    });
+
+    expect(quiz.updatedNode.status).toBe("mastered");
+    expect(quiz.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(quiz.updatedNode.stabilityDays).toBe(1);
+    expect(quiz.updatedNode.lapses).toBe(state.mastery["limits-continuity"]!.lapses + 1);
+    expect(quiz.updatedNode.dueAt).toBe(now);
+    expect(quiz.updatedNode.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
+    expect(quiz.updatedNode.everMastered).toBe(true);
+    expect(retrievability(quiz.updatedNode, now)).toBeLessThan(0.78);
+    expect(quiz.newlyMastered).toBe(false);
+    expect(quiz.fireCreditedNodeIds).toEqual([]);
+    expect(quiz.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+
+    const dueIds = getDueReviewNodes(quiz.state, now).map((item) => item.node.id);
+    expect(dueIds).toEqual(expect.arrayContaining(["limits-continuity", ...LIMIT_PARENTS]));
+
+    for (const id of LIMIT_PARENTS) {
+      const rec = quiz.state.mastery[id]!;
+      const before = state.mastery[id]!;
+      expect(rec.status).toBe("mastered");
+      expect(rec.masteryScore).toBe(100);
+      expect(rec.lapses).toBe(before.lapses);
+      expect(rec.reps).toBe(before.reps);
+      expect(rec.stabilityDays).toBe(1);
+      expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
+      expect(rec.dueAt).toBe(now);
+      expect(retrievability(rec, now)).toBeLessThan(0.78);
+    }
+  });
+
+  it("leaves lesson and review mastered misses on the lapse path", () => {
+    const now = 26_000_000_000;
+    const state = createInitialState(now);
+    for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    for (const kind of ["lesson", "review"] as const) {
+      const lapse = recordAttempt(state, "limits-continuity", {
+        correct: false,
+        responseMs: 20_000,
+        kind,
+        now,
+      });
+      expect(lapse.updatedNode.status).toBe("learning");
+      expect(lapse.updatedNode.masteryScore).toBe(80);
+      expect(lapse.updatedNode.stabilityDays).toBe(1);
+      expect(lapse.updatedNode.lapses).toBe(state.mastery["limits-continuity"]!.lapses + 1);
+      expect(lapse.updatedNode.lastReviewedAt).toBe(now);
+      expect(lapse.updatedNode.dueAt).toBe(now + RESCUE_DAY);
+      expect(lapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+      expect(getDueReviewNodes(lapse.state, now).map((item) => item.node.id)).not.toContain(
+        "limits-continuity",
+      );
+    }
+  });
+
+  it("leaves an unmastered quiz miss on the learning drop", () => {
+    const now = 27_000_000_000;
+    const state = createInitialState(now);
+    state.mastery["limits-continuity"] = {
+      ...masteredAt("limits-continuity", now),
+      status: "learning",
+      masteryScore: 40,
+      everMastered: false,
+    };
+    for (const id of LIMIT_PARENTS) {
+      state.mastery[id] = masteredAt(id, now);
+    }
+
+    const quiz = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 12_000,
+      kind: "quiz",
+      now,
+    });
+    const lesson = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 12_000,
+      kind: "lesson",
+      now,
+    });
+
+    expect(quiz.updatedNode).toEqual(lesson.updatedNode);
+    expect(quiz.updatedNode.status).toBe("learning");
+    expect(quiz.updatedNode.masteryScore).toBe(25);
+    expect(quiz.updatedNode.lastReviewedAt).toBe(now);
+    expect(quiz.updatedNode.dueAt).toBe(now + RESCUE_DAY);
+    expect(quiz.rescuedNodeIds).toEqual([]);
+    expect(lesson.rescuedNodeIds).toEqual([]);
+    for (const id of LIMIT_PARENTS) {
+      expect(quiz.state.mastery[id]).toBe(state.mastery[id]);
+    }
+    expect(getDueReviewNodes(quiz.state, now).map((item) => item.node.id)).not.toContain(
+      "limits-continuity",
+    );
   });
 });

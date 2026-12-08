@@ -132,6 +132,10 @@ export function recordAttempt(
   let stabilityDays = prev.stabilityDays;
   let reps = prev.reps;
   let lapses = prev.lapses;
+  // Timed quiz miss on a mastered topic stays mastered and is due immediately.
+  // Lesson, review, and not-yet-mastered misses keep the branches below.
+  const quizMasteredMiss =
+    params.kind === "quiz" && !params.correct && !assisted && wasMastered;
 
   if (params.correct) {
     reps += 1;
@@ -153,6 +157,10 @@ export function recordAttempt(
         stabilityDays = fluency === "fast" ? 3 : fluency === "steady" ? 2 : 1.5;
       }
     }
+  } else if (quizMasteredMiss) {
+    lapses += 1;
+    stabilityDays = 1;
+    masteryScore = MASTERY_THRESHOLD;
   } else {
     lapses += 1;
     if (wasMastered) {
@@ -179,9 +187,11 @@ export function recordAttempt(
 
   const dueAt = freezeSchedule
     ? prev.dueAt
-    : nowMastered
-      ? Math.round(now + stabilityDays * DAY_MS)
-      : Math.round(now + DAY_MS);
+    : quizMasteredMiss
+      ? now
+      : nowMastered
+        ? Math.round(now + stabilityDays * DAY_MS)
+        : Math.round(now + DAY_MS);
 
   const updatedNode: NodeMastery = {
     nodeId,
@@ -190,7 +200,11 @@ export function recordAttempt(
     stabilityDays,
     reps,
     lapses,
-    lastReviewedAt: freezeSchedule ? prev.lastReviewedAt : now,
+    lastReviewedAt: freezeSchedule
+      ? prev.lastReviewedAt
+      : quizMasteredMiss
+        ? now - 2 * DAY_MS
+        : now,
     dueAt,
     avgResponseMs,
     updatedAt: now,

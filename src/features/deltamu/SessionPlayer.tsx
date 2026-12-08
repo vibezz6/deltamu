@@ -27,6 +27,7 @@ import { QuickCheck } from "./QuickCheck";
 import { drillProblemSeed } from "./quickCheckSeeds";
 import { DOMAIN_LABELS, getDependents, getNode } from "./graph";
 import { MASTERY_THRESHOLD, recordAttempt } from "./mastery";
+import { formatQuizCountdown, quizCountdown, quizQuestionLimitMs } from "./quizClock";
 import { diagnoseMistake, generateFreshTwin } from "./mentor";
 import { activeMistakeSlips, decrementMistakeSlip, listSlipRepairTargets, recordMistakeSlip } from "./storage";
 import { AnswerPreview } from "./AnswerPreview";
@@ -75,6 +76,8 @@ interface FeedbackState {
   fireCredited: string[];
   assisted: boolean;
   rescuedTitles?: string[];
+  timedOut?: boolean;
+  scheduledForReview?: boolean;
 }
 
 const PACE_LABELS: Record<FluencyBand, string> = {
@@ -292,6 +295,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const priorScoreRef = useRef(0);
   const submitGestureRef = useRef(false);
   const submitGestureFrameRef = useRef<number | null>(null);
+  const [quizStartedAt, setQuizStartedAt] = useState(0);
+  const [quizNowMs, setQuizNowMs] = useState(0);
 
   const clearSubmitGesture = useCallback(() => {
     submitGestureRef.current = false;
@@ -394,6 +399,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   }, [clearSubmitGesture, phase, questionIndex, feedback]);
 
   useEffect(() => {
+    if (!isQuiz || phase !== "drill") return;
+    const started = Date.now();
+    setQuizStartedAt(started);
+    setQuizNowMs(started);
+  }, [isQuiz, mode, phase, questionIndex, tier]);
+
+  useEffect(() => {
+    if (!isQuiz || phase !== "drill" || feedback || quizStartedAt === 0) return;
+    const id = window.setInterval(() => {
+      setQuizNowMs(Date.now());
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [feedback, isQuiz, phase, quizStartedAt]);
+
+  useEffect(() => {
     clearSubmitGesture();
   }, [clearSubmitGesture, mode, nodeId, tier]);
 
@@ -412,20 +432,27 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         : false));
 
   const submitAnswer = useCallback(
-    (rawInput: string) => {
+    (rawInput: string, opts?: { timedOut?: boolean }) => {
       if (!activeNodeId || feedback || attemptLock.current) return;
       attemptLock.current = true;
-      const responseMs = Math.max(400, Date.now() - startTimeRef.current);
-      const correct = checkMathAnswer(
-        rawInput,
-        problem.answer,
-        problem.acceptableAnswers,
-        problem.formatConstraint,
-      );
+      const timedOut = opts?.timedOut === true;
+      const limitMs = quizQuestionLimitMs(problem.targetSeconds);
+      const responseMs = timedOut
+        ? limitMs
+        : Math.max(400, Date.now() - startTimeRef.current);
+      const correct = timedOut
+        ? false
+        : checkMathAnswer(
+            rawInput,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          );
 
       const priorScore = state.mastery[activeNodeId]?.masteryScore ?? 0;
+      const wasMastered = state.mastery[activeNodeId]?.status === "mastered";
       priorScoreRef.current = priorScore;
-      const assisted = guideCursor > 0;
+      const assisted = isQuiz ? false : guideCursor > 0;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
@@ -478,10 +505,32 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         fireCredited: outcome.fireCreditedNodeIds,
         assisted,
         ...(rescuedTitles.length > 0 ? { rescuedTitles } : {}),
+        ...(timedOut ? { timedOut: true } : {}),
+        ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
     [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, isSlips, problem, state],
   );
+
+  useEffect(() => {
+    if (!isQuiz || phase !== "drill" || feedback) return;
+    if (quizStartedAt === 0) return;
+    const countdown = quizCountdown({
+      startedAt: quizStartedAt,
+      limitMs: quizQuestionLimitMs(problem.targetSeconds),
+      now: quizNowMs,
+    });
+    if (!countdown.expired || attemptLock.current) return;
+    submitAnswer("", { timedOut: true });
+  }, [
+    feedback,
+    isQuiz,
+    phase,
+    problem.targetSeconds,
+    quizNowMs,
+    quizStartedAt,
+    submitAnswer,
+  ]);
 
   const handleNextProblem = useCallback(() => {
     clearSubmitGesture();
@@ -516,8 +565,13 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     setFeedback(null);
     setShowHint(false);
     setTyped("");
+    if (isQuiz) {
+      const started = Date.now();
+      setQuizStartedAt(started);
+      setQuizNowMs(started);
+    }
     setQuestionIndex((i) => i + 1);
-  }, [activeNodeId, clearSubmitGesture, goalReached, mode, seenInterludes, state.mastery]);
+  }, [activeNodeId, clearSubmitGesture, goalReached, isQuiz, mode, seenInterludes, state.mastery]);
 
   const handleContinueInterlude = useCallback(() => {
     clearSubmitGesture();
@@ -588,6 +642,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         choiceCount: problem.choices.length,
         target: describeKeyTarget(e.target),
         advanceArmed: !submitGestureRef.current,
+        hintsEnabled: !isQuiz,
       });
       if (action === "ignore") return;
       e.preventDefault();
@@ -623,6 +678,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     handleContinueInterlude,
     handleNextProblem,
     isInterleaved,
+    isQuiz,
     phase,
     problem.choices,
     reviewNodes.length,
@@ -1175,6 +1231,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 <span>Today&rsquo;s Feed</span>
               </Link>
             ) : null}
+            {isQuiz && sessionCorrect < sessionTotal ? (
+              <Link
+                href="/review"
+                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              >
+                <span>Review missed topics</span>
+              </Link>
+            ) : null}
             <Link
               href="/map"
               className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
@@ -1204,13 +1268,26 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     sessionTotal + (feedback ? 0 : 1),
   );
 
+  const quizLimitMs = quizQuestionLimitMs(problem.targetSeconds);
+  const countdown = quizCountdown({
+    startedAt: quizStartedAt,
+    limitMs: quizLimitMs,
+    now: quizNowMs,
+  });
+
   const deltaLabel =
     feedback === null
       ? ""
-      : isQuiz || isReview
+      : isQuiz
         ? feedback.correct
           ? `Review extended · ${PACE_LABELS[feedback.fluency]}`
-          : "Reset interval · Try another"
+          : feedback.scheduledForReview
+            ? "Scheduled for review"
+            : "Reset interval"
+        : isReview
+          ? feedback.correct
+            ? `Review extended · ${PACE_LABELS[feedback.fluency]}`
+            : "Reset interval · Try another"
         : feedback.masteryDelta > 0
           ? `+${feedback.masteryDelta}% mastery · ${PACE_LABELS[feedback.fluency]}`
           : feedback.masteryDelta < 0
@@ -1235,7 +1312,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           tab={workbenchTab}
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
-          reference={activeNode}
+          reference={isQuiz ? undefined : activeNode}
           graphPreset={problem.graphPreset}
         />
       }
@@ -1266,12 +1343,27 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--muted)]">
-          <span className="inline-flex items-center gap-1">
-            <Timer className="h-3.5 w-3.5" aria-hidden />
-            <span>
-              Target {(isInterleaved ? activeNode?.targetSeconds : problem.targetSeconds) ?? problem.targetSeconds}s
+          {isQuiz ? (
+            <span
+              role="timer"
+              aria-label="Time remaining"
+              className={
+                countdown.urgent || countdown.expired
+                  ? "inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--warn)]"
+                  : "inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]"
+              }
+            >
+              <Timer className="h-3.5 w-3.5" aria-hidden />
+              {formatQuizCountdown(countdown.remainingMs)}
             </span>
-          </span>
+          ) : (
+            <span className="inline-flex items-center gap-1">
+              <Timer className="h-3.5 w-3.5" aria-hidden />
+              <span>
+                Target {(isInterleaved ? activeNode?.targetSeconds : problem.targetSeconds) ?? problem.targetSeconds}s
+              </span>
+            </span>
+          )}
           <span>+{sessionXp} XP</span>
         </div>
       </div>
@@ -1369,14 +1461,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           <LessonDiagram diagram={problem.diagram} />
         ) : null}
 
-        {showHint && !feedback ? (
+        {showHint && !feedback && !isQuiz ? (
           <div className="mt-4 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 text-sm text-[var(--muted)]">
             <span className="font-semibold text-[var(--ink)]">Hint: </span>
             <MathText text={problem.hint} />
           </div>
         ) : null}
 
-        {guideCursor > 0 && !feedback ? (
+        {guideCursor > 0 && !feedback && !isQuiz ? (
           <div className="mt-4 min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
             <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
               Guided step {guideCursor} of {problem.steps.length}
@@ -1448,15 +1540,17 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowHint((h) => !h)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                  >
-                    <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                    <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
-                  </button>
-                  {problem.steps.length > 0 ? (
+                  {!isQuiz ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowHint((h) => !h)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      <Lightbulb className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+                      <span>{showHint ? "Hide hint" : "Need a hint?"}</span>
+                    </button>
+                  ) : null}
+                  {!isQuiz && problem.steps.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
@@ -1498,16 +1592,18 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               </div>
               <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowHint((h) => !h)}
-                    className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-                  >
-                    <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                    <span>{showHint ? "Hide hint" : "Hint"}</span>
-                    <span className="font-mono text-[10px] text-[var(--muted)]">H</span>
-                  </button>
-                  {problem.steps.length > 0 ? (
+                  {!isQuiz ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowHint((h) => !h)}
+                      className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                      <span>{showHint ? "Hide hint" : "Hint"}</span>
+                      <span className="font-mono text-[10px] text-[var(--muted)]">H</span>
+                    </button>
+                  ) : null}
+                  {!isQuiz && problem.steps.length > 0 ? (
                     <button
                       type="button"
                       onClick={() => setGuideCursor((n) => (n > 0 ? n : 1))}
@@ -1589,7 +1685,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                     <>
                       <XCircle className="h-5 w-5 text-[var(--warn)]" aria-hidden />
                       <span className="text-[var(--warn)]">
-                        Not quite — correct answer is{" "}
+                        {feedback.timedOut
+                          ? "Time's up — correct answer is "
+                          : "Not quite — correct answer is "}
                         <MathText text={formatChoiceToMath(problem.answer)} />
                       </span>
                     </>
@@ -1643,15 +1741,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               ) : null}
 
               {!feedback.correct ? (
-                <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-                  <span className="font-semibold">What likely happened. </span>
-                  <MathText
-                    text={
-                      diagnoseMistake(problem, feedback.userAnswer)?.diagnosis ??
-                      "This one doesn't match a single common slip. Walk the steps one at a time and check the operation that undoes the last move."
-                    }
-                  />
-                </p>
+                feedback.timedOut ? (
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+                    Time ran out before an answer was submitted. Walk through the steps below, then continue to the next problem.
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+                    <span className="font-semibold">What likely happened. </span>
+                    <MathText
+                      text={
+                        diagnoseMistake(problem, feedback.userAnswer)?.diagnosis ??
+                        "This one doesn't match a single common slip. Walk the steps one at a time and check the operation that undoes the last move."
+                      }
+                    />
+                  </p>
+                )
               ) : null}
 
               {!feedback.correct ? (
@@ -1690,7 +1794,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </div>
 
             <div className="flex max-w-full flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              {!feedback.correct || feedback.assisted ? (
+              {!isQuiz && (!feedback.correct || feedback.assisted) ? (
                 <button
                   type="button"
                   onClick={handleFreshTwin}
@@ -1708,7 +1812,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 </span>
               )}
               <div className="ml-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                {!feedback.correct || feedback.assisted ? (
+                {!isQuiz && (!feedback.correct || feedback.assisted) ? (
                   <span className="font-mono text-[11px] text-[var(--muted)]">
                     Enter continues
                   </span>

@@ -44,6 +44,10 @@ export interface SessionKeyInput {
    * Omitted and `true` both stay armed.
    */
   advanceArmed?: boolean;
+  /**
+   * When false, H does not open a hint. Omitted stays enabled.
+   */
+  hintsEnabled?: boolean;
 }
 
 const NON_TEXT_INPUT_TYPES = new Set(["button", "submit", "checkbox", "radio"]);
@@ -104,7 +108,10 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
 
   if (input.key === "Enter") {
     if (input.target?.insideLinkOrButton) return "ignore";
-    if (!input.hasFeedback) return "check";
+    if (!input.hasFeedback) {
+      if (input.answerMode === "choice") return "ignore";
+      return "check";
+    }
     if (input.advanceArmed === false) return "ignore";
     return "advance";
   }
@@ -117,6 +124,7 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
   }
 
   if (isChoiceKey(input.key)) {
+    if (input.advanceArmed === false) return "ignore";
     if (input.answerMode !== "choice") return "ignore";
     const index = Number(input.key) - 1;
     const count = input.choiceCount ?? 4;
@@ -124,6 +132,9 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
     return { choice: index };
   }
 
-  if (isHintKey(input.key)) return "hint";
+  if (isHintKey(input.key)) {
+    if (input.hintsEnabled === false) return "ignore";
+    return "hint";
+  }
   return "ignore";
 }
