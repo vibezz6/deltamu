@@ -37,6 +37,11 @@ export interface SessionKeyInput {
   /** Choices currently on screen. Keys past this count are ignored. */
   choiceCount?: number;
   target?: SessionKeyTarget | null;
+  /**
+   * When false, Enter does not advance past feedback.
+   * Omitted and `true` both stay armed.
+   */
+  advanceArmed?: boolean;
 }
 
 const NON_TEXT_INPUT_TYPES = new Set(["button", "submit", "checkbox", "radio"]);
@@ -55,6 +60,11 @@ export function isTextEntryTarget(target: SessionKeyTarget | null | undefined): 
 
 function isChoiceKey(key: string): boolean {
   return key === "1" || key === "2" || key === "3" || key === "4";
+}
+
+/** A click with `detail === 0` is keyboard activation, and only while the gesture is still open. */
+export function isKeyboardActivation(detail: number, gestureOpen: boolean): boolean {
+  return gestureOpen && detail === 0;
 }
 
 function isHintKey(key: string): boolean {
@@ -85,7 +95,9 @@ export function sessionKeyAction(input: SessionKeyInput): SessionKeyAction {
 
   if (input.key === "Enter") {
     if (input.target?.insideLinkOrButton) return "ignore";
-    return input.hasFeedback ? "advance" : "check";
+    if (!input.hasFeedback) return "check";
+    if (input.advanceArmed === false) return "ignore";
+    return "advance";
   }
 
   if ((isChoiceKey(input.key) || isHintKey(input.key)) && isTextEntryTarget(input.target)) {
