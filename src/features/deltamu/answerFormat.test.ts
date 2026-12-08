@@ -22,6 +22,9 @@ describe("describeExpectedFormat", () => {
     expect(describeExpectedFormat({ answer: "5000 + 80 + 2", formatConstraint: "place-sum" })).toBe(
       "Format: expanded sum",
     );
+    expect(describeExpectedFormat({ answer: "2x + h", formatConstraint: "canceled-quotient" })).toBe(
+      "Format: canceled quotient",
+    );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "<2, 3>" })).toBe("Format: vector ⟨a, b⟩");
@@ -34,7 +37,7 @@ describe("describeExpectedFormat", () => {
   });
 
   it("stays quiet for integers, polynomials, radicals, complexes, and bare fractions", () => {
-    for (const answer of ["5", "4,706", "3x + 10", "x^2 + 5x + 6", "5√2", "3 + 4i", "1/2", "(x-4)(x+4)"]) {
+    for (const answer of ["5", "4,706", "3x + 10", "2x + h", "x^2 + 5x + 6", "5√2", "3 + 4i", "1/2", "(x-4)(x+4)"]) {
       expect(describeExpectedFormat({ answer }), answer).toBeNull();
     }
   });

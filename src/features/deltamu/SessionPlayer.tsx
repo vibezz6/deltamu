@@ -251,13 +251,32 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
   const baseProblem: GeneratedProblem = useMemo(() => {
     if (!activeNodeId) return EMPTY_PROBLEM;
+    const opensDifferenceQuotient =
+      activeNodeId === "derivatives-power-chain" &&
+      !isQuiz &&
+      !isSlips &&
+      !isInterleaved &&
+      ((mode === "lesson" && questionIndex === 0) ||
+        (mode === "review" && questionIndex % 3 === 0));
+    const patternId =
+      pinnedPatternId ?? (opensDifferenceQuotient ? "difference-quotient" : undefined);
     return generateProblem(
       activeNodeId,
       drillProblemSeed(seedBase, activeNodeId, questionIndex),
       questionDifficulty,
-      pinnedPatternId ?? undefined,
+      patternId,
     );
-  }, [activeNodeId, pinnedPatternId, questionIndex, seedBase, questionDifficulty]);
+  }, [
+    activeNodeId,
+    isInterleaved,
+    isQuiz,
+    isSlips,
+    mode,
+    pinnedPatternId,
+    questionDifficulty,
+    questionIndex,
+    seedBase,
+  ]);
   const problem = twin ?? baseProblem;
   const formatCue = describeExpectedFormat(problem);
 

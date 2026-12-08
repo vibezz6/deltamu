@@ -2506,3 +2506,113 @@ export function createUpperGenerators(
     },
   };
 }
+
+const DIFFERENCE_QUOTIENT_ASK =
+  "simplify $\\dfrac{f(x+h) - f(x)}{h}$ for $h \\neq 0$, with no fraction remaining.";
+
+const PLUGGED_H_ZERO: MistakePattern = {
+  id: "plugged-h-equals-zero",
+  answer: "0",
+  diagnosis:
+    "Plugging $h = 0$ into the difference quotient makes the denominator zero. Keep $h$ and cancel it after simplifying, since $h \\neq 0$.",
+};
+
+function shuffleDraft(rng: Rng, items: readonly string[]): string[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const current = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = current;
+  }
+  return arr;
+}
+
+/**
+ * Forced family for derivatives: simplify the difference quotient and cancel h.
+ * The first `rng()` call picks the family so a fresh twin changes the numbers.
+ */
+export function buildDifferenceQuotient(rng: Rng): ProblemDraft {
+  const roll = (min: number, max: number) => Math.floor(rng() * (max - min + 1)) + min;
+  const linear = rng() < 0.5;
+  const hint =
+    "Expand $f(x+h)$, subtract $f(x)$, factor $h$ from the numerator, and cancel $h$. The quotient is defined because $h \\neq 0$.";
+
+  if (linear) {
+    const m = roll(2, 6);
+    const b = roll(1, 8);
+    const answer = String(m);
+    const keptH = `${m}h`;
+    const original = `${m}x + ${b}`;
+    const mistakes: MistakePattern[] = [
+      PLUGGED_H_ZERO,
+      {
+        id: "linear-kept-factor-h",
+        answer: keptH,
+        diagnosis: `The factor of $h$ was left on the constant. After subtracting, the numerator is $${m}h$, and dividing by $h$ cancels that factor, leaving $${m}$.`,
+      },
+      {
+        id: "linear-reported-original",
+        answer: original,
+        diagnosis: `That is $f(x) = ${m}x + ${b}$, the original line. The difference quotient subtracts $f(x)$ from $f(x+h)$ and then divides by $h$.`,
+      },
+    ];
+    return {
+      patternId: "difference-quotient",
+      formatConstraint: "canceled-quotient",
+      prompt: `If $f(x) = ${m}x + ${b}$, ${DIFFERENCE_QUOTIENT_ASK}`,
+      answer,
+      acceptableAnswers: [answer],
+      choices: shuffleDraft(rng, [answer, keptH, original, "0"]),
+      hint,
+      steps: [
+        `Expand $f(x+h) = ${m}(x+h) + ${b} = ${m}x + ${m}h + ${b}$.`,
+        `Subtract $f(x)$: $(${m}x + ${m}h + ${b}) - (${m}x + ${b}) = ${m}h$.`,
+        `Divide by $h$: $\\dfrac{${m}h}{h}$.`,
+        `Cancel $h$ for $h \\neq 0$. The simplified quotient is $${m}$.`,
+      ],
+      mistakePatterns: mistakes,
+    };
+  }
+
+  const b = roll(0, 5);
+  const expr = b === 0 ? "x^2" : `x^2 + ${b}x`;
+  const answer = b === 0 ? "2x + h" : `2x + h + ${b}`;
+  const dropped = b === 0 ? "2x" : `2x + ${b}`;
+  const undivided = b === 0 ? "2xh + h^2" : `2xh + h^2 + ${b}h`;
+  const mistakes: MistakePattern[] = [
+    PLUGGED_H_ZERO,
+    {
+      id: "quadratic-dropped-h",
+      answer: dropped,
+      diagnosis: `Expanding $(x+h)^2$ produces a leftover $h$. Dropping that term leaves $${dropped}$, but canceling the denominator still leaves $${answer}$.`,
+    },
+    {
+      id: "quadratic-undivided-numerator",
+      answer: undivided,
+      diagnosis: `The numerator $${undivided}$ was left undivided. Factor $h$ out of that numerator and cancel it with the denominator, since $h \\neq 0$.`,
+    },
+  ];
+  const expanded =
+    b === 0
+      ? "x^2 + 2xh + h^2"
+      : `x^2 + 2xh + h^2 + ${b}x + ${b}h`;
+  const subtracted = b === 0 ? "x^2" : `x^2 + ${b}x`;
+  const factored = b === 0 ? "h(2x + h)" : `h(2x + h + ${b})`;
+  return {
+    patternId: "difference-quotient",
+    formatConstraint: "canceled-quotient",
+    prompt: `If $f(x) = ${expr}$, ${DIFFERENCE_QUOTIENT_ASK}`,
+    answer,
+    acceptableAnswers: [answer],
+    choices: shuffleDraft(rng, [answer, dropped, undivided, "0"]),
+    hint,
+    steps: [
+      `Expand $f(x+h) = ${b === 0 ? "(x+h)^2" : `(x+h)^2 + ${b}(x+h)`} = ${expanded}$.`,
+      `Subtract $f(x)$: $(${expanded}) - (${subtracted}) = ${undivided}$.`,
+      `Factor $h$ from the numerator: $${undivided} = ${factored}$.`,
+      `Divide by $h$ and cancel $h$ for $h \\neq 0$. The simplified quotient is $${answer}$.`,
+    ],
+    mistakePatterns: mistakes,
+  };
+}

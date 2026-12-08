@@ -3345,4 +3345,49 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("derivatives-power-chain lesson and review grade a canceled difference quotient", async ({
+    page,
+  }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/session/derivatives-power-chain");
+    await page.getByRole("button", { name: /start mastery practice/i }).click();
+
+    const answer = page.getByRole("textbox", { name: "Answer input" });
+    await expect(answer).toBeVisible();
+    await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await answer.fill("0");
+    await answer.press("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await expect(page.getByText(/denominator zero/i)).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Format: canceled quotient")).toHaveCount(0);
+    await expect(page.locator("section div.text-lg")).toContainText("monomial");
+
+    await seedLessonMastery(page, "derivatives-power-chain", 40);
+    await page.goto("/session/derivatives-power-chain?mode=review");
+    await expect(page.getByText(/spaced review/i)).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    const review = page.getByRole("textbox", { name: "Answer input" });
+    await review.fill("0");
+    await review.press("Enter");
+    await expect(page.getByText(/Not quite/)).toBeVisible();
+    await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+    await expect(page.getByText("Format: canceled quotient")).toHaveCount(0);
+
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

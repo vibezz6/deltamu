@@ -156,6 +156,41 @@ describe("mentor mistake diagnosis", () => {
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
   });
 
+  it("names each canceled difference-quotient slip on its own id", () => {
+    const families = new Set<string>();
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const problem = generateProblem("derivatives-power-chain", seed, 2, "difference-quotient");
+      expect(problem.patternId).toBe("difference-quotient");
+      expect(problem.formatConstraint).toBe("canceled-quotient");
+      families.add(problem.prompt.includes("x^2") ? "quadratic" : "linear");
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips.length).toBe(3);
+      for (const mistake of slips) {
+        expect(
+          checkMathAnswer(
+            mistake.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            "canceled-quotient",
+          ),
+          `${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId).toBe(mistake.id);
+        expect(diagnoseMistake(problem, mistake.answer)?.diagnosis).toBe(mistake.diagnosis);
+        expect(mistake.diagnosis.length).toBeGreaterThan(40);
+        expectCleanMath(mistake.diagnosis);
+      }
+      for (let left = 0; left < slips.length; left += 1) {
+        for (let right = left + 1; right < slips.length; right += 1) {
+          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
+        }
+      }
+      expect(diagnoseMistake(problem, problem.answer)).toBeNull();
+      expectCleanMath(problem.prompt);
+    }
+    expect([...families].sort()).toEqual(["linear", "quadratic"]);
+  });
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
@@ -231,6 +266,22 @@ describe("fresh twin problems", () => {
     expect(coreTwin.difficulty).toBe(2);
     expect(coreTwin.patternId).toBe(core.patternId);
     expect(coreTwin.id).toContain("-d2-");
+  });
+
+  it("keeps a difference-quotient fresh twin on the same pattern with a new prompt", () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const problem = generateProblem("derivatives-power-chain", seed, 2, "difference-quotient");
+      const twin = generateFreshTwin(problem, 900 + seed);
+      expect(twin.nodeId).toBe("derivatives-power-chain");
+      expect(twin.patternId).toBe("difference-quotient");
+      expect(twin.formatConstraint).toBe("canceled-quotient");
+      expect(twin.difficulty).toBe(2);
+      expect(twin.prompt).not.toBe(problem.prompt);
+      expect(twin.graphPreset).toBeUndefined();
+      expect(checkMathAnswer(twin.answer, twin.answer, twin.acceptableAnswers, twin.formatConstraint)).toBe(
+        true,
+      );
+    }
   });
 
   it("keeps a place-value fresh twin on the warm-up and the mastery check", () => {
