@@ -2663,3 +2663,74 @@ export function buildCanceledLimit(rng: Rng): ProblemDraft {
     mistakePatterns: mistakes,
   };
 }
+
+/**
+ * Forced family for definite integrals: subtract the antiderivative at both limits.
+ * The first three `rng()` calls pick the power, the lower limit, and the gap so a
+ * fresh twin changes the numbers. When `n = 2`, `a = 1`, and `gap = 2`, `gap`
+ * becomes `3` so `b` is not `n + 1` and `(n + 1) b^n` is not `b^{n+1}`.
+ */
+export function buildBothBoundsIntegral(rng: Rng): ProblemDraft {
+  const n = rng() < 0.5 ? 1 : 2;
+  const a = rng() < 0.5 ? 1 : 2;
+  let gap = rng() < 0.5 ? 2 : 3;
+  if (n === 2 && a === 1 && gap === 2) gap = 3;
+  const b = a + gap;
+  const coeff = n + 1;
+  const upperVal = Math.pow(b, n + 1);
+  const lowerVal = Math.pow(a, n + 1);
+  const answerNum = upperVal - lowerVal;
+  const evalIntegrand = coeff * Math.pow(b, n);
+  const answer = String(answerNum);
+  const upperStr = String(upperVal);
+  const reversedStr = String(lowerVal - upperVal);
+  const evalStr = String(evalIntegrand);
+  const integrand = n > 1 ? `${coeff}x^${n}` : `${coeff}x`;
+  const antiderivative = n === 1 ? "x^2" : "x^3";
+  const mistakes: MistakePattern[] = [
+    {
+      id: "integral-upper-only",
+      answer: upperStr,
+      diagnosis:
+        "That is the antiderivative at the upper limit only. A definite integral also subtracts $F(a)$, so the upper value alone is not the area.",
+    },
+    {
+      id: "integral-reversed-bounds",
+      answer: reversedStr,
+      diagnosis:
+        "The bounds were subtracted in reverse order, $F(a) - F(b)$. Keep the upper evaluation first and subtract the lower one.",
+    },
+    {
+      id: "integral-evaluated-integrand",
+      answer: evalStr,
+      diagnosis:
+        "That plugs the upper limit into the integrand itself. Evaluate the antiderivative at both limits, then subtract $F(b) - F(a)$.",
+    },
+  ];
+  return {
+    patternId: "ftc-both-bounds",
+    formatConstraint: "canceled-quotient",
+    prompt:
+      "Evaluate $\\int_{" +
+      a +
+      "}^{" +
+      b +
+      "} " +
+      coeff +
+      "x" +
+      (n > 1 ? "^" + n : "") +
+      "\\,dx$ as an integer, with no fraction remaining.",
+    answer,
+    acceptableAnswers: [answer],
+    choices: shuffleDraft(rng, [answer, upperStr, reversedStr, evalStr]),
+    hint: `An antiderivative of $${integrand}$ is $${antiderivative}$. Evaluate $F(${b})$ and $F(${a})$, then subtract.`,
+    steps: [
+      `An antiderivative of $${integrand}$ is $${antiderivative}$.`,
+      `$F(${b}) = ${upperVal}$ and $F(${a}) = ${lowerVal}$.`,
+      `Subtract $F(${b}) - F(${a}) = ${upperVal} - ${lowerVal} = ${answerNum}$.`,
+    ],
+    graphPreset: { f: formatPoly([coeff, ...Array(n).fill(0)]) },
+    diagram: { kind: "integral-area", from: a, to: b, power: n, coeff },
+    mistakePatterns: mistakes,
+  };
+}

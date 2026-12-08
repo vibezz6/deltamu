@@ -1717,6 +1717,147 @@ describe("mastery difficulty ramps", () => {
     expect(seen.size).toBeGreaterThan(1);
   });
 
+  it("forces both FTC bounds without touching the unfiltered integral pools", () => {
+    for (const level of [undefined, 1, 2, 3] as const) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const omitted =
+          level === undefined
+            ? generateProblem("definite-integrals", seed)
+            : generateProblem("definite-integrals", seed, level);
+        expect(omitted.patternId, `d${level ?? "omitted"} seed ${seed}`).not.toBe("ftc-both-bounds");
+        expect(omitted.formatConstraint).not.toBe("canceled-quotient");
+      }
+    }
+
+    const prompts = new Set<string>();
+    for (const level of [1, 2, 3] as const) {
+      for (let seed = 1; seed <= 16; seed += 1) {
+        const problem = generateProblem("definite-integrals", seed, level, "ftc-both-bounds");
+        expect(problem.id).toBe(`definite-integrals-d${level}-${seed.toString(36)}`);
+        expect(problem.difficulty).toBe(level);
+        expect(problem.patternId).toBe("ftc-both-bounds");
+        expect(problem.formatConstraint).toBe("canceled-quotient");
+        expect(describeExpectedFormat(problem)).toBe("Format: canceled quotient");
+        prompts.add(problem.prompt);
+
+        const parsed = problem.prompt.match(
+          /Evaluate \$\\int_\{(\d+)\}\^\{(\d+)\} (\d+)x(?:\^(\d+))?\\,dx\$ as an integer, with no fraction remaining\./,
+        );
+        expect(parsed, problem.prompt).toBeTruthy();
+        const a = Number(parsed?.[1]);
+        const b = Number(parsed?.[2]);
+        const coeff = Number(parsed?.[3]);
+        const n = parsed?.[4] ? Number(parsed[4]) : 1;
+        expect(a).toBeGreaterThan(0);
+        expect(b).toBeGreaterThan(a);
+        expect(coeff).toBe(n + 1);
+        expect(coeff * b ** n).not.toBe(b ** (n + 1));
+        const upperVal = b ** (n + 1);
+        const lowerVal = a ** (n + 1);
+        const answerNum = upperVal - lowerVal;
+        const evalIntegrand = coeff * b ** n;
+        expect(problem.answer).toBe(String(answerNum));
+        expect(problem.acceptableAnswers).toEqual([String(answerNum)]);
+
+        const monomial = n > 1 ? `${coeff}x^${n}` : `${coeff}x`;
+        expect(problem.graphPreset).toEqual({ f: monomial });
+        expect(problem.graphPreset?.f).toMatch(/^\d*x(\^\d+)?$/);
+        expect(problem.graphPreset?.g).toBeUndefined();
+
+        expect(problem.diagram).toEqual({
+          kind: "integral-area",
+          from: a,
+          to: b,
+          power: n,
+          coeff,
+        });
+        expect(JSON.stringify(problem.diagram).includes(`"${problem.answer}"`)).toBe(false);
+        expect(JSON.stringify(problem.diagram).includes(problem.answer)).toBe(false);
+
+        expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+          "integral-upper-only",
+          "integral-reversed-bounds",
+          "integral-evaluated-integrand",
+        ]);
+        expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+          String(upperVal),
+          String(lowerVal - upperVal),
+          String(evalIntegrand),
+        ]);
+        expect(new Set(problem.choices).size).toBe(4);
+        expect(new Set(problem.choices)).toEqual(
+          new Set([String(answerNum), String(upperVal), String(lowerVal - upperVal), String(evalIntegrand)]),
+        );
+        expect(problem.steps).toHaveLength(3);
+        expect(problem.steps.join(" ")).toMatch(/antiderivative/i);
+        expect(problem.steps.join(" ")).toMatch(/subtract/i);
+        expect(problem.steps.join(" ")).toContain(n === 1 ? "x^2" : "x^3");
+        expectCleanMath(problem.prompt);
+        expectCleanMath(problem.hint);
+        for (const step of problem.steps) expectCleanMath(step);
+
+        expect(
+          checkMathAnswer(
+            problem.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(true);
+        expect(
+          checkMathAnswer("8/1", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+        ).toBe(false);
+        expect(
+          checkMathAnswer(
+            "\\frac{8}{1}",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        expect(
+          checkMathAnswer(
+            `${problem.answer}/1`,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        expect(
+          checkMathAnswer(
+            `\\frac{${problem.answer}}{1}`,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+
+        const slips = problem.mistakePatterns ?? [];
+        const values = [problem.answer, ...slips.map((item) => item.answer)];
+        expect(new Set(values).size).toBe(4);
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length).toBeGreaterThan(40);
+          expect(
+            checkMathAnswer(
+              mistake.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+          ).toBe(false);
+          expectCleanMath(mistake.diagnosis);
+        }
+        for (let left = 0; left < values.length; left += 1) {
+          for (let right = left + 1; right < values.length; right += 1) {
+            expect(checkMathAnswer(values[left]!, values[right]!)).toBe(false);
+            expect(checkMathAnswer(values[right]!, values[left]!)).toBe(false);
+          }
+        }
+      }
+    }
+    expect(prompts.size).toBeGreaterThanOrEqual(2);
+  });
+
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);
     expect(batch).toHaveLength(4);
