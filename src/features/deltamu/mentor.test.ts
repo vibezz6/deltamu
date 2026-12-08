@@ -1,6 +1,7 @@
 import katex from "katex";
 import { describe, expect, it } from "vitest";
 import { splitMath } from "../stem/desk/mathText";
+import { describeExpectedFormat } from "./answerFormat";
 import { checkMathAnswer } from "./answerCheck";
 import { generateProblem } from "./generators";
 import { generatePinned } from "./lessonTransfer";
@@ -31,6 +32,36 @@ const MENTOR_NODES = [
   "surface-area-volume",
   "right-triangle-trig",
 ] as const;
+
+function unfactoredFromPrompt(prompt: string): string {
+  const match = prompt.match(/^Factor \$(.+)\$\.$/);
+  if (!match?.[1]) throw new Error(`Unparsed factor prompt: ${prompt}`);
+  return match[1];
+}
+
+function reorderedUnfactored(expr: string): string {
+  const linear = expr.match(/^(\d+)x \+ (\d+)$/);
+  if (linear) return `${linear[2]} + ${linear[1]}x`;
+
+  const difference = expr.match(/^x\^2 - (\d+)$/);
+  if (difference) return `-${difference[1]} + x^2`;
+
+  const trinomial = expr.match(/^(\d*)x\^2 ([+-]) (?:(\d+)x|x) ([+-]) (\d+)$/);
+  if (!trinomial) throw new Error(`Cannot reorder ${expr}`);
+  const lead = trinomial[1] ? `${trinomial[1]}x^2` : "x^2";
+  const midCoeff = trinomial[3] ?? "";
+  const mid =
+    trinomial[2] === "+"
+      ? midCoeff
+        ? `${midCoeff}x`
+        : "x"
+      : midCoeff
+        ? `-${midCoeff}x`
+        : "-x";
+  const constant = trinomial[4] === "+" ? trinomial[5]! : `-${trinomial[5]}`;
+  if (constant.startsWith("-")) return `${mid} + ${lead} - ${constant.slice(1)}`;
+  return `${mid} + ${lead} + ${constant}`;
+}
 
 function expectCleanMath(text: string) {
   for (const part of splitMath(text)) {
@@ -105,6 +136,56 @@ describe("mentor mistake diagnosis", () => {
     }
     expect(decimalCase).not.toBeNull();
     expect(diagnoseMistake(decimalCase!, "0.5")?.patternId).toBe("swapped-rise-run");
+  });
+
+  it("names an unfactored polynomial on every factoring difficulty", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    for (const level of levels) {
+      for (let seed = 1; seed <= 24; seed += 1) {
+        const problem = generateProblem("factoring-quadratics", seed, level);
+        const label = `d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        const unfactored = unfactoredFromPrompt(problem.prompt);
+        const reordered = reorderedUnfactored(unfactored);
+        expect(problem.formatConstraint, label).toBe("factored-product");
+        expect(describeExpectedFormat(problem), label).toBe("Format: factored product");
+        expect(
+          checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(true);
+        for (const accepted of problem.acceptableAnswers) {
+          expect(
+            checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+        }
+        expect(
+          checkMathAnswer(unfactored, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(checkMathAnswer(unfactored, problem.answer, problem.acceptableAnswers), label).toBe(true);
+        expect(reordered, label).not.toBe(unfactored);
+        if (unfactored === "x^2 + 5x + 6") expect(reordered).toBe("5x + x^2 + 6");
+        expect(diagnoseMistake(problem, unfactored)?.patternId, label).toBe("left-unfactored");
+        expect(diagnoseMistake(problem, reordered)?.patternId, label).toBe("left-unfactored");
+        expectCleanMath(diagnoseMistake(problem, unfactored)?.diagnosis ?? "");
+        expectCleanMath(diagnoseMistake(problem, reordered)?.diagnosis ?? "");
+
+        for (const mistake of problem.mistakePatterns ?? []) {
+          if (mistake.id === "left-unfactored") continue;
+          expect(
+            checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+
+        const twin = generateFreshTwin(problem, 5000 + seed * 10 + (level ?? 0));
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.formatConstraint, label).toBe("factored-product");
+      }
+    }
   });
 
   it("explains a sign error while factoring", () => {

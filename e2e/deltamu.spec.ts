@@ -98,6 +98,34 @@ async function readPerfectSquareRoot(page: Page): Promise<string> {
   return String(root);
 }
 
+/** Warm-up factoring prompts ask for (x + p)(x + q) of x^2 + bx + c. */
+async function readFactoringWarmup(page: Page): Promise<{ expanded: string; factored: string }> {
+  const text = await promptText(page);
+  if (!/^Factor /i.test(text)) throw new Error(`Expected a factor prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/x\^\{?2\}?\s*\+\s*(\d+)x\s*\+\s*(\d+)/);
+  if (!match) throw new Error(`Unparsed factoring warmup: ${source}`);
+  const b = Number(match[1]);
+  const c = Number(match[2]);
+  let p = 0;
+  let q = 0;
+  for (let i = 1; i <= c; i += 1) {
+    if (c % i !== 0) continue;
+    if (i + c / i === b) {
+      p = i;
+      q = c / i;
+      break;
+    }
+  }
+  if (p < 1 || q < 1) throw new Error(`No positive factor pair for ${source}`);
+  const [lo, hi] = p <= q ? [p, q] : [q, p];
+  return {
+    expanded: `x^2 + ${b}x + ${c}`,
+    factored: `(x + ${lo})(x + ${hi})`,
+  };
+}
+
 /** Core rational-cancel prompts ask for (x^2 - p^2)/(x - p) simplified to x + p. */
 async function readRationalCancel(page: Page): Promise<{ unsimplified: string; simplified: string }> {
   const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
@@ -3770,6 +3798,58 @@ test.describe("DeltaMu core UI", () => {
       const twin = await readRationalCancel(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("factoring warm-up rejects the expanded trinomial at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/factoring-quadratics");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: factored product")).toBeVisible();
+      await expect(page.getByText(/product of factors/)).toHaveCount(0);
+
+      const first = await readFactoringWarmup(page);
+      const missed = page.getByRole("textbox", { name: "Answer input" });
+      await missed.fill(first.expanded);
+      await missed.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await expect(page.getByText(/product of factors/)).toBeVisible();
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: factored product")).toBeVisible();
+
+      const twin = await readFactoringWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.factored);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);

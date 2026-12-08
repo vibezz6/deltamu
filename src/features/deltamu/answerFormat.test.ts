@@ -5,6 +5,7 @@ import { describeExpectedFormat } from "./answerFormat";
 const CUES = [
   "Format: simplified fraction",
   "Format: decimal",
+  "Format: factored product",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -24,6 +25,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "2x + h", formatConstraint: "canceled-quotient" })).toBe(
       "Format: canceled quotient",
+    );
+    expect(describeExpectedFormat({ answer: "(x+2)(x+3)", formatConstraint: "factored-product" })).toBe(
+      "Format: factored product",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
