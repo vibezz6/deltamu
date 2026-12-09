@@ -1256,6 +1256,103 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated integer on multi-digit arithmetic and keeps the place slips", () => {
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      const accepted = [ans, `(${ans})`];
+      if (Number(ans) >= 1000) {
+        const grouped = Number(ans).toLocaleString("en-US");
+        expect(grouped).toContain(",");
+        accepted.push(grouped);
+      }
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          attempt,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), attempt).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, `0${ans}`, `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        expect(diagnoseMistake(problem, slip.answer)?.patternId, slip.id).toBe(slip.id);
+      }
+      const twin = generateFreshTwin(problem, 13100 + expressions.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    const specs = [
+      { patternId: "multi-digit-multiply-small", level: 1 as const, op: "product" as const },
+      { patternId: "multi-digit-subtract-small", level: 1 as const, op: "difference" as const },
+      {
+        patternId: "multi-digit-multiply",
+        level: 2 as const,
+        op: "product" as const,
+        expanded: true,
+      },
+      { patternId: "multi-digit-subtract", level: 2 as const, op: "difference" as const },
+      { patternId: "multi-digit-multiply-large", level: 3 as const, op: "product" as const },
+      { patternId: "multi-digit-subtract-regroup", level: 3 as const, op: "difference" as const },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 4; seed += 1) {
+        const problem = generateProblem("multi-digit-ops", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        const product = problem.prompt.match(/^Compute \$(\d+) \\times (\d+)\$\.$/);
+        const difference = problem.prompt.match(/^Compute \$(\d+) - (\d+)\$\.$/);
+        if (spec.op === "product") {
+          expect(product, problem.prompt).toBeTruthy();
+          const a = Number(product?.[1]);
+          const b = Number(product?.[2]);
+          expect(problem.answer, label).toBe(String(a * b));
+          const expressions = [`${a}*${b}`];
+          if ("expanded" in spec && spec.expanded) expressions.push(`${a}*10+${a}*(${b}-10)`);
+          const partial =
+            spec.patternId === "multi-digit-multiply-small" ? a * (b - 1) : a * (b - 10);
+          expectEvaluatedInteger(problem, expressions, [
+            { id: "dropped-ones-partial", answer: String(partial) },
+          ]);
+        } else {
+          expect(difference, problem.prompt).toBeTruthy();
+          const a = Number(difference?.[1]);
+          const b = Number(difference?.[2]);
+          expect(problem.answer, label).toBe(String(a - b));
+          expectEvaluatedInteger(problem, [`${a}-${b}`], [
+            { id: "regroup-off-by-ten", answer: String(a - b + 10) },
+          ]);
+        }
+      }
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

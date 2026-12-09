@@ -769,8 +769,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `$${a} \\times ${b - 10} = ${a * (b - 10)}$.`,
             `Add: $${a * 10} + ${a * (b - 10)} = ${prod}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}*${b}`),
           {
             id: "dropped-ones-partial",
             answer: String(a * (b - 10)),
@@ -795,8 +797,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Line up hundreds, tens, and ones carefully.`,
           `$${total} - ${sub} = ${diff}$ (check: $${diff} + ${sub} = ${total}$).`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${total}-${sub}`),
         {
           id: "regroup-off-by-ten",
           answer: String(diff + 10),
