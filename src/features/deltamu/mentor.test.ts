@@ -3040,6 +3040,92 @@ describe("mentor mistake diagnosis", () => {
     ]);
   }, 20_000);
 
+  it("requires an evaluated integer on mixed geometry and stats diagnoses", () => {
+    const specs = [
+      { nodeId: "circles", level: 1 as const, patternId: "circle-diameter" },
+      { nodeId: "stats-probability", level: 1 as const, patternId: "stats-mean-three" },
+      { nodeId: "stats-probability", level: 2 as const, patternId: "stats-mean-four" },
+      { nodeId: "distance-midpoint", level: 1 as const, patternId: "horizontal-distance" },
+      { nodeId: "distance-midpoint", level: 2 as const, patternId: "coordinate-distance" },
+      { nodeId: "surface-area-volume", level: 1 as const, patternId: "cube-volume" },
+      { nodeId: "surface-area-volume", level: 2 as const, patternId: "prism-volume" },
+      { nodeId: "surface-area-volume", level: 2 as const, patternId: "prism-surface-area" },
+      { nodeId: "surface-area-volume", level: 3 as const, patternId: "prism-missing-height" },
+      { nodeId: "right-triangle-trig", level: 2 as const, patternId: "trig-thirty-sixty-hypotenuse" },
+      { nodeId: "right-triangle-trig", level: 3 as const, patternId: "trig-cosine-side" },
+    ];
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        seen.add(`${spec.nodeId}:${problem.patternId}`);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+        const ans = problem.answer;
+        for (const accepted of [ans, `x = ${ans}`]) {
+          expect(
+            checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        const unfinished = slips[0]!;
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers),
+          `${label} ${unfinished.answer}`,
+        ).toBe(true);
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        expect(diagnoseMistake(problem, unfinished.answer)?.diagnosis, label).toMatch(
+          /unevaluated expression/,
+        );
+        const canonicals = [problem.answer, ...problem.acceptableAnswers];
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expectCleanMath(mistake.diagnosis);
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of canonicals) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+            ).toBe(false);
+          }
+        }
+        const twin = generateFreshTwin(problem, 53000 + seed * 19 + spec.level);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "circles:circle-diameter",
+      "distance-midpoint:coordinate-distance",
+      "distance-midpoint:horizontal-distance",
+      "right-triangle-trig:trig-cosine-side",
+      "right-triangle-trig:trig-thirty-sixty-hypotenuse",
+      "stats-probability:stats-mean-four",
+      "stats-probability:stats-mean-three",
+      "surface-area-volume:cube-volume",
+      "surface-area-volume:prism-missing-height",
+      "surface-area-volume:prism-surface-area",
+      "surface-area-volume:prism-volume",
+    ]);
+  }, 20_000);
+
   it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
     const specs = [
       { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
@@ -3062,6 +3148,17 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "similar-triangles", level: 1 as const, patternId: "similar-double-height" },
       { nodeId: "similar-triangles", level: 2 as const, patternId: "similar-missing-side" },
       { nodeId: "similar-triangles", level: 3 as const, patternId: "similar-smaller-height" },
+      { nodeId: "circles", level: 1 as const, patternId: "circle-diameter" },
+      { nodeId: "stats-probability", level: 1 as const, patternId: "stats-mean-three" },
+      { nodeId: "stats-probability", level: 2 as const, patternId: "stats-mean-four" },
+      { nodeId: "distance-midpoint", level: 1 as const, patternId: "horizontal-distance" },
+      { nodeId: "distance-midpoint", level: 2 as const, patternId: "coordinate-distance" },
+      { nodeId: "surface-area-volume", level: 1 as const, patternId: "cube-volume" },
+      { nodeId: "surface-area-volume", level: 2 as const, patternId: "prism-volume" },
+      { nodeId: "surface-area-volume", level: 2 as const, patternId: "prism-surface-area" },
+      { nodeId: "surface-area-volume", level: 3 as const, patternId: "prism-missing-height" },
+      { nodeId: "right-triangle-trig", level: 2 as const, patternId: "trig-thirty-sixty-hypotenuse" },
+      { nodeId: "right-triangle-trig", level: 3 as const, patternId: "trig-cosine-side" },
       { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "product-rule-point" },
       { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "quotient-rule-point" },
       { nodeId: "definite-integrals", level: 3 as const, patternId: "u-sub-linear" },
@@ -3126,7 +3223,12 @@ describe("mentor mistake diagnosis", () => {
             spec.nodeId === "angles-triangles" ||
             spec.nodeId === "pythagorean-theorem" ||
             spec.nodeId === "parallel-transversals" ||
-            spec.nodeId === "similar-triangles"
+            spec.nodeId === "similar-triangles" ||
+            spec.nodeId === "circles" ||
+            spec.nodeId === "stats-probability" ||
+            spec.nodeId === "distance-midpoint" ||
+            spec.nodeId === "surface-area-volume" ||
+            spec.nodeId === "right-triangle-trig"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }

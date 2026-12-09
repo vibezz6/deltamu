@@ -2373,12 +2373,15 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `Sum $= ${vals.join(" + ")} = ${sum}$.`,
             `Mean $= ${sum} \\div 4 = ${mean}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${sum}/4`),
           {
             id: "forgot-to-divide",
             answer: String(sum),
-            diagnosis: `The four numbers were added and the sum was left as the answer. The mean divides that sum by $4$: $${sum} \\div 4 = ${mean}$.`,
+            diagnosis:
+              "The numbers were added and the sum was left as the answer. The mean divides that sum by the count of numbers.",
           },
         ],
       );

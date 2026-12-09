@@ -170,12 +170,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           `$2 \\times ${radius} = ${diameter}$.`,
         ],
         diagram: { kind: "circle", radius, label: "radius" },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`2*${radius}`),
         {
           id: "copied-the-radius",
           answer: String(radius),
-          diagnosis: `The radius was copied. The diameter reaches across the circle, so it is twice the radius: $2 \\times ${radius} = ${diameter}$.`,
+          diagnosis:
+            "The radius was copied. The diameter reaches across the circle, so it is twice the radius.",
         },
       ],
     );
@@ -412,12 +415,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           `Sum $= ${low} + ${mid} + ${high} = ${sum}$.`,
           `Mean $= ${sum} \\div 3 = ${mean}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${sum}/3`),
         {
           id: "forgot-to-divide",
           answer: String(sum),
-          diagnosis: `The three numbers were added and the sum was left as the answer. The mean divides that sum by $3$: $${sum} \\div 3 = ${mean}$.`,
+          diagnosis:
+            "The numbers were added and the sum was left as the answer. The mean divides that sum by the count of numbers.",
         },
       ],
     );
@@ -499,17 +505,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           ],
           [{ x1, y1: y, x2, y2: y }],
         ),
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${x2}-${x1}`),
         {
           id: "reported-an-endpoint",
           answer: String(x2),
-          diagnosis: `An x-coordinate was copied. The distance is the gap between the x-coordinates: $${x2} - ${x1} = ${dx}$.`,
+          diagnosis:
+            "An endpoint coordinate was copied. The distance is the positive gap between the two x-coordinates.",
         },
         {
           id: "added-the-height",
           answer: String(dx + y),
-          diagnosis: `The shared height was added to the horizontal gap. Both points sit at $y = ${y}$, so the distance is only $${dx}$.`,
+          diagnosis:
+            "The shared height was added to the horizontal gap. Both points sit at the same height, so the distance is only the horizontal change.",
         },
       ],
     );
@@ -781,12 +791,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           width: String(side),
           height: String(side),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${side}^3`),
         {
           id: "surface-instead-of-volume",
           answer: String(6 * side * side),
-          diagnosis: `That is the surface area of the six faces. Volume is the space inside: $${side}^3 = ${volume}$.`,
+          diagnosis:
+            "That is the surface area of the six faces. Volume is the space inside the cube, the side length used as a factor three times.",
         },
       ],
     );
@@ -830,17 +843,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           width: String(width),
           height: "?",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${volume}/${base}`),
         {
           id: "reported-the-base",
           answer: String(base),
-          diagnosis: `That is the base area, $${length} \\times ${width}$. Divide the volume by that base: $${volume} \\div ${base} = ${height}$.`,
+          diagnosis:
+            "That is the area of the base. The height comes from dividing the volume by the area of that base.",
         },
         {
           id: "copied-the-volume",
           answer: String(volume),
-          diagnosis: `The volume was copied. Divide it by the base area $${base}$ to get the height $${height}$.`,
+          diagnosis:
+            "The volume was copied. Divide the volume by the area of the base to find the height of the prism.",
         },
       ],
     );
@@ -931,17 +948,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           hypotenuse: String(hypS),
           angle: "A",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${adj}/${hyp})*${hypS}`),
         {
           id: "reported-the-opposite",
           answer: String(oppS),
-          diagnosis: `The opposite side was used. Cosine gives the adjacent side: $\\frac{${adj}}{${hyp}} \\times ${hypS} = ${adjS}$.`,
+          diagnosis:
+            "The opposite side was used. Cosine names the adjacent side, so multiply the cosine by the hypotenuse.",
         },
         {
           id: "copied-the-numerator",
           answer: String(adj),
-          diagnosis: `The numerator of the cosine was copied. Multiply that ratio by the hypotenuse $${hypS}$ to get the adjacent side $${adjS}$.`,
+          diagnosis:
+            "The numerator of the cosine was copied. Multiply that ratio by the hypotenuse to get the adjacent side.",
         },
       ],
     );
