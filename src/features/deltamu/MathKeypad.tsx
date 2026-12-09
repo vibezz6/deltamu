@@ -19,7 +19,7 @@ interface KeySpec {
 }
 
 const KEY_CLASS =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]";
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 font-mono text-sm text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]";
 
 const BASE_KEYS: readonly KeySpec[] = [
   { label: "+", token: " + ", ariaLabel: "Insert plus sign" },
@@ -113,7 +113,11 @@ export function MathKeypad({
         onMouseDown={preventFocusLoss}
         onClick={toggle}
         aria-expanded={open}
-        className="inline-flex h-9 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        className={
+          open
+            ? "inline-flex h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--ink)] transition-colors"
+            : "inline-flex h-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+        }
       >
         Functions
       </button>
