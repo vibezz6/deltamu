@@ -47,6 +47,15 @@ function unevaluatedDecimalSlip(expression: string): MistakePattern {
   };
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one plain integer.",
+  };
+}
+
 export function createGeometryRamps(tools: GeometryTools): Record<string, GeometryRamp> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac } = tools;
 
@@ -73,12 +82,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           wLabel: String(side),
           hLabel: String(side),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`4*${side}`),
         {
           id: "area-instead-of-perimeter",
           answer: String(side * side),
-          diagnosis: `The side was squared, which is the area. Perimeter adds all four sides: $4 \\times ${side} = ${perimeter}$.`,
+          diagnosis:
+            "The side was squared, which is the area of the square. Perimeter adds all four equal sides.",
         },
       ],
     );
@@ -121,17 +133,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           wLabel: String(length),
           hLabel: "?",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${area}/${length}`),
         {
           id: "copied-the-length",
           answer: String(length),
-          diagnosis: `The length was copied. Divide the area by the length: $${area} \\div ${length} = ${width}$.`,
+          diagnosis:
+            "The length was copied. Divide the area by the length to find the width of the rectangle.",
         },
         {
           id: "forgot-to-divide",
           answer: String(area),
-          diagnosis: `The area was left as the width. Divide by the length $${length}$ to get the width $${width}$.`,
+          diagnosis:
+            "The area was left as the width. Divide the area by the length to find the width of the rectangle.",
         },
       ],
     );
@@ -220,8 +236,10 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           `$90 - ${given} = ${complement}$.`,
         ],
         diagram: { kind: "angle", degrees: given, label: `${given}°` },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`90-${given}`),
         {
           id: "used-the-supplement",
           answer: String(180 - given),
@@ -267,8 +285,10 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           angles: { top: `${a}°`, left: `${b}°` },
           exteriorAngle: "?",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}+${b}`),
         {
           id: "reported-third-interior",
           answer: String(third),
@@ -314,12 +334,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           opposite: String(b),
           hypotenuse: "?",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${a}*${a}+${b}*${b})`),
         {
           id: "added-legs",
           answer: String(a + b),
-          diagnosis: `The legs were added. Square each leg, add those squares, then take the square root. The hypotenuse is $${c}$.`,
+          diagnosis:
+            "The legs were added. Square each leg, add those squares, then take the square root to find the hypotenuse.",
         },
       ],
     );
@@ -356,12 +379,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           opposite: "?",
           hypotenuse: String(c),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${c}*${c}-${a}*${a})`),
         {
           id: "subtracted-lengths",
           answer: String(c - a),
-          diagnosis: `The lengths were subtracted. Subtract the squares first: $${c}^2 - ${a}^2 = ${b * b}$, and the square root of that is $${b}$.`,
+          diagnosis:
+            "The side lengths were subtracted. The missing leg comes from the difference of the squares, followed by a square root.",
         },
       ],
     );
@@ -566,12 +592,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           given: "upper-sw",
           ask: "lower-sw",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${deg}*1`),
         {
           id: "transversal-used-supplement",
           answer: String(180 - deg),
-          diagnosis: `The supplement was used. Corresponding angles are equal, so the angle is $${deg}^\\circ$. The supplement $${180 - deg}^\\circ$ belongs to consecutive interior angles.`,
+          diagnosis:
+            "The supplement was used. Corresponding angles are equal when the lines are parallel. The supplement belongs to consecutive interior angles.",
         },
       ],
     );
@@ -599,12 +628,15 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           given: "upper-sw",
           ask: "lower-nw",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`180-${deg}`),
         {
           id: "transversal-copied-angle",
           answer: String(deg),
-          diagnosis: `The marked angle was copied. Consecutive interior angles add to $180^\\circ$, so the angle is $180 - ${deg} = ${supp}$.`,
+          diagnosis:
+            "The marked angle was copied. Consecutive interior angles are supplementary, so they add to $180^\\circ$.",
         },
       ],
     );
@@ -648,17 +680,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           rightBase: String(largeBase),
           rightHeight: "?",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${height}*2`),
         {
           id: "copied-small-height",
           answer: String(height),
-          diagnosis: `The smaller height was copied. The bases $${base}$ and $${largeBase}$ give scale factor $2$, so the larger height is $${height} \\times 2 = ${largeHeight}$.`,
+          diagnosis:
+            "The smaller height was copied. The two bases set a scale factor, so the larger height is the smaller height times that factor.",
         },
         {
           id: "added-the-scale",
           answer: String(height + 2),
-          diagnosis: `The scale factor was added. Similar sides grow by multiplication: $${height} \\times 2 = ${largeHeight}$.`,
+          diagnosis:
+            "The scale factor was added to the smaller height. Similar sides grow by multiplying by the scale factor.",
         },
       ],
     );
@@ -703,17 +739,21 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           rightBase: String(largeBase),
           rightHeight: String(largeHeight),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${largeHeight}/${scale}`),
         {
           id: "copied-large-height",
           answer: String(largeHeight),
-          diagnosis: `The larger height was copied. Divide by the scale factor $${scale}$: $${largeHeight} \\div ${scale} = ${height}$.`,
+          diagnosis:
+            "The larger height was copied. The missing side is on the smaller triangle, so divide the larger height by the scale factor.",
         },
         {
           id: "multiplied-by-the-scale",
           answer: String(largeHeight * scale),
-          diagnosis: `The larger height was multiplied by the scale factor. The missing side is on the smaller triangle, so divide: $${largeHeight} \\div ${scale} = ${height}$.`,
+          diagnosis:
+            "The larger height was multiplied by the scale factor. The missing side is on the smaller triangle, so divide by that scale factor.",
         },
       ],
     );

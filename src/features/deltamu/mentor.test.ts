@@ -2916,11 +2916,152 @@ describe("mentor mistake diagnosis", () => {
     ]);
   });
 
+  it("requires an evaluated integer on geometry answers, including a wrapped degree or unit", () => {
+    const specs = [
+      { nodeId: "perimeter-area", level: 1 as const, patternId: "square-perimeter" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "rectangle-area" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "triangle-area" },
+      { nodeId: "perimeter-area", level: 3 as const, patternId: "rectangle-missing-width" },
+      { nodeId: "angles-triangles", level: 1 as const, patternId: "angle-complement" },
+      { nodeId: "angles-triangles", level: 2 as const, patternId: "triangle-third-angle" },
+      { nodeId: "angles-triangles", level: 3 as const, patternId: "triangle-exterior-angle" },
+      { nodeId: "pythagorean-theorem", level: 1 as const, patternId: "pythagorean-hypotenuse-friendly" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-hypotenuse" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-leg" },
+      { nodeId: "pythagorean-theorem", level: 3 as const, patternId: "pythagorean-missing-leg" },
+      { nodeId: "parallel-transversals", level: 1 as const, patternId: "transversal-corresponding-easy" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-corresponding" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-alternate" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-consecutive" },
+      { nodeId: "parallel-transversals", level: 3 as const, patternId: "transversal-consecutive-interior" },
+      { nodeId: "similar-triangles", level: 1 as const, patternId: "similar-double-height" },
+      { nodeId: "similar-triangles", level: 2 as const, patternId: "similar-missing-side" },
+      { nodeId: "similar-triangles", level: 3 as const, patternId: "similar-smaller-height" },
+    ];
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        seen.add(`${spec.nodeId}:${problem.patternId}`);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+        const ans = problem.answer;
+        const accepted = [
+          ans,
+          `${ans}°`,
+          `(${ans}°)`,
+          `(${ans})°`,
+          `${ans} degrees`,
+          `(${ans} degrees)`,
+          `${ans} deg`,
+          `${ans} cm^2`,
+          `(${ans} cm^2)`,
+          `c = ${ans}`,
+          `b = ${ans}`,
+          `(c = ${ans})`,
+          `(b = ${ans})`,
+          `(x = ${ans}°)`,
+          ...problem.acceptableAnswers,
+        ];
+        for (const attempt of accepted) {
+          expect(
+            checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${attempt}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+        }
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        const unfinished = slips[0]!;
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers),
+          `${label} ${unfinished.answer}`,
+        ).toBe(true);
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        expect(diagnoseMistake(problem, unfinished.answer)?.diagnosis, label).toMatch(
+          /unevaluated expression/,
+        );
+        if (spec.patternId === "angle-complement") {
+          const supplement = slips.find((item) => item.id === "used-the-supplement");
+          expect(supplement?.diagnosis, label).toMatch(/supplement/i);
+          expect(supplement?.diagnosis, label).toContain("90");
+        }
+        const canonicals = [problem.answer, ...problem.acceptableAnswers];
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expectCleanMath(mistake.diagnosis);
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of canonicals) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+            ).toBe(false);
+          }
+        }
+        const twin = generateFreshTwin(problem, 41000 + seed * 19 + spec.level);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "angles-triangles:angle-complement",
+      "angles-triangles:triangle-exterior-angle",
+      "angles-triangles:triangle-third-angle",
+      "parallel-transversals:transversal-alternate",
+      "parallel-transversals:transversal-consecutive",
+      "parallel-transversals:transversal-consecutive-interior",
+      "parallel-transversals:transversal-corresponding",
+      "parallel-transversals:transversal-corresponding-easy",
+      "perimeter-area:rectangle-area",
+      "perimeter-area:rectangle-missing-width",
+      "perimeter-area:square-perimeter",
+      "perimeter-area:triangle-area",
+      "pythagorean-theorem:pythagorean-hypotenuse",
+      "pythagorean-theorem:pythagorean-hypotenuse-friendly",
+      "pythagorean-theorem:pythagorean-leg",
+      "pythagorean-theorem:pythagorean-missing-leg",
+      "similar-triangles:similar-double-height",
+      "similar-triangles:similar-missing-side",
+      "similar-triangles:similar-smaller-height",
+    ]);
+  }, 20_000);
+
   it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
     const specs = [
       { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
       { nodeId: "angles-triangles", level: 1 as const, patternId: "angle-complement" },
+      { nodeId: "angles-triangles", level: 2 as const, patternId: "triangle-third-angle" },
       { nodeId: "angles-triangles", level: 3 as const, patternId: "triangle-exterior-angle" },
+      { nodeId: "perimeter-area", level: 1 as const, patternId: "square-perimeter" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "rectangle-area" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "triangle-area" },
+      { nodeId: "perimeter-area", level: 3 as const, patternId: "rectangle-missing-width" },
+      { nodeId: "pythagorean-theorem", level: 1 as const, patternId: "pythagorean-hypotenuse-friendly" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-hypotenuse" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-leg" },
+      { nodeId: "pythagorean-theorem", level: 3 as const, patternId: "pythagorean-missing-leg" },
+      { nodeId: "parallel-transversals", level: 1 as const, patternId: "transversal-corresponding-easy" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-corresponding" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-alternate" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-consecutive" },
+      { nodeId: "parallel-transversals", level: 3 as const, patternId: "transversal-consecutive-interior" },
+      { nodeId: "similar-triangles", level: 1 as const, patternId: "similar-double-height" },
+      { nodeId: "similar-triangles", level: 2 as const, patternId: "similar-missing-side" },
+      { nodeId: "similar-triangles", level: 3 as const, patternId: "similar-smaller-height" },
       { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "product-rule-point" },
       { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "quotient-rule-point" },
       { nodeId: "definite-integrals", level: 3 as const, patternId: "u-sub-linear" },
@@ -2980,7 +3121,12 @@ describe("mentor mistake diagnosis", () => {
             spec.nodeId === "proportions" ||
             spec.nodeId === "one-step-equations" ||
             spec.nodeId === "two-step-equations" ||
-            spec.nodeId === "multi-step-equations"
+            spec.nodeId === "multi-step-equations" ||
+            spec.nodeId === "perimeter-area" ||
+            spec.nodeId === "angles-triangles" ||
+            spec.nodeId === "pythagorean-theorem" ||
+            spec.nodeId === "parallel-transversals" ||
+            spec.nodeId === "similar-triangles"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }

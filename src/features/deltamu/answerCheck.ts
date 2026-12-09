@@ -51,11 +51,12 @@ import type { GeneratedProblem } from "./types";
  *    raised to that integer. It rejects an uncombined sum or product,
  *    a decimal, a leading zero, and a second wrap. Unconstrained checks
  *    still treat 3+5 as 8.
- *    "evaluated-integer" accepts one integer, or x or n equal to that
- *    integer, including one outer wrap. It rejects an unevaluated sum,
- *    product, power, or logarithm, a decimal, a leading zero, and a
- *    second wrap. Unconstrained checks still treat 7*2^2 as 28,
- *    ln(e^2) as 2, and log(4)/log(2) as 2.
+ *    "evaluated-integer" accepts one integer, or one letter equal to that
+ *    integer, including one outer wrap and a trailing degree or unit inside
+ *    that wrap. It rejects an unevaluated sum, product, power, or logarithm,
+ *    a decimal, a leading zero, a multi-letter name, and a second wrap.
+ *    Unconstrained checks still treat 7*2^2 as 28, ln(e^2) as 2, and
+ *    log(4)/log(2) as 2.
  *    "evaluated-decimal" accepts one decimal or whole number, including
  *    a leading dot, a leading plus, and one outer wrap. It rejects an
  *    unevaluated sum, product, or fraction, a variable equation, an
@@ -489,9 +490,10 @@ function isEvaluatedExponent(userRaw: string): boolean {
 }
 
 /**
- * One evaluated integer: a plain integer, or x or n equal to that integer.
- * An unevaluated sum, product, power, or logarithm, a decimal, a leading
- * zero, and a second wrap stay unfinished.
+ * One evaluated integer: a plain integer, or one letter equal to that integer.
+ * A trailing degree or unit may sit inside one outer wrap. An unevaluated sum,
+ * product, power, or logarithm, a decimal, a leading zero, a multi-letter name,
+ * and a second wrap stay unfinished.
  */
 function normalizeEvaluatedInteger(userRaw: string): string {
   let s = stripOuter(userRaw).toLowerCase();
@@ -499,7 +501,9 @@ function normalizeEvaluatedInteger(userRaw: string): string {
   s = s.replace(/\s+/g, "");
   if (s.startsWith("+")) s = s.slice(1);
   const peeled = peelOneBalancedOuter(s);
-  if (peeled !== s) s = peeled;
+  if (peeled !== s) {
+    s = peeled.replace(/[%°]+$/g, "").replace(UNIT_SUFFIX_RE, "");
+  }
   return s;
 }
 
@@ -507,7 +511,7 @@ function isEvaluatedInteger(userRaw: string): boolean {
   const s = normalizeEvaluatedInteger(userRaw);
   if (s.length === 0 || (s.startsWith("(") && s.endsWith(")"))) return false;
   if (isPlainInteger(s)) return true;
-  return /^[xn]=([+-]?(?:0|[1-9]\d*))$/.test(s);
+  return /^[a-z]=([+-]?(?:0|[1-9]\d*))$/.test(s);
 }
 
 /**

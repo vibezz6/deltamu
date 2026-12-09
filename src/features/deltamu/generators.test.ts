@@ -2881,6 +2881,11 @@ describe("mastery difficulty ramps", () => {
       "one-step-equations",
       "two-step-equations",
       "multi-step-equations",
+      "perimeter-area",
+      "angles-triangles",
+      "pythagorean-theorem",
+      "parallel-transversals",
+      "similar-triangles",
     ]);
     const calculusNodes = new Set(["derivatives-power-chain", "definite-integrals"]);
     const calculusIntegerPatterns = new Set([
@@ -2920,7 +2925,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !calculusNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(39);
+    expect(otherNodes).toBe(34);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3106,6 +3111,125 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  }, 20_000);
+
+  it("requires an evaluated integer on perimeter, angles, the Pythagorean theorem, transversals, and similar triangles", () => {
+    const specs = [
+      { nodeId: "perimeter-area", level: 1 as const, patternId: "square-perimeter" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "rectangle-area" },
+      { nodeId: "perimeter-area", level: undefined, patternId: "rectangle-area" },
+      { nodeId: "perimeter-area", level: 2 as const, patternId: "triangle-area" },
+      { nodeId: "perimeter-area", level: undefined, patternId: "triangle-area" },
+      { nodeId: "perimeter-area", level: 3 as const, patternId: "rectangle-missing-width" },
+      { nodeId: "angles-triangles", level: 1 as const, patternId: "angle-complement" },
+      { nodeId: "angles-triangles", level: 2 as const, patternId: "triangle-third-angle" },
+      { nodeId: "angles-triangles", level: undefined, patternId: "triangle-third-angle" },
+      { nodeId: "angles-triangles", level: 3 as const, patternId: "triangle-exterior-angle" },
+      { nodeId: "pythagorean-theorem", level: 1 as const, patternId: "pythagorean-hypotenuse-friendly" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-hypotenuse" },
+      { nodeId: "pythagorean-theorem", level: undefined, patternId: "pythagorean-hypotenuse" },
+      { nodeId: "pythagorean-theorem", level: 2 as const, patternId: "pythagorean-leg" },
+      { nodeId: "pythagorean-theorem", level: undefined, patternId: "pythagorean-leg" },
+      { nodeId: "pythagorean-theorem", level: 3 as const, patternId: "pythagorean-missing-leg" },
+      { nodeId: "parallel-transversals", level: 1 as const, patternId: "transversal-corresponding-easy" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-corresponding" },
+      { nodeId: "parallel-transversals", level: undefined, patternId: "transversal-corresponding" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-alternate" },
+      { nodeId: "parallel-transversals", level: undefined, patternId: "transversal-alternate" },
+      { nodeId: "parallel-transversals", level: 2 as const, patternId: "transversal-consecutive" },
+      { nodeId: "parallel-transversals", level: undefined, patternId: "transversal-consecutive" },
+      { nodeId: "parallel-transversals", level: 3 as const, patternId: "transversal-consecutive-interior" },
+      { nodeId: "similar-triangles", level: 1 as const, patternId: "similar-double-height" },
+      { nodeId: "similar-triangles", level: 2 as const, patternId: "similar-missing-side" },
+      { nodeId: "similar-triangles", level: undefined, patternId: "similar-missing-side" },
+      { nodeId: "similar-triangles", level: 3 as const, patternId: "similar-smaller-height" },
+    ];
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        seen.add(problem.patternId ?? "");
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const ans = problem.answer;
+        const accepted = [
+          ans,
+          `${ans}°`,
+          `(${ans}°)`,
+          `(${ans})°`,
+          `${ans} degrees`,
+          `(${ans} degrees)`,
+          `${ans} cm^2`,
+          `(${ans} cm^2)`,
+          `c = ${ans}`,
+          `b = ${ans}`,
+          ...problem.acceptableAnswers,
+        ];
+        for (const attempt of accepted) {
+          expect(
+            checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${attempt}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+        }
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+        expect(slip?.answer, label).toMatch(/[+\-*/]|sqrt\(/);
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers), label).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 31000 + seed * 17 + (spec.level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "angle-complement",
+      "pythagorean-hypotenuse",
+      "pythagorean-hypotenuse-friendly",
+      "pythagorean-leg",
+      "pythagorean-missing-leg",
+      "rectangle-area",
+      "rectangle-missing-width",
+      "similar-double-height",
+      "similar-missing-side",
+      "similar-smaller-height",
+      "square-perimeter",
+      "transversal-alternate",
+      "transversal-consecutive",
+      "transversal-consecutive-interior",
+      "transversal-corresponding",
+      "transversal-corresponding-easy",
+      "triangle-area",
+      "triangle-exterior-angle",
+      "triangle-third-angle",
+    ]);
   }, 20_000);
 
   it("requires an evaluated integer on every algebra-expressions builder", () => {

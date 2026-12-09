@@ -114,6 +114,15 @@ function unevaluatedDecimalSlip(expression: string): MistakePattern {
   };
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one plain integer.",
+  };
+}
+
 export function createDepthGenerators(
   tools: DepthTools,
 ): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
@@ -890,15 +899,17 @@ export function createDepthGenerators(
             given: "upper-sw",
             ask,
           },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(relation === "consecutive" ? `180-${deg}` : `${deg}+0`),
           {
             id: relation === "consecutive" ? "transversal-copied-angle" : "transversal-used-supplement",
             answer: slip,
             diagnosis:
               relation === "consecutive"
-                ? `The marked angle was copied. Consecutive interior angles are supplementary, so they add to $180^\\circ$. The angle is $180 - ${deg} = ${supp}$.`
-                : `The supplement was used. When lines are parallel, a ${name} matches the marked angle of $${deg}^\\circ$. The supplement $${supp}^\\circ$ belongs to consecutive interior angles.`,
+                ? "The marked angle was copied. Consecutive interior angles are supplementary, so they add to $180^\\circ$."
+                : "The supplement was used. When the lines are parallel, this angle matches the marked angle. The supplement belongs to consecutive interior angles.",
           },
         ],
       );
@@ -940,17 +951,21 @@ export function createDepthGenerators(
             rightBase: String(largeB),
             rightHeight: "?",
           },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${height}*${scale}`),
           {
             id: "similar-added-scale",
             answer: String(height + scale),
-            diagnosis: `The scale factor was added to the small height. Similar sides grow by multiplication. The bases $${base}$ and $${largeB}$ give scale factor $${scale}$, so the larger height is $${height} \\times ${scale} = ${largeH}$.`,
+            diagnosis:
+              "The scale factor was added to the small height. Similar sides grow by multiplication, using the scale factor from the two bases.",
           },
           {
             id: "similar-copied-base",
             answer: String(largeB),
-            diagnosis: `That is the larger base, which is already given. The missing side is the larger height: small height $${height}$ times scale factor $${scale}$.`,
+            diagnosis:
+              "That is the larger base, which is already given. The missing measurement is the larger height, the small height times the scale factor.",
           },
         ],
       );
