@@ -1353,6 +1353,93 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated decimal on decimal place-value and keeps the place slips", () => {
+    function decimalFraction(answer: string): string {
+      if (!answer.includes(".")) return `${answer}/1`;
+      const [whole = "0", frac = ""] = answer.split(".");
+      const denom = 10 ** frac.length;
+      const numer = Number(whole) * denom + Number(frac);
+      return `${numer}/${denom}`;
+    }
+
+    function expectEvaluatedDecimal(problem: GeneratedProblem, expression: string, siblingId: string) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-decimal");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated decimal");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        siblingId,
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expression);
+
+      const accepted = [ans, `(${ans})`, `\\left(${ans}\\right)`, `+${ans}`, ...problem.acceptableAnswers];
+      if (/^0\.\d+$/.test(ans)) accepted.push(ans.slice(1));
+      if (/^\d+\.0+$/.test(ans)) accepted.push(String(Number(ans)));
+      if (/^\d+$/.test(ans)) accepted.push(`${ans}.0`);
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          attempt,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), attempt).toBeNull();
+      }
+
+      const rejected = [
+        expression,
+        decimalFraction(ans),
+        `x=${ans}`,
+        `n=${ans}`,
+        `0${ans}`,
+        `((${ans}))`,
+      ];
+      for (const unfinished of rejected) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      const noted = diagnoseMistake(problem, expression);
+      expect(noted?.patternId, expression).toBe("expression-left-unevaluated");
+      expect(noted?.diagnosis ?? "", expression).not.toMatch(/\d/);
+      expect(noted?.diagnosis ?? "", expression).not.toContain(ans);
+      expect(noted?.diagnosis ?? "", expression).toMatch(/unevaluated expression/);
+      expectCleanMath(noted?.diagnosis ?? "");
+      const sibling = problem.mistakePatterns?.find((item) => item.id === siblingId);
+      expect(diagnoseMistake(problem, sibling?.answer ?? "")?.patternId, siblingId).toBe(siblingId);
+
+      const twin = generateFreshTwin(problem, 15100 + expression.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-decimal");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    const specs = [
+      { patternId: "decimal-add-tenths", level: 1 as const, siblingId: "dropped-decimal-point" },
+      { patternId: "decimal-align-add", level: 2 as const, siblingId: "misaligned-decimal" },
+      { patternId: "decimal-place-multiply", level: 2 as const, siblingId: "counted-one-decimal-place" },
+      { patternId: "decimal-multiply-places", level: 3 as const, siblingId: "counted-two-decimal-places" },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 4; seed += 1) {
+        const problem = generateProblem("decimal-place-ops", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        const added = problem.prompt.match(/\$(\d+\.\d+) \+ (\d+\.\d+)\$/);
+        const product = problem.prompt.match(/\$(\d+\.\d+) \\times (\d+\.\d+)\$/);
+        const expression = added
+          ? `${added[1]}+${added[2]}`
+          : product
+            ? `${product[1]}*${product[2]}`
+            : "";
+        expect(expression, problem.prompt).not.toBe("");
+        expectEvaluatedDecimal(problem, expression, spec.siblingId);
+      }
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

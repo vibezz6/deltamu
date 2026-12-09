@@ -224,6 +224,22 @@ async function readMultiDigitWarmup(page: Page): Promise<{ unfinished: string; s
   throw new Error(`Unparsed multi-digit prompt: ${source}`);
 }
 
+/** Warm-up decimal place-value prompts ask for the value of 0.a + 0.b. */
+async function readDecimalPlaceOpsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/Compute/i.test(text)) throw new Error(`Expected a decimal place-value prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/0\.(\d)\s*\+\s*0\.(\d)/);
+  if (!match?.[1] || !match[2]) throw new Error(`Unparsed decimal place-value prompt: ${source}`);
+  const a = Number(match[1]);
+  const b = Number(match[2]);
+  return {
+    unfinished: `0.${a}+0.${b}`,
+    simplified: `${Math.trunc((a + b) / 10)}.${(a + b) % 10}`,
+  };
+}
+
 /** Warm-up exponents-roots prompts ask for the value of a perfect square root. */
 async function readExponentsRootsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4909,6 +4925,59 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: evaluated number")).toBeVisible();
 
       const twin = await readMultiDigitWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("decimal place-value warm-up rejects an unevaluated sum at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/decimal-place-ops");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated decimal")).toBeVisible();
+
+      const first = await readDecimalPlaceOpsWarmup(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated decimal")).toBeVisible();
+
+      const twin = await readDecimalPlaceOpsWarmup(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");

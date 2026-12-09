@@ -55,7 +55,13 @@ import type { GeneratedProblem } from "./types";
  *    integer, including one outer wrap. It rejects an unevaluated sum,
  *    product, power, or logarithm, a decimal, a leading zero, and a
  *    second wrap. Unconstrained checks still treat 7*2^2 as 28,
- *    ln(e^2) as 2, and log(4)/log(2) as 2)
+ *    ln(e^2) as 2, and log(4)/log(2) as 2.
+ *    "evaluated-decimal" accepts one decimal or whole number, including
+ *    a leading dot, a leading plus, and one outer wrap. It rejects an
+ *    unevaluated sum, product, or fraction, a variable equation, an
+ *    integer-part leading zero, a trailing dot, scientific notation,
+ *    and a second wrap. Unconstrained checks still treat 0.4+0.35 as
+ *    0.75)
  *
  * Algebra is parsed by recursive descent and compared numerically at fixed sample
  * points. User input is never passed to eval or the Function constructor.
@@ -504,6 +510,28 @@ function isEvaluatedInteger(userRaw: string): boolean {
   return /^[xn]=([+-]?(?:0|[1-9]\d*))$/.test(s);
 }
 
+/**
+ * One evaluated decimal: a plain decimal or whole number.
+ * An unevaluated sum, product, or fraction, a variable equation, an
+ * integer-part leading zero, a trailing dot, scientific notation, and a
+ * second wrap stay unfinished.
+ */
+function normalizeEvaluatedDecimal(userRaw: string): string {
+  let s = stripOuter(userRaw).toLowerCase();
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\s+/g, "");
+  if (s.startsWith("+")) s = s.slice(1);
+  const peeled = peelOneBalancedOuter(s);
+  if (peeled !== s) s = peeled;
+  return s;
+}
+
+function isEvaluatedDecimal(userRaw: string): boolean {
+  const s = normalizeEvaluatedDecimal(userRaw);
+  if (s.length === 0 || (s.startsWith("(") && s.endsWith(")"))) return false;
+  return /^[+-]?(?:(?:0|[1-9]\d*)(?:\.\d+)?|\.\d+)$/.test(s);
+}
+
 function satisfiesFormatConstraint(
   userRaw: string,
   canonical: string,
@@ -520,6 +548,7 @@ function satisfiesFormatConstraint(
   if (constraint === "exact-radian") return isExactRadian(userRaw);
   if (constraint === "evaluated-exponent") return isEvaluatedExponent(userRaw);
   if (constraint === "evaluated-integer") return isEvaluatedInteger(userRaw);
+  if (constraint === "evaluated-decimal") return isEvaluatedDecimal(userRaw);
   // stripOuter already collapses whitespace to single spaces and turns ÷ into /.
   // Match mixed numbers before removing the remaining space, or "5 1/3" becomes "51/3".
   const trimmed = stripOuter(userRaw);
@@ -1407,7 +1436,11 @@ export function checkMathAnswer(
   // Peel one wrap only after the constraint has accepted "(x = 6)".
   // Unconstrained equivalence still sees the original text.
   const graded =
-    formatConstraint === "evaluated-integer" ? normalizeEvaluatedInteger(userInput) : userInput;
+    formatConstraint === "evaluated-integer"
+      ? normalizeEvaluatedInteger(userInput)
+      : formatConstraint === "evaluated-decimal"
+        ? normalizeEvaluatedDecimal(userInput)
+        : userInput;
   if (matchesSingle(graded, canonical)) return true;
   return acceptable.some((alt) => matchesSingle(graded, alt));
 }

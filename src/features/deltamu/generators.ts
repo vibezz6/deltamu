@@ -168,6 +168,15 @@ function unevaluatedIntegerSlip(expression: string): MistakePattern {
   };
 }
 
+function unevaluatedDecimalSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one decimal.",
+  };
+}
+
 function orderOfOpsWarmup(rng: () => number): ProblemDraft {
   const a = randInt(rng, 2, 9);
   const b = randInt(rng, 2, 6);
@@ -1165,8 +1174,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `Write $${a.toFixed(1)}$ as $${a.toFixed(2)}$.`,
             `Add: $${a.toFixed(2)} + ${b.toFixed(2)} = ${sum.toFixed(2)}$.`,
           ],
+          formatConstraint: "evaluated-decimal",
         },
         [
+          unevaluatedDecimalSlip(`${a.toFixed(1)}+${b.toFixed(2)}`),
           {
             id: "misaligned-decimal",
             answer: misaligned,
@@ -1192,8 +1203,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Multiply whole digits: $${a} \\times ${b} = ${a * b}$.`,
           `Both factors have $1$ decimal place ($1 + 1 = 2$ total): $${prod}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
       },
       [
+        unevaluatedDecimalSlip(`0.${a}*0.${b}`),
         {
           id: "counted-one-decimal-place",
           answer: onePlace,

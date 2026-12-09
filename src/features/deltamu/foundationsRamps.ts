@@ -75,6 +75,15 @@ function unevaluatedIntegerSlip(expression: string): MistakePattern {
   };
 }
 
+function unevaluatedDecimalSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one decimal.",
+  };
+}
+
 export function createFoundationsRamps(tools: FoundationsTools): FoundationsRampSet {
   const { gcd, lcm, randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
@@ -672,6 +681,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Add the tenths: $${a} + ${b} = ${tenths}$.`,
           `${tenths} tenths is $${ans}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
         diagram: {
           kind: "number-line",
           min: 0,
@@ -682,6 +692,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedDecimalSlip(`0.${a}+0.${b}`),
         {
           id: "dropped-decimal-point",
           answer: asWhole,
@@ -712,6 +723,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Multiply the digits: $${t} \\times ${h} = ${product}$.`,
           `Three decimal places give $${ans}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
         diagram: {
           kind: "number-line",
           min: 0,
@@ -721,6 +733,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedDecimalSlip(`0.${t}*0.${tens}${ones}`),
         {
           id: "counted-two-decimal-places",
           answer: twoPlaces,
