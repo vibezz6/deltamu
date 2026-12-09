@@ -762,6 +762,106 @@ describe("mentor mistake diagnosis", () => {
     expect(diagnoseMistake(mastery, k)?.patternId).toBe("exp-forgot-shift");
   });
 
+  it("requires an evaluated integer on order of operations and keeps the PEMDAS slips", () => {
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      pemdas: { id: string; answer: string },
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        pemdas.id,
+      ]);
+      for (const accepted of [ans, `(${ans})`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      expect(diagnoseMistake(problem, pemdas.answer)?.patternId).toBe(pemdas.id);
+      const twin = generateFreshTwin(problem, 8100 + expressions.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const warm = generateProblem("order-of-ops", seed, 1);
+      const warmParts = warm.prompt.match(/^Evaluate \$(\d+) \+ (\d+) \\times (\d+)\$\.$/);
+      expect(warm.patternId).toBe("order-ops-add-mul");
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const warmA = Number(warmParts?.[1]);
+      const warmB = Number(warmParts?.[2]);
+      const warmC = Number(warmParts?.[3]);
+      expectEvaluatedInteger(
+        warm,
+        [`${warmA}+${warmB}*${warmC}`, `${warmA}+(${warmB}*${warmC})`, `${warmA}+${warmB * warmC}`],
+        { id: "added-before-multiplying", answer: String((warmA + warmB) * warmC) },
+      );
+
+      const core = generateProblem("order-of-ops", seed, 2, "order-ops-add-mul");
+      const coreParts = core.prompt.match(/^Evaluate \$(\d+) \+ (\d+) \\times (\d+)\$\.$/);
+      expect(core.patternId).toBe("order-ops-add-mul");
+      expect(coreParts, core.prompt).toBeTruthy();
+      const coreA = Number(coreParts?.[1]);
+      const coreB = Number(coreParts?.[2]);
+      const coreC = Number(coreParts?.[3]);
+      expectEvaluatedInteger(
+        core,
+        [`${coreA}+${coreB}*${coreC}`, `${coreA}+(${coreB}*${coreC})`, `${coreA}+${coreB * coreC}`],
+        { id: "added-before-multiplying", answer: String((coreA + coreB) * coreC) },
+      );
+
+      const grouped = generateProblem("order-of-ops", seed, 2, "order-ops-parens");
+      const groupedParts = grouped.prompt.match(
+        /^Evaluate \$\((\d+) \+ (\d+)\) \\times (\d+) - (\d+)\$\.$/,
+      );
+      expect(grouped.patternId).toBe("order-ops-parens");
+      expect(groupedParts, grouped.prompt).toBeTruthy();
+      const groupA = Number(groupedParts?.[1]);
+      const groupB = Number(groupedParts?.[2]);
+      const groupD = Number(groupedParts?.[3]);
+      const groupC = Number(groupedParts?.[4]);
+      expectEvaluatedInteger(
+        grouped,
+        [`(${groupA}+${groupB})*${groupD}-${groupC}`],
+        { id: "ignored-parentheses", answer: String(groupA + groupB * groupD - groupC) },
+      );
+
+      const mastery = generateProblem("order-of-ops", seed, 3);
+      const masteryParts = mastery.prompt.match(/^Evaluate \$\((\d+) \+ (\d+)\)\^2 - (\d+)\$\.$/);
+      expect(mastery.patternId).toBe("order-ops-power-parens");
+      expect(masteryParts, mastery.prompt).toBeTruthy();
+      const mastA = Number(masteryParts?.[1]);
+      const mastB = Number(masteryParts?.[2]);
+      const mastC = Number(masteryParts?.[3]);
+      expectEvaluatedInteger(
+        mastery,
+        [`(${mastA}+${mastB})^2-${mastC}`],
+        { id: "ignored-parentheses", answer: String(mastA * mastA + mastB - mastC) },
+      );
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
