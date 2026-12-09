@@ -6674,4 +6674,40 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Personal Math Vault holds zero box-shadows, full locked-node opacity, and >=40px mobile filter targets", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/map");
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+
+    const searchBox = await page.getByRole("searchbox", { name: "Find a topic" }).boundingBox();
+    const tier1Box = await page.getByRole("button", { name: "Tier 1" }).boundingBox();
+    const allBranchesBox = await page.getByRole("button", { name: "All branches" }).boundingBox();
+    expect(searchBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(tier1Box?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(tier1Box?.width ?? 0).toBeGreaterThanOrEqual(40);
+    expect(allBranchesBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+
+    // Zero unexpected box-shadows on unselected/selected map buttons and no sub-1.0 opacity on locked nodes
+    const styleCheck = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll("main button")];
+      const shadowed = buttons.filter((b) => {
+        if (document.activeElement === b) return false;
+        const sh = getComputedStyle(b).boxShadow;
+        return sh && sh !== "none";
+      }).length;
+      const fadedLocked = buttons.filter((b) => (b.textContent || "").includes("Locked") && parseFloat(getComputedStyle(b).opacity) < 0.99).length;
+      return { shadowed, fadedLocked };
+    });
+    expect(styleCheck.shadowed).toBe(0);
+    expect(styleCheck.fadedLocked).toBe(0);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
