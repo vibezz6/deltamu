@@ -414,12 +414,20 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$x = ${rhs} + ${b}$.`,
           `$x = ${x}$. Check: $${x} - ${b} = ${rhs}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
         {
+          id: "expression-left-unevaluated",
+          answer: `${rhs}+${b}`,
+          diagnosis:
+            "That sum equals the solution, but the arithmetic is not finished yet. Combine the terms into a single plain integer.",
+        },
+        {
           id: "subtracted-again",
           answer: String(rhs - b),
-          diagnosis: `$${b}$ was subtracted from $${rhs}$. The equation already subtracts $${b}$, so undo it by adding: $${rhs} + ${b} = ${x}$.`,
+          diagnosis:
+            "The constant was subtracted from the right side again. Since the equation already subtracts that constant from $x$, undo it by adding it to the right side instead.",
         },
       ],
     );
@@ -443,17 +451,26 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$x = ${b} \\times ${a}$.`,
           `$x = ${x}$. Check: $${x} \\div ${a} = ${b}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
         {
+          id: "expression-left-unevaluated",
+          answer: `${b}*${a}`,
+          diagnosis:
+            "That product equals the solution, but the multiplication is not finished yet. Compute it into a single plain integer.",
+        },
+        {
           id: "copied-the-right-side",
           answer: String(b),
-          diagnosis: `The right side was copied. $x$ is divided by $${a}$, so multiply $${b}$ by $${a}$ to get $x = ${x}$.`,
+          diagnosis:
+            "That copies the right side without clearing the divisor. Since $x$ is divided by a denominator, multiply both sides by that denominator to isolate $x$.",
         },
         {
           id: "added-instead-of-multiplied",
           answer: String(a + b),
-          diagnosis: `The divisor was added. Undo division by multiplying: $${a} \\times ${b} = ${x}$.`,
+          diagnosis:
+            "The denominator was added to the right side instead of multiplied. To undo division on $x$, multiply both sides by that denominator.",
         },
       ],
     );

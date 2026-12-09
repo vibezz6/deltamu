@@ -454,12 +454,20 @@ function twoStepWarmup(rng: () => number): ProblemDraft {
         `Subtract $${b}$: $2x = ${2 * x}$.`,
         `Divide by $2$: $x = ${x}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
       {
+        id: "expression-left-unevaluated",
+        answer: `(${rhs}-${b})/2`,
+        diagnosis:
+          "That quotient equals the solution, but the arithmetic is not finished yet. Subtract and divide to write a single plain integer.",
+      },
+      {
         id: "sign-flip-across-equals",
         answer: signFlip,
-        diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. This equation adds $${b}$, so undo that by subtracting $${b}$. Keeping the same sign leaves the equation unbalanced.`,
+        diagnosis:
+          "The constant term has to flip its sign when it crosses the equals sign. Since the equation adds that constant, undo it by subtracting before dividing by the coefficient.",
       },
     ],
   );
@@ -483,12 +491,20 @@ function twoStepMastery(rng: () => number): ProblemDraft {
         `Subtract $${b}$: $-${a}x = ${-a * x}$.`,
         `Divide by $-${a}$: $x = ${x}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
       {
+        id: "expression-left-unevaluated",
+        answer: `(${rhs}-${b})/(-${a})`,
+        diagnosis:
+          "That quotient equals the solution, but the arithmetic is not finished yet. Simplify the numerator and divide by the negative coefficient to write one plain integer.",
+      },
+      {
         id: "dropped-negative-coefficient",
         answer: String(-x),
-        diagnosis: `The coefficient of $x$ is $-${a}$, not $${a}$. Dividing $-${a}x = ${-a * x}$ by the negative coefficient $${-a}$ gives $${x}$, not $${-x}$.`,
+        diagnosis:
+          "The coefficient of $x$ is negative, not positive. Dividing both sides by a negative coefficient flips the sign of the quotient instead of leaving the opposite sign.",
       },
     ],
   );
@@ -517,12 +533,20 @@ function multiStepWarmup(rng: () => number): ProblemDraft {
         `Subtract $${b}$: $${gap}x = ${gap * x}$.`,
         `Divide by $${gap}$: $x = ${x}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
       {
+        id: "expression-left-unevaluated",
+        answer: `(${d}-${b})/${gap}`,
+        diagnosis:
+          "That quotient equals the solution, but the arithmetic is not finished yet. Finish subtracting and dividing to write a single plain integer.",
+      },
+      {
         id: "sign-flip-across-equals",
         answer: signFlip,
-        diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. Subtract $${b}$ from $${d}$. Adding it instead shifts $x$ by $${2 * k}$.`,
+        diagnosis:
+          "The constant term has to flip its sign when it crosses the equals sign. Subtract it from the right-side constant instead of adding it, or $x$ shifts too high.",
       },
     ],
   );
@@ -551,12 +575,20 @@ function multiStepMastery(rng: () => number): ProblemDraft {
         `Subtract $${c}x$: $${gap}x + ${a * b} = ${d}$.`,
         `Subtract $${a * b}$: $${gap}x = ${gap * x}$, so $x = ${x}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
       {
+        id: "expression-left-unevaluated",
+        answer: `(${d}-${a * b})/${gap}`,
+        diagnosis:
+          "That quotient equals the solution, but the arithmetic is not finished yet. Simplify the numerator and divide to write a single plain integer.",
+      },
+      {
         id: "forgot-distribute-second-term",
         answer: forgotDistribute,
-        diagnosis: `$${a}$ was multiplied only by $x$. Distribution has to reach every term inside the parentheses, including $${b}$, which contributes $${a * b}$.`,
+        diagnosis:
+          "The outer factor was multiplied only by $x$. Distribution has to reach every term inside the parentheses, including the constant term, before gathering like terms.",
       },
     ],
   );
@@ -1771,12 +1803,20 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `$x = ${rhs} - ${b} = ${x}$.`,
             `Check: $${x} + ${b} = ${rhs}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
           {
+            id: "expression-left-unevaluated",
+            answer: `${rhs}-${b}`,
+            diagnosis:
+              "That difference equals the solution, but the subtraction is not finished yet. Compute the value as a single plain integer.",
+          },
+          {
             id: "sign-flip-across-equals",
             answer: signFlip,
-            diagnosis: `Moving $${b}$ across the equals sign has to flip its sign. Adding $${b}$ onto $${rhs}$ keeps the original operation, so $x$ comes out too large.`,
+            diagnosis:
+              "Moving the constant across the equals sign has to flip its sign. Adding it onto the right side keeps the original operation, so $x$ comes out too large.",
           },
         ],
       );
@@ -1798,12 +1838,20 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$x = ${rhs} \\div ${a} = ${x}$.`,
           `Check: $${a}(${x}) = ${rhs}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
         {
+          id: "expression-left-unevaluated",
+          answer: `${rhs}/${a}`,
+          diagnosis:
+            "That quotient equals the solution, but the division is not finished yet. Reduce it to a single plain integer.",
+        },
+        {
           id: "multiplied-instead-of-divided",
           answer: multiplied,
-          diagnosis: `Both sides should be divided by $${a}$. Multiplying by $${a}$ again repeats the original operation, so $x$ does not come out.`,
+          diagnosis:
+            "Both sides should be divided by the coefficient of $x$. Multiplying by that coefficient again repeats the original operation instead of isolating $x$.",
         },
       ],
     );
@@ -1832,12 +1880,19 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `${add ? "Subtract" : "Add"} $${b}$: $${a}x = ${a * x}$.`,
           `Divide by $${a}$: $x = ${x}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
         {
+          id: "expression-left-unevaluated",
+          answer: add ? `(${rhs}-${b})/${a}` : `(${rhs}+${b})/${a}`,
+          diagnosis:
+            "That quotient equals the solution, but the arithmetic is not finished yet. Undo the constant and divide to write a single plain integer.",
+        },
+        {
           id: "sign-flip-across-equals",
           answer: signFlip,
-          diagnosis: `The $${b}$ has to flip its sign when it crosses the equals sign. This equation ${add ? "adds" : "subtracts"} $${b}$, so undo that by ${add ? "subtracting" : "adding"} $${b}$. Keeping the same sign leaves the equation unbalanced.`,
+          diagnosis: `The constant term has to flip its sign when it crosses the equals sign. Since the equation ${add ? "adds" : "subtracts"} that constant, undo it by ${add ? "subtracting" : "adding"} it before dividing.`,
         },
       ],
     );
@@ -1867,12 +1922,20 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Add $${b}$: $${a - c}x = ${(a - c) * x}$.`,
           `Divide by $${a - c}$: $x = ${x}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
         {
+          id: "expression-left-unevaluated",
+          answer: `(${d}+${b})/${a - c}`,
+          diagnosis:
+            "That quotient equals the solution, but the arithmetic is not finished yet. Combine the constants and divide by the net $x$-coefficient to write one plain integer.",
+        },
+        {
           id: "sign-flip-across-equals",
           answer: signFlip,
-          diagnosis: `Once the $x$-terms are together, $-${b}$ still has to cross the equals sign, and crossing flips it to $+${b}$. Subtracting $${b}$ again keeps the minus and shifts $x$.`,
+          diagnosis:
+            "Once the $x$-terms are gathered on one side, the subtracted constant still has to flip its sign when it crosses the equals sign. Subtracting it again keeps the minus and shifts $x$.",
         },
       ],
     );

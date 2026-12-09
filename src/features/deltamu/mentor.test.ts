@@ -2840,6 +2840,82 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated integer on linear equations and separates unfinished arithmetic from sibling slips", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    const nodes = ["one-step-equations", "two-step-equations", "multi-step-equations"] as const;
+    const seen = new Set<string>();
+    for (const nodeId of nodes) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          seen.add(`${nodeId}:${problem.patternId}`);
+          expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+          const ans = problem.answer;
+          for (const accepted of [ans, `x = ${ans}`, `x=${ans}`]) {
+            expect(
+              checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} ${accepted}`,
+            ).toBe(true);
+            expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+          }
+          const slips = problem.mistakePatterns ?? [];
+          expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+          const unfinished = slips[0]!;
+          expect(
+            checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers),
+            `${label} ${unfinished.answer}`,
+          ).toBe(true);
+          expect(
+            checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${unfinished.answer}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+            "expression-left-unevaluated",
+          );
+          const siblings = slips.filter((item) => item.id !== "expression-left-unevaluated");
+          expect(siblings.length, label).toBeGreaterThan(0);
+          for (const mistake of siblings) {
+            expect(
+              checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} ${mistake.id}`,
+            ).toBe(false);
+            expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+            expect(diagnoseMistake(problem, `x = ${mistake.answer}`)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+            expect(checkMathAnswer(unfinished.answer, mistake.answer), `${label} ${mistake.id}`).toBe(false);
+          }
+          for (const mistake of slips) {
+            expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+            expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+            expectCleanMath(mistake.diagnosis);
+            for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+              expect(
+                mentorTextReveals(mistake.diagnosis, canonical),
+                `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+              ).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "multi-step-equations:multi-step-both-sides",
+      "multi-step-equations:multi-step-distribute",
+      "one-step-equations:one-step-add",
+      "one-step-equations:one-step-divide",
+      "one-step-equations:one-step-multiply",
+      "one-step-equations:one-step-subtract",
+      "two-step-equations:two-step-add",
+      "two-step-equations:two-step-negative-coeff",
+      "two-step-equations:two-step-subtract",
+    ]);
+  });
+
   it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
     const specs = [
       { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
@@ -2873,6 +2949,17 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "proportions", level: 1 as const, patternId: "proportion-double" },
       { nodeId: "proportions", level: 2 as const, patternId: "solve-proportion-scale" },
       { nodeId: "proportions", level: 3 as const, patternId: "proportion-unknown-denominator" },
+      { nodeId: "one-step-equations", level: 1 as const, patternId: "one-step-subtract" },
+      { nodeId: "one-step-equations", level: 2 as const, patternId: "one-step-add" },
+      { nodeId: "one-step-equations", level: 2 as const, patternId: "one-step-multiply" },
+      { nodeId: "one-step-equations", level: 3 as const, patternId: "one-step-divide" },
+      { nodeId: "two-step-equations", level: 1 as const, patternId: "two-step-add" },
+      { nodeId: "two-step-equations", level: 2 as const, patternId: "two-step-add" },
+      { nodeId: "two-step-equations", level: 2 as const, patternId: "two-step-subtract" },
+      { nodeId: "two-step-equations", level: 3 as const, patternId: "two-step-negative-coeff" },
+      { nodeId: "multi-step-equations", level: 1 as const, patternId: "multi-step-both-sides" },
+      { nodeId: "multi-step-equations", level: 2 as const, patternId: "multi-step-both-sides" },
+      { nodeId: "multi-step-equations", level: 3 as const, patternId: "multi-step-distribute" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -2890,7 +2977,10 @@ describe("mentor mistake diagnosis", () => {
             spec.nodeId === "factors-multiples" ||
             spec.nodeId === "integers-negatives" ||
             spec.nodeId === "ratios-rates" ||
-            spec.nodeId === "proportions"
+            spec.nodeId === "proportions" ||
+            spec.nodeId === "one-step-equations" ||
+            spec.nodeId === "two-step-equations" ||
+            spec.nodeId === "multi-step-equations"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }

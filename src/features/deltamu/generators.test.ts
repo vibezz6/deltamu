@@ -2862,7 +2862,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, and proportions", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, proportions, and linear equations", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2878,6 +2878,9 @@ describe("mastery difficulty ramps", () => {
       "integers-negatives",
       "ratios-rates",
       "proportions",
+      "one-step-equations",
+      "two-step-equations",
+      "multi-step-equations",
     ]);
     const calculusNodes = new Set(["derivatives-power-chain", "definite-integrals"]);
     const calculusIntegerPatterns = new Set([
@@ -2917,7 +2920,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !calculusNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(42);
+    expect(otherNodes).toBe(39);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3426,6 +3429,164 @@ describe("mastery difficulty ramps", () => {
       "unit-rate-hourly",
       "unit-rate-scale",
       "unit-rate-speed",
+    ]);
+  }, 20_000);
+
+  it("requires an evaluated integer on one-step, two-step, and multi-step equations", () => {
+    function expectedSlip(problem: GeneratedProblem): string {
+      const prompt = problem.prompt;
+      if (problem.patternId === "one-step-subtract") {
+        const match = prompt.match(/\$x - (\d+) = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `${match?.[2]}+${match?.[1]}`;
+      }
+      if (problem.patternId === "one-step-add") {
+        const match = prompt.match(/\$x \+ (\d+) = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `${match?.[2]}-${match?.[1]}`;
+      }
+      if (problem.patternId === "one-step-multiply") {
+        const match = prompt.match(/\$(\d+)x = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `${match?.[2]}/${match?.[1]}`;
+      }
+      if (problem.patternId === "one-step-divide") {
+        const match = prompt.match(/\\frac\{x\}\{(\d+)\} = (\d+)/);
+        expect(match, prompt).toBeTruthy();
+        return `${match?.[2]}*${match?.[1]}`;
+      }
+      if (problem.patternId === "two-step-negative-coeff") {
+        const match = prompt.match(/\$-(\d+)x \+ (\d+) = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `(${match?.[3]}-${match?.[2]})/(-${match?.[1]})`;
+      }
+      if (problem.patternId === "two-step-add") {
+        const match = prompt.match(/\$(\d+)x \+ (\d+) = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `(${match?.[3]}-${match?.[2]})/${match?.[1]}`;
+      }
+      if (problem.patternId === "two-step-subtract") {
+        const match = prompt.match(/\$(\d+)x - (\d+) = (-?\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        return `(${match?.[3]}+${match?.[2]})/${match?.[1]}`;
+      }
+      if (problem.patternId === "multi-step-distribute") {
+        const match = prompt.match(/\$(\d+)\(x \+ (\d+)\) = (\d+)x \+ (\d+)\$/);
+        expect(match, prompt).toBeTruthy();
+        const a = Number(match?.[1]);
+        const b = Number(match?.[2]);
+        const c = Number(match?.[3]);
+        const d = Number(match?.[4]);
+        return `(${d}-${a * b})/${a - c}`;
+      }
+      const warm = prompt.match(/\$(\d+)x \+ (\d+) = (\d+)x \+ (\d+)\$/);
+      if (warm) {
+        const a = Number(warm[1]);
+        const b = Number(warm[2]);
+        const c = Number(warm[3]);
+        const d = Number(warm[4]);
+        return `(${d}-${b})/${a - c}`;
+      }
+      const core = prompt.match(/\$(\d+)x - (\d+) = (.+)\$\./);
+      expect(problem.patternId, prompt).toBe("multi-step-both-sides");
+      expect(core, prompt).toBeTruthy();
+      const a = Number(core?.[1]);
+      const b = Number(core?.[2]);
+      const rhs = core?.[3] ?? "";
+      const withConst = rhs.match(/^(?:(\d+)x|x) ([+-]) (\d+)$/);
+      const bare = rhs.match(/^(?:(\d+)x|x)$/);
+      let c = 0;
+      let d = 0;
+      if (withConst) {
+        c = withConst[1] ? Number(withConst[1]) : 1;
+        d = Number(withConst[3]) * (withConst[2] === "-" ? -1 : 1);
+      } else if (bare) {
+        c = bare[1] ? Number(bare[1]) : 1;
+      } else {
+        throw new Error(`Unparsed multi-step right side: ${prompt}`);
+      }
+      return `(${d}+${b})/${a - c}`;
+    }
+
+    const levels = [1, 2, 3, undefined] as const;
+    const nodes = ["one-step-equations", "two-step-equations", "multi-step-equations"] as const;
+    const seen = new Set<string>();
+    for (const nodeId of nodes) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          seen.add(problem.patternId ?? "");
+          if (nodeId === "one-step-equations") {
+            if (level === 1) expect(problem.patternId, label).toBe("one-step-subtract");
+            if (level === 3) expect(problem.patternId, label).toBe("one-step-divide");
+            if (level === 2 || level === undefined) {
+              expect(["one-step-add", "one-step-multiply"], label).toContain(problem.patternId);
+            }
+          }
+          if (nodeId === "two-step-equations") {
+            if (level === 1) expect(problem.patternId, label).toBe("two-step-add");
+            if (level === 3) expect(problem.patternId, label).toBe("two-step-negative-coeff");
+            if (level === 2 || level === undefined) {
+              expect(["two-step-add", "two-step-subtract"], label).toContain(problem.patternId);
+            }
+          }
+          if (nodeId === "multi-step-equations") {
+            if (level === 1 || level === 2 || level === undefined) {
+              expect(problem.patternId, label).toBe("multi-step-both-sides");
+            }
+            if (level === 3) expect(problem.patternId, label).toBe("multi-step-distribute");
+          }
+          expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          const ans = problem.answer;
+          for (const accepted of [ans, `x = ${ans}`]) {
+            expect(
+              checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} ${accepted}`,
+            ).toBe(true);
+            expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+          }
+          const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+          expect(slip?.answer, label).toBe(expectedSlip(problem));
+          expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+          expect(checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers), label).toBe(true);
+          expect(
+            checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers, problem.formatConstraint),
+            label,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "expression-left-unevaluated",
+          );
+          const siblings = (problem.mistakePatterns ?? []).filter(
+            (item) => item.id !== "expression-left-unevaluated",
+          );
+          expect(siblings.length, label).toBeGreaterThan(0);
+          for (const mistake of siblings) {
+            expect(
+              checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} ${mistake.id}`,
+            ).toBe(false);
+            expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+          }
+          const twin = generateFreshTwin(problem, 41000 + seed * 19 + nodeId.length + (level ?? 0));
+          expect(twin.formatConstraint, label).toBe("evaluated-integer");
+          expect(twin.patternId, label).toBe(problem.patternId);
+          expect(twin.prompt, label).not.toBe(problem.prompt);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "multi-step-both-sides",
+      "multi-step-distribute",
+      "one-step-add",
+      "one-step-divide",
+      "one-step-multiply",
+      "one-step-subtract",
+      "two-step-add",
+      "two-step-negative-coeff",
+      "two-step-subtract",
     ]);
   }, 20_000);
 
