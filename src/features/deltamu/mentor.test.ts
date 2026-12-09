@@ -482,6 +482,12 @@ describe("mentor mistake diagnosis", () => {
     const problem = generatePinned("place-value", 11, 2, "place-value-expanded");
     const collapsed = problem.mistakePatterns?.find((item) => item.id === "collapsed-expanded-form");
     expect(collapsed?.answer).toMatch(/^\d+$/);
+    expect(collapsed?.diagnosis.length ?? 0).toBeGreaterThan(40);
+    expect(collapsed?.diagnosis ?? "").not.toMatch(/\d/);
+    expect(collapsed?.diagnosis ?? "").not.toContain(problem.answer);
+    expect(collapsed?.diagnosis ?? "").not.toContain(collapsed?.answer ?? "");
+    expect(mentorTextReveals(collapsed?.diagnosis ?? "", problem.answer)).toBe(false);
+    expect(mentorTextReveals(collapsed?.diagnosis ?? "", collapsed?.answer ?? "")).toBe(false);
     expect(diagnoseMistake(problem, collapsed?.answer ?? "")?.patternId).toBe("collapsed-expanded-form");
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
   });
@@ -3228,6 +3234,16 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "fractions-decimals-conv", level: 2 as const, patternId: "fraction-to-decimal" },
       { nodeId: "fractions-decimals-conv", level: 2 as const, patternId: "decimal-to-fraction" },
       { nodeId: "fractions-decimals-conv", level: 3 as const, patternId: "decimal-to-fraction-hundredths" },
+      { nodeId: "place-value", level: 1 as const, patternId: "place-value-hundreds" },
+      { nodeId: "place-value", level: 2 as const, patternId: "place-value-hundreds" },
+      { nodeId: "place-value", level: 1 as const, patternId: "place-value-tens" },
+      { nodeId: "place-value", level: 2 as const, patternId: "place-value-thousands" },
+      { nodeId: "place-value", level: 3 as const, patternId: "place-value-ten-thousands" },
+      { nodeId: "place-value", level: 3 as const, patternId: "place-value-hundred-thousands" },
+      { nodeId: "place-value", level: 2 as const, patternId: "place-value-expanded" },
+      { nodeId: "word-problem-modeling", level: 1 as const, patternId: "rate-times-time" },
+      { nodeId: "word-problem-modeling", level: 2 as const, patternId: "constant-rate-scaling" },
+      { nodeId: "word-problem-modeling", level: 3 as const, patternId: "linear-cost-model" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -3239,6 +3255,8 @@ describe("mentor mistake diagnosis", () => {
         const canonicals = [problem.answer, ...problem.acceptableAnswers];
         for (const mistake of slips) {
           if (
+            spec.nodeId === "place-value" ||
+            spec.nodeId === "word-problem-modeling" ||
             spec.patternId === "difference-quotient" ||
             spec.nodeId === "fraction-meaning" ||
             spec.nodeId === "fraction-add-sub" ||
@@ -3270,6 +3288,9 @@ describe("mentor mistake diagnosis", () => {
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
+          if (spec.nodeId === "place-value" || spec.nodeId === "word-problem-modeling") {
+            expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          }
           expectCleanMath(mistake.diagnosis);
           expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
             mistake.id,
@@ -3292,7 +3313,37 @@ describe("mentor mistake diagnosis", () => {
         }
       }
     }
-  });
+
+    const digitOnePatterns = [
+      { level: 1 as const, patternId: "place-value-hundreds" },
+      { level: 2 as const, patternId: "place-value-hundreds" },
+      { level: 1 as const, patternId: "place-value-tens" },
+      { level: 2 as const, patternId: "place-value-thousands" },
+      { level: 3 as const, patternId: "place-value-ten-thousands" },
+      { level: 3 as const, patternId: "place-value-hundred-thousands" },
+    ];
+    for (const spec of digitOnePatterns) {
+      let found = false;
+      for (let seed = 1; seed <= 80 && !found; seed += 1) {
+        const problem = generateProblem("place-value", seed, spec.level, spec.patternId);
+        if (!/digit \$1\$/.test(problem.prompt)) continue;
+        found = true;
+        const label = `${spec.patternId} digit 1`;
+        for (const mistake of problem.mistakePatterns ?? []) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          expectCleanMath(mistake.diagnosis);
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical}`,
+            ).toBe(false);
+          }
+        }
+      }
+      expect(found, `${spec.patternId} digit 1`).toBe(true);
+    }
+  }, 20_000);
 
   it("requires an evaluated integer on scientific notation and sequences and keeps the operation slips", () => {
     const specs = [
@@ -3746,6 +3797,174 @@ describe("mentor mistake diagnosis", () => {
         for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
           expect(mentorTextReveals(note, canonical), `${label} reveals ${canonical}`).toBe(false);
         }
+      }
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on place value and word-problem rates and keeps the slips", () => {
+    function expectDigitValue(problem: GeneratedProblem, label: string) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+      const parsed = problem.prompt.match(/digit \$(\d)\$ in \$([\d,]+)\$/);
+      expect(parsed, problem.prompt).toBeTruthy();
+      const digit = parsed?.[1] ?? "";
+      const num = (parsed?.[2] ?? "").replace(/,/g, "");
+      const place = 10 ** (num.length - 1 - num.indexOf(digit));
+      const expression = `${digit}*${place}`;
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+      expect(slips[0]?.answer, label).toBe(expression);
+      expect(slips.some((item) => item.id === "read-face-value"), label).toBe(true);
+      expect(
+        slips.some(
+          (item) =>
+            item.id === "wrong-place-column" ||
+            item.id === "hundreds-as-tens" ||
+            item.id === "thousands-as-hundreds",
+        ),
+        label,
+      ).toBe(true);
+      const comma = Number(ans).toLocaleString("en-US");
+      const accepted = [ans, `x = ${ans}`, ...problem.acceptableAnswers];
+      if (place >= 1000) {
+        expect(comma, label).toMatch(/,/);
+        accepted.push(comma);
+      }
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+      }
+      for (const unfinished of [expression, `${ans}+0`, `${ans}/1`]) {
+        expect(checkMathAnswer(unfinished, ans, problem.acceptableAnswers), `${label} ${unfinished}`).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished}`,
+        ).toBe(false);
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, `${label} ${unfinished}`).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).toMatch(/unevaluated expression/);
+        expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).not.toContain(ans);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const mistake of slips) {
+        expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+        expectCleanMath(mistake.diagnosis);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+        for (const canonical of [ans, ...problem.acceptableAnswers, comma]) {
+          expect(
+            mentorTextReveals(mistake.diagnosis, canonical),
+            `${label} ${mistake.id} reveals ${canonical}`,
+          ).toBe(false);
+        }
+      }
+    }
+
+    const placeSpecs = [
+      { patternId: "place-value-hundreds", level: 1 as const },
+      { patternId: "place-value-hundreds", level: 2 as const },
+      { patternId: "place-value-tens", level: 1 as const },
+      { patternId: "place-value-thousands", level: 2 as const },
+      { patternId: "place-value-ten-thousands", level: 3 as const },
+      { patternId: "place-value-hundred-thousands", level: 3 as const },
+    ];
+    for (const spec of placeSpecs) {
+      for (let seed = 1; seed <= 4; seed += 1) {
+        const problem = generateProblem("place-value", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expectDigitValue(problem, label);
+      }
+      let digitOne: GeneratedProblem | null = null;
+      for (let seed = 1; seed <= 80; seed += 1) {
+        const problem = generateProblem("place-value", seed, spec.level, spec.patternId);
+        if (/digit \$1\$/.test(problem.prompt)) {
+          digitOne = problem;
+          break;
+        }
+      }
+      expect(digitOne, `${spec.patternId} digit 1`).toBeTruthy();
+      expectDigitValue(digitOne!, `${spec.patternId} digit 1`);
+    }
+
+    for (let seed = 1; seed <= 4; seed += 1) {
+      const drive = generateProblem("word-problem-modeling", seed, 1, "rate-times-time");
+      const label = `rate-times-time seed ${seed}`;
+      expect(drive.patternId, label).toBe("rate-times-time");
+      expect(drive.formatConstraint, label).toBe("evaluated-integer");
+      const parts = drive.prompt.match(/\$(\d+)\$ miles per hour[\s\S]*\$(\d+)\$ hours/);
+      expect(parts, drive.prompt).toBeTruthy();
+      const expression = `${parts?.[1]}*${parts?.[2]}`;
+      expect(drive.mistakePatterns?.[0]?.answer, label).toBe(expression);
+      expect(diagnoseMistake(drive, expression)?.patternId, label).toBe("expression-left-unevaluated");
+      expect(diagnoseMistake(drive, expression)?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expect(diagnoseMistake(drive, expression)?.diagnosis ?? "", label).not.toContain(drive.answer);
+      const added = drive.mistakePatterns?.find((item) => item.id === "added-rate-and-time");
+      expect(added?.diagnosis.length ?? 0, label).toBeGreaterThan(40);
+      expect(added?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expect(diagnoseMistake(drive, added?.answer ?? "")?.patternId, label).toBe("added-rate-and-time");
+      for (const attempt of [drive.answer, `x = ${drive.answer}`, `${drive.answer}+0`, `${drive.answer}/1`]) {
+        const unfinished = attempt.includes("+") || attempt.includes("/");
+        expect(
+          checkMathAnswer(attempt, drive.answer, drive.acceptableAnswers, drive.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(!unfinished);
+      }
+
+      const scale = generateProblem("word-problem-modeling", seed, 2, "constant-rate-scaling");
+      const scaleLabel = `constant-rate-scaling seed ${seed}`;
+      expect(scale.patternId, scaleLabel).toBe("constant-rate-scaling");
+      expect(scale.formatConstraint, scaleLabel).toBe("evaluated-integer");
+      const hours = scale.prompt.match(/\$(\d+)\$ miles in \$(\d+)\$ hours[\s\S]*\$(\d+)\$ hours/);
+      expect(hours, scale.prompt).toBeTruthy();
+      const scaled = `${hours?.[1]}/${hours?.[2]}*${hours?.[3]}`;
+      expect(scale.mistakePatterns?.[0]?.answer, scaleLabel).toBe(scaled);
+      expect(diagnoseMistake(scale, scaled)?.patternId, scaleLabel).toBe("expression-left-unevaluated");
+      expect(diagnoseMistake(scale, scaled)?.diagnosis ?? "", scaleLabel).not.toMatch(/\d/);
+      expect(diagnoseMistake(scale, `${scale.answer}+0`)?.patternId, scaleLabel).toBe(
+        "expression-left-unevaluated",
+      );
+      expect(diagnoseMistake(scale, `${scale.answer}/1`)?.patternId, scaleLabel).toBe(
+        "expression-left-unevaluated",
+      );
+      for (const mistake of scale.mistakePatterns ?? []) {
+        expect(mistake.diagnosis.length, `${scaleLabel} ${mistake.id}`).toBeGreaterThan(40);
+        expect(mistake.diagnosis, `${scaleLabel} ${mistake.id}`).not.toMatch(/\d/);
+        expectCleanMath(mistake.diagnosis);
+        for (const canonical of [scale.answer, ...scale.acceptableAnswers]) {
+          expect(
+            mentorTextReveals(mistake.diagnosis, canonical),
+            `${scaleLabel} ${mistake.id} reveals ${canonical}`,
+          ).toBe(false);
+        }
+      }
+
+      const cost = generateProblem("word-problem-modeling", seed, 3, "linear-cost-model");
+      const costLabel = `linear-cost-model seed ${seed}`;
+      expect(cost.patternId, costLabel).toBe("linear-cost-model");
+      expect(cost.formatConstraint, costLabel).toBeUndefined();
+      const swapped = cost.mistakePatterns?.find((item) => item.id === "swapped-flat-and-rate");
+      expect(swapped?.diagnosis.length ?? 0, costLabel).toBeGreaterThan(40);
+      expect(swapped?.diagnosis ?? "", costLabel).not.toMatch(/\d/);
+      expect(swapped?.diagnosis ?? "", costLabel).toContain("$x$");
+      expectCleanMath(swapped?.diagnosis ?? "");
+      expect(diagnoseMistake(cost, swapped?.answer ?? "")?.patternId, costLabel).toBe(
+        "swapped-flat-and-rate",
+      );
+      for (const canonical of [cost.answer, ...cost.acceptableAnswers]) {
+        expect(
+          mentorTextReveals(swapped?.diagnosis ?? "", canonical),
+          `${costLabel} reveals ${canonical}`,
+        ).toBe(false);
       }
     }
   }, 20_000);

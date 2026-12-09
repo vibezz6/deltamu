@@ -907,7 +907,9 @@ describe("mastery difficulty ramps", () => {
                     nodeId === "integers-negatives" ||
                     nodeId === "ratios-rates" ||
                     nodeId === "proportions" ||
-                    nodeId === "fraction-meaning"))
+                    nodeId === "fraction-meaning" ||
+                    nodeId === "place-value" ||
+                    nodeId === "word-problem-modeling"))
               ) {
                 expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
                 expect(
@@ -936,6 +938,7 @@ describe("mastery difficulty ramps", () => {
           expect(new Set(warmPlace.num).size).toBe(warmPlace.num.length);
           expect([1, 2]).toContain(warmPlace.place);
           expect(warm.answer).toBe(String(Number(warmPlace.digit) * 10 ** warmPlace.place));
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.steps).toHaveLength(2);
           expect(warm.diagram).toBeUndefined();
           expect(warm.mistakePatterns?.some((item) => item.id === "read-face-value")).toBe(true);
@@ -945,6 +948,7 @@ describe("mastery difficulty ramps", () => {
           if (hardPlace.num.length === 5) expect(hardPlace.place).toBe(4);
           if (hardPlace.place === 5) expect(hardPlace.num.length).toBe(6);
           expect(hard.answer).toBe(String(Number(hardPlace.digit) * 10 ** hardPlace.place));
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.steps).toHaveLength(2);
           expect(hard.diagram).toBeUndefined();
           expect(hard.mistakePatterns?.some((item) => item.id === "read-face-value")).toBe(true);
@@ -1165,11 +1169,13 @@ describe("mastery difficulty ramps", () => {
           const drive = warm.prompt.match(/\$(\d+)\$ miles per hour[\s\S]*\$(\d+)\$ hours/);
           expect(drive, warm.prompt).toBeTruthy();
           expect(warm.answer).toBe(String(Number(drive?.[1]) * Number(drive?.[2])));
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.diagram?.kind).toBe("tape-diagram");
           expect(warm.mistakePatterns?.some((item) => item.id === "added-rate-and-time")).toBe(true);
           const taxi = hard.prompt.match(/flat \$\\\$(\d+)\$ plus \$\\\$(\d+)\$ per mile/);
           expect(taxi, hard.prompt).toBeTruthy();
           expect(hard.answer).toBe(`${taxi?.[2]}x + ${taxi?.[1]}`);
+          expect(hard.formatConstraint).toBeUndefined();
           expect(hard.diagram?.kind).toBe("tape-diagram");
           expect(hard.mistakePatterns?.some((item) => item.id === "swapped-flat-and-rate")).toBe(true);
         }
@@ -2874,6 +2880,7 @@ describe("mastery difficulty ramps", () => {
       "exponents-roots",
       "signed-arithmetic",
       "multi-digit-ops",
+      "place-value",
       "percent-basics",
       "algebra-expressions",
       "derivative-applications",
@@ -2903,6 +2910,7 @@ describe("mastery difficulty ramps", () => {
       "right-triangle-trig",
       "distance-midpoint",
       "fraction-meaning",
+      "word-problem-modeling",
     ]);
     const mixedIntegerPatterns = new Set([
       "product-rule-point",
@@ -2923,6 +2931,8 @@ describe("mastery difficulty ramps", () => {
       "trig-cosine-side",
       "trig-thirty-sixty-hypotenuse",
       "equivalent-numerator",
+      "rate-times-time",
+      "constant-rate-scaling",
     ]);
     const nonIntegerMixedPatterns = new Set([
       "power-rule",
@@ -2943,6 +2953,7 @@ describe("mastery difficulty ramps", () => {
       "endpoint-from-midpoint",
       "simplify-fraction-easy",
       "simplify-fraction",
+      "linear-cost-model",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2967,7 +2978,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(24);
+    expect(otherNodes).toBe(22);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -4037,6 +4048,228 @@ describe("mastery difficulty ramps", () => {
       "unit-rate-scale",
       "unit-rate-speed",
     ]);
+  }, 20_000);
+
+  it("requires an evaluated integer on place-value digit values and integer word-problem rates", () => {
+    function expectDigitValue(problem: GeneratedProblem, label: string) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      const cue = describeExpectedFormat(problem);
+      expect(cue, label).toBe("Format: evaluated number");
+      expect(cue, label).not.toMatch(/\d/);
+      const parsed = readPlacePrompt(problem.prompt);
+      const place = 10 ** parsed.place;
+      const ans = problem.answer;
+      expect(ans, label).toBe(String(Number(parsed.digit) * place));
+      const expression = `${parsed.digit}*${place}`;
+      expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+      expect(problem.mistakePatterns?.[0]?.answer, label).toBe(expression);
+      const comma = Number(ans).toLocaleString("en-US");
+      const accepted = [ans, `x = ${ans}`, ...problem.acceptableAnswers];
+      if (comma !== ans) {
+        expect(comma, label).toMatch(/,/);
+        accepted.push(comma);
+      }
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+      }
+      for (const unfinished of [expression, `${ans}+0`, `${ans}/1`]) {
+        expect(checkMathAnswer(unfinished, ans, problem.acceptableAnswers), `${label} ${unfinished}`).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, unfinished)?.patternId, `${label} ${unfinished}`).toBe(
+          "expression-left-unevaluated",
+        );
+        expect(diagnoseMistake(problem, unfinished)?.diagnosis ?? "", `${label} ${unfinished}`).not.toMatch(
+          /\d/,
+        );
+      }
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips.length, label).toBeGreaterThan(1);
+      for (const mistake of slips) {
+        expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+        expectCleanMath(mistake.diagnosis);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toContain(ans);
+        if (comma !== ans) expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toContain(comma);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+      }
+      const twin = generateFreshTwin(problem, 91000 + ans.length * 17 + place);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      expect(twin.patternId, label).toBe(problem.patternId);
+      expect(twin.prompt, label).not.toBe(problem.prompt);
+    }
+
+    const levels = [1, 2, 3, undefined] as const;
+    for (const level of levels) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("place-value", seed, level);
+        const label = `place-value d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        if (level === 1) {
+          expect(["place-value-hundreds", "place-value-tens"], label).toContain(problem.patternId);
+        }
+        if (level === 3) {
+          expect(
+            ["place-value-ten-thousands", "place-value-hundred-thousands"],
+            label,
+          ).toContain(problem.patternId);
+        }
+        if (level === 2 || level === undefined) {
+          expect(["place-value-hundreds", "place-value-thousands"], label).toContain(problem.patternId);
+        }
+        expectDigitValue(problem, label);
+      }
+    }
+
+    const placeSpecs = [
+      { patternId: "place-value-hundreds", level: 1 as const },
+      { patternId: "place-value-tens", level: 1 as const },
+      { patternId: "place-value-hundreds", level: 2 as const },
+      { patternId: "place-value-thousands", level: 2 as const },
+      { patternId: "place-value-hundreds", level: undefined },
+      { patternId: "place-value-thousands", level: undefined },
+      { patternId: "place-value-ten-thousands", level: 3 as const },
+      { patternId: "place-value-hundred-thousands", level: 3 as const },
+    ];
+    const seenPlaces = new Set<string>();
+    for (const spec of placeSpecs) {
+      for (let seed = 1; seed <= 4; seed += 1) {
+        const problem = generateProblem("place-value", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        seenPlaces.add(spec.patternId);
+        expectDigitValue(problem, label);
+      }
+    }
+    expect([...seenPlaces].sort()).toEqual([
+      "place-value-hundred-thousands",
+      "place-value-hundreds",
+      "place-value-ten-thousands",
+      "place-value-tens",
+      "place-value-thousands",
+    ]);
+
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const expanded = generateProblem("place-value", seed, 2, "place-value-expanded");
+      const label = `place-value-expanded seed ${seed}`;
+      expect(expanded.patternId, label).toBe("place-value-expanded");
+      expect(expanded.formatConstraint, label).toBe("place-sum");
+      expect(describeExpectedFormat(expanded), label).toBe("Format: expanded sum");
+      expect(expanded.mistakePatterns?.map((item) => item.id), label).toEqual([
+        "collapsed-expanded-form",
+      ]);
+      const collapsed = expanded.mistakePatterns?.[0];
+      expect(collapsed?.answer, label).toMatch(/^\d+$/);
+      expect(collapsed?.diagnosis.length ?? 0, label).toBeGreaterThan(40);
+      expect(collapsed?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expectCleanMath(collapsed?.diagnosis ?? "");
+      expect(collapsed?.diagnosis ?? "", label).not.toContain(expanded.answer);
+      expect(collapsed?.diagnosis ?? "", label).not.toContain(collapsed?.answer ?? "");
+      expect(diagnoseMistake(expanded, collapsed?.answer ?? "")?.patternId, label).toBe(
+        "collapsed-expanded-form",
+      );
+      const twin = generateFreshTwin(expanded, 92000 + seed);
+      expect(twin.patternId, label).toBe("place-value-expanded");
+      expect(twin.formatConstraint, label).toBe("place-sum");
+      expect(twin.mistakePatterns?.map((item) => item.id), label).toEqual(["collapsed-expanded-form"]);
+      expect(twin.prompt, label).not.toBe(expanded.prompt);
+    }
+
+    function expectIntegerRate(problem: GeneratedProblem, expression: string, label: string) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+      expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+      expect(problem.mistakePatterns?.[0]?.answer, label).toBe(expression);
+      const ans = problem.answer;
+      for (const attempt of [ans, `x = ${ans}`]) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+      }
+      for (const unfinished of [expression, `${ans}+0`, `${ans}/1`]) {
+        expect(checkMathAnswer(unfinished, ans, problem.acceptableAnswers), `${label} ${unfinished}`).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, unfinished)?.patternId, `${label} ${unfinished}`).toBe(
+          "expression-left-unevaluated",
+        );
+      }
+      for (const mistake of problem.mistakePatterns ?? []) {
+        expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+        expectCleanMath(mistake.diagnosis);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toContain(ans);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+      }
+      const twin = generateFreshTwin(problem, 93000 + expression.length * 19);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      expect(twin.patternId, label).toBe(problem.patternId);
+      expect(twin.prompt, label).not.toBe(problem.prompt);
+    }
+
+    for (const level of levels) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("word-problem-modeling", seed, level);
+        const label = `word-problem-modeling d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        if (level === 1) {
+          expect(problem.patternId, label).toBe("rate-times-time");
+          const drive = problem.prompt.match(/\$(\d+)\$ miles per hour[\s\S]*\$(\d+)\$ hours/);
+          expect(drive, problem.prompt).toBeTruthy();
+          expectIntegerRate(problem, `${drive?.[1]}*${drive?.[2]}`, label);
+        } else if (level === 3) {
+          expect(problem.patternId, label).toBe("linear-cost-model");
+          expect(problem.formatConstraint, label).toBeUndefined();
+        } else {
+          expect(problem.patternId, label).toBe("constant-rate-scaling");
+          const scale = problem.prompt.match(
+            /\$(\d+)\$ miles in \$(\d+)\$ hours[\s\S]*\$(\d+)\$ hours/,
+          );
+          expect(scale, problem.prompt).toBeTruthy();
+          expectIntegerRate(problem, `${scale?.[1]}/${scale?.[2]}*${scale?.[3]}`, label);
+        }
+      }
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const cost = generateProblem("word-problem-modeling", seed, 3, "linear-cost-model");
+      const label = `linear-cost-model seed ${seed}`;
+      expect(cost.patternId, label).toBe("linear-cost-model");
+      expect(cost.formatConstraint, label).toBeUndefined();
+      const swapped = cost.mistakePatterns?.find((item) => item.id === "swapped-flat-and-rate");
+      expect(swapped, label).toBeTruthy();
+      expect(swapped?.diagnosis.length ?? 0, label).toBeGreaterThan(40);
+      expect(swapped?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expect(swapped?.diagnosis ?? "", label).toContain("$x$");
+      expectCleanMath(swapped?.diagnosis ?? "");
+      expect(swapped?.diagnosis ?? "", label).not.toContain(cost.answer);
+      for (const accepted of cost.acceptableAnswers) {
+        expect(swapped?.diagnosis ?? "", `${label} ${accepted}`).not.toContain(accepted);
+      }
+      expect(diagnoseMistake(cost, swapped?.answer ?? "")?.patternId, label).toBe(
+        "swapped-flat-and-rate",
+      );
+      const twin = generateFreshTwin(cost, 94000 + seed);
+      expect(twin.patternId, label).toBe("linear-cost-model");
+      expect(twin.formatConstraint, label).toBeUndefined();
+      expect(twin.prompt, label).not.toBe(cost.prompt);
+    }
   }, 20_000);
 
   it("requires an evaluated integer on one-step, two-step, and multi-step equations", () => {

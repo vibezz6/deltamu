@@ -764,17 +764,21 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `In $${num.toLocaleString("en-US")}$, $${on}$ is ones, $${te}$ is tens, $${hu}$ is hundreds.`,
             `Multiply digit by place: $${hu} \\times 100 = ${hu * 100}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${hu}*100`),
           {
             id: "read-face-value",
             answer: String(hu),
-            diagnosis: `The digit $${hu}$ was read as its face value. It sits in the hundreds column, so its value is $${hu} \\times 100 = ${hu * 100}$.`,
+            diagnosis:
+              "That digit was read as its face value instead of its place value. Because it sits in the hundreds place, multiply the digit by the value of that column.",
           },
           {
             id: "hundreds-as-tens",
             answer: String(hu * 10),
-            diagnosis: `The digit $${hu}$ was given the tens place. Hundreds are the next column to the left, so multiply by $100$, not by $10$.`,
+            diagnosis:
+              "That digit was placed in the tens column instead of the hundreds column. Count from the ones place to reach the hundreds column and multiply the digit by that place value.",
           },
         ],
       );
@@ -792,17 +796,21 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `The digit $${th}$ sits in the thousands column.`,
           `$${th} \\times 1,000 = ${th * 1000}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${th}*1000`),
         {
           id: "thousands-as-hundreds",
           answer: String(th * 100),
-          diagnosis: `The digit $${th}$ was given the hundreds place. It is the thousands digit, so its value is $${th} \\times 1{,}000 = ${th * 1000}$.`,
+          diagnosis:
+            "That digit was placed in the hundreds column instead of the thousands column. Count from the ones place to reach the thousands column and multiply the digit by that place value.",
         },
         {
           id: "read-face-value",
           answer: String(th),
-          diagnosis: `The digit $${th}$ was read as its face value. The thousands column multiplies that digit by $1{,}000$.`,
+          diagnosis:
+            "That digit was read as its face value instead of its place value. Because it sits in the thousands place, multiply the digit by the value of that column.",
         },
       ],
     );
@@ -1605,17 +1613,21 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Unit speed $= ${d1} \\div ${h1} = ${speed}$ mph.`,
           `Distance in $${h2}$ hours $= ${speed} \\times ${h2} = ${d2}$ miles.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${d1}/${h1}*${h2}`),
         {
           id: "reused-original-distance",
           answer: String(d1),
-          diagnosis: `The original distance was reused. The speed is $${d1} \\div ${h1} = ${speed}$ miles per hour, so $${h2}$ hours cover $${d2}$ miles.`,
+          diagnosis:
+            "The original distance was reused without scaling to the new time. First divide distance by the original hours to get the speed, then multiply by the new hours.",
         },
         {
           id: "scaled-distance-by-new-hours",
           answer: String(d1 * h2),
-          diagnosis: `The original distance was multiplied by the new hours. Divide by $${h1}$ first to get the speed, then multiply by $${h2}$.`,
+          diagnosis:
+            "The original distance was multiplied directly by the new hours. Divide by the original hours first to find the unit speed, then multiply by the new hours.",
         },
       ],
     );
