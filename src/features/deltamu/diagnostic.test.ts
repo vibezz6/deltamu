@@ -4,7 +4,9 @@ import {
   applyDiagnosticToState,
   createDiagnosticSession,
   pickNextDiagnosticNodeId,
+  summarizePlacement,
 } from "./diagnostic";
+import { getNode } from "./graph";
 import { createInitialState } from "./mastery";
 
 describe("DeltaMu Adaptive Diagnostic", () => {
@@ -71,5 +73,81 @@ describe("DeltaMu Adaptive Diagnostic", () => {
     expect(result.masteredNodeIds).toContain("rational-radical-expressions");
     expect(result.masteredNodeIds).toContain("place-value");
     expect(result.masteredNodeIds).not.toContain("eigenvalues-transformations");
+  });
+
+  it("summarizes a calculus limits-continuity fast pass by tier", () => {
+    const { result } = applyDiagnosticToState(
+      createInitialState(1000),
+      [{ nodeId: "limits-continuity", tier: 9, outcome: "correct-fast", responseMs: 5000 }],
+      9000,
+    );
+    const summary = summarizePlacement(result);
+
+    expect(summary.tiers).toHaveLength(10);
+    expect(summary.answeredCount).toBe(1);
+    expect(summary.correctCount).toBe(1);
+    expect(summary.maxQuestions).toBe(10);
+
+    const tier1 = summary.tiers.find((row) => row.tier === 1);
+    expect(tier1).toBeTruthy();
+    expect(tier1!.creditedCount).toBe(tier1!.totalCount);
+    expect(tier1!.label).toBe("Foundations");
+    expect(result.masteredNodeIds).toContain("place-value");
+    expect(getNode("place-value")?.tier).toBe(1);
+    expect(
+      result.masteredNodeIds.filter((id) => getNode(id)?.tier === 1),
+    ).toHaveLength(tier1!.creditedCount);
+
+    const tier10 = summary.tiers.find((row) => row.tier === 10);
+    expect(tier10?.creditedCount).toBe(0);
+    expect(summary.creditedCount).toBe(
+      summary.tiers.reduce((sum, row) => sum + row.creditedCount, 0),
+    );
+
+    expect(summary.frontier.length).toBeGreaterThan(0);
+    for (const item of summary.frontier) {
+      const node = getNode(item.id);
+      expect(node).toBeTruthy();
+      expect(item).toEqual({ id: node!.id, title: node!.title, tier: node!.tier });
+    }
+    const tiers = summary.frontier.map((item) => item.tier);
+    expect(tiers).toEqual([...tiers].sort((a, b) => a - b));
+  });
+
+  it("summarizes six early Tier-1 skips with nothing credited", () => {
+    let eng = createDiagnosticSession();
+    for (let i = 0; i < 6; i += 1) {
+      const id = pickNextDiagnosticNodeId(eng);
+      expect(id).toBeTruthy();
+      eng = advanceDiagnostic(eng, id!, {
+        correct: false,
+        skipped: true,
+        responseMs: 2000,
+      });
+    }
+    expect(eng.done).toBe(true);
+    expect(eng.records).toHaveLength(6);
+    expect(eng.records.slice(-2).every((record) => record.tier === 1 && record.outcome === "skipped")).toBe(
+      true,
+    );
+
+    const { result } = applyDiagnosticToState(createInitialState(1000), eng.records, 8000);
+    const summary = summarizePlacement(result);
+
+    expect(summary.answeredCount).toBe(6);
+    expect(summary.correctCount).toBe(0);
+    expect(summary.creditedCount).toBe(0);
+    expect(summary.tiers).toHaveLength(10);
+    expect(summary.tiers.every((row) => row.creditedCount === 0)).toBe(true);
+    expect(summary.frontier.length).toBeGreaterThan(0);
+    expect(summary.frontier.every((item) => item.tier === 1)).toBe(true);
+    expect(summary.frontier.map((item) => item.id)).toContain("place-value");
+    for (const item of summary.frontier) {
+      expect(item).toEqual({
+        id: item.id,
+        title: getNode(item.id)?.title,
+        tier: 1,
+      });
+    }
   });
 });

@@ -5112,4 +5112,65 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("diagnostic placement breakdown credits nothing after six skips", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    await page.addInitScript(() => {
+      localStorage.removeItem("deltamu_state_v1");
+    });
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/diagnostic");
+      await expect(page.getByRole("textbox", { name: "Your answer" })).toBeVisible();
+      await expect(page.getByTestId("answer-preview")).toBeVisible();
+      await expect(page.getByText(/Question 1 of/)).toBeVisible();
+
+      const skip = page.getByRole("button", { name: /I haven.t learned this yet/ });
+      for (let step = 1; step <= 5; step += 1) {
+        const nextQuestion = new RegExp(`Question ${step + 1} of`);
+        await expect(async () => {
+          await skip.click();
+          await expect(page.getByText(nextQuestion)).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 8_000 });
+      }
+      await expect(async () => {
+        await skip.click();
+        await expect(page.getByText("Placement Complete")).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 8_000 });
+
+      const result = page.getByRole("region", { name: "Placement result" });
+      await expect(result).toBeVisible();
+      await expect(
+        result.getByRole("heading", { name: "Your Knowledge Frontier is Ready" }),
+      ).toBeVisible();
+      await expect(result).toContainText("6 of 10");
+      await expect(result).toContainText(
+        "Passed topics and prerequisite foundations below your first miss are credited as mastered; missed or skipped topics stay open for practice.",
+      );
+      const tier1 = result.getByRole("listitem").filter({ hasText: "Tier 1 ·" });
+      await expect(tier1).toContainText("Tier 1");
+      await expect(tier1).toContainText("0 / 5");
+      const frontier = result.getByRole("link", { name: /Tier 1/ });
+      await expect(frontier).toBeVisible();
+      await expect(frontier).toHaveAttribute("href", /\/session\//);
+      await expect(result.getByRole("link", { name: /Go to Today.s Feed/ })).toHaveAttribute(
+        "href",
+        "/today",
+      );
+
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
