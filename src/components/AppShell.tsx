@@ -70,7 +70,7 @@ function AppShellInner({
           <div className="flex min-w-0 items-center gap-3 md:gap-6">
             <Link
               href="/today"
-              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-[var(--ink)]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap text-[15px] font-semibold tracking-tight text-[var(--ink)]"
             >
               <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] font-bold text-[var(--accent)]">
                 Δμ
@@ -137,7 +137,7 @@ function AppShellInner({
             ) : supabaseConfigured ? (
               <Link
                 href="/login"
-                className="whitespace-nowrap px-2 py-1.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                className="inline-flex min-h-11 items-center whitespace-nowrap px-2.5 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               >
                 Sign in
               </Link>

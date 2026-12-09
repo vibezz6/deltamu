@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
+/* Match Tailwind dark: utilities to both explicit .dark and OS dark unless .light opts out. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
 /* ============================================================
    Prep — design tokens
    Lamplight: a lamp-lit study desk. Warm parchment, espresso ink,
@@ -26,11 +38,15 @@
 
   /* Stem SVG figures use these names. They follow the lamplight tokens above. */
   --text-heading: var(--ink);
+  --text-muted: var(--muted);
+  --text-subtle: var(--muted);
   --rule: var(--hairline);
   --rule-strong: var(--muted);
   --accent-border: var(--accent);
   --accent-bg: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-bg-strong: color-mix(in srgb, var(--accent) 32%, var(--surface));
   --bg-sunken: var(--bg);
+  --bg-panel: var(--surface);
 
   /* spacing rhythm mirror: 8 / 12 / 16 / 24 / 40 */
   --space-2: 0.5rem;
@@ -55,6 +71,8 @@
     --accent-fg: #241303;
     --ok: #7fd08c;
     --warn: #f08a80;
+    --accent-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
+    --accent-bg-strong: color-mix(in srgb, var(--accent) 38%, var(--surface));
   }
 }
 
@@ -70,6 +88,8 @@
   --accent-fg: #241303;
   --ok: #7fd08c;
   --warn: #f08a80;
+  --accent-bg: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --accent-bg-strong: color-mix(in srgb, var(--accent) 38%, var(--surface));
 }
 
 /* Expose tokens to Tailwind's utility layer so `bg-bg`, `text-ink`,
@@ -90,20 +110,22 @@
   --font-mono: var(--font-jetbrains-mono);
 }
 
-* {
-  border-color: var(--hairline);
-}
+@layer base {
+  * {
+    border-color: var(--hairline);
+  }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
 
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
 }
 
 /* Numbers and metadata read as a precise instrument, not prose. */

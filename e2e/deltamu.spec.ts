@@ -6511,4 +6511,70 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Lamplight border cascade, SVG dark/light tokens, theme icon parity, and mobile header targets hold", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem("theme", "light");
+    });
+
+    await page.goto("/today");
+    const brandBox = await page.getByRole("link", { name: /DeltaMu/i }).boundingBox();
+    expect(brandBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    // Card top accent border must resolve to --accent, not overridden by --hairline
+    const borderCheck = await page.evaluate(() => {
+      const card = document.querySelector("section[aria-label='Daily math progress']");
+      if (!card) return null;
+      const topColor = getComputedStyle(card).borderTopColor;
+      const rightColor = getComputedStyle(card).borderRightColor;
+      return { topColor, rightColor };
+    });
+    expect(borderCheck).not.toBeNull();
+    expect(borderCheck!.topColor).not.toBe(borderCheck!.rightColor);
+
+    // Toggling QuickThemeButton to dark must sync both tokens and Sun/Moon icon visibility
+    const themeBtn = page.getByRole("button", { name: /Switch to dark theme/i });
+    await themeBtn.click();
+    const darkCheck = await page.evaluate(() => {
+      const root = document.documentElement;
+      const rs = getComputedStyle(root);
+      const sun = document.querySelector("header button[aria-label*='theme'] svg.lucide-sun");
+      const moon = document.querySelector("header button[aria-label*='theme'] svg.lucide-moon");
+      return {
+        isDark: root.classList.contains("dark"),
+        accentBgStrong: rs.getPropertyValue("--accent-bg-strong").trim(),
+        textSubtle: rs.getPropertyValue("--text-subtle").trim(),
+        sunDisplay: sun ? getComputedStyle(sun).display : null,
+        moonDisplay: moon ? getComputedStyle(moon).display : null,
+      };
+    });
+    expect(darkCheck.isDark).toBe(true);
+    expect(darkCheck.accentBgStrong).not.toBe("");
+    expect(darkCheck.textSubtle).not.toBe("");
+    expect(darkCheck.sunDisplay).toBe("block");
+    expect(darkCheck.moonDisplay).toBe("none");
+
+    // Fraction bar shaded cells must receive a non-transparent computed fill in dark mode
+    await page.goto("/session/fraction-add-sub");
+    await page.getByRole("button", { name: /Start Mastery Practice/i }).click();
+    const svgCheck = await page.evaluate(() => {
+      const shaded = [...document.querySelectorAll("svg rect[fill='var(--accent-bg-strong)']")];
+      const fills = shaded.map((r) => getComputedStyle(r).fill);
+      return { count: shaded.length, fills };
+    });
+    expect(svgCheck.count).toBeGreaterThan(0);
+    for (const fill of svgCheck.fills) {
+      expect(fill).not.toBe("none");
+      expect(fill).not.toBe("rgba(0, 0, 0, 0)");
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
