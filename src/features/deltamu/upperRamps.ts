@@ -73,6 +73,15 @@ const LENGTH_TRIPLES = [
   [7, 24, 25],
 ] as const;
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one plain integer.",
+  };
+}
+
 export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRamp> {
   const { randInt, pick, makeChoices, attachMentor, formatLinear } = tools;
 
@@ -251,8 +260,10 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `One step adds $${difference}$.`,
           `$${start} + ${difference} = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${start}+${difference}`),
         {
           id: "arithmetic-skipped-a-step",
           answer: String(start + 2 * difference),
@@ -280,8 +291,10 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$2^{${count}} - 1 = ${power - 1}$.`,
           `$S_{${count}} = ${start} \\cdot ${power - 1} = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${start}*(2^${count}-1)`),
         {
           id: "series-last-term-only",
           answer: String(last),

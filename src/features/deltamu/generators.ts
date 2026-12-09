@@ -1650,17 +1650,21 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Start at $${a}$ and shift the decimal $${n}$ steps right (padding zeros as needed).`,
           `$${a} \\times 10^${n} = ${val.toLocaleString("en-US")}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*10^${n}`),
         {
           id: "shifted-one-extra-place",
           answer: String(val * 10),
-          diagnosis: `The decimal moved one place too far. $10^${n}$ shifts $${a}$ exactly $${n}$ places, which lands on $${val.toLocaleString("en-US")}$.`,
+          diagnosis:
+            "The decimal moved one place too far. Count the exponent on ten carefully so you shift only that many places to the right.",
         },
         {
           id: "shifted-one-fewer-place",
           answer: String(val / 10),
-          diagnosis: `The decimal stopped one place early. $${n}$ places to the right of $${a}$ gives $${val.toLocaleString("en-US")}$, not one place short of that.`,
+          diagnosis:
+            "The decimal stopped one place early. Count the exponent on ten carefully so you shift exactly that many places to the right.",
         },
       ],
     );

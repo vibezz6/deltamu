@@ -3165,6 +3165,12 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "derivatives-power-chain", level: 2 as const, patternId: "difference-quotient" },
       { nodeId: "sequences-series", level: 1 as const, patternId: "arithmetic-next" },
       { nodeId: "sequences-series", level: 3 as const, patternId: "geometric-sum" },
+      { nodeId: "sequences-series", level: 2 as const, patternId: "arithmetic-term" },
+      { nodeId: "sequences-series", level: 2 as const, patternId: "geometric-term" },
+      { nodeId: "sequences-series", level: 2 as const, patternId: "arithmetic-sum" },
+      { nodeId: "scientific-notation", level: 1 as const, patternId: "sci-notation-whole-power" },
+      { nodeId: "scientific-notation", level: 2 as const, patternId: "sci-notation-expand" },
+      { nodeId: "scientific-notation", level: 3 as const, patternId: "sci-notation-decimal-power" },
       { nodeId: "algebra-expressions", level: 1 as const, patternId: "eval-sum" },
       { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-add" },
       { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-subtract" },
@@ -3228,7 +3234,9 @@ describe("mentor mistake diagnosis", () => {
             spec.nodeId === "stats-probability" ||
             spec.nodeId === "distance-midpoint" ||
             spec.nodeId === "surface-area-volume" ||
-            spec.nodeId === "right-triangle-trig"
+            spec.nodeId === "right-triangle-trig" ||
+            spec.nodeId === "scientific-notation" ||
+            spec.nodeId === "sequences-series"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
@@ -3255,6 +3263,101 @@ describe("mentor mistake diagnosis", () => {
       }
     }
   });
+
+  it("requires an evaluated integer on scientific notation and sequences and keeps the operation slips", () => {
+    const specs = [
+      { nodeId: "scientific-notation", patternId: "sci-notation-whole-power", level: 1 as const },
+      { nodeId: "scientific-notation", patternId: "sci-notation-expand", level: 2 as const },
+      { nodeId: "scientific-notation", patternId: "sci-notation-expand", level: undefined },
+      { nodeId: "scientific-notation", patternId: "sci-notation-decimal-power", level: 3 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-next", level: 1 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-term", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-term", level: undefined },
+      { nodeId: "sequences-series", patternId: "geometric-term", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "geometric-term", level: undefined },
+      { nodeId: "sequences-series", patternId: "arithmetic-sum", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-sum", level: undefined },
+      { nodeId: "sequences-series", patternId: "geometric-sum", level: 3 as const },
+    ];
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        seen.add(spec.patternId);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+        expect(describeExpectedFormat(problem), label).not.toMatch(/\d/);
+        const ans = problem.answer;
+        const comma = Number(ans).toLocaleString("en-US");
+        const accepted = [ans, `(${ans})`, `x = ${ans}`, ...problem.acceptableAnswers];
+        if (comma !== ans) accepted.push(comma);
+        for (const attempt of accepted) {
+          expect(
+            checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${attempt}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+        }
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        const unfinished = slips[0]!;
+        expect(unfinished.diagnosis, label).toMatch(/unevaluated expression/);
+        expect(unfinished.diagnosis, label).not.toMatch(/\d/);
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers),
+          `${label} ${unfinished.answer}`,
+        ).toBe(true);
+        expect(
+          checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${unfinished.answer}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = slips.filter((item) => item.id !== "expression-left-unevaluated");
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const canonicals = [ans, ...problem.acceptableAnswers];
+        if (comma !== ans) canonicals.push(comma);
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expectCleanMath(mistake.diagnosis);
+          if (spec.nodeId === "scientific-notation" || mistake.id === "expression-left-unevaluated") {
+            expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          }
+          for (const canonical of canonicals) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+            ).toBe(false);
+          }
+        }
+        const twin = generateFreshTwin(problem, 61000 + seed * 13 + (spec.level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(spec.patternId);
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "arithmetic-next",
+      "arithmetic-sum",
+      "arithmetic-term",
+      "geometric-sum",
+      "geometric-term",
+      "sci-notation-decimal-power",
+      "sci-notation-expand",
+      "sci-notation-whole-power",
+    ]);
+  }, 20_000);
 
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);

@@ -129,12 +129,15 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$${coeff} \\times 10^{${exp}}$ shifts $${coeff}$ exactly $${exp}$ place${exp === 1 ? "" : "s"}.`,
           `The whole number is $${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${coeff}*10^${exp}`),
         {
           id: "shifted-one-extra-place",
           answer: String(val * 10),
-          diagnosis: `The decimal moved one place too far. $10^{${exp}}$ shifts $${coeff}$ exactly $${exp}$ place${exp === 1 ? "" : "s"}, which lands on $${val}$.`,
+          diagnosis:
+            "The decimal moved one place too far. Count the exponent on ten carefully so you shift only that many places to the right.",
         },
       ],
     );
@@ -160,17 +163,21 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `Start at $${mantissa}$ and shift the decimal $${exp}$ places right.`,
           `$${mantissa} \\times 10^{${exp}} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${mantissa}*10^${exp}`),
         {
           id: "shifted-one-extra-place",
           answer: String(val * 10),
-          diagnosis: `The decimal moved one place too far. $${exp}$ places to the right of $${mantissa}$ gives $${withCommas}$, not one place past that.`,
+          diagnosis:
+            "The decimal moved one place too far. Count the exponent on ten carefully so you shift only that many places to the right.",
         },
         {
           id: "shifted-one-fewer-place",
           answer: String(val / 10),
-          diagnosis: `The decimal stopped one place early. $${exp}$ places to the right of $${mantissa}$ gives $${withCommas}$.`,
+          diagnosis:
+            "The decimal stopped one place early. Count the exponent on ten carefully so you shift exactly that many places to the right.",
         },
       ],
     );

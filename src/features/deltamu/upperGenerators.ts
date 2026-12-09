@@ -1596,8 +1596,10 @@ export function createUpperGenerators(
               `There are $${n - 1}$ steps after the first term.`,
               `$${a} + ${n - 1} \\cdot ${d} = ${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${a}+(${n}-1)*${d}`),
             {
               id: "arithmetic-counted-n-steps",
               answer: String(a + n * d),
@@ -1628,8 +1630,10 @@ export function createUpperGenerators(
               `Multiply by $${r}$ a total of $${n - 1}$ times.`,
               `$${a} \\cdot ${r}^{${n - 1}} = ${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${a}*${r}^(${n}-1)`),
             {
               id: "geometric-extra-factor",
               answer: String(a * intPow(r, n)),
@@ -1659,8 +1663,10 @@ export function createUpperGenerators(
             `$2a + (n - 1)d = ${2 * a} + ${n - 1} \\cdot ${d} = ${2 * a + (n - 1) * d}$.`,
             `$S_{${n}} = \\dfrac{${n}}{2} \\cdot ${2 * a + (n - 1) * d} = ${answer}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${n}*(2*${a}+(${n}-1)*${d})/2`),
           {
             id: "series-last-term-only",
             answer: String(a + (n - 1) * d),

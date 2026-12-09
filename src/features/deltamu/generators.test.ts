@@ -2886,6 +2886,8 @@ describe("mastery difficulty ramps", () => {
       "pythagorean-theorem",
       "parallel-transversals",
       "similar-triangles",
+      "scientific-notation",
+      "sequences-series",
     ]);
     const mixedIntegerNodes = new Set([
       "derivatives-power-chain",
@@ -2956,7 +2958,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(29);
+    expect(otherNodes).toBe(27);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3142,6 +3144,185 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  }, 20_000);
+
+  it("requires an evaluated integer on scientific notation and sequences", () => {
+    function leadingZero(ans: string): string {
+      return `0${ans}`;
+    }
+
+    function scientificParts(prompt: string): { slip: string; expanded: string } {
+      const braced = prompt.match(/\$(\d+(?:\.\d+)?) \\times 10\^\{(\d+)\}/);
+      const plain = prompt.match(/\$(\d+(?:\.\d+)?) \\times 10\^(\d+)/);
+      const match = braced ?? plain;
+      expect(match, prompt).toBeTruthy();
+      const coeff = match?.[1] ?? "";
+      const exp = Number(match?.[2]);
+      return { slip: `${coeff}*10^${exp}`, expanded: `${coeff}*${10 ** exp}` };
+    }
+
+    function sequenceSlip(problem: GeneratedProblem): string {
+      if (problem.patternId === "arithmetic-next") {
+        const match = problem.prompt.match(/starts at \$(\d+)\$ and adds \$(\d+)\$/);
+        expect(match, problem.prompt).toBeTruthy();
+        return `${match?.[1]}+${match?.[2]}`;
+      }
+      if (problem.patternId === "geometric-sum") {
+        const match = problem.prompt.match(
+          /starts at \$(\d+)\$ and multiplies by \$2\$ each step\. What is the sum of the first \$(\d+)\$ terms\?/,
+        );
+        expect(match, problem.prompt).toBeTruthy();
+        return `${match?.[1]}*(2^${match?.[2]}-1)`;
+      }
+      if (problem.patternId === "arithmetic-term") {
+        const match = problem.prompt.match(
+          /starts at \$(\d+)\$ and adds \$(\d+)\$ each step\. What is the \$(\d+)\$th term\?/,
+        );
+        expect(match, problem.prompt).toBeTruthy();
+        return `${match?.[1]}+(${match?.[3]}-1)*${match?.[2]}`;
+      }
+      if (problem.patternId === "geometric-term") {
+        const match = problem.prompt.match(
+          /starts at \$(\d+)\$ and multiplies by \$(\d+)\$ each step\. What is the \$(\d+)\$th term\?/,
+        );
+        expect(match, problem.prompt).toBeTruthy();
+        return `${match?.[1]}*${match?.[2]}^(${match?.[3]}-1)`;
+      }
+      const match = problem.prompt.match(
+        /starts at \$(\d+)\$ with difference \$(\d+)\$\. What is the sum of the first \$(\d+)\$ terms\?/,
+      );
+      expect(problem.patternId, problem.prompt).toBe("arithmetic-sum");
+      expect(match, problem.prompt).toBeTruthy();
+      return `${match?.[3]}*(2*${match?.[1]}+(${match?.[3]}-1)*${match?.[2]})/2`;
+    }
+
+    const levels = [1, 2, 3, undefined] as const;
+    const specs = [
+      { nodeId: "scientific-notation", patternId: "sci-notation-whole-power", level: 1 as const },
+      { nodeId: "scientific-notation", patternId: "sci-notation-expand", level: 2 as const },
+      { nodeId: "scientific-notation", patternId: "sci-notation-expand", level: undefined },
+      { nodeId: "scientific-notation", patternId: "sci-notation-decimal-power", level: 3 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-next", level: 1 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-term", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-term", level: undefined },
+      { nodeId: "sequences-series", patternId: "geometric-term", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "geometric-term", level: undefined },
+      { nodeId: "sequences-series", patternId: "arithmetic-sum", level: 2 as const },
+      { nodeId: "sequences-series", patternId: "arithmetic-sum", level: undefined },
+      { nodeId: "sequences-series", patternId: "geometric-sum", level: 3 as const },
+    ];
+
+    for (const nodeId of ["scientific-notation", "sequences-series"] as const) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 8; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+          expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+          expect(describeExpectedFormat(problem), label).not.toMatch(/\d/);
+        }
+      }
+    }
+
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        seen.add(spec.patternId);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        if (spec.level === undefined) expect(problem, label).not.toHaveProperty("difficulty");
+        else expect(problem.difficulty, label).toBe(spec.level);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const ans = problem.answer;
+        const accepted = [ans, `(${ans})`, `x = ${ans}`, ...problem.acceptableAnswers];
+        const comma = Number(ans).toLocaleString("en-US");
+        if (comma !== ans) accepted.push(comma);
+        for (const attempt of accepted) {
+          expect(
+            checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${attempt}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+        }
+        const slip = problem.mistakePatterns?.[0];
+        expect(slip?.id, label).toBe("expression-left-unevaluated");
+        const expected =
+          spec.nodeId === "scientific-notation"
+            ? scientificParts(problem.prompt).slip
+            : sequenceSlip(problem);
+        expect(slip?.answer, label).toBe(expected);
+        expect(checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers), label).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        if (spec.nodeId === "scientific-notation") {
+          const expanded = scientificParts(problem.prompt).expanded;
+          for (const unfinished of [expanded, `${ans}.0`, leadingZero(ans)]) {
+            expect(
+              checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+              `${label} constrained ${unfinished}`,
+            ).toBe(false);
+            expect(
+              checkMathAnswer(unfinished, ans, problem.acceptableAnswers),
+              `${label} unconstrained ${unfinished}`,
+            ).toBe(true);
+          }
+        }
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          if (spec.nodeId === "scientific-notation") {
+            expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+            expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+            expectCleanMath(mistake.diagnosis);
+          }
+        }
+        const twin = generateFreshTwin(problem, 47000 + seed * 17 + (spec.level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(spec.patternId);
+      }
+    }
+
+    const legacy = generateProblem("scientific-notation", 3);
+    expect(legacy).not.toHaveProperty("difficulty");
+    expect(legacy.prompt).toContain("6.8 \\times 10^2");
+    expect(legacy.answer).toBe("680");
+    expect(legacy.patternId).toBe("sci-notation-expand");
+
+    const seven = generateProblem("scientific-notation", 1, 1, "sci-notation-whole-power");
+    expect(scientificParts(seven.prompt).expanded).toBe("7*10");
+    const ninety = generateProblem("scientific-notation", 4, 3, "sci-notation-decimal-power");
+    expect(scientificParts(ninety.prompt).expanded).toBe("9.3*10000");
+    expect(Number(ninety.answer).toLocaleString("en-US")).toBe("93,000");
+
+    expect([...seen].sort()).toEqual([
+      "arithmetic-next",
+      "arithmetic-sum",
+      "arithmetic-term",
+      "geometric-sum",
+      "geometric-term",
+      "sci-notation-decimal-power",
+      "sci-notation-expand",
+      "sci-notation-whole-power",
+    ]);
   }, 20_000);
 
   it("requires an evaluated integer on perimeter, angles, the Pythagorean theorem, transversals, and similar triangles", () => {
