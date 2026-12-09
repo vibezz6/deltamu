@@ -66,6 +66,15 @@ function distinctDigits(rng: Rng, count: number): number[] {
   return pool.slice(0, count);
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one integer.",
+  };
+}
+
 export function createFoundationsRamps(tools: FoundationsTools): FoundationsRampSet {
   const { gcd, lcm, randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
@@ -187,8 +196,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
             `$${a} \\times ${b}$ is $${a}$ added $${b}$ times.`,
             `$${a} \\times ${b} = ${prod}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}*${b}`),
           {
             id: "dropped-ones-partial",
             answer: String(a * (b - 1)),
@@ -213,8 +224,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Line the digits of $${a}$ above $${b}$.`,
           `$${a} - ${b} = ${diff}$ (check: $${diff} + ${b} = ${a}$).`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}-${b}`),
         {
           id: "regroup-off-by-ten",
           answer: String(diff + 10),
@@ -243,8 +256,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
             `$${a} \\times ${b - (b % 10)} = ${a * (b - (b % 10))}$ and $${a} \\times ${b % 10} = ${a * (b % 10)}$.`,
             `Add the partial products: $${prod}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}*${b}`),
           {
             id: "dropped-ones-partial",
             answer: String(partial),
@@ -275,8 +290,10 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Regroup: the ones column $${aOnes}$ cannot cover $${bOnes}$ without borrowing.`,
           `$${a} - ${b} = ${diff}$ (check: $${diff} + ${b} = ${a}$).`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}-${b}`),
         {
           id: "regroup-off-by-ten",
           answer: String(diff + 10),

@@ -888,10 +888,28 @@ describe("mastery difficulty ramps", () => {
               problem.prompt,
             ).toBe(true);
             for (const mistake of problem.mistakePatterns ?? []) {
-              expect(
-                checkMathAnswer(mistake.answer, problem.answer, problem.acceptableAnswers),
-                `${nodeId} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
-              ).toBe(false);
+              const equivalent = checkMathAnswer(
+                mistake.answer,
+                problem.answer,
+                problem.acceptableAnswers,
+              );
+              if (nodeId === "multi-digit-ops" && mistake.id === "expression-left-unevaluated") {
+                expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
+                expect(
+                  checkMathAnswer(
+                    mistake.answer,
+                    problem.answer,
+                    problem.acceptableAnswers,
+                    problem.formatConstraint,
+                  ),
+                  `${nodeId} ${mistake.answer}`,
+                ).toBe(false);
+              } else {
+                expect(
+                  equivalent,
+                  `${nodeId} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+                ).toBe(false);
+              }
             }
           }
         }
@@ -2698,7 +2716,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, and signed arithmetic", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, and multi-digit arithmetic", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2706,6 +2724,7 @@ describe("mastery difficulty ramps", () => {
       "limits-continuity",
       "exponents-roots",
       "signed-arithmetic",
+      "multi-digit-ops",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2721,7 +2740,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(52);
+    expect(otherNodes).toBe(51);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3006,6 +3025,67 @@ describe("mastery difficulty ramps", () => {
           );
         }
         const twin = generateFreshTwin(problem, 11000 + seed * 11 + (level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on every multi-digit-ops builder", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    for (const level of levels) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("multi-digit-ops", seed, level);
+        const label = `multi-digit-ops d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        if (level === 1) {
+          expect(["multi-digit-multiply-small", "multi-digit-subtract-small"], label).toContain(
+            problem.patternId,
+          );
+        }
+        if (level === 3) {
+          expect(["multi-digit-multiply-large", "multi-digit-subtract-regroup"], label).toContain(
+            problem.patternId,
+          );
+        }
+        if (level === 2 || level === undefined) {
+          expect(["multi-digit-multiply", "multi-digit-subtract"], label).toContain(problem.patternId);
+        }
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip, label).toBeTruthy();
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 13000 + seed * 11 + (level ?? 0));
         expect(twin.formatConstraint, label).toBe("evaluated-integer");
         expect(twin.patternId, label).toBe(problem.patternId);
         expect(twin.prompt, label).not.toBe(problem.prompt);
