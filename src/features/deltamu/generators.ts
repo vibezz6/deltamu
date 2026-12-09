@@ -1440,6 +1440,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$${pct}\\% = \\frac{${pct}}{100} = ${(pct / 100).toFixed(2)}$.`,
           `$${(pct / 100).toFixed(2)} \\times ${whole} = ${part}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: {
           kind: "tape-diagram",
           whole: String(whole),
@@ -1450,6 +1451,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         },
       },
       [
+        unevaluatedIntegerSlip(`(${pct}/100)*${whole}`),
         {
           id: "percent-as-multiplier",
           answer: String(pct * whole),
@@ -1484,8 +1486,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Discount amount $= ${disc}\\% \\text{ of } ${price} = ${discount}$.`,
           `Sale price $= ${price} - ${discount} = \\$${sale}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
       },
       [
+        unevaluatedDecimalSlip(`${price}-${discount}`),
         {
           id: "reported-discount-amount",
           answer: String(discount),
