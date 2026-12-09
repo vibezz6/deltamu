@@ -173,6 +173,24 @@ function expectCleanMath(text: string) {
   }
 }
 
+/** Drop dollar signs and spaces beside operators so `x < 3` and `x<3` compare as one expression. */
+function normalizeMentorText(text: string): string {
+  return text
+    .replace(/\$/g, "")
+    .replace(/\s*([=+\-*/<>≤≥])\s*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function mentorTextReveals(diagnosis: string, canonical: string): boolean {
+  const needle = normalizeMentorText(canonical);
+  if (!needle) return false;
+  const haystack = normalizeMentorText(diagnosis);
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![0-9a-z])${escaped}(?![0-9a-z])`, "i").test(haystack);
+}
+
 function findMistake(nodeId: string, mistakeId: string): {
   problem: GeneratedProblem;
   mistake: MistakePattern;
@@ -1095,6 +1113,54 @@ describe("mentor mistake diagnosis", () => {
     expect([...(seen.get("2") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
     expect([...(seen.get("omitted") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
   }, 30_000);
+
+  it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
+    const specs = [
+      { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
+      { nodeId: "angles-triangles", level: 1 as const, patternId: "angle-complement" },
+      { nodeId: "angles-triangles", level: 3 as const, patternId: "triangle-exterior-angle" },
+      { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "product-rule-point" },
+      { nodeId: "derivatives-power-chain", level: 3 as const, patternId: "quotient-rule-point" },
+      { nodeId: "definite-integrals", level: 3 as const, patternId: "u-sub-linear" },
+      { nodeId: "derivatives-power-chain", level: 2 as const, patternId: "difference-quotient" },
+      { nodeId: "sequences-series", level: 1 as const, patternId: "arithmetic-next" },
+      { nodeId: "sequences-series", level: 3 as const, patternId: "geometric-sum" },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips.length, label).toBeGreaterThan(0);
+        const canonicals = [problem.answer, ...problem.acceptableAnswers];
+        for (const mistake of slips) {
+          if (spec.patternId === "difference-quotient") {
+            expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          }
+          expectCleanMath(mistake.diagnosis);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          expect(
+            checkMathAnswer(
+              mistake.answer,
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            `${label} ${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
+          ).toBe(false);
+          for (const canonical of canonicals) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  });
 
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);

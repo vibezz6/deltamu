@@ -531,7 +531,7 @@ export function createUpperGenerators(
         {
           id: "product-dropped-a-constant",
           answer: String(2 * at + left),
-          diagnosis: `Each factor contributes a constant. Dropping $${right}$ leaves the derivative short of $${slope}$.`,
+          diagnosis: `Each factor contributes its constant term under the product rule. Keep both constants when adding the two product-rule terms before substituting.`,
         },
         {
           id: "product-evaluated-original",
@@ -568,12 +568,12 @@ export function createUpperGenerators(
         {
           id: "quotient-forgot-square",
           answer: unsquared,
-          diagnosis: `The denominator of the quotient rule is squared. At $x = ${at}$ that denominator is $${den}$, so $f'(${at}) = ${answer}$.`,
+          diagnosis: `The denominator of the quotient rule must be squared before substituting. Recompute the fraction with the squared denominator at $x = ${at}$.`,
         },
         {
           id: "quotient-flipped",
           answer: flipped,
-          diagnosis: `That swaps the numerator and the denominator. The derivative is $${answer}$.`,
+          diagnosis: `The numerator and denominator were swapped. Keep the constant gap on top and the squared denominator on the bottom.`,
         },
       ],
     );
@@ -992,12 +992,12 @@ export function createUpperGenerators(
         {
           id: "u-sub-forgot-lower",
           answer: upperOnly,
-          diagnosis: `That evaluates the antiderivative at the upper limit only. Subtract the value at $u = 1$, which leaves $${answer}$.`,
+          diagnosis: `That evaluates the antiderivative at the upper limit only. Subtract the antiderivative evaluated at the lower bound $u = 1$ as well.`,
         },
         {
           id: "u-sub-evaluated-integrand",
           answer: String(atBound),
-          diagnosis: `That is the integrand at $x = ${b}$, not the accumulated area. The substitution gives $${answer}$.`,
+          diagnosis: `That evaluates the integrand itself at the upper bound instead of integrating. Apply $u = x^2 + 1$, take the antiderivative, and subtract the bounds.`,
         },
       ],
     );
@@ -2648,12 +2648,12 @@ export function buildDifferenceQuotient(rng: Rng): ProblemDraft {
       {
         id: "linear-kept-factor-h",
         answer: keptH,
-        diagnosis: `The factor of $h$ was left on the constant. After subtracting, the numerator is $${m}h$, and dividing by $h$ cancels that factor, leaving $${m}$.`,
+        diagnosis: `The factor of $h$ was left on the constant. After subtracting $f(x)$, divide the numerator by $h$ so that factor cancels cleanly.`,
       },
       {
         id: "linear-reported-original",
         answer: original,
-        diagnosis: `That is $f(x) = ${m}x + ${b}$, the original line. The difference quotient subtracts $f(x)$ from $f(x+h)$ and then divides by $h$.`,
+        diagnosis: `That is the original linear function $f(x)$, not the difference quotient. Subtract $f(x)$ from $f(x+h)$ and then divide by $h$.`,
       },
     ];
     return {
@@ -2684,7 +2684,7 @@ export function buildDifferenceQuotient(rng: Rng): ProblemDraft {
     {
       id: "quadratic-dropped-h",
       answer: dropped,
-      diagnosis: `Expanding $(x+h)^2$ produces a leftover $h$. Dropping that term leaves $${dropped}$, but canceling the denominator still leaves $${answer}$.`,
+      diagnosis: `Expanding $(x+h)^2$ produces an $h^2$ term in the numerator. Dividing every term by $h$ still leaves one $+h$ term in the simplified quotient.`,
     },
     {
       id: "quadratic-undivided-numerator",

@@ -250,6 +250,33 @@ async function readExactTrig(page: Page): Promise<{ unfinished: string; simplifi
   return { unfinished, simplified };
 }
 
+/** Warm-up inequality prompts ask for x < bound from ax < rhs. */
+async function readPositiveInequality(page: Page): Promise<{ bound: number; flipped: string; solution: string }> {
+  const text = await promptText(page);
+  if (!/inequality/i.test(text)) throw new Error(`Expected an inequality prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)x\s*<\s*(\d+)/);
+  if (!match) throw new Error(`Unparsed positive inequality: ${source}`);
+  const a = Number(match[1]);
+  const rhs = Number(match[2]);
+  if (a === 0 || rhs % a !== 0) throw new Error(`Non-integer bound: ${source}`);
+  const bound = rhs / a;
+  return { bound, flipped: `x > ${bound}`, solution: `x < ${bound}` };
+}
+
+/** Warm-up angle prompts ask for the complement of a given degree measure. */
+async function readComplementAngle(page: Page): Promise<{ supplement: string; complement: number }> {
+  const text = await promptText(page);
+  if (!/complement/i.test(text)) throw new Error(`Expected a complement prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)\s*\^(?:\{\s*\\circ\s*\}|\\circ)/);
+  if (!match) throw new Error(`Unparsed complement prompt: ${source}`);
+  const given = Number(match[1]);
+  return { supplement: String(180 - given), complement: 90 - given };
+}
+
 /** Warm-up composition prompts ask for f(x) = x + a and g(x) = x + b. */
 async function readShiftComposition(page: Page): Promise<string> {
   const text = await promptText(page);
@@ -4599,6 +4626,66 @@ test.describe("DeltaMu core UI", () => {
       await retry.fill(twin.simplified);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("mentor slips stay non-spoiling for inequalities and complements at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/linear-inequalities");
+      await page.getByRole("button", { name: "Start Mastery Practice", exact: true }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+      const inequality = await readPositiveInequality(page);
+      const inequalityInput = page.getByRole("textbox", { name: "Answer input" });
+      await inequalityInput.fill(inequality.flipped);
+      await inequalityInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const inequalityNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(inequalityNote).toBeVisible();
+      const inequalityText = await inequalityNote.innerText();
+      expect(inequalityText).not.toMatch(/so the solution is/i);
+      expect(inequalityText).not.toContain(inequality.solution);
+      expect(inequalityText.replace(/\s+/g, "")).not.toContain(`x<${inequality.bound}`);
+      await assertClean(size);
+
+      await page.goto("/session/angles-triangles");
+      await page.getByRole("button", { name: "Start Mastery Practice", exact: true }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+
+      const angle = await readComplementAngle(page);
+      const angleInput = page.getByRole("textbox", { name: "Answer input" });
+      await angleInput.fill(angle.supplement);
+      await angleInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const angleNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(angleNote).toBeVisible();
+      const angleText = await angleNote.innerText();
+      expect(angleText).toMatch(/supplement/i);
+      expect(angleText).toContain("90");
+      expect(angleText).not.toMatch(new RegExp(`(?<!\\d)${angle.complement}(?!\\d)`));
       await assertClean(size);
     }
 

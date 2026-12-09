@@ -214,7 +214,7 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
         {
           id: "used-the-supplement",
           answer: String(180 - given),
-          diagnosis: `The angle was subtracted from $180^\\circ$, which is the supplement. A complement subtracts from $90^\\circ$: $90 - ${given} = ${complement}$.`,
+          diagnosis: `The angle was subtracted from $180^\\circ$, which gives the supplement. A complement subtracts the given angle from $90^\\circ$ instead.`,
         },
       ],
     );
@@ -261,12 +261,12 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
         {
           id: "reported-third-interior",
           answer: String(third),
-          diagnosis: `That is the third interior angle, $180 - ${exterior} = ${third}$. The exterior angle at that vertex equals the two remote interiors: $${a} + ${b} = ${exterior}$.`,
+          diagnosis: `That is the third interior angle inside the triangle. The exterior angle at that vertex equals the sum of the two remote interior angles.`,
         },
         {
           id: "copied-one-interior",
           answer: String(a),
-          diagnosis: `One remote interior was copied. The exterior angle is their sum: $${a} + ${b} = ${exterior}$.`,
+          diagnosis: `Only one remote interior angle was used. The exterior angle at the third vertex equals the sum of both remote interior angles.`,
         },
       ],
     );
