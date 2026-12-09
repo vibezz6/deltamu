@@ -2119,8 +2119,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `Area $= ${area}\\text{ cm}^2$.`,
           ],
           diagram: { kind: "rectangle", w: l, h: w },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${l}*${w}`),
           {
             id: "perimeter-instead-of-area",
             answer: perimeter,
@@ -2148,8 +2150,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$A = ${b / 2} \\times ${h} = ${area}$.`,
         ],
         diagram: { kind: "triangle", sides: { base: String(b) }, altitude: String(h) },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${b}*${h}/2`),
         {
           id: "forgot-triangle-half",
           answer: fullRectangle,
@@ -2254,8 +2258,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Third angle $= 180 - ${a1 + a2} = ${a3}^\\circ$.`,
         ],
         diagram: { kind: "triangle", angles: { left: `${a1}°`, right: `${a2}°`, top: "?" } },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`180-${a1}-${a2}`),
         {
           id: "full-turn-instead-of-triangle",
           answer: fullTurn,
@@ -2298,8 +2304,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             opposite: String(b),
             hypotenuse: "?",
           },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`sqrt(${a}*${a}+${b}*${b})`),
           {
             id: "added-legs",
             answer: addedLegs,
@@ -2329,8 +2337,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           opposite: "?",
           hypotenuse: String(c),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${c}*${c}-${a}*${a})`),
         {
           id: "subtracted-lengths",
           answer: subtracted,

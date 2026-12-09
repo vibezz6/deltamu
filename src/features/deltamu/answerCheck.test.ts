@@ -430,6 +430,18 @@ describe("checkMathAnswer", () => {
       ["n=6", "6"],
       ["(x = 6)", "6"],
       ["\\left(28\\right)", "28"],
+      ["115°", "115"],
+      ["(115)°", "115"],
+      ["(115°)", "115"],
+      ["72 degrees", "72"],
+      ["72 deg", "72"],
+      ["(72 degrees)", "72"],
+      ["48 cm^2", "48"],
+      ["(48 cm^2)", "48"],
+      ["x = 72°", "72"],
+      ["(x = 72°)", "72"],
+      ["c = 5", "5"],
+      ["b = 13", "13"],
     ] as const;
     for (const [input, canonical] of accepted) {
       expect(checkMathAnswer(input, canonical, [], "evaluated-integer"), input).toBe(true);
@@ -446,10 +458,28 @@ describe("checkMathAnswer", () => {
       ["028", "28"],
       ["((28))", "28"],
       ["x^6", "x^6"],
+      ["180-65°", "115"],
+      ["(180-65)°", "115"],
+      ["90-25 degrees", "65"],
+      ["12*4 cm^2", "48"],
+      ["sqrt(25)", "5"],
+      ["c = sqrt(25)", "5"],
+      ["4*4*4", "64"],
     ] as const;
     for (const [input, canonical] of rejected) {
       expect(checkMathAnswer(input, canonical, [], "evaluated-integer"), input).toBe(false);
       expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+
+    const unfinishedWraps = [
+      ["cm = 48", "48"],
+      ["side = 48", "48"],
+      ["((115°))", "115"],
+      ["(180-65°)", "115"],
+      ["(12*4 cm^2)", "48"],
+    ] as const;
+    for (const [input, canonical] of unfinishedWraps) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-integer"), input).toBe(false);
     }
   });
 
