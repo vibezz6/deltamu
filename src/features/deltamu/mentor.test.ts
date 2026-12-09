@@ -1135,6 +1135,127 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated integer on signed arithmetic and keeps the sign slips", () => {
+    function leadingZero(ans: string): string {
+      return ans.startsWith("-") ? `-0${ans.slice(1)}` : `0${ans}`;
+    }
+
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      for (const accepted of [ans, `(${ans})`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, leadingZero(ans), `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        expect(diagnoseMistake(problem, slip.answer)?.patternId, slip.id).toBe(slip.id);
+      }
+      const twin = generateFreshTwin(problem, 11100 + expressions.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const warm = generateProblem("signed-arithmetic", seed, 1);
+      const warmParts = warm.prompt.match(/^Evaluate \$(\d+) \+ \(-(\d+)\)\$\.$/);
+      expect(warm.patternId).toBe("add-a-negative");
+      expect(warm.difficulty).toBe(1);
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const warmA = Number(warmParts?.[1]);
+      const warmB = Number(warmParts?.[2]);
+      expect(warm.answer).toBe(String(warmA - warmB));
+      expectEvaluatedInteger(
+        warm,
+        [`${warmA}+(-${warmB})`, `${warmA}-${warmB}`],
+        [{ id: "added-the-absolute-value", answer: String(warmA + warmB) }],
+      );
+
+      const subtract = generateProblem("signed-arithmetic", seed, 2, "subtract-negative");
+      const subtractParts = subtract.prompt.match(/^Evaluate \$(-?\d+) - \(-(\d+)\)\$\.$/);
+      expect(subtract.patternId).toBe("subtract-negative");
+      expect(subtract.difficulty).toBe(2);
+      expect(subtractParts, subtract.prompt).toBeTruthy();
+      const subA = Number(subtractParts?.[1]);
+      const subB = Number(subtractParts?.[2]);
+      expect(subtract.answer).toBe(String(subA + subB));
+      expectEvaluatedInteger(
+        subtract,
+        [`${subA}-(-${subB})`, `${subA}+${subB}`],
+        [{ id: "subtracted-the-positive", answer: String(subA - subB) }],
+      );
+
+      const productMinus = generateProblem("signed-arithmetic", seed, 2, "negative-product-minus");
+      const productParts = productMinus.prompt.match(
+        /^Evaluate \$\((-?\d+)\) \\times \((-?\d+)\) - (\d+)\$\.$/,
+      );
+      expect(productMinus.patternId).toBe("negative-product-minus");
+      expect(productMinus.difficulty).toBe(2);
+      expect(productParts, productMinus.prompt).toBeTruthy();
+      const prodA = Number(productParts?.[1]);
+      const prodB = Number(productParts?.[2]);
+      const prodC = Number(productParts?.[3]);
+      const product = prodA * prodB;
+      expect(productMinus.answer).toBe(String(product - prodC));
+      expectEvaluatedInteger(
+        productMinus,
+        [`(${prodA})*(${prodB})-${prodC}`, `${product}-${prodC}`],
+        [{ id: "same-signs-as-negative", answer: String(-product - prodC) }],
+      );
+
+      const mastery = generateProblem("signed-arithmetic", seed, 3);
+      const masteryParts = mastery.prompt.match(
+        /^Evaluate \$\(-(\d+)\) \\times \(-(\d+)\) - \(-(\d+)\)\$\.$/,
+      );
+      expect(mastery.patternId).toBe("negative-product-minus-negative");
+      expect(mastery.difficulty).toBe(3);
+      expect(masteryParts, mastery.prompt).toBeTruthy();
+      const mastA = Number(masteryParts?.[1]);
+      const mastB = Number(masteryParts?.[2]);
+      const mastC = Number(masteryParts?.[3]);
+      const mastProduct = mastA * mastB;
+      expect(mastery.answer).toBe(String(mastProduct + mastC));
+      const kept = [
+        { id: "subtracted-instead-of-adding-negative", answer: String(mastProduct - mastC) },
+      ];
+      if (mastProduct !== mastC) {
+        kept.push({ id: "same-signs-as-negative", answer: String(-mastProduct + mastC) });
+      }
+      expectEvaluatedInteger(
+        mastery,
+        [`(-${mastA})*(-${mastB})-(-${mastC})`, `${mastProduct}+${mastC}`],
+        kept,
+      );
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
