@@ -181,6 +181,22 @@ async function readLimitPolynomialWarmup(page: Page): Promise<{ unfinished: stri
   return { unfinished: `${m}*${a}+${b}`, simplified: String(m * a + b) };
 }
 
+/** Warm-up one-step prompts ask for x in x − b = rhs. The unfinished sum is rhs + b. */
+async function readOneStepSubtractWarmup(
+  page: Page,
+): Promise<{ unfinished: string; equation: string; answer: string; b: number; rhs: number }> {
+  const text = await promptText(page);
+  if (!/Solve for/i.test(text)) throw new Error(`Expected a one-step prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/x\s*-\s*(\d+)\s*=\s*(\d+)/);
+  if (!match?.[1] || !match[2]) throw new Error(`Unparsed one-step subtract: ${source}`);
+  const b = Number(match[1]);
+  const rhs = Number(match[2]);
+  const answer = String(rhs + b);
+  return { unfinished: `${rhs}+${b}`, equation: `x = ${answer}`, answer, b, rhs };
+}
+
 /** Warm-up order-of-ops prompts ask for the value of a + b × c. */
 async function readOrderOfOpsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4781,6 +4797,62 @@ test.describe("DeltaMu core UI", () => {
       const twin = await readOrderOfOpsWarmup(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("one-step equation warm-up rejects an unevaluated sum at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/one-step-equations");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const first = await readOneStepSubtractWarmup(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/not finished yet/i);
+      const noteText = await note.innerText();
+      expect(noteText).not.toMatch(/\d/);
+      expect(noteText).not.toContain(first.answer);
+      expect(noteText.replace(/\s+/g, "")).not.toContain(`${first.rhs}+${first.b}`);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twin = await readOneStepSubtractWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.equation);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
