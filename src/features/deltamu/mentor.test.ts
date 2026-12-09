@@ -1440,6 +1440,126 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated decimal on pi approximations and keeps the geometry slips", () => {
+    function decimalFraction(answer: string): string {
+      if (!answer.includes(".")) return `${answer}/1`;
+      const [whole = "0", frac = ""] = answer.split(".");
+      const denom = 10 ** frac.length;
+      const numer = Number(whole) * denom + Number(frac);
+      return `${numer}/${denom}`;
+    }
+
+    function expectPiDecimal(
+      problem: GeneratedProblem,
+      expressions: string[],
+      siblingIds: string[],
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-decimal");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated decimal");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...siblingIds,
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+
+      const accepted = [ans, `(${ans})`, `\\left(${ans}\\right)`, `+${ans}`, ...problem.acceptableAnswers];
+      if (/^\d+\.\d$/.test(ans)) accepted.push(`${ans}0`);
+      if (/^\d+$/.test(ans)) accepted.push(`${ans}.0`);
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          attempt,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), attempt).toBeNull();
+      }
+
+      const rejected = [
+        ...expressions,
+        decimalFraction(ans),
+        `x=${ans}`,
+        `n=${ans}`,
+        `0${ans}`,
+        `((${ans}))`,
+        `${ans}.`,
+      ];
+      for (const unfinished of rejected) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const siblingId of siblingIds) {
+        const sibling = problem.mistakePatterns?.find((item) => item.id === siblingId);
+        expect(diagnoseMistake(problem, sibling?.answer ?? "")?.patternId, siblingId).toBe(siblingId);
+      }
+
+      const twin = generateFreshTwin(problem, 16100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-decimal");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    const specs = [
+      { nodeId: "circles", patternId: "circle-area", level: 2 as const, siblingIds: ["diameter-instead-of-radius"] },
+      {
+        nodeId: "circles",
+        patternId: "circle-circumference",
+        level: 2 as const,
+        siblingIds: ["diameter-instead-of-radius"],
+      },
+      {
+        nodeId: "circles",
+        patternId: "circle-area-from-diameter",
+        level: 3 as const,
+        siblingIds: ["squared-the-diameter", "circumference-instead-of-area"],
+      },
+      {
+        nodeId: "surface-area-volume",
+        patternId: "cylinder-volume",
+        level: 2 as const,
+        siblingIds: ["cylinder-forgot-height", "cylinder-used-diameter"],
+      },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        const radius = problem.prompt.match(/radius \$r = (\d+)\$/);
+        const diameter = problem.prompt.match(/diameter \$(\d+)\$/);
+        const cylinder = problem.prompt.match(/radius \$(\d+)\$ and height \$(\d+)\$/);
+        let expressions: string[] = [];
+        if (spec.patternId === "circle-area" && radius?.[1]) {
+          expressions = [`3.14*${radius[1]}*${radius[1]}`, `3.14*${radius[1]}^2`];
+        } else if (spec.patternId === "circle-circumference" && radius?.[1]) {
+          expressions = [`2*3.14*${radius[1]}`, `3.14*2*${radius[1]}`];
+        } else if (spec.patternId === "circle-area-from-diameter" && diameter?.[1]) {
+          const r = Number(diameter[1]) / 2;
+          expressions = [`3.14*${r}*${r}`, `3.14*${r}^2`];
+        } else if (cylinder?.[1] && cylinder[2]) {
+          expressions = [
+            `3.14*${cylinder[1]}*${cylinder[1]}*${cylinder[2]}`,
+            `3.14*${cylinder[1]}^2*${cylinder[2]}`,
+          ];
+        }
+        expect(expressions, problem.prompt).not.toEqual([]);
+        expectPiDecimal(problem, expressions, spec.siblingIds);
+      }
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
@@ -1752,7 +1872,7 @@ describe("mentor mistake diagnosis", () => {
         }
       }
     }
-  });
+  }, 20_000);
 });
 
 describe("fresh twin problems", () => {

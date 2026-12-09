@@ -3102,20 +3102,35 @@ describe("mastery difficulty ramps", () => {
   it("requires an evaluated decimal on every decimal-place-ops builder", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const levels = [1, 2, 3, undefined] as const;
+    const evaluatedDecimalPatterns = new Set([
+      "decimal-add-tenths",
+      "decimal-align-add",
+      "decimal-place-multiply",
+      "decimal-multiply-places",
+      "circle-area",
+      "circle-circumference",
+      "circle-area-from-diameter",
+      "cylinder-volume",
+    ]);
+    const nodesWithEvaluatedDecimal = new Set([
+      "decimal-place-ops",
+      "circles",
+      "surface-area-volume",
+    ]);
     let otherNodes = 0;
     for (const node of KNOWLEDGE_GRAPH) {
       for (const level of levels) {
         const other = generateProblem(node.id, 19, level);
-        const label = `${node.id} d${level ?? "omitted"}`;
-        if (node.id === "decimal-place-ops") {
+        const label = `${node.id} d${level ?? "omitted"} ${other.patternId}`;
+        if (evaluatedDecimalPatterns.has(other.patternId ?? "")) {
           expect(other.formatConstraint, label).toBe("evaluated-decimal");
-          continue;
+        } else {
+          expect(other.formatConstraint, label).not.toBe("evaluated-decimal");
         }
-        expect(other.formatConstraint, label).not.toBe("evaluated-decimal");
       }
-      if (node.id !== "decimal-place-ops") otherNodes += 1;
+      if (!nodesWithEvaluatedDecimal.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(56);
+    expect(otherNodes).toBe(54);
 
     const coreByLevel = new Map<string, Set<string>>();
     for (const level of levels) {
@@ -3178,6 +3193,96 @@ describe("mastery difficulty ramps", () => {
       "decimal-align-add",
       "decimal-place-multiply",
     ]);
+  }, 20_000);
+
+  it("requires an evaluated decimal on every pi approximation builder", () => {
+    function productFromPrompt(patternId: string, prompt: string): string {
+      if (patternId === "circle-area" || patternId === "circle-circumference") {
+        const radius = prompt.match(/radius \$r = (\d+)\$/);
+        expect(radius, prompt).toBeTruthy();
+        const r = radius?.[1];
+        return patternId === "circle-area" ? `3.14*${r}*${r}` : `2*3.14*${r}`;
+      }
+      if (patternId === "circle-area-from-diameter") {
+        const diameter = prompt.match(/diameter \$(\d+)\$/);
+        expect(diameter, prompt).toBeTruthy();
+        const radius = Number(diameter?.[1]) / 2;
+        return `3.14*${radius}*${radius}`;
+      }
+      const cylinder = prompt.match(/radius \$(\d+)\$ and height \$(\d+)\$/);
+      expect(cylinder, prompt).toBeTruthy();
+      return `3.14*${cylinder?.[1]}*${cylinder?.[1]}*${cylinder?.[2]}`;
+    }
+
+    const specs = [
+      { nodeId: "circles", patternId: "circle-area", levels: [2, undefined] as const },
+      { nodeId: "circles", patternId: "circle-circumference", levels: [2, undefined] as const },
+      { nodeId: "circles", patternId: "circle-area-from-diameter", levels: [3] as const },
+      { nodeId: "surface-area-volume", patternId: "cylinder-volume", levels: [2, undefined] as const },
+    ];
+    for (const spec of specs) {
+      for (const level of spec.levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(spec.nodeId, seed, level, spec.patternId);
+          const label = `${spec.patternId} d${level ?? "omitted"} seed ${seed}`;
+          expect(problem.patternId, label).toBe(spec.patternId);
+          expect(problem.formatConstraint, label).toBe("evaluated-decimal");
+          const cue = describeExpectedFormat(problem);
+          expect(cue, label).toBe("Format: evaluated decimal");
+          expect(cue, label).not.toMatch(/\d/);
+          const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+          expect(slip?.answer, label).toBe(productFromPrompt(spec.patternId, problem.prompt));
+          expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+          expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+          expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+          expectCleanMath(slip?.diagnosis ?? "");
+          expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+            true,
+          );
+          expect(
+            checkMathAnswer(
+              slip?.answer ?? "",
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            label,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "expression-left-unevaluated",
+          );
+          const siblings = (problem.mistakePatterns ?? []).filter(
+            (item) => item.id !== "expression-left-unevaluated",
+          );
+          expect(siblings.length, label).toBeGreaterThan(0);
+          for (const mistake of siblings) {
+            expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+          }
+          const twin = generateFreshTwin(problem, 15000 + seed * 11 + (level ?? 0));
+          expect(twin.formatConstraint, label).toBe("evaluated-decimal");
+          expect(twin.patternId, label).toBe(problem.patternId);
+          expect(twin.prompt, label).not.toBe(problem.prompt);
+        }
+      }
+    }
+
+    const plain = [
+      { nodeId: "circles", patternId: "circle-diameter", level: 1 as const },
+      { nodeId: "surface-area-volume", patternId: "cube-volume", level: 1 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-volume", level: 2 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-surface-area", level: 2 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-missing-height", level: 3 as const },
+    ];
+    for (const spec of plain) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBeUndefined();
+      }
+    }
   }, 20_000);
 
   it("requires a factored product on every factoring-quadratics builder", () => {

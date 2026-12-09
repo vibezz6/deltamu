@@ -38,6 +38,15 @@ function times314(units: number): string {
   return fromHundredths(314 * units);
 }
 
+function unevaluatedDecimalSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one decimal.",
+  };
+}
+
 export function createGeometryRamps(tools: GeometryTools): Record<string, GeometryRamp> {
   const { randInt, pick, makeChoices, attachMentor, formatFrac } = tools;
 
@@ -176,8 +185,10 @@ export function createGeometryRamps(tools: GeometryTools): Record<string, Geomet
           `$A = 3.14 \\times ${radius}^2 = 3.14 \\times ${radius * radius} = ${ans}$.`,
         ],
         diagram: { kind: "circle", radius, highlight: "diameter", label: `d = ${diameter}` },
+        formatConstraint: "evaluated-decimal",
       },
       [
+        unevaluatedDecimalSlip(`3.14*${radius}*${radius}`),
         {
           id: "squared-the-diameter",
           answer: usedDiameter,

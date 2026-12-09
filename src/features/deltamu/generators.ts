@@ -2099,8 +2099,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `$A = 3.14 \\times ${r * r} = ${area}$.`,
           ],
           diagram: { kind: "circle", radius: r, label: "area" },
+          formatConstraint: "evaluated-decimal",
         },
         [
+          unevaluatedDecimalSlip(`3.14*${r}*${r}`),
           {
             id: "diameter-instead-of-radius",
             answer: usedDiameter,
@@ -2115,6 +2117,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     const areaValue = Number((3.14 * r * r).toFixed(2));
     const diameterAnswer = String(usedDiameter);
     const diameterMistakes: MistakePattern[] = [
+      unevaluatedDecimalSlip(`2*3.14*${r}`),
       {
         id: "diameter-instead-of-radius",
         answer: diameterAnswer,
@@ -2138,6 +2141,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$C = 3.14 \\times ${2 * r} = ${circ}$.`,
         ],
         diagram: { kind: "circle", radius: r, highlight: "arc", label: "circumference" },
+        formatConstraint: "evaluated-decimal",
       },
       diameterMistakes,
     );
