@@ -17,18 +17,18 @@ export function ReviewQueueClient() {
   return (
     <section
       aria-labelledby="deltamu-review-heading"
-      className="mb-8 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
+      className="mb-8 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="prep-meta">DeltaMu · FSRS Spaced Review</p>
-          <h1 id="deltamu-review-heading" className="mt-1 text-2xl font-semibold text-[var(--ink)]">
+          <h1 id="deltamu-review-heading" className="tabular mt-1.5 text-2xl font-semibold text-[var(--ink)]">
             {due.length > 0
               ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
               : "Memory Queue Caught Up"}
           </h1>
           {due.length > 0 ? (
-            <p className="mt-1 text-sm text-[var(--muted)]">
+            <p className="tabular mt-1 text-sm text-[var(--muted)]">
               Due now · {formatQueueMinutes(summary.sittingMinutes)}
             </p>
           ) : null}
@@ -40,7 +40,7 @@ export function ReviewQueueClient() {
                 ? "/session/review"
                 : `/session/${due[0]!.node.id}?mode=review`
             }
-            className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />
             <span>{due.length >= 2 ? "Start Interleaved Review" : "Review Next"}</span>
@@ -48,25 +48,30 @@ export function ReviewQueueClient() {
         ) : null}
       </div>
 
-      {summary.openSlipCount > 0 ? (
-        <p className="mt-3 text-sm text-[var(--muted)]">
-          <Link href="/session/slips" className="font-medium text-[var(--accent)] underline">
-            Repair slips
-          </Link>
-        </p>
-      ) : null}
-
-      {due.length > 0 ? (
-        <p className="mt-3 text-sm text-[var(--muted)]">
-          <Link href="/today" className="font-medium text-[var(--accent)] underline">
-            Today&rsquo;s Feed
-          </Link>
-        </p>
+      {summary.openSlipCount > 0 || due.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {summary.openSlipCount > 0 ? (
+            <Link
+              href="/session/slips"
+              className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)]"
+            >
+              Repair slips
+            </Link>
+          ) : null}
+          {due.length > 0 ? (
+            <Link
+              href="/today"
+              className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            >
+              Today&rsquo;s Feed
+            </Link>
+          ) : null}
+        </div>
       ) : null}
 
       {due.length === 0 ? (
         <div className="mt-4 flex items-center gap-2.5 text-sm text-[var(--muted)]">
-          <CheckCircle2 className="h-4 w-4 text-[var(--ok)]" aria-hidden />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
           <span>
             No mastered math concepts are decaying yet. Keep advancing in{" "}
             <Link href="/today" className="font-medium text-[var(--accent)] underline">
@@ -91,11 +96,11 @@ export function ReviewQueueClient() {
                   <p className="break-words text-sm font-semibold text-[var(--ink)]">
                     {item.node.title}
                   </p>
-                  <p className="mt-0.5 break-words font-mono text-xs text-[var(--muted)]">
+                  <p className="tabular mt-0.5 break-words font-mono text-xs text-[var(--muted)]">
                     {DOMAIN_LABELS[item.node.domain]} · Retention ~
                     {Math.round(item.retrievability * 100)}%
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                  <p className="tabular mt-0.5 font-mono text-xs text-[var(--muted)]">
                     Due now · {formatQueueMinutes(3)}
                   </p>
                 </div>
@@ -118,7 +123,7 @@ export function ReviewQueueClient() {
                 >
                   <div className="min-w-0">
                     <p className="break-words text-sm font-semibold text-[var(--ink)]">{item.title}</p>
-                    <p className="mt-0.5 font-mono text-xs text-[var(--muted)]">
+                    <p className="tabular mt-0.5 font-mono text-xs text-[var(--muted)]">
                       Upcoming · {formatQueueMinutes(3)}
                     </p>
                   </div>

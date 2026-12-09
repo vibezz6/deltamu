@@ -6620,4 +6620,58 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Today Study Desk surfaces #1 Start Next above the fold and Review keeps >=40px mobile targets", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    const now = Date.now();
+    const DAY = 86_400_000;
+    await page.addInitScript(({ seeded }) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(seeded));
+    }, {
+      seeded: {
+        version: 1,
+        dailyGoalXp: 50,
+        diagnosticCompletedAt: now - 3 * DAY,
+        mastery: {
+          "place-value": { nodeId: "place-value", status: "mastered", masteryScore: 100, stabilityDays: 2, reps: 3, lapses: 0, lastReviewedAt: now - 3 * DAY, dueAt: now - 3_600_000, avgResponseMs: 9000, updatedAt: now - DAY, everMastered: true },
+          "multi-digit-ops": { nodeId: "multi-digit-ops", status: "mastered", masteryScore: 100, stabilityDays: 2, reps: 3, lapses: 0, lastReviewedAt: now - 3 * DAY, dueAt: now - 3_600_000, avgResponseMs: 9000, updatedAt: now - DAY, everMastered: true },
+        },
+        events: [],
+        mistakeHistory: [{ patternId: "tens-ones", nodeId: "place-value", diagnosis: "Check place value.", count: 1, lastSeenAt: now - 3_600_000 }],
+        updatedAt: now - 3_600_000,
+      },
+    });
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/today");
+      const primary = page.getByRole("link", { name: /Start Next/ }).first();
+      await expect(primary).toBeVisible();
+      const box = await primary.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+      const goal50 = page.getByRole("radio", { name: "50" });
+      const goalBox = await goal50.boundingBox();
+      expect(goalBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    }
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/review");
+    const reviewCta = await page.getByRole("link", { name: "Start Interleaved Review" }).boundingBox();
+    const slipsLink = await page.getByRole("link", { name: "Repair slips" }).boundingBox();
+    const todayLink = await page.getByRole("link", { name: /Today.s Feed/ }).boundingBox();
+    expect(reviewCta?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(slipsLink?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(todayLink?.height ?? 0).toBeGreaterThanOrEqual(40);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

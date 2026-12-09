@@ -33,6 +33,10 @@ const DAILY_XP_GOALS = [30, 50, 75, 100] as const;
 export function TodayFeedClient() {
   const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
 
+  if (!ready) {
+    return <div className="min-h-[80vh] min-w-0" aria-busy="true" />;
+  }
+
   const now = Date.now();
   const stats = getDailyStats(state, now);
   const calculusReadiness = formatCalculusReadiness(calculusTrackStats(state));
@@ -46,31 +50,27 @@ export function TodayFeedClient() {
   const diagnosticQueued = tasks.some((task) => task.kind === "diagnostic");
 
   return (
-    <div className="min-w-0 space-y-6">
-      {/* Top DeltaMu Telemetry Strip */}
+    <div className="min-w-0 space-y-5 sm:space-y-6">
+      {/* Compact Study Desk Masthead */}
       <section
         aria-label="Daily math progress"
-        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
+        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-6"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="prep-meta">DeltaMu · Adaptive Math</p>
-            <h1 className="prep-display mt-2">Today&rsquo;s Feed</h1>
-            <p className="mt-2 text-sm text-[var(--muted)]">
-              {ready
-                ? stats.masteredCount === 0 && !state.diagnosticCompletedAt
-                  ? "Start with the 5-minute diagnostic to unlock your exact starting frontier."
-                  : `${stats.masteredCount} of ${stats.totalNodes} mastered.`
-                : "Loading your math graph…"}
+            <h1 className="prep-display mt-1.5">Today&rsquo;s Feed</h1>
+            <p className="tabular mt-1.5 text-sm text-[var(--muted)]">
+              {stats.masteredCount === 0 && !state.diagnosticCompletedAt
+                ? "Start with the 5-minute diagnostic to unlock your exact starting frontier."
+                : `${stats.masteredCount} of ${stats.totalNodes} mastered.`}
             </p>
-            {ready ? (
-              <p className="mt-2 min-w-0 break-words text-sm leading-relaxed text-[var(--muted)]">
-                {calculusReadiness}
-              </p>
-            ) : null}
+            <p className="tabular mt-1 min-w-0 break-words text-sm leading-relaxed text-[var(--muted)]">
+              {calculusReadiness}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {syncMode === "error" ? (
               <>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]">
@@ -80,7 +80,7 @@ export function TodayFeedClient() {
                 <button
                   type="button"
                   onClick={() => void retrySync()}
-                  className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                  className="inline-flex min-h-10 items-center rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-3.5 font-mono text-[11px] text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                 >
                   Retry sync
                 </button>
@@ -102,190 +102,62 @@ export function TodayFeedClient() {
             )}
           </div>
         </div>
-
-        {/* Metrics Grid */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-4">
-          <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-              <span>Daily XP</span>
-              <Target className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-            </div>
-            <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-              {stats.todayXp} <span className="text-xs font-normal text-[var(--muted)]">/ {stats.dailyGoalXp}</span>
-            </p>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
-              <div
-                className="h-full rounded-full bg-[var(--accent)] transition-all"
-                style={{ width: `${goalPct}%` }}
-              />
-            </div>
-            <p className="mt-2.5 text-[11px] leading-tight text-[var(--muted)]">Daily goal (XP/day)</p>
-            <div
-              role="radiogroup"
-              aria-label="Daily XP goal"
-              className="mt-1.5 grid w-full min-w-0 grid-cols-4 gap-1.5"
-            >
-              {DAILY_XP_GOALS.map((goal) => {
-                const checked = state.dailyGoalXp === goal;
-                return (
-                  <button
-                    key={goal}
-                    type="button"
-                    role="radio"
-                    aria-checked={checked}
-                    disabled={!ready}
-                    onClick={() => {
-                      if (!ready || state.dailyGoalXp === goal) return;
-                      commitState({ ...state, dailyGoalXp: goal, updatedAt: Date.now() });
-                    }}
-                    className={
-                      checked
-                        ? "min-w-0 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-0 py-1 text-center font-mono text-[11px] font-semibold tabular-nums text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                        : "min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-0 py-1 text-center font-mono text-[11px] tabular-nums text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:opacity-50"
-                    }
-                  >
-                    {goal}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-              <span>Graph Mastery</span>
-              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
-            </div>
-            <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-              {stats.masteredCount} <span className="text-xs font-normal text-[var(--muted)]">/ {stats.totalNodes}</span>
-            </p>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
-              <div
-                className="h-full rounded-full bg-[var(--ok)] transition-all"
-                style={{ width: `${masteryPct}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-              <span>Due Reviews</span>
-              <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-            </div>
-            <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-              {stats.dueReviewCount}
-            </p>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">
-              {stats.dueReviewCount > 0 ? "FSRS queue ready" : "All caught up"}
-            </p>
-          </div>
-
-          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
-            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-              <span>Active Streak</span>
-              <Flame className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-            </div>
-            <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-              {stats.streakDays}d
-            </p>
-            <p className="mt-1 text-[11px] text-[var(--muted)]">
-              {accuracy.attempts > 0 ? `${accuracy.accuracyPct}% acc (${accuracy.attempts} Qs)` : `${stats.totalXp} total XP`}
-            </p>
-          </div>
-        </div>
-
-        {/* 14-Day Activity Strip */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-              14-Day Rhythm
-            </span>
-            <div className="flex items-center gap-1" aria-label="Last 14 days activity">
-              {stats.last14Days.map((d) => (
-                <span
-                  key={d.key}
-                  title={`${d.key}: ${d.xp} XP`}
-                  className={
-                    d.xp >= stats.dailyGoalXp
-                      ? "h-3 w-3 rounded-[3px] bg-[var(--ok)]"
-                      : d.active
-                        ? "h-3 w-3 rounded-[3px] bg-[var(--accent)]"
-                        : "h-3 w-3 rounded-[3px] border border-[var(--hairline)] bg-[var(--bg)]"
-                  }
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs">
-            <Link
-              href="/map"
-              className="inline-flex items-center gap-1.5 font-medium text-[var(--accent)] hover:underline"
-            >
-              <Network className="h-3.5 w-3.5" aria-hidden />
-              <span>{`View ${KNOWLEDGE_GRAPH.length}-node Graph`}</span>
-            </Link>
-            <Link
-              href="/diagnostic"
-              className="inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
-            >
-              <Compass className="h-3.5 w-3.5" aria-hidden />
-              <span>{state.diagnosticCompletedAt ? "Retake Diagnostic" : "Take Diagnostic"}</span>
-            </Link>
-          </div>
-        </div>
       </section>
 
+      {/* Live Daily Session Instrument Strip */}
       <section
         aria-label="Daily session"
-        className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-3"
+        className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
       >
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="min-w-0">
-            <p className="text-[11px] text-[var(--muted)]">XP</p>
-            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">XP</p>
+            <p className="tabular mt-0.5 truncate font-mono text-sm font-semibold text-[var(--ink)]">
               {summary.todayXp} / {summary.dailyGoalXp}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-[var(--muted)]">Queue</p>
-            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">Queue</p>
+            <p className="tabular mt-0.5 truncate font-mono text-sm font-semibold text-[var(--ink)]">
               {formatQueueMinutes(summary.queueMinutes)}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-[var(--muted)]">Reviews</p>
-            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">Reviews</p>
+            <p className="tabular mt-0.5 truncate font-mono text-sm font-semibold text-[var(--ink)]">
               {summary.dueReviewCount} due
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-[var(--muted)]">Slips</p>
-            <p className="mt-0.5 truncate font-mono text-sm font-semibold tabular-nums text-[var(--ink)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]">Slips</p>
+            <p className="tabular mt-0.5 truncate font-mono text-sm font-semibold text-[var(--ink)]">
               {summary.openSlipCount === 1 ? "1 open slip" : `${summary.openSlipCount} open slips`}
             </p>
+          </div>
+        </div>
+        {(diagnosticQueued && summary.openSlipCount > 0) || summary.nextCheckpoint ? (
+          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--hairline)] pt-2">
             {diagnosticQueued && summary.openSlipCount > 0 ? (
               <Link
                 href="/session/slips"
-                className="mt-1 inline-flex max-w-full text-[11px] text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-2 hover:text-[var(--ink)]"
+                className="inline-flex min-h-10 max-w-full items-center text-xs font-medium text-[var(--accent)] underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]"
               >
                 Repair slips
               </Link>
             ) : null}
+            {summary.nextCheckpoint ? (
+              <Link
+                href={summary.nextCheckpoint.href}
+                className="tabular inline-flex min-h-10 items-center text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)] hover:underline"
+              >
+                {`Tier ${summary.nextCheckpoint.tier} checkpoint`}
+              </Link>
+            ) : null}
           </div>
-        </div>
-        {summary.nextCheckpoint ? (
-          <p className="mt-2 min-w-0 border-t border-[var(--hairline)] pt-2">
-            <Link
-              href={summary.nextCheckpoint.href}
-              className="text-xs text-[var(--muted)] hover:text-[var(--ink)] hover:underline"
-            >
-              {`Tier ${summary.nextCheckpoint.tier} checkpoint`}
-            </Link>
-          </p>
         ) : null}
       </section>
 
+      {/* #1 Next Action when Slip Repair takes priority */}
       {repairFirst ? (
         <Link
           href="/session/slips"
@@ -294,15 +166,17 @@ export function TodayFeedClient() {
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]">
-                <RefreshCw className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                 <span>Slip Repair</span>
               </span>
-              <span className="font-mono text-[11px] text-[var(--muted)]">{formatQueueMinutes(5)}</span>
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {formatQueueMinutes(5)}
+              </span>
             </div>
-            <h3 className="text-base font-semibold text-[var(--ink)]">Repair open slips</h3>
+            <h2 className="text-base font-semibold text-[var(--ink)]">Repair open slips</h2>
             <p className="text-sm text-[var(--muted)]">Clear these slips before the next new topic.</p>
           </div>
-          <span className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors group-hover:bg-[var(--accent-hover)]">
+          <span className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors group-hover:bg-[var(--accent-hover)]">
             <Play className="h-3.5 w-3.5" aria-hidden />
             <span>Start Next</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -316,7 +190,7 @@ export function TodayFeedClient() {
           <h2 id="task-feed-heading" className="prep-title">
             Up Next — Your Adaptive Queue
           </h2>
-          <span className="font-mono text-xs text-[var(--muted)]">
+          <span className="tabular font-mono text-xs text-[var(--muted)]">
             {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
           </span>
         </div>
@@ -342,30 +216,30 @@ export function TodayFeedClient() {
                 className={
                   isTop
                     ? "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--accent)] bg-[var(--surface)] p-4 transition-colors hover:bg-[var(--bg)] sm:flex-row sm:items-center"
-                    : "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--ink)]/30 sm:flex-row sm:items-center"
+                    : "group flex flex-col justify-between gap-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)] sm:flex-row sm:items-center"
                 }
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]">
+                    <span className="tabular inline-flex items-center gap-1 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] font-medium text-[var(--ink)]">
                       {icon}
                       <span>{task.badge}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--muted)]">
+                    <span className="tabular font-mono text-[11px] text-[var(--muted)]">
                       ~{task.estMinutes} min · +{task.xpReward} XP
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-[var(--ink)]">
                     {task.title}
                   </h3>
-                  <p className="text-sm text-[var(--muted)]">{task.subtitle}</p>
+                  <p className="tabular text-sm text-[var(--muted)]">{task.subtitle}</p>
                 </div>
 
                 <span
                   className={
                     isTop
-                      ? "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors group-hover:bg-[var(--accent-hover)]"
-                      : "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-sm font-medium text-[var(--ink)] transition-colors group-hover:border-[var(--accent)]"
+                      ? "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-colors group-hover:bg-[var(--accent-hover)]"
+                      : "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors group-hover:border-[var(--accent)]"
                   }
                 >
                   <Play className="h-3.5 w-3.5" aria-hidden />
@@ -375,6 +249,142 @@ export function TodayFeedClient() {
               </Link>
             );
           })}
+        </div>
+      </section>
+
+      {/* Mastery Telemetry & 14-Day Rhythm */}
+      <section
+        aria-label="Mastery telemetry and rhythm"
+        className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-6"
+      >
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="col-span-2 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 sm:col-span-1">
+            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+              <span>Daily XP</span>
+              <Target className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+            </div>
+            <p className="tabular mt-1.5 font-mono text-xl font-semibold text-[var(--ink)]">
+              {stats.todayXp} <span className="text-xs font-normal text-[var(--muted)]">/ {stats.dailyGoalXp}</span>
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+              <div
+                className="h-full rounded-full bg-[var(--accent)] transition-all"
+                style={{ width: `${goalPct}%` }}
+              />
+            </div>
+            <p className="mt-2.5 text-[11px] leading-tight text-[var(--muted)]">Daily goal (XP/day)</p>
+            <div
+              role="radiogroup"
+              aria-label="Daily XP goal"
+              className="mt-1.5 grid w-full min-w-0 grid-cols-4 gap-1.5"
+            >
+              {DAILY_XP_GOALS.map((goal) => {
+                const checked = state.dailyGoalXp === goal;
+                return (
+                  <button
+                    key={goal}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    onClick={() => {
+                      if (state.dailyGoalXp === goal) return;
+                      commitState({ ...state, dailyGoalXp: goal, updatedAt: Date.now() });
+                    }}
+                    className={
+                      checked
+                        ? "tabular min-h-10 min-w-0 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-0 text-center font-mono text-[11px] font-semibold text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                        : "tabular min-h-10 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-0 text-center font-mono text-[11px] text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                    }
+                  >
+                    {goal}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
+            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+              <span>Graph Mastery</span>
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
+            </div>
+            <p className="tabular mt-1.5 font-mono text-xl font-semibold text-[var(--ink)]">
+              {stats.masteredCount} <span className="text-xs font-normal text-[var(--muted)]">/ {stats.totalNodes}</span>
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+              <div
+                className="h-full rounded-full bg-[var(--ok)] transition-all"
+                style={{ width: `${masteryPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5">
+            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+              <span>Due Reviews</span>
+              <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+            </div>
+            <p className="tabular mt-1.5 font-mono text-xl font-semibold text-[var(--ink)]">
+              {stats.dueReviewCount}
+            </p>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              {stats.dueReviewCount > 0 ? "FSRS queue ready" : "All caught up"}
+            </p>
+          </div>
+
+          <div className="col-span-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5 sm:col-span-1">
+            <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+              <span>Active Streak</span>
+              <Flame className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+            </div>
+            <p className="tabular mt-1.5 font-mono text-xl font-semibold text-[var(--ink)]">
+              {stats.streakDays}d
+            </p>
+            <p className="tabular mt-1 text-[11px] text-[var(--muted)]">
+              {accuracy.attempts > 0 ? `${accuracy.accuracyPct}% acc (${accuracy.attempts} Qs)` : `${stats.totalXp} total XP`}
+            </p>
+          </div>
+        </div>
+
+        {/* 14-Day Activity Strip */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              14-Day Rhythm
+            </span>
+            <div className="flex items-center gap-1" aria-label="Last 14 days activity">
+              {stats.last14Days.map((d) => (
+                <span
+                  key={d.key}
+                  title={`${d.key}: ${d.xp} XP`}
+                  className={
+                    d.xp >= stats.dailyGoalXp
+                      ? "h-3 w-3 rounded-[3px] bg-[var(--ok)]"
+                      : d.active
+                        ? "h-3 w-3 rounded-[3px] bg-[var(--accent)]"
+                        : "h-3 w-3 rounded-[3px] border border-[var(--hairline)] bg-[var(--bg)]"
+                  }
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <Link
+              href="/map"
+              className="inline-flex min-h-10 items-center gap-1.5 font-medium text-[var(--accent)] hover:underline"
+            >
+              <Network className="h-3.5 w-3.5" aria-hidden />
+              <span>{`View ${KNOWLEDGE_GRAPH.length}-node Graph`}</span>
+            </Link>
+            <Link
+              href="/diagnostic"
+              className="inline-flex min-h-10 items-center gap-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden />
+              <span>{state.diagnosticCompletedAt ? "Retake Diagnostic" : "Take Diagnostic"}</span>
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -397,7 +407,7 @@ export function TodayFeedClient() {
                 <div>
                   <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
                     <span>Tier {node.tier} · {DOMAIN_LABELS[node.domain]}</span>
-                    <span className="text-[var(--accent)]">
+                    <span className="tabular text-[var(--accent)]">
                       {status === "learning" ? `${score}%` : "Ready"}
                     </span>
                   </div>
