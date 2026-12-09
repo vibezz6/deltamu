@@ -880,6 +880,124 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated integer on unfiltered limits and keeps the substitution slips", () => {
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(problem.acceptableAnswers).toEqual([ans]);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      for (const accepted of [ans, `(${ans})`, `x = ${ans}`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        expect(diagnoseMistake(problem, slip.answer)?.patternId).toBe(slip.id);
+      }
+      const twin = generateFreshTwin(problem, 9100 + expressions.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    const seenPolynomialSlips = new Set<string>();
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const warm = generateProblem("limits-continuity", seed, 1);
+      const warmParts = warm.prompt.match(
+        /^Evaluate \$\\lim_\{x \\to (\d+)\} \((?:(\d+)x|x) \+ (\d+)\)\$\.$/,
+      );
+      expect(warm.patternId).toBe("limit-polynomial");
+      expect(warm.difficulty).toBe(1);
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const warmA = Number(warmParts?.[1]);
+      const warmM = warmParts?.[2] ? Number(warmParts[2]) : 1;
+      const warmB = Number(warmParts?.[3]);
+      expectEvaluatedInteger(warm, [`${warmM}*${warmA}+${warmB}`], [
+        { id: "limit-dropped-constant", answer: String(warmM * warmA) },
+      ]);
+
+      const removable = generateProblem("limits-continuity", seed, 2, "limit-removable");
+      const removableParts = removable.prompt.match(
+        /^Evaluate \$\\lim_\{x \\to (\d+)\} \\dfrac\{x\^2 - (\d+)\}\{x - \1\}\$\.$/,
+      );
+      expect(removable.patternId).toBe("limit-removable");
+      expect(removable.difficulty).toBe(2);
+      expect(removableParts, removable.prompt).toBeTruthy();
+      const hole = Number(removableParts?.[1]);
+      expect(Number(removableParts?.[2])).toBe(hole * hole);
+      expectEvaluatedInteger(removable, [`${hole}+${hole}`], [
+        { id: "limit-plugged-hole", answer: "0" },
+      ]);
+
+      const poly = generateProblem("limits-continuity", seed, 2, "limit-polynomial");
+      const polyParts = poly.prompt.match(
+        /^Evaluate \$\\lim_\{x \\to (\d+)\} \((?:(\d+))?x\^2 \+ (?:(\d+))?x\)\$\.$/,
+      );
+      expect(poly.patternId).toBe("limit-polynomial");
+      expect(poly.difficulty).toBe(2);
+      expect(polyParts, poly.prompt).toBeTruthy();
+      const x0 = Number(polyParts?.[1]);
+      const coeff = polyParts?.[2] ? Number(polyParts[2]) : 1;
+      const linear = polyParts?.[3] ? Number(polyParts[3]) : 1;
+      const expression = `${coeff}*${x0}^2+${linear}*${x0}`;
+      const candidates = [
+        { id: "limit-dropped-square", answer: String(coeff * x0 + linear) },
+        { id: "limit-dropped-linear", answer: String(coeff * x0 * x0) },
+      ];
+      const kept: { id: string; answer: string }[] = [];
+      for (const slip of candidates) {
+        if (checkMathAnswer(slip.answer, poly.answer, poly.acceptableAnswers, "evaluated-integer")) continue;
+        if (checkMathAnswer(slip.answer, expression)) continue;
+        if (kept.some((earlier) => checkMathAnswer(slip.answer, earlier.answer))) continue;
+        kept.push(slip);
+      }
+      expect(kept.length).toBeGreaterThan(0);
+      for (const slip of kept) seenPolynomialSlips.add(slip.id);
+      expectEvaluatedInteger(poly, [expression], kept);
+
+      const mastery = generateProblem("limits-continuity", seed, 3);
+      const masteryParts = mastery.prompt.match(
+        /^Evaluate \$\\lim_\{x \\to (\d+)\} \\dfrac\{x\^3 - (\d+)\}\{x - \1\}\$\.$/,
+      );
+      expect(mastery.patternId).toBe("limit-difference-of-cubes");
+      expect(mastery.difficulty).toBe(3);
+      expect(masteryParts, mastery.prompt).toBeTruthy();
+      const cubeA = Number(masteryParts?.[1]);
+      expect(Number(masteryParts?.[2])).toBe(cubeA * cubeA * cubeA);
+      expectEvaluatedInteger(mastery, [`3*${cubeA}^2`], [
+        { id: "limit-plugged-hole", answer: "0" },
+        { id: "limit-one-square-term", answer: String(cubeA * cubeA) },
+      ]);
+    }
+    expect([...seenPolynomialSlips].sort()).toEqual(["limit-dropped-linear", "limit-dropped-square"]);
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

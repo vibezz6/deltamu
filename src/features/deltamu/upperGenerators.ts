@@ -791,8 +791,10 @@ export function createUpperGenerators(
           `Substitute $x = ${a}$.`,
           `$${m} \\cdot ${a} + ${b} = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${m}*${a}+${b}`),
         {
           id: "limit-dropped-constant",
           answer: String(dropped),
@@ -821,8 +823,10 @@ export function createUpperGenerators(
           `For $x \\neq ${a}$ the quotient equals $x^2 + ${a}x + ${square}$.`,
           `The limit is $${square} + ${square} + ${square} = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`3*${a}^2`),
         {
           id: "limit-plugged-hole",
           answer: "0",
@@ -2014,8 +2018,10 @@ export function createUpperGenerators(
               `For $x \\neq ${a}$ the quotient equals $x + ${a}$.`,
               `The limit is $${a} + ${a} = ${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${a}+${a}`),
             {
               id: "limit-plugged-hole",
               answer: "0",
@@ -2045,8 +2051,10 @@ export function createUpperGenerators(
             `Substitute $x = ${x0}$.`,
             `$${coeff} \\cdot ${x0}^2 + ${linear} \\cdot ${x0} = ${answer}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${coeff}*${x0}^2+${linear}*${x0}`),
           {
             id: "limit-dropped-square",
             answer: String(coeff * x0 + linear),

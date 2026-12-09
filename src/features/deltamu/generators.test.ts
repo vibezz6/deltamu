@@ -1439,7 +1439,7 @@ describe("mastery difficulty ramps", () => {
           expect(Number(target?.[2])).toBe(a ** 3);
           expect(hard.answer).toBe(String(3 * a * a));
           expect(hard.mistakePatterns?.map((item) => item.answer).sort()).toEqual(
-            ["0", String(a * a)].sort(),
+            ["0", String(a * a), `3*${a}^2`].sort(),
           );
         }
         if (nodeId === "exponentials-logarithms") {
@@ -2698,9 +2698,13 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, and order of operations", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, and limits", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
-    const evaluatedIntegerNodes = new Set(["exponentials-logarithms", "order-of-ops"]);
+    const evaluatedIntegerNodes = new Set([
+      "exponentials-logarithms",
+      "order-of-ops",
+      "limits-continuity",
+    ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
     for (const node of KNOWLEDGE_GRAPH) {
@@ -2715,7 +2719,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(55);
+    expect(otherNodes).toBe(54);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -2830,6 +2834,72 @@ describe("mastery difficulty ramps", () => {
           expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
         }
         const twin = generateFreshTwin(problem, 7000 + seed * 11 + spec.level);
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+
+    for (const level of levels) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("limits-continuity", seed, level);
+        const label = `limits-continuity d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        expect(problem.patternId, label).not.toBe("canceled-limit");
+        if (level === 1) expect(problem.patternId, label).toBe("limit-polynomial");
+        if (level === 3) expect(problem.patternId, label).toBe("limit-difference-of-cubes");
+        if (level === 2 || level === undefined) {
+          expect(["limit-removable", "limit-polynomial"], label).toContain(problem.patternId);
+        }
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip?.answer, label).toMatch(
+          /^(?:\d+\*\d+\+\d+|\d+\+\d+|\d+\*\d+\^2\+\d+\*\d+|3\*\d+\^2)$/,
+        );
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+      }
+    }
+
+    const limitSpecs = [
+      { patternId: "limit-polynomial", level: 1 as const },
+      { patternId: "limit-removable", level: 2 as const },
+      { patternId: "limit-polynomial", level: 2 as const },
+      { patternId: "limit-difference-of-cubes", level: 3 as const },
+    ];
+    for (const spec of limitSpecs) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("limits-continuity", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        for (const accepted of [problem.answer, `(${problem.answer})`, `x = ${problem.answer}`]) {
+          expect(
+            checkMathAnswer(accepted, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+        const twin = generateFreshTwin(problem, 8000 + seed * 11 + spec.level);
         expect(twin.patternId, label).toBe(spec.patternId);
         expect(twin.formatConstraint, label).toBe("evaluated-integer");
         expect(twin.prompt, label).not.toBe(problem.prompt);
