@@ -84,6 +84,20 @@ function unevaluatedDecimalSlip(expression: string): MistakePattern {
   };
 }
 
+function unreducedFractionSlip(canonical: string): MistakePattern {
+  const slash = canonical.indexOf("/");
+  const answer =
+    slash === -1
+      ? `${Number(canonical) * 2}/2`
+      : `${Number(canonical.slice(0, slash)) * 2}/${Number(canonical.slice(slash + 1)) * 2}`;
+  return {
+    id: "fraction-left-unreduced",
+    answer,
+    diagnosis:
+      "That value is right, but the fraction is not in lowest terms. Divide the numerator and the denominator by their greatest common factor.",
+  };
+}
+
 export function createFoundationsRamps(tools: FoundationsTools): FoundationsRampSet {
   const { gcd, lcm, randInt, pick, makeChoices, attachMentor, formatFrac, formatLinear } = tools;
 
@@ -518,10 +532,12 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "divided-numerator-only",
           answer: numeratorOnly,
-          diagnosis: `Only the numerator was divided by $2$. The denominator $${bigD}$ has to be divided by the same factor, which gives $${ans}$.`,
+          diagnosis:
+            "Only the numerator was divided by the common factor. The denominator has to be divided by that same factor before the fraction is in lowest terms.",
         },
       ],
     );
@@ -554,6 +570,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         answer: ans,
         acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [String(n), String(target), String(n * d)]),
+        formatConstraint: "evaluated-integer",
         hint: `$${d} \\times ${k} = ${target}$, so multiply the numerator by $${k}$ as well.`,
         steps: [
           `The denominator grew by a factor of $${k}$: $${d} \\times ${k} = ${target}$.`,
@@ -565,10 +582,12 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedIntegerSlip(`${n}*${k}`),
         {
           id: "copied-numerator",
           answer: String(n),
-          diagnosis: `The numerator $${n}$ was copied onto the new denominator. The denominator was multiplied by $${k}$, so the numerator is multiplied by $${k}$ too: $${numerator}$.`,
+          diagnosis:
+            "The original numerator was copied onto the new denominator. The denominator was multiplied by a factor, so the numerator has to be multiplied by that same factor.",
         },
       ],
     );
@@ -607,10 +626,12 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "added-denominators",
           answer: added,
-          diagnosis: `The denominators were added. Multiplication multiplies the bottoms: $${d1} \\times ${d2} = ${d1 * d2}$, so the product is $${ans}$.`,
+          diagnosis:
+            "The denominators were added. Multiplication multiplies the bottoms together and leaves the numerator as one part of that product.",
         },
       ],
     );
@@ -661,15 +682,18 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "forgot-reciprocal",
           answer: forgot,
-          diagnosis: `The fractions were multiplied straight across. Division flips the second fraction first, so the quotient is $${ans}$, not the product $${forgot}$.`,
+          diagnosis:
+            "The fractions were multiplied straight across. Division flips the second fraction first, then multiplies, so the quotient is not that straight product.",
         },
         {
           id: "inverted-first-fraction",
           answer: inverted,
-          diagnosis: `The first fraction was flipped instead of the second. Keep $\\frac{${n1}}{${d1}}$ and multiply by $\\frac{${d2}}{${n2}}$, which gives $${ans}$.`,
+          diagnosis:
+            "The first fraction was flipped instead of the second. Keep the first fraction and multiply by the reciprocal of the second fraction.",
         },
       ],
     );
@@ -797,7 +821,8 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         {
           id: "shifted-decimal",
           answer: shifted,
-          diagnosis: `The decimal point moved one place too far. $${n} \\div ${d}$ is $${dec}$, not $${shifted}$.`,
+          diagnosis:
+            "The decimal point moved one place too far. Dividing the numerator by the denominator puts the point one place closer to the leading digit.",
         },
       ],
     );
@@ -842,15 +867,18 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         ],
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "decimal-over-ten",
           answer: overTen,
-          diagnosis: `The hundredths were written over $10$ instead of $100$. $${dec}$ simplifies to $${ans}$, not $${overTen}$.`,
+          diagnosis:
+            "The hundredths were written over ten instead of one hundred. Write the decimal over one hundred, then divide the top and bottom by their greatest common factor.",
         },
         {
           id: "reciprocal-of-decimal",
           answer: reciprocal,
-          diagnosis: `The fraction was turned upside down. $${dec}$ is $${n}$ parts out of $${d}$, which is $${ans}$.`,
+          diagnosis:
+            "The fraction was turned upside down. The decimal names how many parts sit in the whole, and the reciprocal swaps those two counts.",
         },
       ],
     );
@@ -1363,6 +1391,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         answer: ans,
         acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [String(n), String(target), String(n * d), String(numerator + d)]),
+        formatConstraint: "evaluated-integer",
         hint: `$${d} \\times ${k} = ${target}$, so multiply the numerator by $${k}$ as well.`,
         steps: [
           `The denominator grew by a factor of $${k}$: $${d} \\times ${k} = ${target}$.`,
@@ -1374,10 +1403,12 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedIntegerSlip(`${n}*${k}`),
         {
           id: "copied-numerator",
           answer: String(n),
-          diagnosis: `The numerator $${n}$ was copied onto the new denominator. The denominator was multiplied by $${k}$, so the numerator is multiplied by $${k}$ too: $${numerator}$.`,
+          diagnosis:
+            "The original numerator was copied onto the new denominator. The denominator was multiplied by a factor, so the numerator has to be multiplied by that same factor.",
         },
       ],
     );
