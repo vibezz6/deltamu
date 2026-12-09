@@ -1013,6 +1013,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `$${pct}\\% = \\frac{${pct}}{100}$.`,
           `$\\frac{${pct}}{100} \\times ${whole} = ${part}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: {
           kind: "tape-diagram",
           whole: String(whole),
@@ -1023,6 +1024,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedIntegerSlip(pct === 50 ? `${whole}/2` : `${whole}/10`),
         {
           id: "percent-as-multiplier",
           answer: String(pct * whole),
@@ -1066,6 +1068,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `$${row.pct}\\%$ of the whole is $${row.part}$.`,
           `$${row.part} \\times 100 \\div ${row.pct} = ${row.whole}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: {
           kind: "tape-diagram",
           whole: "?",
@@ -1076,6 +1079,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedIntegerSlip(`${row.part}*100/${row.pct}`),
         {
           id: "copied-the-part",
           answer: String(row.part),
@@ -1102,6 +1106,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Discount amount $= 10\\% \\text{ of } ${price} = ${discount}$.`,
           `Sale price $= ${price} - ${discount} = ${sale}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
         diagram: {
           kind: "tape-diagram",
           whole: String(price),
@@ -1112,6 +1117,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedDecimalSlip(`${price}-${discount}`),
         {
           id: "reported-discount-amount",
           answer: String(discount),
@@ -1139,6 +1145,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `Increase amount $= ${pct}\\% \\text{ of } ${price} = ${increase}$.`,
           `New price $= ${price} + ${increase} = ${next}$.`,
         ],
+        formatConstraint: "evaluated-decimal",
         diagram: {
           kind: "tape-diagram",
           whole: String(price),
@@ -1149,6 +1156,7 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         },
       },
       [
+        unevaluatedDecimalSlip(`${price}+${increase}`),
         {
           id: "reported-increase-amount",
           answer: String(increase),

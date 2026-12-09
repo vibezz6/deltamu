@@ -1560,6 +1560,174 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated result on percent basics and percent change", () => {
+    function expectEvaluatedPercent(
+      problem: GeneratedProblem,
+      expressions: string[],
+      siblingIds: string[],
+      decimal: boolean,
+    ) {
+      const ans = problem.answer;
+      expect(expressions.length).toBeGreaterThan(0);
+      expect(problem.formatConstraint).toBe(decimal ? "evaluated-decimal" : "evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe(
+        decimal ? "Format: evaluated decimal" : "Format: evaluated number",
+      );
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...siblingIds,
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+
+      const accepted = [ans, `(${ans})`, ...problem.acceptableAnswers];
+      if (decimal) accepted.push(`$${ans}`);
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          attempt,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), attempt).toBeNull();
+      }
+
+      const rejected = [...expressions, `0${ans}`, `((${ans}))`];
+      if (decimal) rejected.push(`x=${ans}`);
+      for (const unfinished of rejected) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const matchesSlip = checkMathAnswer(unfinished, expressions[0] ?? "");
+        if (unfinished !== expressions[0] && !matchesSlip) continue;
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const siblingId of siblingIds) {
+        const sibling = problem.mistakePatterns?.find((item) => item.id === siblingId);
+        expect(diagnoseMistake(problem, sibling?.answer ?? "")?.patternId, siblingId).toBe(siblingId);
+      }
+
+      const twin = generateFreshTwin(problem, 17100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe(problem.formatConstraint);
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    function percentOfExpressions(problem: GeneratedProblem): string[] {
+      const ofWhole = problem.prompt.match(/What is \$(\d+)\\%\$ of \$(\d+)\$\?/);
+      if (!ofWhole?.[1] || !ofWhole[2]) return [];
+      const pct = Number(ofWhole[1]);
+      const whole = ofWhole[2];
+      const slip =
+        problem.patternId === "percent-of-friendly"
+          ? pct === 50
+            ? `${whole}/2`
+            : `${whole}/10`
+          : `(${pct}/100)*${whole}`;
+      return [...new Set([slip, `${pct / 100}*${whole}`, `(${pct}/100)*${whole}`])];
+    }
+
+    function missingWholeExpressions(problem: GeneratedProblem): string[] {
+      const missing = problem.prompt.match(/\$(\d+)\$ is \$(\d+)\\%\$ of what number\?/);
+      if (!missing?.[1] || !missing[2]) return [];
+      return [`${missing[1]}*100/${missing[2]}`];
+    }
+
+    function discountExpressions(problem: GeneratedProblem): string[] {
+      const off = problem.prompt.match(/A \$\\\$(\d+)\$ item is \$(\d+)\\%\$ off/);
+      if (!off?.[1] || !off[2]) return [];
+      const price = Number(off[1]);
+      const disc = Number(off[2]);
+      return [`${price}-${(price * disc) / 100}`, `${price}*(1-${disc}/100)`];
+    }
+
+    function increaseExpressions(problem: GeneratedProblem): string[] {
+      const raised = problem.prompt.match(/A \$\\\$(\d+)\$ item increases by \$(\d+)\\%\$/);
+      if (!raised?.[1] || !raised[2]) return [];
+      const price = Number(raised[1]);
+      const pct = Number(raised[2]);
+      return [`${price}+${(price * pct) / 100}`, `${price}*(1+${pct}/100)`];
+    }
+
+    const basics = [
+      { patternId: "percent-of-friendly", level: 1 as const, siblings: ["percent-as-multiplier"] },
+      {
+        patternId: "percent-of-whole",
+        level: 2 as const,
+        siblings: ["percent-as-multiplier", "percent-shifted-decimal"],
+      },
+      { patternId: "percent-missing-whole", level: 3 as const, siblings: ["copied-the-part"] },
+    ];
+    for (const spec of basics) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("percent-basics", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        const expressions =
+          spec.patternId === "percent-missing-whole"
+            ? missingWholeExpressions(problem)
+            : percentOfExpressions(problem);
+        expect(expressions, problem.prompt).not.toEqual([]);
+        expectEvaluatedPercent(problem, expressions, spec.siblings, false);
+      }
+    }
+
+    const change = [
+      { patternId: "percent-off-ten", level: 1 as const, siblings: ["reported-discount-amount"] },
+      {
+        patternId: "percent-discount",
+        level: 2 as const,
+        siblings: ["reported-discount-amount", "increased-by-the-percent"],
+      },
+      { patternId: "percent-increase", level: 3 as const, siblings: ["reported-increase-amount"] },
+    ];
+    let sawDecimalSale = false;
+    for (const spec of change) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem("percent-change", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        if (problem.answer.includes(".")) {
+          sawDecimalSale = true;
+          expect(problem.answer, label).toMatch(/^\d+\.\d+$/);
+        }
+        const expressions =
+          spec.patternId === "percent-increase"
+            ? increaseExpressions(problem)
+            : discountExpressions(problem);
+        expect(expressions, problem.prompt).not.toEqual([]);
+        expectEvaluatedPercent(problem, expressions, spec.siblings, true);
+      }
+    }
+
+    let sale425: GeneratedProblem | null = null;
+    for (let seed = 1; seed <= 240 && !sale425; seed += 1) {
+      const problem = generateProblem("percent-change", seed, 2, "percent-discount");
+      if (problem.answer === "42.5") sale425 = problem;
+    }
+    expect(sale425?.answer).toBe("42.5");
+    expect(sale425?.patternId).toBe("percent-discount");
+    if (sale425) {
+      sawDecimalSale = true;
+      expectEvaluatedPercent(
+        sale425,
+        discountExpressions(sale425),
+        ["reported-discount-amount", "increased-by-the-percent"],
+        true,
+      );
+    }
+    expect(sawDecimalSale).toBe(true);
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;

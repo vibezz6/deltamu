@@ -897,7 +897,10 @@ describe("mastery difficulty ramps", () => {
                 problem.acceptableAnswers,
               );
               if (
-                (nodeId === "multi-digit-ops" || nodeId === "decimal-place-ops") &&
+                (nodeId === "multi-digit-ops" ||
+                  nodeId === "decimal-place-ops" ||
+                  nodeId === "percent-basics" ||
+                  nodeId === "percent-change") &&
                 mistake.id === "expression-left-unevaluated"
               ) {
                 expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
@@ -1113,6 +1116,7 @@ describe("mastery difficulty ramps", () => {
           expect(friendly, warm.prompt).toBeTruthy();
           expect(["10", "50"]).toContain(friendly?.[1]);
           expect(warm.answer).toBe(String((Number(friendly?.[1]) * Number(friendly?.[2])) / 100));
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.diagram?.kind).toBe("tape-diagram");
           expect(warm.mistakePatterns?.some((item) => item.id === "percent-as-multiplier")).toBe(true);
           const missingWhole = hard.prompt.match(/\$(\d+)\$ is \$(\d+)\\%\$ of what number\?/);
@@ -1120,6 +1124,7 @@ describe("mastery difficulty ramps", () => {
           expect(hard.answer).toBe(
             String((Number(missingWhole?.[1]) * 100) / Number(missingWhole?.[2])),
           );
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.diagram?.kind).toBe("tape-diagram");
           expect(hard.mistakePatterns?.some((item) => item.id === "copied-the-part")).toBe(true);
         }
@@ -1128,6 +1133,7 @@ describe("mastery difficulty ramps", () => {
           expect(sale, warm.prompt).toBeTruthy();
           expect(warm.prompt).toContain("sale price");
           expect(warm.answer).toBe(String(Number(sale?.[1]) - Number(sale?.[1]) / 10));
+          expect(warm.formatConstraint).toBe("evaluated-decimal");
           expect(warm.diagram?.kind).toBe("tape-diagram");
           expect(warm.mistakePatterns?.some((item) => item.id === "reported-discount-amount")).toBe(true);
           const raised = hard.prompt.match(/A \$\\\$(\d+)\$ item increases by \$(\d+)\\%\$/);
@@ -1136,6 +1142,7 @@ describe("mastery difficulty ramps", () => {
           const price = Number(raised?.[1]);
           const pct = Number(raised?.[2]);
           expect(hard.answer).toBe(String(price + (price * pct) / 100));
+          expect(hard.formatConstraint).toBe("evaluated-decimal");
           expect(hard.diagram?.kind).toBe("tape-diagram");
           expect(hard.mistakePatterns?.some((item) => item.id === "reported-increase-amount")).toBe(true);
         }
@@ -2724,7 +2731,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, and multi-digit arithmetic", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, and percent basics", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2733,6 +2740,7 @@ describe("mastery difficulty ramps", () => {
       "exponents-roots",
       "signed-arithmetic",
       "multi-digit-ops",
+      "percent-basics",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2748,7 +2756,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(51);
+    expect(otherNodes).toBe(50);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3113,11 +3121,15 @@ describe("mastery difficulty ramps", () => {
       "circle-circumference",
       "circle-area-from-diameter",
       "cylinder-volume",
+      "percent-off-ten",
+      "percent-discount",
+      "percent-increase",
     ]);
     const nodesWithEvaluatedDecimal = new Set([
       "decimal-place-ops",
       "circles",
       "surface-area-volume",
+      "percent-change",
     ]);
     let otherNodes = 0;
     for (const node of KNOWLEDGE_GRAPH) {
@@ -3132,7 +3144,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!nodesWithEvaluatedDecimal.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(54);
+    expect(otherNodes).toBe(53);
 
     const coreByLevel = new Map<string, Set<string>>();
     for (const level of levels) {
@@ -3194,6 +3206,138 @@ describe("mastery difficulty ramps", () => {
     expect([...(coreByLevel.get("omitted") ?? [])].sort()).toEqual([
       "decimal-align-add",
       "decimal-place-multiply",
+    ]);
+  }, 20_000);
+
+  it("requires an evaluated result on every percent-basics and percent-change builder", () => {
+    function expectedUnevaluated(problem: GeneratedProblem): string {
+      const ofWhole = problem.prompt.match(/What is \$(\d+)\\%\$ of \$(\d+)\$\?/);
+      if (problem.patternId === "percent-of-friendly" && ofWhole?.[1] && ofWhole[2]) {
+        return Number(ofWhole[1]) === 50 ? `${ofWhole[2]}/2` : `${ofWhole[2]}/10`;
+      }
+      if (problem.patternId === "percent-of-whole" && ofWhole?.[1] && ofWhole[2]) {
+        return `(${ofWhole[1]}/100)*${ofWhole[2]}`;
+      }
+      const missing = problem.prompt.match(/\$(\d+)\$ is \$(\d+)\\%\$ of what number\?/);
+      if (problem.patternId === "percent-missing-whole" && missing?.[1] && missing[2]) {
+        return `${missing[1]}*100/${missing[2]}`;
+      }
+      const off = problem.prompt.match(/A \$\\\$(\d+)\$ item is \$(\d+)\\%\$ off/);
+      if (
+        (problem.patternId === "percent-off-ten" || problem.patternId === "percent-discount") &&
+        off?.[1] &&
+        off[2]
+      ) {
+        const price = Number(off[1]);
+        const disc = Number(off[2]);
+        return `${price}-${(price * disc) / 100}`;
+      }
+      const raised = problem.prompt.match(/A \$\\\$(\d+)\$ item increases by \$(\d+)\\%\$/);
+      if (problem.patternId === "percent-increase" && raised?.[1] && raised[2]) {
+        const price = Number(raised[1]);
+        const pct = Number(raised[2]);
+        return `${price}+${(price * pct) / 100}`;
+      }
+      return "";
+    }
+
+    const levels = [1, 2, 3, undefined] as const;
+    const seen = {
+      "percent-basics": new Set<string>(),
+      "percent-change": new Set<string>(),
+    };
+    let sawDecimalSale = false;
+
+    for (const nodeId of ["percent-basics", "percent-change"] as const) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          seen[nodeId].add(problem.patternId ?? "");
+          if (level === 1) {
+            expect(problem.patternId, label).toBe(
+              nodeId === "percent-basics" ? "percent-of-friendly" : "percent-off-ten",
+            );
+          }
+          if (level === 3) {
+            expect(problem.patternId, label).toBe(
+              nodeId === "percent-basics" ? "percent-missing-whole" : "percent-increase",
+            );
+          }
+          if (level === 2 || level === undefined) {
+            expect(problem.patternId, label).toBe(
+              nodeId === "percent-basics" ? "percent-of-whole" : "percent-discount",
+            );
+          }
+
+          const integerNode = nodeId === "percent-basics";
+          expect(problem.formatConstraint, label).toBe(
+            integerNode ? "evaluated-integer" : "evaluated-decimal",
+          );
+          const cue = describeExpectedFormat(problem);
+          expect(cue, label).toBe(integerNode ? "Format: evaluated number" : "Format: evaluated decimal");
+          expect(cue, label).not.toMatch(/\d/);
+          const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+          expect(slip?.answer, label).toBe(expectedUnevaluated(problem));
+          expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+          expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+          expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+          expectCleanMath(slip?.diagnosis ?? "");
+          expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+            true,
+          );
+          expect(
+            checkMathAnswer(
+              slip?.answer ?? "",
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            label,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "expression-left-unevaluated",
+          );
+          if (!integerNode) {
+            if (problem.answer.includes(".")) sawDecimalSale = true;
+            expect(problem.acceptableAnswers, label).toContain(`$${problem.answer}`);
+            expect(
+              checkMathAnswer(
+                `$${problem.answer}`,
+                problem.answer,
+                problem.acceptableAnswers,
+                problem.formatConstraint,
+              ),
+              `${label} $${problem.answer}`,
+            ).toBe(true);
+          }
+          const siblings = (problem.mistakePatterns ?? []).filter(
+            (item) => item.id !== "expression-left-unevaluated",
+          );
+          expect(siblings.length, label).toBeGreaterThan(0);
+          for (const mistake of siblings) {
+            expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+          }
+          const twin = generateFreshTwin(problem, 15000 + seed * 17 + (level ?? 0) + nodeId.length);
+          expect(twin.formatConstraint, label).toBe(problem.formatConstraint);
+          expect(twin.patternId, label).toBe(problem.patternId);
+          expect(twin.prompt, label).not.toBe(problem.prompt);
+        }
+      }
+    }
+
+    expect(sawDecimalSale).toBe(true);
+    expect([...(seen["percent-basics"] ?? [])].sort()).toEqual([
+      "percent-missing-whole",
+      "percent-of-friendly",
+      "percent-of-whole",
+    ]);
+    expect([...(seen["percent-change"] ?? [])].sort()).toEqual([
+      "percent-discount",
+      "percent-increase",
+      "percent-off-ten",
     ]);
   }, 20_000);
 
