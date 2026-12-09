@@ -344,6 +344,31 @@ async function readCubeVolumeWarmup(page: Page): Promise<{ unfinished: string; s
   return { unfinished: `${side}^3`, simplified: String(side ** 3) };
 }
 
+/** Warm-up scientific notation prompts ask for a whole power of ten as an integer. */
+async function readScientificWholePower(
+  page: Page,
+): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/whole number/i.test(text)) throw new Error(`Expected a scientific-notation prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)\s*\\times\s*10\^\{(\d+)\}/);
+  if (!match?.[1] || !match[2]) throw new Error(`Unparsed scientific-notation prompt: ${source || text}`);
+  const coeff = Number(match[1]);
+  const exp = Number(match[2]);
+  return { unfinished: `${coeff}*10^${exp}`, simplified: String(coeff * 10 ** exp) };
+}
+
+/** Warm-up sequence prompts ask for the next term of an arithmetic sequence. */
+async function readArithmeticNext(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  const match = text.match(/starts at\s+(\d+)\s+and adds\s+(\d+)/i);
+  if (!match?.[1] || !match[2]) throw new Error(`Expected an arithmetic-next prompt: ${text}`);
+  const start = Number(match[1]);
+  const difference = Number(match[2]);
+  return { unfinished: `${start}+${difference}`, simplified: String(start + difference) };
+}
+
 /** Warm-up exponents-roots prompts ask for the value of a perfect square root. */
 async function readExponentsRootsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -5407,6 +5432,92 @@ test.describe("DeltaMu core UI", () => {
       const cubeRetry = page.getByRole("textbox", { name: "Answer input" });
       await cubeRetry.fill(twinCube.simplified);
       await cubeRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("scientific notation and sequence warm-ups reject an unevaluated expression at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/scientific-notation");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstScience = await readScientificWholePower(page);
+      const scienceInput = page.getByRole("textbox", { name: "Answer input" });
+      await scienceInput.fill(firstScience.unfinished);
+      await scienceInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const scienceNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(scienceNote).toContainText(/unevaluated expression/i);
+      expect(await scienceNote.innerText()).not.toContain(firstScience.simplified);
+      await assertClean(size);
+
+      const rejectedScience = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedScience);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinScience = await readScientificWholePower(page);
+      const scienceRetry = page.getByRole("textbox", { name: "Answer input" });
+      await scienceRetry.fill(twinScience.simplified);
+      await scienceRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/sequences-series");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstSequence = await readArithmeticNext(page);
+      const sequenceInput = page.getByRole("textbox", { name: "Answer input" });
+      await sequenceInput.fill(firstSequence.unfinished);
+      await sequenceInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const sequenceNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(sequenceNote).toContainText(/unevaluated expression/i);
+      expect(await sequenceNote.innerText()).not.toContain(firstSequence.simplified);
+      await assertClean(size);
+
+      const rejectedSequence = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedSequence);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinSequence = await readArithmeticNext(page);
+      const sequenceRetry = page.getByRole("textbox", { name: "Answer input" });
+      await sequenceRetry.fill(twinSequence.simplified);
+      await sequenceRetry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }
