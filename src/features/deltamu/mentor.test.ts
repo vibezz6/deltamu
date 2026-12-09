@@ -998,6 +998,143 @@ describe("mentor mistake diagnosis", () => {
     expect([...seenPolynomialSlips].sort()).toEqual(["limit-dropped-linear", "limit-dropped-square"]);
   });
 
+  it("requires an evaluated integer on exponents and roots and keeps the root slips", () => {
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      for (const accepted of [ans, `(${ans})`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, `0${ans}`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        expect(diagnoseMistake(problem, slip.answer)?.patternId).toBe(slip.id);
+      }
+      const twin = generateFreshTwin(problem, 10100 + expressions.length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const warm = generateProblem("exponents-roots", seed, 1);
+      const warmParts = warm.prompt.match(/^Evaluate \$\\sqrt\{(\d+)\}\$\.$/);
+      expect(warm.patternId).toBe("square-root-perfect");
+      expect(warm.difficulty).toBe(1);
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const sq = Number(warmParts?.[1]);
+      const root = Math.round(Math.sqrt(sq));
+      expect(root * root).toBe(sq);
+      expect(warm.answer).toBe(String(root));
+      expectEvaluatedInteger(warm, [`sqrt(${sq})`, `\\sqrt{${sq}}`], [
+        { id: "reported-radicand", answer: String(sq) },
+      ]);
+
+      const core = generateProblem("exponents-roots", seed, 2);
+      const coreParts = core.prompt.match(/^Evaluate \$(\d+)\^(\d+) \+ \\sqrt\{(\d+)\}\$\.$/);
+      expect(core.patternId).toBe("power-plus-sqrt");
+      expect(core.difficulty).toBe(2);
+      expect(coreParts, core.prompt).toBeTruthy();
+      const base = Number(coreParts?.[1]);
+      const exp = Number(coreParts?.[2]);
+      const coreSq = Number(coreParts?.[3]);
+      const rootBase = Math.round(Math.sqrt(coreSq));
+      expect(rootBase * rootBase).toBe(coreSq);
+      const pVal = base ** exp;
+      expect(core.answer).toBe(String(pVal + rootBase));
+      expectEvaluatedInteger(
+        core,
+        [
+          `${base}^${exp}+sqrt(${coreSq})`,
+          `${pVal}+${rootBase}`,
+          `${pVal}+sqrt(${coreSq})`,
+          `${base}^${exp}+${rootBase}`,
+        ],
+        [
+          { id: "multiplied-base-by-exponent", answer: String(base * exp + rootBase) },
+          { id: "added-the-radicand", answer: String(pVal + coreSq) },
+        ],
+      );
+
+      const legacy = generateProblem("exponents-roots", seed);
+      const legacyParts = legacy.prompt.match(/^Evaluate \$(\d+)\^(\d+) \+ \\sqrt\{(\d+)\}\$\.$/);
+      expect(legacy.patternId).toBe("power-plus-sqrt");
+      expect(legacy.difficulty).toBeUndefined();
+      expect(legacyParts, legacy.prompt).toBeTruthy();
+      const legBase = Number(legacyParts?.[1]);
+      const legExp = Number(legacyParts?.[2]);
+      const legSq = Number(legacyParts?.[3]);
+      const legRoot = Math.round(Math.sqrt(legSq));
+      expect(legRoot * legRoot).toBe(legSq);
+      const legPow = legBase ** legExp;
+      expect(legacy.answer).toBe(String(legPow + legRoot));
+      expectEvaluatedInteger(
+        legacy,
+        [
+          `${legBase}^${legExp}+sqrt(${legSq})`,
+          `${legPow}+${legRoot}`,
+          `${legPow}+sqrt(${legSq})`,
+          `${legBase}^${legExp}+${legRoot}`,
+        ],
+        [
+          { id: "multiplied-base-by-exponent", answer: String(legBase * legExp + legRoot) },
+          { id: "added-the-radicand", answer: String(legPow + legSq) },
+        ],
+      );
+
+      const mastery = generateProblem("exponents-roots", seed, 3);
+      const masteryParts = mastery.prompt.match(/^Evaluate \$(\d+)\^3 \+ \\sqrt\{(\d+)\}\$\.$/);
+      expect(mastery.patternId).toBe("cube-plus-square-root");
+      expect(mastery.difficulty).toBe(3);
+      expect(masteryParts, mastery.prompt).toBeTruthy();
+      const mastBase = Number(masteryParts?.[1]);
+      const mastSq = Number(masteryParts?.[2]);
+      const mastRoot = Math.round(Math.sqrt(mastSq));
+      expect(mastRoot * mastRoot).toBe(mastSq);
+      const cube = mastBase ** 3;
+      expect(mastery.answer).toBe(String(cube + mastRoot));
+      expectEvaluatedInteger(
+        mastery,
+        [
+          `${mastBase}^3+sqrt(${mastSq})`,
+          `${cube}+${mastRoot}`,
+          `${cube}+sqrt(${mastSq})`,
+          `${mastBase}^3+${mastRoot}`,
+        ],
+        [
+          { id: "added-the-radicand", answer: String(cube + mastSq) },
+          { id: "squared-instead-of-cubed", answer: String(mastBase * mastBase + mastRoot) },
+        ],
+      );
+    }
+  });
+
   it("names an unreduced radian and accepts the reduced form", () => {
     for (const patternId of ["straight-angle-radians", "degrees-to-radians", "obtuse-radians"] as const) {
       const level = patternId === "straight-angle-radians" ? 1 : patternId === "obtuse-radians" ? 3 : 2;
