@@ -159,6 +159,15 @@ function makeChoices(rng: () => number, answer: string, distractors: string[]): 
   return shuffle(rng, pool);
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one integer.",
+  };
+}
+
 function orderOfOpsWarmup(rng: () => number): ProblemDraft {
   const a = randInt(rng, 2, 9);
   const b = randInt(rng, 2, 6);
@@ -178,8 +187,10 @@ function orderOfOpsWarmup(rng: () => number): ProblemDraft {
         `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
         `Then add: $${a} + ${b * c} = ${val}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
+      unevaluatedIntegerSlip(`${a}+${b}*${c}`),
       {
         id: "added-before-multiplying",
         answer: String(wrong),
@@ -214,8 +225,10 @@ function orderOfOpsMastery(rng: () => number): ProblemDraft {
         `Square that sum: $${sum}^2 = ${sum * sum}$.`,
         `Subtract: $${sum * sum} - ${c} = ${val}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
+      unevaluatedIntegerSlip(`(${a}+${b})^2-${c}`),
       {
         id: "ignored-parentheses",
         answer: String(squaredSeparately),
@@ -811,8 +824,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `Multiply first: $${b} \\times ${c} = ${b * c}$.`,
             `Then add: $${a} + ${b * c} = ${val}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}+${b}*${c}`),
           {
             id: "added-before-multiplying",
             answer: String(wrong),
@@ -839,8 +854,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Multiply next: $${sum} \\times ${d} = ${sum * d}$.`,
           `Subtract: $${sum * d} - ${c} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${a}+${b})*${d}-${c}`),
         {
           id: "ignored-parentheses",
           answer: String(ignoredParens),
