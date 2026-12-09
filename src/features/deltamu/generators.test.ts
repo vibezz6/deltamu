@@ -451,6 +451,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: exact radian",
       "Format: evaluated exponent",
       "Format: evaluated number",
+      "Format: evaluated decimal",
       "Format: ordered pair (x, y)",
       "Format: vector ⟨a, b⟩",
       "Format: inequality",
@@ -893,7 +894,10 @@ describe("mastery difficulty ramps", () => {
                 problem.answer,
                 problem.acceptableAnswers,
               );
-              if (nodeId === "multi-digit-ops" && mistake.id === "expression-left-unevaluated") {
+              if (
+                (nodeId === "multi-digit-ops" || nodeId === "decimal-place-ops") &&
+                mistake.id === "expression-left-unevaluated"
+              ) {
                 expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
                 expect(
                   checkMathAnswer(
@@ -1041,6 +1045,7 @@ describe("mastery difficulty ramps", () => {
           expect(added, warm.prompt).toBeTruthy();
           const tenths = Number(added?.[1]) + Number(added?.[2]);
           expect(warm.answer).toBe(`${Math.trunc(tenths / 10)}.${tenths % 10}`);
+          expect(warm.formatConstraint).toBe("evaluated-decimal");
           expect(warm.diagram?.kind).toBe("number-line");
           expect(warm.mistakePatterns?.some((item) => item.id === "dropped-decimal-point")).toBe(true);
           const product = hard.prompt.match(/\$0\.(\d) \\times 0\.(\d)(\d)\$/);
@@ -1048,6 +1053,7 @@ describe("mastery difficulty ramps", () => {
           const hundredths = Number(product?.[2]) * 10 + Number(product?.[3]);
           expect(hundredths % 10).not.toBe(0);
           expect(hard.answer).toBe(milliString(Number(product?.[1]) * hundredths));
+          expect(hard.formatConstraint).toBe("evaluated-decimal");
           expect(hard.diagram?.kind).toBe("number-line");
           expect(hard.mistakePatterns?.some((item) => item.id === "counted-two-decimal-places")).toBe(true);
         }
@@ -3091,6 +3097,87 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  }, 20_000);
+
+  it("requires an evaluated decimal on every decimal-place-ops builder", () => {
+    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    const levels = [1, 2, 3, undefined] as const;
+    let otherNodes = 0;
+    for (const node of KNOWLEDGE_GRAPH) {
+      for (const level of levels) {
+        const other = generateProblem(node.id, 19, level);
+        const label = `${node.id} d${level ?? "omitted"}`;
+        if (node.id === "decimal-place-ops") {
+          expect(other.formatConstraint, label).toBe("evaluated-decimal");
+          continue;
+        }
+        expect(other.formatConstraint, label).not.toBe("evaluated-decimal");
+      }
+      if (node.id !== "decimal-place-ops") otherNodes += 1;
+    }
+    expect(otherNodes).toBe(56);
+
+    const coreByLevel = new Map<string, Set<string>>();
+    for (const level of levels) {
+      const key = level === undefined ? "omitted" : String(level);
+      coreByLevel.set(key, new Set());
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("decimal-place-ops", seed, level);
+        const label = `decimal-place-ops d${key} seed ${seed} ${problem.patternId}`;
+        if (level === 1) expect(problem.patternId, label).toBe("decimal-add-tenths");
+        if (level === 3) expect(problem.patternId, label).toBe("decimal-multiply-places");
+        if (level === 2 || level === undefined) {
+          expect(["decimal-align-add", "decimal-place-multiply"], label).toContain(problem.patternId);
+          coreByLevel.get(key)!.add(problem.patternId ?? "");
+        }
+        expect(problem.formatConstraint, label).toBe("evaluated-decimal");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated decimal");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip, label).toBeTruthy();
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 14000 + seed * 11 + (level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-decimal");
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+    expect([...(coreByLevel.get("2") ?? [])].sort()).toEqual([
+      "decimal-align-add",
+      "decimal-place-multiply",
+    ]);
+    expect([...(coreByLevel.get("omitted") ?? [])].sort()).toEqual([
+      "decimal-align-add",
+      "decimal-place-multiply",
+    ]);
   }, 20_000);
 
   it("requires a factored product on every factoring-quadratics builder", () => {

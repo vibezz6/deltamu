@@ -13,6 +13,7 @@ const CUES = [
   "Format: exact radian",
   "Format: evaluated exponent",
   "Format: evaluated number",
+  "Format: evaluated decimal",
   "Format: ordered pair (x, y)",
   "Format: vector ⟨a, b⟩",
   "Format: inequality",
@@ -56,6 +57,9 @@ describe("describeExpectedFormat", () => {
     );
     expect(describeExpectedFormat({ answer: "28", formatConstraint: "evaluated-integer" })).toBe(
       "Format: evaluated number",
+    );
+    expect(describeExpectedFormat({ answer: "0.75", formatConstraint: "evaluated-decimal" })).toBe(
+      "Format: evaluated decimal",
     );
     expect(describeExpectedFormat({ answer: "(2, 3)" })).toBe("Format: ordered pair (x, y)");
     expect(describeExpectedFormat({ answer: "(2,3)" })).toBe("Format: ordered pair (x, y)");
@@ -111,6 +115,14 @@ describe("describeExpectedFormat", () => {
     expect(cue).toBe("Format: evaluated number");
     expect(cue).not.toMatch(/\d/);
     expect(cue).not.toContain("28");
+  });
+
+  it("names an evaluated decimal without leaking its digits", () => {
+    const cue = describeExpectedFormat({ answer: "0.75", formatConstraint: "evaluated-decimal" });
+    expect(cue).toBe("Format: evaluated decimal");
+    expect(cue).not.toMatch(/\d/);
+    expect(cue).not.toContain("0.75");
+    expect(cue).not.toContain("75");
   });
 
   it("names an exact radian without leaking its digits", () => {

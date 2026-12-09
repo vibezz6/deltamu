@@ -453,6 +453,43 @@ describe("checkMathAnswer", () => {
     }
   });
 
+  it("requires an evaluated decimal and still accepts an unevaluated expression unconstrained", () => {
+    const accepted = [
+      ["0.75", "0.75"],
+      [".75", "0.75"],
+      ["+0.75", "0.75"],
+      ["-0.75", "-0.75"],
+      ["(0.75)", "0.75"],
+      ["\\left(0.75\\right)", "0.75"],
+      ["0.750", "0.75"],
+      ["1.0", "1"],
+      ["2", "2.0"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-decimal"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["0.4+0.35", "0.75"],
+      ["0.4*0.35", "0.14"],
+      ["75/100", "0.75"],
+      ["1 1/2", "1.5"],
+      ["x=0.75", "0.75"],
+      ["n=0.75", "0.75"],
+      ["00.75", "0.75"],
+      ["02", "2"],
+      ["((0.75))", "0.75"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-decimal"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+    expect(checkMathAnswer("5.", "5", [], "evaluated-decimal")).toBe(false);
+    expect(checkMathAnswer("1e-2", "0.01", [], "evaluated-decimal")).toBe(false);
+    expect(checkMathAnswer("0.25", "0.25", [], "decimal")).toBe(true);
+    expect(checkMathAnswer("1/4", "0.25", [], "decimal")).toBe(false);
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
