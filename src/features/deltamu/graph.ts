@@ -1714,7 +1714,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
           "$V = 3.14 \\times 9 \\times 2 = 56.52$.",
         ],
         answer: "56.52",
-        diagram: { kind: "circle", radius: 3, label: "height 2" },
+        diagram: { kind: "cylinder", radius: "3", height: "2" },
       },
     ],
   },

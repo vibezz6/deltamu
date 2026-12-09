@@ -677,6 +677,8 @@ function diagramLabels(diagram: NonNullable<GeneratedProblem["diagram"]>): strin
       return [diagram.leftBase, diagram.leftHeight, diagram.rightBase, diagram.rightHeight];
     case "prism":
       return [diagram.length, diagram.width, diagram.height];
+    case "cylinder":
+      return [diagram.radius, diagram.height];
     default:
       return [];
   }
@@ -3227,6 +3229,19 @@ describe("mastery difficulty ramps", () => {
           const label = `${spec.patternId} d${level ?? "omitted"} seed ${seed}`;
           expect(problem.patternId, label).toBe(spec.patternId);
           expect(problem.formatConstraint, label).toBe("evaluated-decimal");
+          if (spec.patternId === "cylinder-volume") {
+            const drawn = problem.prompt.match(/radius \$(\d+)\$ and height \$(\d+)\$/);
+            expect(drawn, label).toBeTruthy();
+            expect(problem.diagram?.kind, label).toBe("cylinder");
+            if (problem.diagram?.kind === "cylinder") {
+              expect(problem.diagram.radius, label).toBe(drawn?.[1]);
+              expect(problem.diagram.height, label).toBe(drawn?.[2]);
+              expect(diagramLabels(problem.diagram), label).not.toContain(problem.answer);
+            }
+            assertCleanDiagram(problem);
+          } else {
+            expect(problem.diagram?.kind, label).toBe("circle");
+          }
           const cue = describeExpectedFormat(problem);
           expect(cue, label).toBe("Format: evaluated decimal");
           expect(cue, label).not.toMatch(/\d/);
@@ -3281,6 +3296,9 @@ describe("mastery difficulty ramps", () => {
         const label = `${spec.patternId} d${spec.level} seed ${seed}`;
         expect(problem.patternId, label).toBe(spec.patternId);
         expect(problem.formatConstraint, label).toBeUndefined();
+        if (spec.patternId === "circle-diameter") {
+          expect(problem.diagram?.kind, label).toBe("circle");
+        }
       }
     }
   }, 20_000);

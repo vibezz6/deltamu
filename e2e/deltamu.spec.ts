@@ -5547,6 +5547,78 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
+  test("cylinder figures stay inside the viewport on desktop and mobile", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    async function expectCylinderFits(figure: Locator) {
+      await expect(figure).toBeVisible();
+      const fit = await figure.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const texts = [...node.querySelectorAll("text")].map((text) => {
+          const rect = text.getBoundingClientRect();
+          const clipped =
+            rect.width > 0 &&
+            (rect.left < box.left - 1 ||
+              rect.right > box.right + 1 ||
+              rect.top < box.top - 1 ||
+              rect.bottom > box.bottom + 1);
+          return { clipped };
+        });
+        const html = node.outerHTML;
+        const marked = /#[0-9a-fA-F]{3,8}\b/.test(html) || html.includes("currentColor");
+        return {
+          height: box.height,
+          width: box.width,
+          clipped: texts.filter((text) => text.clipped).length,
+          marked,
+        };
+      });
+      expect(fit.height).toBeLessThanOrEqual(240);
+      expect(fit.width).toBeLessThanOrEqual(245);
+      expect(fit.clipped).toBe(0);
+      expect(fit.marked).toBe(false);
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/surface-area-volume");
+      await expect(page.getByRole("heading", { name: "Surface Area and Volume" })).toBeVisible();
+
+      const core = page.getByText("Core Idea", { exact: true }).locator("xpath=..");
+      const prism = core.locator("svg[role='img']");
+      await expect(prism).toHaveAttribute(
+        "aria-label",
+        "Rectangular prism length 4, width 3, height 2",
+      );
+
+      const example2 = page
+        .getByText("Example 2 · Cylinder volume", { exact: true })
+        .locator("xpath=..");
+      const cylinder = example2.locator("svg[role='img']");
+      await expect(cylinder).toHaveCount(1);
+      await expect(cylinder).toHaveAttribute("aria-label", "Cylinder with radius 3 and height 2");
+      await expect(cylinder).toContainText("r = 3");
+      await expect(cylinder).toContainText("h = 2");
+      await expect(page.locator("svg[aria-label='Circle with radius 3']")).toHaveCount(0);
+      await expectCylinderFits(cylinder);
+      await assertClean();
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
   test("diagnostic placement breakdown credits nothing after six skips", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackConsoleErrors(page);

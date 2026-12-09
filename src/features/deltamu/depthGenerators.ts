@@ -1060,7 +1060,7 @@ export function createDepthGenerators(
             `$r^2 = ${r * r}$.`,
             `$V = 3.14 \\times ${r * r} \\times ${h} = ${vol}$.`,
           ],
-          diagram: { kind: "circle", radius: r, label: `height ${h}` },
+          diagram: { kind: "cylinder", radius: String(r), height: String(h) },
           formatConstraint: "evaluated-decimal",
         },
         [

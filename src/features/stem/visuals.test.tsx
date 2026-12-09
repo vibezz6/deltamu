@@ -32,6 +32,7 @@ import {
   SimilarTrianglesPair,
   TriangleFigure,
 } from "@/features/stem/TriangleFigure";
+import { CylinderFigure } from "@/features/stem/CylinderFigure";
 
 afterEach(cleanup);
 
@@ -403,6 +404,66 @@ describe("teach visuals", () => {
     expect(worked.container.querySelector("svg")?.getAttribute("role")).toBe("img");
     expect(worked.container.textContent).toContain("?");
     expect(worked.container.textContent).not.toContain("70");
+  });
+
+  it("CylinderFigure draws a labeled solid and hides the volume", () => {
+    const drawn = render(
+      <CylinderFigure spec={{ kind: "cylinder", radius: "3", height: "2" }} />,
+    );
+    const svg = drawn.container.querySelector("svg");
+    expect(svg?.getAttribute("role")).toBe("img");
+    expect(svg?.getAttribute("aria-label")).toBe("Cylinder with radius 3 and height 2");
+    expect(drawn.container.textContent).toContain("r = 3");
+    expect(drawn.container.textContent).toContain("h = 2");
+    expect(drawn.container.textContent).not.toContain("56.52");
+    expect(drawn.container.textContent).not.toContain("Circle");
+    expectTextInset(svg, 14);
+    expect(svg?.getAttribute("style")?.replace(/\s+/g, "")).toContain("max-width:240px");
+    expect(svg?.querySelectorAll("ellipse").length).toBeGreaterThan(0);
+    const radius = [...(svg?.querySelectorAll("line") ?? [])].find(
+      (line) =>
+        line.getAttribute("stroke") === "var(--accent)" &&
+        line.getAttribute("stroke-dasharray") === "4 3",
+    );
+    expect(radius).toBeTruthy();
+    cleanup();
+
+    const unknown = render(
+      <CylinderFigure spec={{ kind: "cylinder", radius: "4", height: "?" }} />,
+    );
+    const mark = [...unknown.container.querySelectorAll("text")].find((node) => node.textContent === "?");
+    expect(mark?.getAttribute("class")).toContain("fill-[var(--accent)]");
+    expect(unknown.container.textContent).toContain("r = 4");
+    expectTextInset(unknown.container.querySelector("svg"), 14);
+    cleanup();
+
+    const source = readFileSync(join(process.cwd(), "src/features/stem/CylinderFigure.tsx"), "utf8");
+    expect(source).not.toContain("use client");
+    expect(source).not.toMatch(/\buse[A-Z]/);
+    expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(source).not.toContain("currentColor");
+
+    const node = getNode("surface-area-volume");
+    expect(node?.diagram?.kind).toBe("prism");
+    expect(node?.workedExamples[0]?.diagram?.kind).toBe("prism");
+    expect(node?.workedExamples[1]?.diagram?.kind).toBe("cylinder");
+    const example = node?.workedExamples[1]?.diagram;
+    expect(example?.kind).toBe("cylinder");
+    const taught = render(<TeachVisual visual={example!} />);
+    expect(taught.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Cylinder with radius 3 and height 2",
+    );
+    expect(taught.container.textContent).not.toContain("56.52");
+    expect(taught.container.textContent).not.toContain("Circle");
+    cleanup();
+
+    const lesson = render(<LessonDiagram diagram={example!} />);
+    expect(lesson.container.querySelector("svg")?.getAttribute("role")).toBe("img");
+    expect(lesson.container.querySelector("svg")?.getAttribute("aria-label")).toBe(
+      "Cylinder with radius 3 and height 2",
+    );
+    expect(lesson.container.textContent).not.toContain("56.52");
+    expect(lesson.container.textContent).not.toContain("Circle");
   });
 
   it("StackDollars shows four nanos under the cap versus a micro", () => {

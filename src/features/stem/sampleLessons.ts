@@ -148,6 +148,12 @@ export interface PrismSpec {
   height: string;
 }
 
+export interface CylinderSpec {
+  kind: "cylinder";
+  radius: string;
+  height: string;
+}
+
 export interface RightTriangleSpec {
   kind: "right-triangle";
   adjacent: string;
@@ -283,6 +289,7 @@ export type TeachVisualSpec =
   | TransversalSpec
   | SimilarTrianglesSpec
   | PrismSpec
+  | CylinderSpec
   | RightTriangleSpec
   | TriangleSpec
   | StackDollarsSpec
