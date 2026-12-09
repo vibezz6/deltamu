@@ -6710,4 +6710,32 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Settings keeps >=40px mobile targets on nav, theme toggle, and buttons with readable disabled states", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { name: /Preferences & account/i })).toBeVisible();
+
+    const dataNav = await page.getByRole("link", { name: "Data", exact: true }).boundingBox();
+    const darkRadio = await page.getByRole("radio", { name: "Dark" }).boundingBox();
+    const exportBtn = await page.getByRole("button", { name: "Export DeltaMu backup" }).boundingBox();
+    const deleteBtn = page.getByRole("button", { name: "Delete account" });
+    const deleteBox = await deleteBtn.boundingBox();
+    expect(dataNav?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(dataNav?.width ?? 0).toBeGreaterThanOrEqual(40);
+    expect(darkRadio?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(exportBtn?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(deleteBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+
+    const deleteOpacity = await deleteBtn.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
+    expect(deleteOpacity).toBe(1);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

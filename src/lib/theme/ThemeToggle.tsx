@@ -60,11 +60,11 @@ export function ThemeToggle() {
             aria-checked={active}
             onClick={() => choose(option)}
             className={cn(
-              "inline-flex flex-1 items-center justify-center gap-2 rounded-[calc(var(--radius)-1px)] px-3 py-1.5 text-[13px] font-medium outline-none transition-colors",
+              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[calc(var(--radius)-1px)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors",
               "focus-visible:shadow-[var(--focus-ring)]",
               active
-                ? "bg-[var(--surface)] text-[var(--ink)] outline outline-1 outline-[var(--hairline)]"
-                : "text-[var(--muted)] hover:text-[var(--ink)]",
+                ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)]"
+                : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
             )}
           >
             <Icon className="h-4 w-4" aria-hidden />

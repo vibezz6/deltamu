@@ -18,8 +18,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizeClass: Record<Size, string> = {
-  sm: "min-h-8 px-3 py-1.5 text-[13px]",
-  md: "min-h-10 px-4 py-2 text-sm",
+  sm: "min-h-10 px-3.5 py-2 text-[13px]",
+  md: "min-h-11 px-4 py-2 text-sm",
   lg: "min-h-11 px-5 py-2.5 text-[15px]",
 };
 
@@ -49,7 +49,7 @@ export function Button({
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-medium transition-colors",
-        "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50",
+        "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)] disabled:hover:bg-[var(--bg)] disabled:hover:text-[var(--muted)]",
         sizeClass[size],
         variantClass[variant],
         className,

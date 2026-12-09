@@ -215,7 +215,7 @@ export function DataPrivacySection({
         {importError ? (
           <p
             role="alert"
-            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+            className="text-xs leading-relaxed text-[var(--warn)]"
           >
             {importError}
           </p>
@@ -250,7 +250,7 @@ export function DataPrivacySection({
         {exportError ? (
           <p
             role="alert"
-            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+            className="text-xs leading-relaxed text-[var(--warn)]"
           >
             {exportError}
           </p>
@@ -276,7 +276,7 @@ export function DataPrivacySection({
             setConfirmOpen(true);
           }}
           disabled={!live}
-          className="border-red-500/40 text-red-600 hover:border-red-500 hover:text-red-600 dark:text-red-400"
+          className="border-red-500/40 text-red-600 hover:border-red-500 hover:text-[var(--warn)]"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
           Delete account
@@ -327,7 +327,7 @@ export function DataPrivacySection({
         {deleteError ? (
           <p
             role="alert"
-            className="mt-3 text-xs leading-relaxed text-red-600 dark:text-red-400"
+            className="mt-3 text-xs leading-relaxed text-[var(--warn)]"
           >
             {deleteError}
           </p>
@@ -349,7 +349,7 @@ export function DataPrivacySection({
             onClick={handleDelete}
             loading={deleting}
             disabled={!armed || deleting}
-            className="border-red-600 bg-red-600 text-white hover:border-red-700 hover:bg-red-700"
+            className="border-[var(--warn)] bg-[var(--warn)] text-[var(--accent-fg)] hover:opacity-90 disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)]"
           >
             Delete permanently
           </Button>
