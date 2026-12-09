@@ -566,15 +566,17 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `The $(1,1)$ entries are $${a}$ and $${e}$.`,
           `$${a} + ${e} = ${sum}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}+${e}`),
         {
           id: "matrix-multiplied-instead",
           answer: String(slip),
           diagnosis:
             product === sum
-              ? `The $(1,1)$ entries add to $${sum}$. Increasing that sum by $1$ is a different entry.`
-              : `Addition does not multiply entries. The $(1,1)$ entry of the sum is $${a} + ${e} = ${sum}$.`,
+              ? "That is one more than the sum of the matching top-left entries. Add only the two entries in that position."
+              : "Addition does not multiply entries. Add the matching top-left entries from the two matrices instead.",
         },
       ],
     );
@@ -605,17 +607,21 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `The $(2,2)$ entry is $${c} \\cdot ${f} + ${d} \\cdot ${h} = ${bottom}$.`,
           `The trace is $${top} + ${bottom} = ${trace}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${a}*${e}+${b}*${g})+(${c}*${f}+${d}*${h})`),
         {
           id: "matrix-trace-one-diagonal",
           answer: String(top),
-          diagnosis: `That is only the $(1,1)$ entry of the product. The trace also adds the $(2,2)$ entry $${bottom}$, giving $${trace}$.`,
+          diagnosis:
+            "That is only the top-left diagonal entry of the product. The trace also adds the bottom-right diagonal entry.",
         },
         {
           id: "matrix-trace-off-by-one",
           answer: String(trace + 1),
-          diagnosis: `The diagonal entries of the product add to $${trace}$. The extra $1$ is not part of either dot product.`,
+          diagnosis:
+            "An extra unit was added onto the sum of the diagonal entries. The trace is just the top-left plus bottom-right diagonal entries.",
         },
       ],
     );

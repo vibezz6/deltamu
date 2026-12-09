@@ -3204,6 +3204,15 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "multi-step-equations", level: 1 as const, patternId: "multi-step-both-sides" },
       { nodeId: "multi-step-equations", level: 2 as const, patternId: "multi-step-both-sides" },
       { nodeId: "multi-step-equations", level: 3 as const, patternId: "multi-step-distribute" },
+      { nodeId: "quadratic-formula", level: 1 as const, patternId: "quadratic-discriminant" },
+      { nodeId: "quadratic-formula", level: 2 as const, patternId: "quadratic-discriminant" },
+      { nodeId: "quadratic-formula", level: 2 as const, patternId: "quadratic-larger-root" },
+      { nodeId: "quadratic-formula", level: 3 as const, patternId: "quadratic-larger-root" },
+      { nodeId: "quadratic-formula", level: 2 as const, patternId: "quadratic-product" },
+      { nodeId: "matrix-operations", level: 1 as const, patternId: "matrix-add-11" },
+      { nodeId: "matrix-operations", level: 2 as const, patternId: "matrix-product-entry" },
+      { nodeId: "matrix-operations", level: 2 as const, patternId: "matrix-add-entry" },
+      { nodeId: "matrix-operations", level: 3 as const, patternId: "matrix-product-trace" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -3236,7 +3245,9 @@ describe("mentor mistake diagnosis", () => {
             spec.nodeId === "surface-area-volume" ||
             spec.nodeId === "right-triangle-trig" ||
             spec.nodeId === "scientific-notation" ||
-            spec.nodeId === "sequences-series"
+            spec.nodeId === "sequences-series" ||
+            spec.nodeId === "quadratic-formula" ||
+            spec.nodeId === "matrix-operations"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
@@ -3356,6 +3367,268 @@ describe("mentor mistake diagnosis", () => {
       "sci-notation-decimal-power",
       "sci-notation-expand",
       "sci-notation-whole-power",
+    ]);
+  }, 20_000);
+
+  it("requires an evaluated integer on quadratics and matrices and keeps the operation slips", () => {
+    const integerSlip =
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one integer.";
+    const plainSlip =
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one plain integer.";
+    const multipliedTopRight =
+      "Addition does not multiply entries. Add the matching top-right entries from the two matrices instead.";
+    const multipliedTopLeft =
+      "Addition does not multiply entries. Add the matching top-left entries from the two matrices instead.";
+    const oneMoreThanSum =
+      "That is one more than the sum of the matching top-left entries. Add only the two entries in that position.";
+
+    function parseQuadratic(prompt: string): { a: number; b: number; c: number } {
+      const wrapped = prompt.match(/\$([^$]*x\^2[^$]*)\$/);
+      if (!wrapped?.[1]) throw new Error(`Unparsed quadratic: ${prompt}`);
+      const body = wrapped[1].replace(/\s*=\s*0\s*$/, "").trim();
+      const lead = body.match(/^(-?)(\d*)x\^2(.*)$/);
+      if (!lead) throw new Error(`Unparsed quadratic: ${prompt}`);
+      const aMag = lead[2] ? Number(lead[2]) : 1;
+      const a = lead[1] === "-" ? -aMag : aMag;
+      let rest = lead[3] ?? "";
+      let b = 0;
+      const linear = rest.match(/^\s*([+-])\s*(\d*)x(.*)$/);
+      if (linear) {
+        const mag = linear[2] ? Number(linear[2]) : 1;
+        b = linear[1] === "-" ? -mag : mag;
+        rest = linear[3] ?? "";
+      }
+      let c = 0;
+      if (rest.trim()) {
+        const constant = rest.match(/^\s*([+-])\s*(\d+)\s*$/);
+        if (!constant) throw new Error(`Unparsed quadratic tail: ${prompt}`);
+        c = constant[1] === "-" ? -Number(constant[2]) : Number(constant[2]);
+      }
+      return { a, b, c };
+    }
+
+    function parseMatrices(prompt: string): Array<[number, number, number, number]> {
+      const matches = [
+        ...prompt.matchAll(
+          /\\begin\{pmatrix\} (-?\d+) & (-?\d+) \\\\ (-?\d+) & (-?\d+) \\end\{pmatrix\}/g,
+        ),
+      ];
+      if (matches.length < 2) throw new Error(`Unparsed matrices: ${prompt}`);
+      return matches.slice(0, 2).map((match) => [
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3]),
+        Number(match[4]),
+      ]);
+    }
+
+    function siblingDiagnosis(problem: GeneratedProblem, id: string): string {
+      if (id === "matrix-multiplied-instead" && problem.patternId === "matrix-add-11") {
+        const [left, right] = parseMatrices(problem.prompt);
+        return left[0] * right[0] === left[0] + right[0] ? oneMoreThanSum : multipliedTopLeft;
+      }
+      const fixed: Record<string, string> = {
+        "discriminant-sign":
+          "The discriminant subtracts $4ac$. Adding $4ac$ to $b^2$ counts the roots incorrectly.",
+        "quadratic-smaller-root":
+          "That is the smaller root. The larger solution is the one farther to the right on the number line.",
+        "quadratic-sum-for-product":
+          "That sum is $-b$, the sum of the roots. The product of the roots is the constant term.",
+        "matrix-single-product":
+          "A matrix product entry is a dot product of two numbers from the row with two numbers from the column. One product leaves out the second pair.",
+        "matrix-entry-off-by-one":
+          "An extra unit was added onto the row-column dot product. The entry is just the sum of the two paired products.",
+        "matrix-multiplied-instead": multipliedTopRight,
+        "matrix-added-an-extra-one":
+          "An extra unit was added onto the sum of the matching top-right entries. Matrix addition combines only those two entries.",
+        "matrix-trace-one-diagonal":
+          "That is only the top-left diagonal entry of the product. The trace also adds the bottom-right diagonal entry.",
+        "matrix-trace-off-by-one":
+          "An extra unit was added onto the sum of the diagonal entries. The trace is just the top-left plus bottom-right diagonal entries.",
+      };
+      const text = fixed[id];
+      if (!text) throw new Error(`No diagnosis locked for ${id}`);
+      return text;
+    }
+
+    function assertDiagnosis(problem: GeneratedProblem, label: string, twinSeed: number) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+      expect(describeExpectedFormat(problem), label).not.toMatch(/\d/);
+      const ans = problem.answer;
+      const accepted = [ans, `(${ans})`, `x = ${ans}`, ...problem.acceptableAnswers];
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+      }
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+      const unfinished = slips[0]!;
+      const plain =
+        problem.patternId === "matrix-add-11" || problem.patternId === "matrix-product-trace";
+      expect(unfinished.diagnosis, label).toBe(plain ? plainSlip : integerSlip);
+      expect(unfinished.diagnosis.length, label).toBeGreaterThan(40);
+      expect(unfinished.diagnosis, label).not.toMatch(/\d/);
+      expectCleanMath(unfinished.diagnosis);
+      expect(checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers), label).toBe(true);
+      expect(
+        checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+        label,
+      ).toBe(false);
+      expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+        "expression-left-unevaluated",
+      );
+      const has = (id: string) => slips.some((item) => item.id === id);
+      if (problem.patternId === "quadratic-discriminant") {
+        expect(has("discriminant-sign"), label).toBe(parseQuadratic(problem.prompt).c !== 0);
+      } else if (problem.patternId === "quadratic-larger-root") {
+        expect(has("quadratic-smaller-root"), label).toBe(!unfinished.answer.includes("sqrt(0)"));
+      } else if (problem.patternId === "quadratic-product") {
+        const match = unfinished.answer.match(/^\((-?\d+)\)\*\((-?\d+)\)$/);
+        expect(match, label).toBeTruthy();
+        const p = Number(match?.[1]);
+        const q = Number(match?.[2]);
+        expect(has("quadratic-sum-for-product"), label).toBe(p + q !== p * q);
+      } else if (problem.patternId === "matrix-product-entry") {
+        const parts = unfinished.answer.match(/^(-?\d+)\*(-?\d+)\+(-?\d+)\*(-?\d+)$/);
+        expect(parts, label).toBeTruthy();
+        expect(has("matrix-single-product"), label).toBe(
+          Number(parts?.[3]) * Number(parts?.[4]) !== 0,
+        );
+        expect(has("matrix-entry-off-by-one"), label).toBe(true);
+      } else if (problem.patternId === "matrix-add-entry") {
+        const parts = unfinished.answer.match(/^(-?\d+)\+(-?\d+)$/);
+        expect(parts, label).toBeTruthy();
+        const left = Number(parts?.[1]);
+        const right = Number(parts?.[2]);
+        expect(has("matrix-multiplied-instead"), label).toBe(left * right !== left + right);
+        expect(has("matrix-added-an-extra-one"), label).toBe(left * right !== left + right + 1);
+      } else if (problem.patternId === "matrix-add-11") {
+        expect(has("matrix-multiplied-instead"), label).toBe(true);
+      } else {
+        expect(problem.patternId, label).toBe("matrix-product-trace");
+        expect(has("matrix-trace-one-diagonal"), label).toBe(true);
+        expect(has("matrix-trace-off-by-one"), label).toBe(true);
+      }
+      const canonicals = [ans, ...problem.acceptableAnswers];
+      for (const mistake of slips) {
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).toBe(
+          mistake.id === "expression-left-unevaluated"
+            ? plain
+              ? plainSlip
+              : integerSlip
+            : siblingDiagnosis(problem, mistake.id),
+        );
+        expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+        expectCleanMath(mistake.diagnosis);
+        if (problem.nodeId === "matrix-operations" || mistake.id === "expression-left-unevaluated") {
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+        }
+        expect(
+          checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${mistake.id}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+        for (const canonical of canonicals) {
+          expect(
+            mentorTextReveals(mistake.diagnosis, canonical),
+            `${label} ${mistake.id} reveals ${canonical} in ${mistake.diagnosis}`,
+          ).toBe(false);
+        }
+      }
+      const twin = generateFreshTwin(problem, twinSeed);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      expect(twin.patternId, label).toBe(problem.patternId);
+    }
+
+    function hunt(
+      nodeId: "quadratic-formula" | "matrix-operations",
+      level: 1 | 2 | 3 | undefined,
+      patternId: string,
+      pred: (problem: GeneratedProblem) => boolean,
+    ): GeneratedProblem {
+      for (let seed = 1; seed <= 400; seed += 1) {
+        const problem = generateProblem(nodeId, seed, level, patternId);
+        if (pred(problem)) return problem;
+      }
+      throw new Error(`No ${patternId} edge within 400 seeds`);
+    }
+
+    const specs = [
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: 1 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: undefined },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: undefined },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: 3 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-product", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-product", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-add-11", level: 1 },
+      { nodeId: "matrix-operations", patternId: "matrix-product-entry", level: 2 },
+      { nodeId: "matrix-operations", patternId: "matrix-product-entry", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-add-entry", level: 2 },
+      { nodeId: "matrix-operations", patternId: "matrix-add-entry", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-product-trace", level: 3 },
+    ] as const;
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        seen.add(`${spec.nodeId}:${spec.patternId}`);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        assertDiagnosis(problem, label, 55000 + seed * 23 + (spec.level ?? 4));
+      }
+    }
+
+    const zeroConstant = hunt("quadratic-formula", 2, "quadratic-discriminant", (problem) =>
+      (problem.mistakePatterns?.[0]?.answer ?? "").includes("-4*(0)"),
+    );
+    assertDiagnosis(zeroConstant, "quadratic c = 0", 56001);
+    expect(zeroConstant.mistakePatterns?.some((item) => item.id === "discriminant-sign")).toBe(false);
+
+    const equalRoots = hunt("quadratic-formula", 2, "quadratic-larger-root", (problem) =>
+      (problem.mistakePatterns?.[0]?.answer ?? "").includes("sqrt(0)"),
+    );
+    assertDiagnosis(equalRoots, "quadratic p = q", 56002);
+    expect(equalRoots.mistakePatterns?.some((item) => item.id === "quadratic-smaller-root")).toBe(
+      false,
+    );
+
+    const zeroSecond = hunt("matrix-operations", 2, "matrix-product-entry", (problem) => {
+      if (!problem.prompt.includes("(1,1)")) return false;
+      return /\+0\*\d+$|\+\d+\*0$/.test(problem.mistakePatterns?.[0]?.answer ?? "");
+    });
+    assertDiagnosis(zeroSecond, "matrix b * g = 0", 56003);
+    expect(zeroSecond.mistakePatterns?.some((item) => item.id === "matrix-single-product")).toBe(
+      false,
+    );
+
+    const sameProduct = hunt("matrix-operations", 2, "matrix-add-entry", (problem) => {
+      const match = problem.mistakePatterns?.[0]?.answer.match(/^(-?\d+)\+(-?\d+)$/);
+      if (!match) return false;
+      const left = Number(match[1]);
+      const right = Number(match[2]);
+      return left * right === left + right;
+    });
+    assertDiagnosis(sameProduct, "matrix b * f = b + f", 56004);
+    expect(sameProduct.mistakePatterns?.some((item) => item.id === "matrix-multiplied-instead")).toBe(
+      false,
+    );
+
+    expect([...seen].sort()).toEqual([
+      "matrix-operations:matrix-add-11",
+      "matrix-operations:matrix-add-entry",
+      "matrix-operations:matrix-product-entry",
+      "matrix-operations:matrix-product-trace",
+      "quadratic-formula:quadratic-discriminant",
+      "quadratic-formula:quadratic-larger-root",
+      "quadratic-formula:quadratic-product",
     ]);
   }, 20_000);
 
