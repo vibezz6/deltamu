@@ -1536,8 +1536,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$\\sqrt{${sq}} = ${rootBase}$ because $${rootBase}^2 = ${sq}$.`,
           `Add: $${pVal} + ${rootBase} = ${total}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${base}^${exp}+sqrt(${sq})`),
         {
           id: "multiplied-base-by-exponent",
           answer: String(base * exp + rootBase),

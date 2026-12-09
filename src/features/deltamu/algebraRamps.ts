@@ -34,6 +34,15 @@ export function uncombinedExponentSlip(expression: string): MistakePattern {
   };
 }
 
+function unevaluatedIntegerSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one integer.",
+  };
+}
+
 export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraRamp> {
   const { randInt, pick, makeChoices, attachMentor, formatLinear } = tools;
 
@@ -53,8 +62,10 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$${root}^2 = ${sq}$.`,
           `$\\sqrt{${sq}} = ${root}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${sq})`),
         {
           id: "reported-radicand",
           answer: String(sq),
@@ -83,8 +94,10 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$${base}^3 = ${cube}$ and $\\sqrt{${sq}} = ${root}$.`,
           `$${cube} + ${root} = ${total}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${base}^3+sqrt(${sq})`),
         {
           id: "added-the-radicand",
           answer: String(cube + sq),
