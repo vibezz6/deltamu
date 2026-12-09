@@ -2731,7 +2731,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, and percent basics", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, and algebra expressions", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2741,6 +2741,7 @@ describe("mastery difficulty ramps", () => {
       "signed-arithmetic",
       "multi-digit-ops",
       "percent-basics",
+      "algebra-expressions",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2756,7 +2757,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(50);
+    expect(otherNodes).toBe(49);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -2942,6 +2943,62 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  }, 20_000);
+
+  it("requires an evaluated integer on every algebra-expressions builder", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    const corePatterns = new Set<string>();
+    for (const level of levels) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("algebra-expressions", seed, level);
+        const label = `algebra-expressions d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        if (level === 1) expect(problem.patternId, label).toBe("eval-sum");
+        if (level === 3) expect(problem.patternId, label).toBe("eval-square-term");
+        if (level === 2 || level === undefined) {
+          expect(["eval-add", "eval-subtract"], label).toContain(problem.patternId);
+          corePatterns.add(problem.patternId ?? "");
+        }
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip, label).toBeTruthy();
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 17000 + seed * 11 + (level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+    expect([...corePatterns].sort()).toEqual(["eval-add", "eval-subtract"]);
   }, 20_000);
 
   it("requires an evaluated integer on every exponents-roots builder", () => {

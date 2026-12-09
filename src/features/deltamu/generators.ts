@@ -1641,17 +1641,20 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Substitute $x = ${x}$: $${a}(${x}) ${sign} ${b}$.`,
           `Multiply: $${a * x} ${sign} ${b} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*${x}${sign}${b}`),
         {
           id: "skipped-multiplication",
           answer: skipped,
-          diagnosis: `Multiplication comes before addition or subtraction. The $${a}$ has to multiply $x$ first. Adding $${a}$ and $${x}$ skips that product.`,
+          diagnosis:
+            "Multiplication comes before addition or subtraction. Multiply the coefficient by the substituted value of $x$ instead of adding them.",
         },
         {
           id: "forgot-the-constant",
           answer: String(a * x),
-          diagnosis: `The product $${a} \\times ${x} = ${a * x}$ is only the first step. The expression still ${add ? "adds" : "subtracts"} $${b}$ after that multiplication.`,
+          diagnosis: `Multiplying the coefficient and $x$ is only the first step. Finish by ${add ? "adding" : "subtracting"} the constant term.`,
         },
       ],
     );
