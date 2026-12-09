@@ -331,12 +331,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `$${b} = ${a} \\times ${k}$, so $${a}$ is a factor of both numbers.`,
           `No larger factor of $${a}$ can divide both, so $\\text{GCF}(${a}, ${b}) = ${ans}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${b}/${k}`),
         {
           id: "lcm-instead-of-gcf",
           answer: multiple,
-          diagnosis: `That is the least common multiple, $${multiple}$. $\\text{GCF}(${a}, ${b})$ is the shared factor $${ans}$.`,
+          diagnosis:
+            "That is the least common multiple, not the greatest common factor. One number already divides the other, so $\\text{GCF}$ is the smaller of the two.",
         },
       ],
     );
@@ -374,17 +377,21 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `$\\text{LCM}(${a}, ${b}) = ${lcm(a, b)}$.`,
           `$\\text{LCM}(${lcm(a, b)}, ${c}) = ${ansNum}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${lcm(a, b)}*${c}/${gcd(lcm(a, b), c)}`),
         {
           id: "product-instead-of-lcm",
           answer: String(a * b * c),
-          diagnosis: `The three numbers were multiplied. The least common multiple is the smallest shared multiple, $${ansNum}$, not the product $${a * b * c}$.`,
+          diagnosis:
+            "The three numbers were multiplied. Their product is a common multiple, but $\\text{LCM}$ is the smallest positive integer that is a multiple of every number in the list.",
         },
         {
           id: "gcf-instead-of-lcm",
           answer: String(shared),
-          diagnosis: `That is the greatest common factor, $${shared}$. The least common multiple is the smallest number all three divide, $${ansNum}$.`,
+          diagnosis:
+            "That is the greatest common factor of the three numbers. $\\text{LCM}$ is the smallest positive integer that is a multiple of all three.",
         },
       ],
     );
@@ -416,12 +423,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           points: [{ at: start, label: String(start) }],
           hop: { from: start, to: end, label: `+${move}` },
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${start}+${move}`),
         {
           id: "moved-left",
           answer: wrongWay,
-          diagnosis: `The move went left, which subtracts. Moving right from $${start}$ adds $${move}$, so the landing point is $${end}$.`,
+          diagnosis:
+            "The move went left, which subtracts. Moving right means adding the given number of units to the starting point on the number line.",
         },
       ],
     );
@@ -454,12 +464,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           points: [{ at: start, label: String(start) }],
           hop: { from: start, to: end, label: `-${move}` },
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${start}-${move}`),
         {
           id: "moved-right",
           answer: wrongWay,
-          diagnosis: `The move went right, which adds. Moving left from $${start}$ subtracts $${move}$, so the landing point is $${end}$.`,
+          diagnosis:
+            "The move went right, which adds. Moving left means subtracting the given number of units from the starting point, even when the path crosses zero.",
         },
       ],
     );
@@ -865,12 +878,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           whole: String(miles),
           segments: Array.from({ length: hours }, () => ({ size: 1, label: "hour" })),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${miles}/${hours}`),
         {
           id: "subtracted-instead-of-divided",
           answer: String(miles - hours),
-          diagnosis: `The hours were subtracted from the miles. A unit rate divides: $${miles} \\div ${hours} = ${rate}$ miles per hour.`,
+          diagnosis:
+            "The hours were subtracted from the miles. A unit rate divides the total distance by the time, which gives the speed in miles per hour.",
         },
       ],
     );
@@ -900,12 +916,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           whole: String(total),
           segments: Array.from({ length: count }, () => ({ size: 1, label: "ticket" })),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${total}/${count}*${other}`),
         {
           id: "reused-pack-price",
           answer: String(total),
-          diagnosis: `The pack price was reused. One ticket is $${total} \\div ${count} = ${unit}$ dollars, so $${other}$ tickets cost $${cost}$ dollars.`,
+          diagnosis:
+            "The pack price was reused. Find the price of one ticket, then multiply by the number of tickets asked for.",
         },
       ],
     );
@@ -938,12 +957,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
             { size: b, label: "bottom" },
           ],
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*2`),
         {
           id: "added-the-scale-gap",
           answer: String(a + b),
-          diagnosis: `The gap between $${b}$ and $${d}$ was added to $${a}$. The denominator doubled, so the numerator doubles: $${a} \\times 2 = ${x}$.`,
+          diagnosis:
+            "The gap between the two denominators was added to the numerator. The denominator doubled, so the numerator doubles by that same factor.",
         },
       ],
     );
@@ -985,12 +1007,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
             { size: row.d - row.c, label: "rest" },
           ],
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${row.a}*${row.d}/${row.c}`),
         {
           id: "forgot-to-divide",
           answer: String(row.a * row.d),
-          diagnosis: `The cross product $${row.a * row.d}$ was left as the answer. Divide by $${row.c}$ to get $x = ${x}$.`,
+          diagnosis:
+            "The cross product was left as the answer. Divide that product by the coefficient of $x$ to finish solving the proportion.",
         },
       ],
     );

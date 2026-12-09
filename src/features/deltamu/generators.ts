@@ -908,12 +908,15 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `$${a} = ${g} \\times ${p1}$ and $${b} = ${g} \\times ${p2}$ (no shared factor left between $${p1}$ and $${p2}$).`,
             `So $\\text{GCF}(${a}, ${b}) = ${g}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}/${p1}`),
           {
             id: "lcm-instead-of-gcf",
             answer: String(lcm(a, b)),
-            diagnosis: `That is the least common multiple, not the greatest common factor. $\\text{GCF}(${a}, ${b})$ is the shared factor $${g}$.`,
+            diagnosis:
+              "That is the least common multiple, not the greatest common factor. $\\text{GCF}$ is the largest whole number that divides both numbers.",
           },
         ],
       );
@@ -935,17 +938,21 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Multiples of $${b}$: $${b}, ${b * 2}, ${b * 3}\\dots$`,
           `The smallest multiple divisible by $${a}$ is $${ansNum}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*${b}/${shared}`),
         {
           id: "product-instead-of-lcm",
           answer: String(a * b),
-          diagnosis: `The numbers were multiplied. The least common multiple is $${ansNum}$. The product $${a * b}$ is a common multiple, and it is the least one only when the numbers are coprime.`,
+          diagnosis:
+            "The numbers were multiplied. Their product is a common multiple, and it is the least common multiple only when the numbers share no factor other than one.",
         },
         {
           id: "gcf-instead-of-lcm",
           answer: String(shared),
-          diagnosis: `That is $\\text{GCF}(${a}, ${b}) = ${shared}$, the greatest shared factor. The least common multiple is the smallest shared multiple, $${ansNum}$.`,
+          diagnosis:
+            "That is the greatest common factor, the largest shared divisor. $\\text{LCM}$ is the smallest positive integer that is a multiple of both numbers.",
         },
       ],
     );
@@ -978,12 +985,15 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           points: [{ at: start, label: String(start) }],
           hop: { from: start, to: end, label: `+${move}` },
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${start}+${move}`),
         {
           id: "moved-left",
           answer: String(start - move),
-          diagnosis: `The move went left, which subtracts. Moving right from $${start}$ adds $${move}$, so the landing point is $${end}$.`,
+          diagnosis:
+            "The move went left, which subtracts. Moving right means adding the given number of units to the starting point on the number line.",
         },
       ],
     );
@@ -1377,12 +1387,15 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Divide total pay by hours: $${pay} \\div ${hours}$.`,
           `Hourly rate $= \\$${rate}$ per hour.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${pay}/${hours}`),
         {
           id: "subtracted-instead-of-divided",
           answer: String(pay - hours),
-          diagnosis: `The hours were subtracted from the pay. A unit rate divides: $${pay} \\div ${hours} = ${rate}$ dollars per hour.`,
+          diagnosis:
+            "The hours were subtracted from the pay. A unit rate divides the total dollars by the hours, which gives the hourly rate.",
         },
       ],
     );
@@ -1410,12 +1423,15 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `$${d} \\div ${b} = ${k}$, so the denominator scaled by $${k}$.`,
           `Multiply the top by $${k}$: $x = ${a} \\times ${k} = ${c}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*${k}`),
         {
           id: "added-the-scale-gap",
           answer: String(a + (d - b)),
-          diagnosis: `The gap $${d} - ${b}$ was added to $${a}$. The denominator was multiplied by $${k}$, so the numerator is multiplied by $${k}$ as well: $${a} \\times ${k} = ${c}$.`,
+          diagnosis:
+            "The gap between the two denominators was added to the numerator. Both parts of the ratio scale by the same factor, so multiply the numerator by that factor.",
         },
       ],
     );

@@ -900,7 +900,11 @@ describe("mastery difficulty ramps", () => {
                 (nodeId === "multi-digit-ops" ||
                   nodeId === "decimal-place-ops" ||
                   nodeId === "percent-basics" ||
-                  nodeId === "percent-change") &&
+                  nodeId === "percent-change" ||
+                  nodeId === "factors-multiples" ||
+                  nodeId === "integers-negatives" ||
+                  nodeId === "ratios-rates" ||
+                  nodeId === "proportions") &&
                 mistake.id === "expression-left-unevaluated"
               ) {
                 expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
@@ -984,6 +988,7 @@ describe("mastery difficulty ramps", () => {
           const right = Number(gcf?.[2]);
           expect(right % left).toBe(0);
           expect(warm.answer).toBe(String(gcdPair(left, right)));
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.mistakePatterns?.some((item) => item.id === "lcm-instead-of-gcf")).toBe(true);
           const lcmMatch = hard.prompt.match(/\\text\{LCM\}\((\d+), (\d+), (\d+)\)/);
           expect(lcmMatch, hard.prompt).toBeTruthy();
@@ -991,6 +996,7 @@ describe("mastery difficulty ramps", () => {
           const second = Number(lcmMatch?.[2]);
           const third = Number(lcmMatch?.[3]);
           expect(hard.answer).toBe(String(lcmPair(lcmPair(first, second), third)));
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.mistakePatterns?.some((item) => item.id === "product-instead-of-lcm")).toBe(true);
         }
         if (nodeId === "integers-negatives") {
@@ -1002,6 +1008,7 @@ describe("mastery difficulty ramps", () => {
           expect(warm.answer).toBe(String(Number(movedRight?.[1]) + Number(movedRight?.[2])));
           expect(Number(warm.answer)).toBeGreaterThan(0);
           expect(warm.diagram?.kind).toBe("number-line");
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.mistakePatterns?.some((item) => item.id === "moved-left")).toBe(true);
           const movedLeft = hard.prompt.match(
             /Start at \$(\d+)\$ on a number line and move \$(\d+)\$ units to the left/,
@@ -1010,6 +1017,7 @@ describe("mastery difficulty ramps", () => {
           expect(hard.answer).toBe(String(Number(movedLeft?.[1]) - Number(movedLeft?.[2])));
           expect(Number(hard.answer)).toBeLessThan(0);
           expect(hard.diagram?.kind).toBe("number-line");
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.mistakePatterns?.some((item) => item.id === "moved-right")).toBe(true);
         }
         if (nodeId === "fraction-meaning") {
@@ -1080,6 +1088,7 @@ describe("mastery difficulty ramps", () => {
           expect(warm.prompt).toContain("miles per hour");
           expect(warm.answer).toBe(String(Number(speed?.[1]) / Number(speed?.[2])));
           expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.mistakePatterns?.some((item) => item.id === "subtracted-instead-of-divided")).toBe(true);
           const tickets = hard.prompt.match(/\$(\d+)\$ tickets cost \$\\\$(\d+)\$/);
           expect(tickets, hard.prompt).toBeTruthy();
@@ -1090,6 +1099,7 @@ describe("mastery difficulty ramps", () => {
           const wanted = Number(other?.[1]);
           expect(hard.answer).toBe(String((total / pack) * wanted));
           expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.mistakePatterns?.some((item) => item.id === "reused-pack-price")).toBe(true);
         }
         if (nodeId === "proportions") {
@@ -1100,6 +1110,7 @@ describe("mastery difficulty ramps", () => {
           expect(Number(doubled?.[3])).toBe(Number(doubled?.[2]) * 2);
           expect(warm.answer).toBe(String(Number(doubled?.[1]) * 2));
           expect(warm.diagram?.kind).toBe("tape-diagram");
+          expect(warm.formatConstraint).toBe("evaluated-integer");
           expect(warm.mistakePatterns?.some((item) => item.id === "added-the-scale-gap")).toBe(true);
           const unknown = hard.prompt.match(
             /\$\\frac\{(\d+)\}\{x\} = \\frac\{(\d+)\}\{(\d+)\}\$/,
@@ -1109,6 +1120,7 @@ describe("mastery difficulty ramps", () => {
             String((Number(unknown?.[1]) * Number(unknown?.[3])) / Number(unknown?.[2])),
           );
           expect(hard.diagram?.kind).toBe("tape-diagram");
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.mistakePatterns?.some((item) => item.id === "forgot-to-divide")).toBe(true);
         }
         if (nodeId === "percent-basics") {
@@ -2850,7 +2862,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, and derivative applications", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, and proportions", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2862,6 +2874,10 @@ describe("mastery difficulty ramps", () => {
       "percent-basics",
       "algebra-expressions",
       "derivative-applications",
+      "factors-multiples",
+      "integers-negatives",
+      "ratios-rates",
+      "proportions",
     ]);
     const calculusNodes = new Set(["derivatives-power-chain", "definite-integrals"]);
     const calculusIntegerPatterns = new Set([
@@ -2901,7 +2917,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !calculusNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(46);
+    expect(otherNodes).toBe(42);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3308,6 +3324,109 @@ describe("mastery difficulty ramps", () => {
         expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
+  }, 20_000);
+
+  it("requires an evaluated integer on factors, integers, ratios, and proportions", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    const nodes = [
+      "factors-multiples",
+      "integers-negatives",
+      "ratios-rates",
+      "proportions",
+    ] as const;
+    const seen = new Set<string>();
+    for (const nodeId of nodes) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          seen.add(problem.patternId ?? "");
+          if (nodeId === "factors-multiples") {
+            if (level === 1) expect(problem.patternId, label).toBe("factors-gcf-easy");
+            if (level === 3) expect(problem.patternId, label).toBe("factors-lcm-three");
+            if (level === 2 || level === undefined) {
+              expect(["factors-gcf", "factors-lcm"], label).toContain(problem.patternId);
+            }
+          }
+          if (nodeId === "integers-negatives") {
+            if (level === 1) expect(problem.patternId, label).toBe("number-line-move-right-small");
+            if (level === 3) expect(problem.patternId, label).toBe("number-line-cross-zero-left");
+            if (level === 2 || level === undefined) {
+              expect(problem.patternId, label).toBe("number-line-move-right");
+            }
+          }
+          if (nodeId === "ratios-rates") {
+            if (level === 1) expect(problem.patternId, label).toBe("unit-rate-speed");
+            if (level === 3) expect(problem.patternId, label).toBe("unit-rate-scale");
+            if (level === 2 || level === undefined) {
+              expect(problem.patternId, label).toBe("unit-rate-hourly");
+            }
+          }
+          if (nodeId === "proportions") {
+            if (level === 1) expect(problem.patternId, label).toBe("proportion-double");
+            if (level === 3) expect(problem.patternId, label).toBe("proportion-unknown-denominator");
+            if (level === 2 || level === undefined) {
+              expect(problem.patternId, label).toBe("solve-proportion-scale");
+            }
+          }
+          expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          const cue = describeExpectedFormat(problem);
+          expect(cue, label).toBe("Format: evaluated number");
+          expect(cue, label).not.toMatch(/\d/);
+          const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+          expect(slip, label).toBeTruthy();
+          expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+          expect(slip?.answer, label).toMatch(/[+\-*/]/);
+          expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+          expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+          expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+          expectCleanMath(slip?.diagnosis ?? "");
+          expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+            true,
+          );
+          expect(
+            checkMathAnswer(
+              slip?.answer ?? "",
+              problem.answer,
+              problem.acceptableAnswers,
+              problem.formatConstraint,
+            ),
+            label,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "expression-left-unevaluated",
+          );
+          const siblings = (problem.mistakePatterns ?? []).filter(
+            (item) => item.id !== "expression-left-unevaluated",
+          );
+          expect(siblings.length, label).toBeGreaterThan(0);
+          for (const mistake of siblings) {
+            expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+              mistake.id,
+            );
+          }
+          const twin = generateFreshTwin(problem, 21000 + seed * 11 + (level ?? 0));
+          expect(twin.formatConstraint, label).toBe("evaluated-integer");
+          expect(twin.patternId, label).toBe(problem.patternId);
+          expect(twin.prompt, label).not.toBe(problem.prompt);
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([
+      "factors-gcf",
+      "factors-gcf-easy",
+      "factors-lcm",
+      "factors-lcm-three",
+      "number-line-cross-zero-left",
+      "number-line-move-right",
+      "number-line-move-right-small",
+      "proportion-double",
+      "proportion-unknown-denominator",
+      "solve-proportion-scale",
+      "unit-rate-hourly",
+      "unit-rate-scale",
+      "unit-rate-speed",
+    ]);
   }, 20_000);
 
   it("requires an evaluated integer on integer-valued calculus derivative and integral patterns", () => {
