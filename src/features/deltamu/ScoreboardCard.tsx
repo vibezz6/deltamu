@@ -157,7 +157,7 @@ export function ScoreboardCard({
 
           <Link
             href="/login"
-            className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
           >
             Sign in
           </Link>
@@ -198,8 +198,8 @@ export function ScoreboardCard({
               onClick={() => setRange("week")}
               className={
                 range === "week"
-                  ? "rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)] shadow-xs"
-                  : "rounded-[calc(var(--radius)-2px)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               }
             >
               This Week
@@ -209,8 +209,8 @@ export function ScoreboardCard({
               onClick={() => setRange("all")}
               className={
                 range === "all"
-                  ? "rounded-[calc(var(--radius)-2px)] bg-[var(--surface)] px-2.5 py-1 font-medium text-[var(--ink)] shadow-xs"
-                  : "rounded-[calc(var(--radius)-2px)] px-2.5 py-1 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               }
             >
               All Time
@@ -223,7 +223,7 @@ export function ScoreboardCard({
             disabled={loading}
             aria-label="Refresh scoreboard"
             title="Refresh standings"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:opacity-50"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:opacity-50"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
@@ -280,7 +280,7 @@ export function ScoreboardCard({
                             </span>
                           ) : null}
                         </div>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
+                        <p className="tabular font-mono text-[11px] text-[var(--muted)]">
                           Today {entry.todayXp} XP · {entry.streakDays}d streak ·{" "}
                           {entry.masteredCount}/{entry.totalNodes} mastered
                         </p>
@@ -307,7 +307,7 @@ export function ScoreboardCard({
             })}
           </ol>
 
-          <p className="mt-3 text-xs text-[var(--muted)]">
+          <p className="tabular mt-3 text-xs text-[var(--muted)]">
             {buildFooterNote(ranked, range)}
           </p>
         </>
