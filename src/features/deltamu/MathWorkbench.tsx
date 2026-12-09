@@ -23,8 +23,8 @@ export function ScratchpadToggle({
       onClick={onClick}
       className={
         pressed
-          ? "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-          : "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+          ? "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+          : "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       }
     >
       Scratchpad
@@ -70,12 +70,12 @@ export function WorkbenchLayout({
 
 function tabClass(selected: boolean, disabled: boolean): string {
   if (disabled) {
-    return "inline-flex shrink-0 cursor-not-allowed items-center rounded-[var(--radius)] border border-[var(--hairline)] px-2 py-1 text-xs font-medium text-[var(--muted)] opacity-50";
+    return "inline-flex min-h-10 shrink-0 cursor-not-allowed items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)]";
   }
   if (selected) {
-    return "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+    return "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
   }
-  return "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--muted)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+  return "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 export function MathWorkbench({

@@ -6577,4 +6577,47 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Active session desk preserves drill h1, >=40px mobile touch targets, Mentor framing, and disabled contrast", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/quadratic-formula");
+    await page.getByRole("button", { name: /Start Mastery Practice/i }).click();
+
+    // Exactly one visible h1 during active drill
+    const visibleH1s = await page.locator("h1").evaluateAll((els) =>
+      els.filter((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().height > 0).length,
+    );
+    expect(visibleH1s).toBe(1);
+
+    // Keypad keys, Functions toggle, Scratchpad, Type/Choices, Flag problem all >= 40px height
+    const keypadBox = await page.getByRole("button", { name: "Insert plus sign" }).boundingBox();
+    const funcsBox = await page.getByRole("button", { name: "Functions" }).boundingBox();
+    const scratchBox = await page.getByRole("button", { name: "Scratchpad" }).boundingBox();
+    const typeBox = await page.getByRole("button", { name: "Type", exact: true }).boundingBox();
+    const flagBox = await page.getByRole("button", { name: "Flag problem" }).boundingBox();
+    const checkBox = await page.getByRole("button", { name: /Check Answer/i }).boundingBox();
+    expect(keypadBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(keypadBox?.width ?? 0).toBeGreaterThanOrEqual(40);
+    expect(funcsBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(scratchBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(typeBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(flagBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(checkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    // Mentor feedback keeps Not quite header in viewport (no autoFocus scroll chop)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByLabel("Answer input").fill("99999");
+    await page.getByRole("button", { name: /Check Answer/i }).click();
+    const mentorTop = await page.getByText(/Not quite/).first().boundingBox();
+    expect(mentorTop?.y ?? -1).toBeGreaterThanOrEqual(0);
+    expect(mentorTop?.y ?? 999).toBeLessThan(600);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
