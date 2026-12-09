@@ -572,7 +572,7 @@ function inequalityWarmup(rng: () => number): ProblemDraft {
       {
         id: "flipped-a-positive-division",
         answer: flipped,
-        diagnosis: `The inequality was flipped while dividing by $${a}$. A positive divisor keeps the inequality pointing the same way, so the solution is $x < ${bound}$.`,
+        diagnosis: `The inequality was flipped while dividing by $${a}$. A positive divisor keeps the inequality pointing the same way rather than reversing the sign.`,
       },
     ],
   );

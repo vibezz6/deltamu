@@ -256,7 +256,7 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         {
           id: "arithmetic-skipped-a-step",
           answer: String(start + 2 * difference),
-          diagnosis: `That adds the difference twice. The next term is one step past $${start}$, which is $${answer}$.`,
+          diagnosis: `That adds the common difference twice. The next term is only one step past the starting value.`,
         },
       ],
     );
@@ -285,12 +285,12 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
         {
           id: "series-last-term-only",
           answer: String(last),
-          diagnosis: `That is term $${count}$, which is $${start} \\cdot 2^{${count - 1}} = ${last}$. The sum of the first $${count}$ terms is $${answer}$.`,
+          diagnosis: `That finds only the last term instead of totaling the sequence. Add all of the first $${count}$ terms together using the geometric sum rule.`,
         },
         {
           id: "series-counted-terms",
           answer: String(start * count),
-          diagnosis: `Multiplying the start by the number of terms treats the sequence as constant. Each term doubles, and the sum is $${answer}$.`,
+          diagnosis: `Multiplying the start by the number of terms treats the sequence as constant. Each term doubles, so total the growing powers with the geometric sum rule.`,
         },
       ],
     );
