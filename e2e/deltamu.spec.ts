@@ -162,6 +162,20 @@ async function readSimplifiedRadical(page: Page): Promise<{ unsimplified: string
   };
 }
 
+/** Warm-up limit prompts ask for the value of mx + b at x = a. A missing slope is 1. */
+async function readLimitPolynomialWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/Evaluate/i.test(text)) throw new Error(`Expected a limit prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\\lim_\{x \\to (\d+)\} \((?:(\d+)x|x) \+ (\d+)\)/);
+  if (!match?.[1] || !match[3]) throw new Error(`Unparsed limit prompt: ${source}`);
+  const a = Number(match[1]);
+  const m = match[2] ? Number(match[2]) : 1;
+  const b = Number(match[3]);
+  return { unfinished: `${m}*${a}+${b}`, simplified: String(m * a + b) };
+}
+
 /** Warm-up order-of-ops prompts ask for the value of a + b × c. */
 async function readOrderOfOpsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4622,6 +4636,70 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: evaluated number")).toBeVisible();
 
       const twin = await readOrderOfOpsWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("limit warm-up rejects an unevaluated substitution at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/limits-continuity");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+
+      const openerPrompt = await promptText(page);
+      const opener = page.getByRole("textbox", { name: "Answer input" });
+      await opener.fill("0");
+      await opener.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      await page.getByRole("button", { name: "Next Problem", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(openerPrompt);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const first = await readLimitPolynomialWarmup(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twin = await readLimitPolynomialWarmup(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");
