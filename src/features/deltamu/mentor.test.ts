@@ -568,21 +568,40 @@ describe("mentor mistake diagnosis", () => {
     for (let seed = 1; seed <= 16; seed += 1) {
       const problem = generateProblem("definite-integrals", seed, 2, "ftc-both-bounds");
       expect(problem.patternId).toBe("ftc-both-bounds");
-      expect(problem.formatConstraint).toBe("canceled-quotient");
+      expect(problem.formatConstraint).toBe("evaluated-integer");
       seen.add(problem.prompt);
       const slips = problem.mistakePatterns ?? [];
       expect(slips.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
         "integral-upper-only",
         "integral-reversed-bounds",
         "integral-evaluated-integrand",
       ]);
+      const unevaluated = slips[0]!;
+      expect(
+        checkMathAnswer(unevaluated.answer, problem.answer, problem.acceptableAnswers),
+        `${unevaluated.answer} ~ ${problem.answer}`,
+      ).toBe(true);
+      expect(
+        checkMathAnswer(
+          unevaluated.answer,
+          problem.answer,
+          problem.acceptableAnswers,
+          "evaluated-integer",
+        ),
+        `${unevaluated.answer} ~ ${problem.answer}`,
+      ).toBe(false);
+      const integerSlips = slips.slice(1);
+      for (const integer of integerSlips) {
+        expect(checkMathAnswer(unevaluated.answer, integer.answer)).toBe(false);
+      }
       for (const mistake of slips) {
         expect(
           checkMathAnswer(
             mistake.answer,
             problem.answer,
             problem.acceptableAnswers,
-            "canceled-quotient",
+            "evaluated-integer",
           ),
           `${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
         ).toBe(false);
@@ -591,18 +610,266 @@ describe("mentor mistake diagnosis", () => {
         expect(mistake.diagnosis.length).toBeGreaterThan(40);
         expectCleanMath(mistake.diagnosis);
       }
-      for (let left = 0; left < slips.length; left += 1) {
-        for (let right = left + 1; right < slips.length; right += 1) {
-          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
-          expect(checkMathAnswer(slips[left]!.answer, problem.answer, problem.acceptableAnswers)).toBe(
-            false,
-          );
+      for (let left = 0; left < integerSlips.length; left += 1) {
+        for (let right = left + 1; right < integerSlips.length; right += 1) {
+          expect(checkMathAnswer(integerSlips[left]!.answer, integerSlips[right]!.answer)).toBe(false);
+          expect(
+            checkMathAnswer(integerSlips[left]!.answer, problem.answer, problem.acceptableAnswers),
+          ).toBe(false);
         }
       }
       expect(diagnoseMistake(problem, problem.answer)).toBeNull();
       expectCleanMath(problem.prompt);
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("requires an evaluated integer on integer-valued calculus patterns and keeps the operation slips", () => {
+    function leadingZero(ans: string): string {
+      return ans.startsWith("-") ? `-0${ans.slice(1)}` : `0${ans}`;
+    }
+
+    function keptSiblings(
+      problem: GeneratedProblem,
+      unevaluated: string,
+      candidates: { id: string; answer: string }[],
+    ): { id: string; answer: string }[] {
+      const kept: { id: string; answer: string }[] = [];
+      for (const slip of candidates) {
+        if (
+          checkMathAnswer(
+            slip.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            "evaluated-integer",
+          )
+        ) {
+          continue;
+        }
+        if (checkMathAnswer(slip.answer, unevaluated)) continue;
+        if (kept.some((earlier) => checkMathAnswer(slip.answer, earlier.answer))) continue;
+        kept.push(slip);
+      }
+      return kept;
+    }
+
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(expressions.length).toBeGreaterThan(0);
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      for (const accepted of [ans, `(${ans})`, `x=${ans}`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, leadingZero(ans), `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        const noted = diagnoseMistake(problem, slip.answer);
+        expect(noted?.patternId, slip.id).toBe(slip.id);
+        expect(noted?.diagnosis.length ?? 0, slip.id).toBeGreaterThan(40);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      const twin = generateFreshTwin(problem, 19100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const product = generateProblem("derivatives-power-chain", seed, 3, "product-rule-point");
+      expect(product.patternId).toBe("product-rule-point");
+      expect(product.difficulty).toBe(3);
+      const productParts = product.prompt.match(
+        /If \$f\(x\) = \(x\+(\d+)\)\(x\+(\d+)\)\$, what is \$f'\((\d+)\)\$\?/,
+      );
+      expect(productParts, product.prompt).toBeTruthy();
+      const left = Number(productParts?.[1]);
+      const right = Number(productParts?.[2]);
+      const at = Number(productParts?.[3]);
+      const productRaw = `2*${at}+${left + right}`;
+      expect(product.answer).toBe(String(2 * at + left + right));
+      expectEvaluatedInteger(
+        product,
+        [productRaw, `${2 * at}+${left + right}`],
+        keptSiblings(product, productRaw, [
+          { id: "product-dropped-a-constant", answer: String(2 * at + left) },
+          { id: "product-evaluated-original", answer: String((at + left) * (at + right)) },
+        ]),
+      );
+
+      const chain = generateProblem("derivatives-power-chain", seed, 2, "chain-rule-point");
+      expect(chain.patternId).toBe("chain-rule-point");
+      expect(chain.difficulty).toBe(2);
+      const chainParts = chain.prompt.match(
+        /If \$f\(x\) = \(x\^2 \+ (\d+)\)\^2\$, what is \$f'\((\d+)\)\$\?/,
+      );
+      expect(chainParts, chain.prompt).toBeTruthy();
+      const chainK = Number(chainParts?.[1]);
+      const chainAt = Number(chainParts?.[2]);
+      const chainInside = chainAt * chainAt + chainK;
+      const chainRaw = `4*${chainAt}*${chainInside}`;
+      expect(chain.answer).toBe(String(4 * chainAt * chainInside));
+      expectEvaluatedInteger(
+        chain,
+        [chainRaw, `${4 * chainAt}*${chainInside}`],
+        keptSiblings(chain, chainRaw, [
+          { id: "chain-forgot-inner", answer: String(2 * chainInside) },
+        ]),
+      );
+
+      const cubed = generateProblem("derivatives-power-chain", seed, 3, "chain-rule-point");
+      expect(cubed.patternId).toBe("chain-rule-point");
+      expect(cubed.difficulty).toBe(3);
+      const cubedParts = cubed.prompt.match(
+        /If \$f\(x\) = \(x\^2 \+ (\d+)\)\^3\$, what is \$f'\((\d+)\)\$\?/,
+      );
+      expect(cubedParts, cubed.prompt).toBeTruthy();
+      const cubedK = Number(cubedParts?.[1]);
+      const cubedAt = Number(cubedParts?.[2]);
+      const cubedInside = cubedAt * cubedAt + cubedK;
+      const cubedRaw = `6*${cubedAt}*${cubedInside}^2`;
+      expect(cubed.answer).toBe(String(6 * cubedAt * cubedInside * cubedInside));
+      expectEvaluatedInteger(
+        cubed,
+        [cubedRaw, `6*${cubedAt}*${cubedInside * cubedInside}`],
+        keptSiblings(cubed, cubedRaw, [
+          { id: "chain-forgot-inner", answer: String(3 * cubedInside * cubedInside) },
+          { id: "chain-forgot-outer", answer: String(2 * cubedAt * cubedInside * cubedInside) },
+        ]),
+      );
+
+      const powerRule = generateProblem("derivatives-power-chain", seed, 2, "power-rule-at-point");
+      expect(powerRule.patternId).toBe("power-rule-at-point");
+      expect(powerRule.difficulty).toBe(2);
+      const powerParts = powerRule.prompt.match(
+        /If \$f\(x\) = (\d*)x\^\{(\d+)\}\$, what is \$f'\((\d+)\)\$\?/,
+      );
+      expect(powerParts, powerRule.prompt).toBeTruthy();
+      const coeff = powerParts?.[1] ? Number(powerParts[1]) : 1;
+      const power = Number(powerParts?.[2]);
+      const point = Number(powerParts?.[3]);
+      const derivCoeff = coeff * power;
+      const powerRaw = `${derivCoeff}*${point}^${power - 1}`;
+      expect(powerRule.answer).toBe(String(derivCoeff * point ** (power - 1)));
+      const powerKept = keptSiblings(powerRule, powerRaw, [
+        { id: "derivative-evaluated-original", answer: String(coeff * point ** power) },
+        { id: "power-forgot-exponent-factor", answer: String(coeff * point ** (power - 1)) },
+      ]);
+      if (power === point) {
+        expect(powerKept.some((item) => item.id === "derivative-evaluated-original")).toBe(false);
+      }
+      expectEvaluatedInteger(powerRule, [powerRaw, `${derivCoeff}*${point ** (power - 1)}`], powerKept);
+
+      const warmIntegral = generateProblem("definite-integrals", seed, 1, "definite-power");
+      expect(warmIntegral.patternId).toBe("definite-power");
+      expect(warmIntegral.difficulty).toBe(1);
+      const warmParts = warmIntegral.prompt.match(/Evaluate \$\\int_\{0\}\^\{(\d+)\} x\\,dx\$\./);
+      expect(warmParts, warmIntegral.prompt).toBeTruthy();
+      const warmBound = Number(warmParts?.[1]);
+      const warmRaw = `${warmBound}^2/2`;
+      expect(warmIntegral.answer).toBe(String((warmBound * warmBound) / 2));
+      expectEvaluatedInteger(
+        warmIntegral,
+        [warmRaw, `${warmBound * warmBound}/2`],
+        [{ id: "integral-forgot-divisor", answer: String(warmBound * warmBound) }],
+      );
+
+      const coreIntegral = generateProblem("definite-integrals", seed, 2, "definite-power");
+      expect(coreIntegral.patternId).toBe("definite-power");
+      expect(coreIntegral.difficulty).toBe(2);
+      const coreParts = coreIntegral.prompt.match(
+        /Evaluate \$\\int_\{0\}\^\{(\d+)\} (\d*)x(?:\^\{(\d+)\})?\\,dx\$\./,
+      );
+      expect(coreParts, coreIntegral.prompt).toBeTruthy();
+      const coreBound = Number(coreParts?.[1]);
+      const coreCoeff = coreParts?.[2] ? Number(coreParts[2]) : 1;
+      const corePower = coreParts?.[3] ? Number(coreParts[3]) : 1;
+      const coreRaw = `${coreCoeff === 1 ? "" : `${coreCoeff}*`}${coreBound}^${corePower + 1}/${corePower + 1}`;
+      expect(coreIntegral.answer).toBe(
+        String((coreCoeff * coreBound ** (corePower + 1)) / (corePower + 1)),
+      );
+      expectEvaluatedInteger(
+        coreIntegral,
+        [coreRaw, `${coreCoeff * coreBound ** (corePower + 1)}/${corePower + 1}`],
+        [
+          {
+            id: "integral-forgot-divisor",
+            answer: String(coreCoeff * coreBound ** (corePower + 1)),
+          },
+        ],
+      );
+
+      const bounds = generateProblem("definite-integrals", seed, 3, "definite-power-bounds");
+      expect(bounds.patternId).toBe("definite-power-bounds");
+      expect(bounds.difficulty).toBe(3);
+      const boundParts = bounds.prompt.match(
+        /Evaluate \$\\int_\{1\}\^\{(\d+)\} (\d+)x(?:\^\{(\d+)\})?\\,dx\$\./,
+      );
+      expect(boundParts, bounds.prompt).toBeTruthy();
+      const upperBound = Number(boundParts?.[1]);
+      const boundPower = boundParts?.[3] ? Number(boundParts[3]) : 1;
+      const upper = upperBound ** (boundPower + 1);
+      const boundsRaw = `${upperBound}^${boundPower + 1}-1`;
+      expect(bounds.answer).toBe(String(upper - 1));
+      expectEvaluatedInteger(
+        bounds,
+        [boundsRaw, `${upper}-1`],
+        [{ id: "integral-upper-only", answer: String(upper) }],
+      );
+
+      const both = generateProblem("definite-integrals", seed, 2, "ftc-both-bounds");
+      expect(both.patternId).toBe("ftc-both-bounds");
+      expect(both.difficulty).toBe(2);
+      const bothParts = both.prompt.match(
+        /Evaluate \$\\int_\{(\d+)\}\^\{(\d+)\} (\d+)x(?:\^(\d+))?\\,dx\$/,
+      );
+      expect(bothParts, both.prompt).toBeTruthy();
+      const lowerLimit = Number(bothParts?.[1]);
+      const upperLimit = Number(bothParts?.[2]);
+      const bothPower = bothParts?.[4] ? Number(bothParts[4]) : 1;
+      const upperVal = upperLimit ** (bothPower + 1);
+      const lowerVal = lowerLimit ** (bothPower + 1);
+      const bothRaw = `${upperLimit}^${bothPower + 1}-${lowerLimit}^${bothPower + 1}`;
+      expect(both.answer).toBe(String(upperVal - lowerVal));
+      const bothKept = keptSiblings(both, bothRaw, [
+        { id: "integral-upper-only", answer: String(upperVal) },
+        { id: "integral-reversed-bounds", answer: String(lowerVal - upperVal) },
+        { id: "integral-evaluated-integrand", answer: String((bothPower + 1) * upperLimit ** bothPower) },
+      ]);
+      expect(bothKept.map((item) => item.id)).toEqual([
+        "integral-upper-only",
+        "integral-reversed-bounds",
+        "integral-evaluated-integrand",
+      ]);
+      expectEvaluatedInteger(both, [bothRaw, `${upperVal}-${lowerVal}`], bothKept);
+    }
   });
 
   it("names each interval-extremum slip on its own id", () => {
@@ -2279,7 +2546,7 @@ describe("fresh twin problems", () => {
       const twin = generateFreshTwin(problem, 900 + seed);
       expect(twin.nodeId).toBe("definite-integrals");
       expect(twin.patternId).toBe("ftc-both-bounds");
-      expect(twin.formatConstraint).toBe("canceled-quotient");
+      expect(twin.formatConstraint).toBe("evaluated-integer");
       expect(twin.difficulty).toBe(2);
       expect(twin.prompt).not.toBe(problem.prompt);
       expect(twin.graphPreset?.f).toMatch(/^\d*x(\^\d+)?$/);

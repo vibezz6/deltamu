@@ -526,8 +526,10 @@ export function createUpperGenerators(
           `$f'(x) = (x+${right}) + (x+${left}) = 2x + ${left + right}$.`,
           `$f'(${at}) = 2 \\cdot ${at} + ${left + right} = ${slope}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`2*${at}+${left + right}`),
         {
           id: "product-dropped-a-constant",
           answer: String(2 * at + left),
@@ -605,8 +607,10 @@ export function createUpperGenerators(
           `$f'(x) = 3(x^2 + ${k})^2 \\cdot 2x = 6x(x^2 + ${k})^2$.`,
           `$f'(${at}) = 6 \\cdot ${at} \\cdot ${inside}^2 = ${answer}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`6*${at}*${inside}^2`),
         {
           id: "chain-forgot-inner",
           answer: String(forgotInner),
@@ -950,8 +954,10 @@ export function createUpperGenerators(
         ],
         diagram: region,
         graphPreset: { f: "x" },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${b}^2/2`),
         {
           id: "integral-forgot-divisor",
           answer: String(b * b),
@@ -1036,8 +1042,10 @@ export function createUpperGenerators(
         ],
         diagram: region,
         graphPreset: { f: formatPoly([coeff, ...Array(n).fill(0)]) },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${b}^${n + 1}-1`),
         {
           id: "integral-upper-only",
           answer: String(upper),
@@ -2132,8 +2140,10 @@ export function createUpperGenerators(
               `$f'(x) = ${derivCoeff}x^{${power - 1}}$.`,
               `$f'(${at}) = ${derivCoeff} \\cdot ${at}^{${power - 1}} = ${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${derivCoeff}*${at}^${power - 1}`),
             {
               id: "derivative-evaluated-original",
               answer: String(coeff * intPow(at, power)),
@@ -2167,8 +2177,10 @@ export function createUpperGenerators(
             `$f'(x) = 2(x^2 + ${k}) \\cdot 2x = 4x(x^2 + ${k})$.`,
             `$f'(${at}) = 4 \\cdot ${at} \\cdot ${at * at + k} = ${answer}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`4*${at}*${at * at + k}`),
           {
             id: "chain-forgot-inner",
             answer: String(2 * (at * at + k)),
@@ -2295,8 +2307,12 @@ export function createUpperGenerators(
           ],
           diagram: region,
           graphPreset: { f: formatPoly([item.coeff, ...Array(item.n).fill(0)]) },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(
+            `${item.coeff === 1 ? "" : `${item.coeff}*`}${item.b}^${item.n + 1}/${item.n + 1}`,
+          ),
           {
             id: "integral-forgot-divisor",
             answer: String(forgotDivide),
@@ -2795,6 +2811,7 @@ export function buildBothBoundsIntegral(rng: Rng): ProblemDraft {
   const integrand = n > 1 ? `${coeff}x^${n}` : `${coeff}x`;
   const antiderivative = n === 1 ? "x^2" : "x^3";
   const mistakes: MistakePattern[] = [
+    unevaluatedIntegerSlip(`${b}^${n + 1}-${a}^${n + 1}`),
     {
       id: "integral-upper-only",
       answer: upperStr,
@@ -2816,7 +2833,7 @@ export function buildBothBoundsIntegral(rng: Rng): ProblemDraft {
   ];
   return {
     patternId: "ftc-both-bounds",
-    formatConstraint: "canceled-quotient",
+    formatConstraint: "evaluated-integer",
     prompt:
       "Evaluate $\\int_{" +
       a +

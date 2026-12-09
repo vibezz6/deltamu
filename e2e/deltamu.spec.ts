@@ -72,7 +72,9 @@ async function readIntervalExtremum(page: Page): Promise<{ criticalX: string; an
 }
 
 /** Both-bounds FTC prompts ask for b^{n+1} - a^{n+1} with a nonzero lower limit. */
-async function readBothBoundsIntegral(page: Page): Promise<string> {
+async function readBothBoundsIntegral(
+  page: Page,
+): Promise<{ exact: string; unfinished: string }> {
   const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
   const source = tex.join(" ");
   const match = source.match(/\\int_\{(\d+)\}\^\{(\d+)\} (\d+)x(?:\^(\d+))?\\,dx/);
@@ -83,7 +85,10 @@ async function readBothBoundsIntegral(page: Page): Promise<string> {
   const power = match[4] ? Number(match[4]) : 1;
   if (lower === 0) throw new Error(`Lower limit is zero: ${source}`);
   if (coeff !== power + 1) throw new Error(`Integrand coefficient is not the new exponent: ${source}`);
-  return String(upper ** (power + 1) - lower ** (power + 1));
+  return {
+    exact: String(upper ** (power + 1) - lower ** (power + 1)),
+    unfinished: `${upper}^${power + 1}-${lower}^${power + 1}`,
+  };
 }
 
 /** Warm-up radical prompts ask for the whole-number root of a perfect square. */
@@ -3907,7 +3912,7 @@ test.describe("DeltaMu core UI", () => {
       await page.getByRole("button", { name: /start mastery practice/i }).click();
       const answer = page.getByRole("textbox", { name: "Answer input" });
       await expect(answer).toBeVisible();
-      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       const opener = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
       expect(opener.join(" ")).toMatch(/\\int_\{[1-9]/);
       await readBothBoundsIntegral(page);
@@ -3921,10 +3926,25 @@ test.describe("DeltaMu core UI", () => {
       await page.getByRole("button", { name: "Try a fresh twin" }).click();
       await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
       await expect.poll(async () => promptText(page)).not.toBe(missed);
-      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+      const rejected = await readBothBoundsIntegral(page);
+      const unfinished = page.getByRole("textbox", { name: "Answer input" });
+      await unfinished.fill(rejected.unfinished);
+      await unfinished.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(rejected.exact);
+      await assertClean(size);
+
+      const rejectedPrompt = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin" }).click();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedPrompt);
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       const exact = await readBothBoundsIntegral(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
-      await retry.fill(exact);
+      await retry.fill(exact.exact);
       await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
