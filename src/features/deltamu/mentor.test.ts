@@ -1962,6 +1962,156 @@ describe("mentor mistake diagnosis", () => {
     expect([...(seen.get("omitted") ?? [])].sort()).toEqual(["complex-add", "complex-multiply"]);
   }, 30_000);
 
+  it("requires an evaluated integer on algebra expressions and keeps the operation slips", () => {
+    function leadingZero(ans: string): string {
+      return ans.startsWith("-") ? `-0${ans.slice(1)}` : `0${ans}`;
+    }
+
+    function keptSiblings(
+      problem: GeneratedProblem,
+      unevaluated: string,
+      candidates: { id: string; answer: string }[],
+    ): { id: string; answer: string }[] {
+      const kept: { id: string; answer: string }[] = [];
+      for (const slip of candidates) {
+        if (
+          checkMathAnswer(
+            slip.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          )
+        ) {
+          continue;
+        }
+        if (checkMathAnswer(slip.answer, unevaluated)) continue;
+        if (kept.some((earlier) => checkMathAnswer(slip.answer, earlier.answer))) continue;
+        kept.push(slip);
+      }
+      return kept;
+    }
+
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(expressions.length).toBeGreaterThan(0);
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      for (const accepted of [ans, `(${ans})`, `x=${ans}`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, leadingZero(ans), `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        const noted = diagnoseMistake(problem, slip.answer);
+        expect(noted?.patternId, slip.id).toBe(slip.id);
+        expect(noted?.diagnosis.length ?? 0, slip.id).toBeGreaterThan(40);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      const twin = generateFreshTwin(problem, 18100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const warm = generateProblem("algebra-expressions", seed, 1, "eval-sum");
+      expect(warm.patternId).toBe("eval-sum");
+      expect(warm.difficulty).toBe(1);
+      const warmParts = warm.prompt.match(/^Evaluate \$x \+ (\d+)\$ when \$x = (\d+)\$\.$/);
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const added = Number(warmParts?.[1]);
+      const x = Number(warmParts?.[2]);
+      expect(warm.answer).toBe(String(x + added));
+      expectEvaluatedInteger(warm, [`${x}+${added}`], [
+        { id: "multiplied-instead-of-added", answer: String(x * added) },
+      ]);
+
+      const add = generateProblem("algebra-expressions", seed, 2, "eval-add");
+      expect(add.patternId).toBe("eval-add");
+      expect(add.difficulty).toBe(2);
+      const addParts = add.prompt.match(/^Evaluate \$(\d+)x \+ (\d+)\$ when \$x = (\d+)\$\.$/);
+      expect(addParts, add.prompt).toBeTruthy();
+      const addA = Number(addParts?.[1]);
+      const addB = Number(addParts?.[2]);
+      const addX = Number(addParts?.[3]);
+      expect(add.answer).toBe(String(addA * addX + addB));
+      const addRaw = `${addA}*${addX}+${addB}`;
+      expectEvaluatedInteger(
+        add,
+        [addRaw, `${addA * addX}+${addB}`],
+        keptSiblings(add, addRaw, [
+          { id: "skipped-multiplication", answer: String(addA + addX + addB) },
+          { id: "forgot-the-constant", answer: String(addA * addX) },
+        ]),
+      );
+
+      const sub = generateProblem("algebra-expressions", seed, 2, "eval-subtract");
+      expect(sub.patternId).toBe("eval-subtract");
+      expect(sub.difficulty).toBe(2);
+      const subParts = sub.prompt.match(/^Evaluate \$(\d+)x - (\d+)\$ when \$x = (\d+)\$\.$/);
+      expect(subParts, sub.prompt).toBeTruthy();
+      const subA = Number(subParts?.[1]);
+      const subB = Number(subParts?.[2]);
+      const subX = Number(subParts?.[3]);
+      expect(sub.answer).toBe(String(subA * subX - subB));
+      const subRaw = `${subA}*${subX}-${subB}`;
+      expectEvaluatedInteger(
+        sub,
+        [subRaw, `${subA * subX}-${subB}`],
+        keptSiblings(sub, subRaw, [
+          { id: "skipped-multiplication", answer: String(subA + subX - subB) },
+          { id: "forgot-the-constant", answer: String(subA * subX) },
+        ]),
+      );
+
+      const mastery = generateProblem("algebra-expressions", seed, 3, "eval-square-term");
+      expect(mastery.patternId).toBe("eval-square-term");
+      expect(mastery.difficulty).toBe(3);
+      const squareParts = mastery.prompt.match(/^Evaluate \$(\d+)x\^2 - (\d+)\$ when \$x = (\d+)\$\.$/);
+      expect(squareParts, mastery.prompt).toBeTruthy();
+      const sqA = Number(squareParts?.[1]);
+      const sqB = Number(squareParts?.[2]);
+      const sqX = Number(squareParts?.[3]);
+      const square = sqA * sqX * sqX;
+      expect(mastery.answer).toBe(String(square - sqB));
+      expectEvaluatedInteger(
+        mastery,
+        [`${sqA}*${sqX}^2-${sqB}`, `${square}-${sqB}`],
+        [
+          { id: "skipped-the-square", answer: String(sqA * sqX - sqB) },
+          { id: "forgot-to-subtract", answer: String(square) },
+        ],
+      );
+    }
+  });
+
   it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
     const specs = [
       { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
@@ -1973,6 +2123,10 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "derivatives-power-chain", level: 2 as const, patternId: "difference-quotient" },
       { nodeId: "sequences-series", level: 1 as const, patternId: "arithmetic-next" },
       { nodeId: "sequences-series", level: 3 as const, patternId: "geometric-sum" },
+      { nodeId: "algebra-expressions", level: 1 as const, patternId: "eval-sum" },
+      { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-add" },
+      { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-subtract" },
+      { nodeId: "algebra-expressions", level: 3 as const, patternId: "eval-square-term" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -1983,7 +2137,7 @@ describe("mentor mistake diagnosis", () => {
         expect(slips.length, label).toBeGreaterThan(0);
         const canonicals = [problem.answer, ...problem.acceptableAnswers];
         for (const mistake of slips) {
-          if (spec.patternId === "difference-quotient") {
+          if (spec.patternId === "difference-quotient" || spec.nodeId === "algebra-expressions") {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
           expectCleanMath(mistake.diagnosis);

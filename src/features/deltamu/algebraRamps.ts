@@ -194,12 +194,15 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `Substitute $x = ${x}$: $${x} + ${added}$.`,
           `$${x} + ${added} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${x}+${added}`),
         {
           id: "multiplied-instead-of-added",
           answer: String(x * added),
-          diagnosis: `The terms were multiplied. $x + ${added}$ at $x = ${x}$ adds: $${x} + ${added} = ${val}$.`,
+          diagnosis:
+            "The variable and constant were multiplied instead of added. Substitute the given value for $x$, then add the two numbers.",
         },
       ],
     );
@@ -226,17 +229,21 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `$${x}^2 = ${x * x}$, so $${a}x^2 = ${a} \\times ${x * x} = ${square}$.`,
           `$${square} - ${b} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*${x}^2-${b}`),
         {
           id: "skipped-the-square",
           answer: String(noSquare),
-          diagnosis: `$x$ was multiplied by $${a}$ without squaring it first. $${a} \\times ${x * x} - ${b} = ${val}$.`,
+          diagnosis:
+            "The variable was multiplied by the coefficient before squaring. Evaluate $x^2$ first, multiply by the coefficient, then subtract the constant.",
         },
         {
           id: "forgot-to-subtract",
           answer: String(square),
-          diagnosis: `The product $${square}$ is only the first step. The expression still subtracts $${b}$, so the value is $${val}$.`,
+          diagnosis:
+            "Evaluating the squared term is only the first step. Subtract the constant from that product to finish the expression.",
         },
       ],
     );
