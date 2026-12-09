@@ -2576,6 +2576,270 @@ describe("mentor mistake diagnosis", () => {
     }
   });
 
+  it("requires an evaluated integer on factors, integers, ratios, and proportions", () => {
+    function gcd(a: number, b: number): number {
+      let x = Math.abs(a);
+      let y = Math.abs(b);
+      while (y !== 0) {
+        const t = x % y;
+        x = y;
+        y = t;
+      }
+      return x;
+    }
+
+    function lcm(a: number, b: number): number {
+      return (Math.abs(a) / gcd(a, b)) * Math.abs(b);
+    }
+
+    function leadingZero(ans: string): string {
+      return ans.startsWith("-") ? `-0${ans.slice(1)}` : `0${ans}`;
+    }
+
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+      currency: boolean,
+    ) {
+      const ans = problem.answer;
+      expect(expressions.length).toBeGreaterThan(0);
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      const accepted = [ans, `(${ans})`, `x=${ans}`, ...problem.acceptableAnswers];
+      if (currency) accepted.push(`$${ans}`);
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          attempt,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), attempt).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, leadingZero(ans), `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        const noted = diagnoseMistake(problem, slip.answer);
+        expect(noted?.patternId, slip.id).toBe(slip.id);
+        expect(noted?.diagnosis ?? "", slip.id).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", slip.id).not.toContain(ans);
+        expect(noted?.diagnosis.length ?? 0, slip.id).toBeGreaterThan(40);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      const twin = generateFreshTwin(problem, 21100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    function slipsFor(problem: GeneratedProblem): {
+      expressions: string[];
+      kept: { id: string; answer: string }[];
+      currency: boolean;
+    } {
+      if (problem.patternId === "factors-gcf-easy" || problem.patternId === "factors-gcf") {
+        const match = problem.prompt.match(/\\text\{GCF\}\((\d+), (\d+)\)/);
+        expect(match, problem.prompt).toBeTruthy();
+        const a = Number(match?.[1]);
+        const b = Number(match?.[2]);
+        const multiple = lcm(a, b);
+        if (problem.patternId === "factors-gcf-easy") {
+          const k = b / a;
+          expect(Number.isInteger(k)).toBe(true);
+          return {
+            expressions: [`${b}/${k}`],
+            kept: [{ id: "lcm-instead-of-gcf", answer: String(multiple) }],
+            currency: false,
+          };
+        }
+        const p1 = a / Number(problem.answer);
+        expect(Number.isInteger(p1)).toBe(true);
+        return {
+          expressions: [`${a}/${p1}`],
+          kept: [{ id: "lcm-instead-of-gcf", answer: String(multiple) }],
+          currency: false,
+        };
+      }
+      if (problem.patternId === "factors-lcm") {
+        const match = problem.prompt.match(/\\text\{LCM\}\((\d+), (\d+)\)/);
+        expect(match, problem.prompt).toBeTruthy();
+        const a = Number(match?.[1]);
+        const b = Number(match?.[2]);
+        const shared = gcd(a, b);
+        return {
+          expressions: [`${a}*${b}/${shared}`],
+          kept: [
+            { id: "product-instead-of-lcm", answer: String(a * b) },
+            { id: "gcf-instead-of-lcm", answer: String(shared) },
+          ],
+          currency: false,
+        };
+      }
+      if (problem.patternId === "factors-lcm-three") {
+        const match = problem.prompt.match(/\\text\{LCM\}\((\d+), (\d+), (\d+)\)/);
+        expect(match, problem.prompt).toBeTruthy();
+        const a = Number(match?.[1]);
+        const b = Number(match?.[2]);
+        const c = Number(match?.[3]);
+        const pair = lcm(a, b);
+        return {
+          expressions: [`${pair}*${c}/${gcd(pair, c)}`],
+          kept: [
+            { id: "product-instead-of-lcm", answer: String(a * b * c) },
+            { id: "gcf-instead-of-lcm", answer: String(gcd(gcd(a, b), c)) },
+          ],
+          currency: false,
+        };
+      }
+      if (
+        problem.patternId === "number-line-move-right-small" ||
+        problem.patternId === "number-line-move-right"
+      ) {
+        const match = problem.prompt.match(
+          /Start at \$(-?\d+)\$ on a number line and move \$(\d+)\$ units to the right/,
+        );
+        expect(match, problem.prompt).toBeTruthy();
+        const start = Number(match?.[1]);
+        const move = Number(match?.[2]);
+        return {
+          expressions: [`${start}+${move}`],
+          kept: [{ id: "moved-left", answer: String(start - move) }],
+          currency: false,
+        };
+      }
+      if (problem.patternId === "number-line-cross-zero-left") {
+        const match = problem.prompt.match(
+          /Start at \$(\d+)\$ on a number line and move \$(\d+)\$ units to the left/,
+        );
+        expect(match, problem.prompt).toBeTruthy();
+        const start = Number(match?.[1]);
+        const move = Number(match?.[2]);
+        return {
+          expressions: [`${start}-${move}`],
+          kept: [{ id: "moved-right", answer: String(start + move) }],
+          currency: false,
+        };
+      }
+      if (problem.patternId === "unit-rate-speed") {
+        const match = problem.prompt.match(/\$(\d+)\$ miles in \$(\d+)\$ hours/);
+        expect(match, problem.prompt).toBeTruthy();
+        const miles = Number(match?.[1]);
+        const hours = Number(match?.[2]);
+        return {
+          expressions: [`${miles}/${hours}`],
+          kept: [{ id: "subtracted-instead-of-divided", answer: String(miles - hours) }],
+          currency: false,
+        };
+      }
+      if (problem.patternId === "unit-rate-hourly") {
+        const match = problem.prompt.match(/earn \$\\\$(\d+)\$ for \$(\d+)\$ hours/);
+        expect(match, problem.prompt).toBeTruthy();
+        const pay = Number(match?.[1]);
+        const hours = Number(match?.[2]);
+        expect(problem.acceptableAnswers).toContain(`$${problem.answer}`);
+        return {
+          expressions: [`${pay}/${hours}`],
+          kept: [{ id: "subtracted-instead-of-divided", answer: String(pay - hours) }],
+          currency: true,
+        };
+      }
+      if (problem.patternId === "unit-rate-scale") {
+        const pack = problem.prompt.match(/\$(\d+)\$ tickets cost \$\\\$(\d+)\$/);
+        const other = problem.prompt.match(/what do \$(\d+)\$ tickets cost/);
+        expect(pack, problem.prompt).toBeTruthy();
+        expect(other, problem.prompt).toBeTruthy();
+        const count = Number(pack?.[1]);
+        const total = Number(pack?.[2]);
+        const wanted = Number(other?.[1]);
+        expect(problem.acceptableAnswers).toContain(`$${problem.answer}`);
+        return {
+          expressions: [`${total}/${count}*${wanted}`],
+          kept: [{ id: "reused-pack-price", answer: String(total) }],
+          currency: true,
+        };
+      }
+      if (problem.patternId === "proportion-double" || problem.patternId === "solve-proportion-scale") {
+        const match = problem.prompt.match(/\$\\frac\{(\d+)\}\{(\d+)\} = \\frac\{x\}\{(\d+)\}/);
+        expect(match, problem.prompt).toBeTruthy();
+        const a = Number(match?.[1]);
+        const b = Number(match?.[2]);
+        const d = Number(match?.[3]);
+        expect(problem.acceptableAnswers).toContain(`x = ${problem.answer}`);
+        if (problem.patternId === "proportion-double") {
+          expect(d).toBe(b * 2);
+          return {
+            expressions: [`${a}*2`],
+            kept: [{ id: "added-the-scale-gap", answer: String(a + b) }],
+            currency: false,
+          };
+        }
+        const k = d / b;
+        expect(Number.isInteger(k)).toBe(true);
+        return {
+          expressions: [`${a}*${k}`],
+          kept: [{ id: "added-the-scale-gap", answer: String(a + (d - b)) }],
+          currency: false,
+        };
+      }
+      const match = problem.prompt.match(/\$\\frac\{(\d+)\}\{x\} = \\frac\{(\d+)\}\{(\d+)\}/);
+      expect(problem.patternId).toBe("proportion-unknown-denominator");
+      expect(match, problem.prompt).toBeTruthy();
+      const a = Number(match?.[1]);
+      const c = Number(match?.[2]);
+      const d = Number(match?.[3]);
+      expect(problem.acceptableAnswers).toContain(`x = ${problem.answer}`);
+      return {
+        expressions: [`${a}*${d}/${c}`],
+        kept: [{ id: "forgot-to-divide", answer: String(a * d) }],
+        currency: false,
+      };
+    }
+
+    const specs = [
+      { nodeId: "factors-multiples", level: 1 as const, patternId: "factors-gcf-easy" },
+      { nodeId: "factors-multiples", level: 2 as const, patternId: "factors-gcf" },
+      { nodeId: "factors-multiples", level: 2 as const, patternId: "factors-lcm" },
+      { nodeId: "factors-multiples", level: 3 as const, patternId: "factors-lcm-three" },
+      { nodeId: "integers-negatives", level: 1 as const, patternId: "number-line-move-right-small" },
+      { nodeId: "integers-negatives", level: 2 as const, patternId: "number-line-move-right" },
+      { nodeId: "integers-negatives", level: 3 as const, patternId: "number-line-cross-zero-left" },
+      { nodeId: "ratios-rates", level: 1 as const, patternId: "unit-rate-speed" },
+      { nodeId: "ratios-rates", level: 2 as const, patternId: "unit-rate-hourly" },
+      { nodeId: "ratios-rates", level: 3 as const, patternId: "unit-rate-scale" },
+      { nodeId: "proportions", level: 1 as const, patternId: "proportion-double" },
+      { nodeId: "proportions", level: 2 as const, patternId: "solve-proportion-scale" },
+      { nodeId: "proportions", level: 3 as const, patternId: "proportion-unknown-denominator" },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.difficulty, label).toBe(spec.level);
+        const built = slipsFor(problem);
+        expectEvaluatedInteger(problem, built.expressions, built.kept, built.currency);
+      }
+    }
+  });
+
   it("keeps non-spoiling mentor diagnoses free of the canonical answer", () => {
     const specs = [
       { nodeId: "linear-inequalities", level: 1 as const, patternId: "inequality-positive" },
@@ -2596,6 +2860,19 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "derivative-applications", level: 2 as const, patternId: "vertex-max-value" },
       { nodeId: "derivative-applications", level: 3 as const, patternId: "vertex-max-value" },
       { nodeId: "derivative-applications", level: 2 as const, patternId: "interval-extremum" },
+      { nodeId: "factors-multiples", level: 1 as const, patternId: "factors-gcf-easy" },
+      { nodeId: "factors-multiples", level: 2 as const, patternId: "factors-gcf" },
+      { nodeId: "factors-multiples", level: 2 as const, patternId: "factors-lcm" },
+      { nodeId: "factors-multiples", level: 3 as const, patternId: "factors-lcm-three" },
+      { nodeId: "integers-negatives", level: 1 as const, patternId: "number-line-move-right-small" },
+      { nodeId: "integers-negatives", level: 2 as const, patternId: "number-line-move-right" },
+      { nodeId: "integers-negatives", level: 3 as const, patternId: "number-line-cross-zero-left" },
+      { nodeId: "ratios-rates", level: 1 as const, patternId: "unit-rate-speed" },
+      { nodeId: "ratios-rates", level: 2 as const, patternId: "unit-rate-hourly" },
+      { nodeId: "ratios-rates", level: 3 as const, patternId: "unit-rate-scale" },
+      { nodeId: "proportions", level: 1 as const, patternId: "proportion-double" },
+      { nodeId: "proportions", level: 2 as const, patternId: "solve-proportion-scale" },
+      { nodeId: "proportions", level: 3 as const, patternId: "proportion-unknown-denominator" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -2609,7 +2886,11 @@ describe("mentor mistake diagnosis", () => {
           if (
             spec.patternId === "difference-quotient" ||
             spec.nodeId === "algebra-expressions" ||
-            spec.nodeId === "derivative-applications"
+            spec.nodeId === "derivative-applications" ||
+            spec.nodeId === "factors-multiples" ||
+            spec.nodeId === "integers-negatives" ||
+            spec.nodeId === "ratios-rates" ||
+            spec.nodeId === "proportions"
           ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
