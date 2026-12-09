@@ -633,6 +633,29 @@ async function readPlaceValueAnswer(page: Page): Promise<string> {
   return String(Number(digit) * 10 ** (num.length - 1 - index));
 }
 
+/** Warm-up place value asks for one digit's value. The unfinished product is digit × place. */
+async function readPlaceValueWarmup(page: Page): Promise<{ expression: string; value: string }> {
+  const text = await promptText(page);
+  const match = text.match(/digit\s+(\d)\s+in\s+([0-9][0-9,\s]*[0-9]|[0-9])/i);
+  if (!match) throw new Error(`Unparsed place-value prompt: ${text}`);
+  const digit = match[1]!;
+  const num = match[2]!.replace(/[,\s]/g, "");
+  const index = num.indexOf(digit);
+  if (index < 0) throw new Error(`Digit ${digit} missing from ${text}`);
+  const place = 10 ** (num.length - 1 - index);
+  return { expression: `${digit}*${place}`, value: String(Number(digit) * place) };
+}
+
+/** Rate-times-time warm-up asks for speed × hours. */
+async function readRateTimesTime(page: Page): Promise<{ expression: string; distance: string }> {
+  const text = await promptText(page);
+  const match = text.match(/(\d+)\s+miles per hour[\s\S]*?(\d+)\s+hours/i);
+  if (!match) throw new Error(`Unparsed rate-times-time prompt: ${text}`);
+  const speed = Number(match[1]);
+  const hours = Number(match[2]);
+  return { expression: `${speed}*${hours}`, distance: String(speed * hours) };
+}
+
 /**
  * multi-digit-ops is either `Compute a × b` or `Compute a − b`.
  * Read the visible prompt so the answer matches whatever the generator drew.
@@ -1922,7 +1945,7 @@ test.describe("DeltaMu core UI", () => {
   });
 
   test("smart keypad inserts inside templates and cues the answer format", async ({ page }) => {
-    await page.goto("/session/place-value");
+    await page.goto("/session/like-terms-distributive");
     await page.getByRole("button", { name: /start mastery practice/i }).click();
     const answer = page.getByRole("textbox", { name: "Answer input" });
     const functions = page.getByRole("button", { name: "Functions" });
@@ -6392,6 +6415,96 @@ test.describe("DeltaMu core UI", () => {
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.ans);
       await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("place-value and word-problem warm-ups reject unevaluated products at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/place-value");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstPlace = await readPlaceValueWarmup(page);
+      const placeInput = page.getByRole("textbox", { name: "Answer input" });
+      await placeInput.fill(firstPlace.expression);
+      await placeInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const placeNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(placeNote).toContainText(/unevaluated expression/i);
+      const placeNoteText = await placeNote.innerText();
+      expect(placeNoteText).not.toMatch(/\d/);
+      expect(placeNoteText).not.toContain(firstPlace.value);
+      await assertClean(size);
+
+      const rejectedPlace = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedPlace);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinPlace = await readPlaceValueWarmup(page);
+      const placeRetry = page.getByRole("textbox", { name: "Answer input" });
+      await placeRetry.fill(twinPlace.value);
+      await placeRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/word-problem-modeling");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstRate = await readRateTimesTime(page);
+      const rateInput = page.getByRole("textbox", { name: "Answer input" });
+      await rateInput.fill(firstRate.expression);
+      await rateInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const rateNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(rateNote).toContainText(/unevaluated expression/i);
+      const rateNoteText = await rateNote.innerText();
+      expect(rateNoteText).not.toMatch(/\d/);
+      expect(rateNoteText).not.toContain(firstRate.distance);
+      await assertClean(size);
+
+      const rejectedRate = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedRate);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinRate = await readRateTimesTime(page);
+      const rateRetry = page.getByRole("textbox", { name: "Answer input" });
+      await rateRetry.fill(twinRate.distance);
+      await rateRetry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }

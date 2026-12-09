@@ -128,17 +128,19 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           `In $${withCommas(num)}$, the digit $${digit}$ is in the ${placeName} place.`,
           `$${digit} \\times ${latexInt(place)} = ${latexInt(value)}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${digit}*${place}`),
         {
           id: "read-face-value",
           answer: face,
-          diagnosis: `The digit $${digit}$ was read as its face value. It sits in the ${placeName} place, so its value is $${digit} \\times ${latexInt(place)} = ${latexInt(value)}$.`,
+          diagnosis: `That digit was read as its face value instead of its place value. Because it sits in the ${placeName} place, multiply the digit by the value of that column.`,
         },
         {
           id: "wrong-place-column",
           answer: wrong,
-          diagnosis: `The digit $${digit}$ was given the wrong column. The ${placeName} place multiplies by $${latexInt(place)}$, not by $${latexInt(wrongPlace)}$.`,
+          diagnosis: `That digit was placed in the wrong column. Count from the ones place to reach the ${placeName} column and multiply the digit by that place value.`,
         },
       ],
     );
@@ -1245,12 +1247,15 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
           whole: `${speed} mph`,
           segments: Array.from({ length: hours }, () => ({ size: 1, label: "hour" })),
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${speed}*${hours}`),
         {
           id: "added-rate-and-time",
           answer: String(speed + hours),
-          diagnosis: `The speed and the hours were added. Distance multiplies them: $${speed} \\times ${hours} = ${distance}$ miles.`,
+          diagnosis:
+            "The speed and the hours were added together. Distance is found by multiplying the speed per hour by the number of hours.",
         },
       ],
     );
@@ -1289,7 +1294,8 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         {
           id: "swapped-flat-and-rate",
           answer: swapped,
-          diagnosis: `The flat fee and the per-mile rate swapped places. The rate $${per}$ multiplies $x$, and the flat fee $${flat}$ is added: $${answer}$.`,
+          diagnosis:
+            "The flat fee and the per-mile rate swapped places. The per-mile rate multiplies $x$, while the flat fee is added once as the constant.",
         },
       ],
     );
@@ -1358,7 +1364,8 @@ export function createFoundationsRamps(tools: FoundationsTools): FoundationsRamp
         {
           id: "collapsed-expanded-form",
           answer: collapsed,
-          diagnosis: `The digits were collapsed into the whole number $${latexInt(n)}$ instead of a sum of place values. Expanded form keeps each non-zero place as its own addend: $${answer}$.`,
+          diagnosis:
+            "The digits were collapsed into a single whole number instead of a sum of place values. Expanded form keeps each non-zero place written as its own addend.",
         },
       ],
     };
