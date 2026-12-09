@@ -190,6 +190,19 @@ async function readOrderOfOpsWarmup(page: Page): Promise<{ unfinished: string; s
   return { unfinished: `${a}+${b}*${c}`, simplified: String(a + b * c) };
 }
 
+/** Warm-up signed-arithmetic prompts ask for the value of a + (-b). */
+async function readSignedArithmeticWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/Evaluate/i.test(text)) throw new Error(`Expected a signed-arithmetic prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)\s*\+\s*\(\s*-(\d+)\s*\)/);
+  if (!match?.[1] || !match[2]) throw new Error(`Unparsed signed-arithmetic prompt: ${source}`);
+  const a = Number(match[1]);
+  const b = Number(match[2]);
+  return { unfinished: `${a}+(-${b})`, simplified: String(a - b) };
+}
+
 /** Warm-up exponents-roots prompts ask for the value of a perfect square root. */
 async function readExponentsRootsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4767,6 +4780,59 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: evaluated number")).toBeVisible();
 
       const twin = await readExponentsRootsWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("signed arithmetic warm-up rejects an unevaluated sum at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/signed-arithmetic");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const first = await readSignedArithmeticWarmup(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twin = await readSignedArithmeticWarmup(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");

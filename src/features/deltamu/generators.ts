@@ -376,8 +376,10 @@ function signedWarmup(rng: () => number): ProblemDraft {
         `Rewrite $${a} + (-${b})$ as $${a} - ${b}$.`,
         `$${a} - ${b} = ${val}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
+      unevaluatedIntegerSlip(`${a}+(-${b})`),
       {
         id: "added-the-absolute-value",
         answer: String(a + b),
@@ -407,8 +409,10 @@ function signedMastery(rng: () => number): ProblemDraft {
         `Multiply first: $(-${a}) \\times (-${b}) = ${product}$.`,
         `Subtracting a negative adds: $${product} - (-${c}) = ${product} + ${c} = ${val}$.`,
       ],
+      formatConstraint: "evaluated-integer",
     },
     [
+      unevaluatedIntegerSlip(`(-${a})*(-${b})-(-${c})`),
       {
         id: "subtracted-instead-of-adding-negative",
         answer: String(missedNegative),
@@ -1293,8 +1297,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
             `Rewrite $a - (-b)$ as $a + b$: $${a} + ${b}$.`,
             `$${a} + ${b} = ${val}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${a}-(-${b})`),
           {
             id: "subtracted-the-positive",
             answer: String(a - b),
@@ -1321,8 +1327,10 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Multiply first (same signs give positive): $(${a}) \\times (${b}) = ${a * b}$.`,
           `Subtract: $${a * b} - ${c} = ${val}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${a})*(${b})-${c}`),
         {
           id: "same-signs-as-negative",
           answer: String(negativeProduct),
