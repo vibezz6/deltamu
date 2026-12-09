@@ -897,15 +897,17 @@ describe("mastery difficulty ramps", () => {
                 problem.acceptableAnswers,
               );
               if (
-                (nodeId === "multi-digit-ops" ||
-                  nodeId === "decimal-place-ops" ||
-                  nodeId === "percent-basics" ||
-                  nodeId === "percent-change" ||
-                  nodeId === "factors-multiples" ||
-                  nodeId === "integers-negatives" ||
-                  nodeId === "ratios-rates" ||
-                  nodeId === "proportions") &&
-                mistake.id === "expression-left-unevaluated"
+                mistake.id === "fraction-left-unreduced" ||
+                (mistake.id === "expression-left-unevaluated" &&
+                  (nodeId === "multi-digit-ops" ||
+                    nodeId === "decimal-place-ops" ||
+                    nodeId === "percent-basics" ||
+                    nodeId === "percent-change" ||
+                    nodeId === "factors-multiples" ||
+                    nodeId === "integers-negatives" ||
+                    nodeId === "ratios-rates" ||
+                    nodeId === "proportions" ||
+                    nodeId === "fraction-meaning"))
               ) {
                 expect(equivalent, `${nodeId} ${mistake.answer}`).toBe(true);
                 expect(
@@ -1039,6 +1041,7 @@ describe("mastery difficulty ramps", () => {
           const denominator = Number(missing?.[3]);
           expect(target % denominator).toBe(0);
           expect(hard.answer).toBe(String((numerator * target) / denominator));
+          expect(hard.formatConstraint).toBe("evaluated-integer");
           expect(hard.diagram?.kind).toBe("fraction-bar");
           expect(hard.mistakePatterns?.some((item) => item.id === "copied-numerator")).toBe(true);
         }
@@ -2899,6 +2902,7 @@ describe("mastery difficulty ramps", () => {
       "stats-probability",
       "right-triangle-trig",
       "distance-midpoint",
+      "fraction-meaning",
     ]);
     const mixedIntegerPatterns = new Set([
       "product-rule-point",
@@ -2918,6 +2922,7 @@ describe("mastery difficulty ramps", () => {
       "prism-missing-height",
       "trig-cosine-side",
       "trig-thirty-sixty-hypotenuse",
+      "equivalent-numerator",
     ]);
     const nonIntegerMixedPatterns = new Set([
       "power-rule",
@@ -2936,6 +2941,8 @@ describe("mastery difficulty ramps", () => {
       "trig-tan",
       "coordinate-midpoint",
       "endpoint-from-midpoint",
+      "simplify-fraction-easy",
+      "simplify-fraction",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2960,7 +2967,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(25);
+    expect(otherNodes).toBe(24);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -5194,6 +5201,191 @@ describe("mastery difficulty ramps", () => {
       expect(line.answer).toMatch(/^(?:[2-9]\d*x|x) \+ [1-9]\d*$/);
     }
   });
+
+  it("requires a simplified fraction on Tier 2 fraction builders and an evaluated numerator", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    const fractionNodes = [
+      "fraction-meaning",
+      "fraction-add-sub",
+      "fraction-mul-div",
+      "fractions-decimals-conv",
+    ] as const;
+    const simplifiedPatterns = new Set([
+      "simplify-fraction-easy",
+      "simplify-fraction",
+      "fraction-add-same",
+      "fraction-add-unlike",
+      "fraction-sub-unlike",
+      "fraction-multiply-unit",
+      "fraction-multiply",
+      "fraction-divide",
+      "fraction-divide-reciprocal",
+      "decimal-to-fraction",
+      "decimal-to-fraction-hundredths",
+    ]);
+    const decimalPatterns = new Set(["fraction-to-decimal-easy", "fraction-to-decimal"]);
+    const unreducedDiagnosis =
+      "That value is right, but the fraction is not in lowest terms. Divide the numerator and the denominator by their greatest common factor.";
+
+    function expectSimplifiedFraction(problem: GeneratedProblem, label: string) {
+      expect(simplifiedPatterns.has(problem.patternId ?? ""), label).toBe(true);
+      expect(problem.formatConstraint, label).toBe("simplified-fraction");
+      const cue = describeExpectedFormat(problem);
+      expect(cue, label).toBe("Format: simplified fraction");
+      expect(cue, label).not.toMatch(/\d/);
+      expect(problem.acceptableAnswers, label).toEqual([problem.answer]);
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("fraction-left-unreduced");
+      expect(slips[0]?.diagnosis, label).toBe(unreducedDiagnosis);
+      expect(slips[0]?.diagnosis.length ?? 0, label).toBeGreaterThan(40);
+      expect(slips[0]?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expect(slips[0]?.diagnosis ?? "", label).toMatch(/lowest terms/i);
+      expectCleanMath(slips[0]?.diagnosis ?? "");
+      expect(
+        checkMathAnswer(slips[0]?.answer ?? "", problem.answer, problem.acceptableAnswers),
+        label,
+      ).toBe(true);
+      expect(
+        checkMathAnswer(
+          slips[0]?.answer ?? "",
+          problem.answer,
+          problem.acceptableAnswers,
+          problem.formatConstraint,
+        ),
+        label,
+      ).toBe(false);
+      expect(diagnoseMistake(problem, slips[0]?.answer ?? "")?.patternId, label).toBe(
+        "fraction-left-unreduced",
+      );
+      const siblings = slips.slice(1);
+      expect(siblings.length, label).toBeGreaterThan(0);
+      for (const mistake of siblings) {
+        expect(
+          checkMathAnswer(
+            mistake.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          `${label} ${mistake.id}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+      }
+      const twin = generateFreshTwin(problem, 12000 + label.length * 17);
+      expect(twin.formatConstraint, label).toBe("simplified-fraction");
+      expect(twin.patternId, label).toBe(problem.patternId);
+    }
+
+    function expectEvaluatedNumerator(problem: GeneratedProblem, label: string) {
+      expect(problem.patternId, label).toBe("equivalent-numerator");
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      const cue = describeExpectedFormat(problem);
+      expect(cue, label).toBe("Format: evaluated number");
+      expect(cue, label).not.toMatch(/\d/);
+      const missing = problem.prompt.match(/\\frac\{\?\}\{(\d+)\} = \\frac\{(\d+)\}\{(\d+)\}/);
+      expect(missing, problem.prompt).toBeTruthy();
+      const target = Number(missing?.[1]);
+      const n = Number(missing?.[2]);
+      const d = Number(missing?.[3]);
+      expect(target % d, label).toBe(0);
+      const expression = `${n}*${target / d}`;
+      const ans = problem.answer;
+      expect(ans, label).toBe(String(n * (target / d)));
+      expect(problem.acceptableAnswers, label).toEqual([ans]);
+      expect(problem.mistakePatterns?.[0]?.answer, label).toBe(expression);
+      expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+      for (const accepted of [ans, `(${ans})`, `x = ${ans}`]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${accepted}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+      }
+      for (const rejected of [expression, `${ans}.0`, `0${ans}`, `((${ans}))`]) {
+        expect(
+          checkMathAnswer(rejected, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${rejected}`,
+        ).toBe(false);
+      }
+      expect(diagnoseMistake(problem, expression)?.patternId, label).toBe("expression-left-unevaluated");
+      const twin = generateFreshTwin(problem, 13000 + label.length * 13);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      expect(twin.patternId, label).toBe("equivalent-numerator");
+    }
+
+    const simplifiedSpecs = [
+      { nodeId: "fraction-meaning", level: 1 as const, patternId: "simplify-fraction-easy" },
+      { nodeId: "fraction-meaning", level: 2 as const, patternId: "simplify-fraction" },
+      { nodeId: "fraction-meaning", level: undefined, patternId: "simplify-fraction" },
+      { nodeId: "fraction-add-sub", level: 1 as const, patternId: "fraction-add-same" },
+      { nodeId: "fraction-add-sub", level: 2 as const, patternId: "fraction-add-unlike" },
+      { nodeId: "fraction-add-sub", level: undefined, patternId: "fraction-add-unlike" },
+      { nodeId: "fraction-add-sub", level: 3 as const, patternId: "fraction-sub-unlike" },
+      { nodeId: "fraction-mul-div", level: 1 as const, patternId: "fraction-multiply-unit" },
+      { nodeId: "fraction-mul-div", level: 2 as const, patternId: "fraction-multiply" },
+      { nodeId: "fraction-mul-div", level: undefined, patternId: "fraction-multiply" },
+      { nodeId: "fraction-mul-div", level: 2 as const, patternId: "fraction-divide" },
+      { nodeId: "fraction-mul-div", level: undefined, patternId: "fraction-divide" },
+      { nodeId: "fraction-mul-div", level: 3 as const, patternId: "fraction-divide-reciprocal" },
+      { nodeId: "fractions-decimals-conv", level: 2 as const, patternId: "decimal-to-fraction" },
+      { nodeId: "fractions-decimals-conv", level: undefined, patternId: "decimal-to-fraction" },
+      { nodeId: "fractions-decimals-conv", level: 3 as const, patternId: "decimal-to-fraction-hundredths" },
+    ];
+    for (const spec of simplifiedSpecs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expectSimplifiedFraction(problem, label);
+      }
+    }
+
+    const numeratorSpecs = [
+      { level: 3 as const, patternId: "equivalent-numerator" },
+      { level: 2 as const, patternId: "equivalent-numerator" },
+    ];
+    for (const spec of numeratorSpecs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("fraction-meaning", seed, spec.level, spec.patternId);
+        expectEvaluatedNumerator(problem, `equivalent-numerator d${spec.level} seed ${seed}`);
+      }
+    }
+
+    const decimalSpecs = [
+      { level: 1 as const, patternId: "fraction-to-decimal-easy" },
+      { level: 2 as const, patternId: "fraction-to-decimal" },
+      { level: undefined, patternId: "fraction-to-decimal" },
+    ];
+    for (const spec of decimalSpecs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("fractions-decimals-conv", seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("decimal");
+        expect(describeExpectedFormat(problem), label).toBe("Format: decimal");
+      }
+    }
+
+    for (const nodeId of fractionNodes) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 12; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          if (simplifiedPatterns.has(problem.patternId ?? "")) {
+            expect(problem.formatConstraint, label).toBe("simplified-fraction");
+          } else if (decimalPatterns.has(problem.patternId ?? "")) {
+            expect(problem.formatConstraint, label).toBe("decimal");
+          } else if (problem.patternId === "equivalent-numerator") {
+            expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          } else {
+            expect(problem.patternId, label).toBe("covered-fraction-pattern");
+          }
+        }
+      }
+    }
+  }, 20_000);
 
   it("stamps a requested difficulty onto a batch", () => {
     const batch = generateProblemBatch("order-of-ops", 4, 42, 1);

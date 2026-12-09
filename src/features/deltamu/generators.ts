@@ -177,6 +177,20 @@ function unevaluatedDecimalSlip(expression: string): MistakePattern {
   };
 }
 
+function unreducedFractionSlip(canonical: string): MistakePattern {
+  const slash = canonical.indexOf("/");
+  const answer =
+    slash === -1
+      ? `${Number(canonical) * 2}/2`
+      : `${Number(canonical.slice(0, slash)) * 2}/${Number(canonical.slice(slash + 1)) * 2}`;
+  return {
+    id: "fraction-left-unreduced",
+    answer,
+    diagnosis:
+      "That value is right, but the fraction is not in lowest terms. Divide the numerator and the denominator by their greatest common factor.",
+  };
+}
+
 function orderOfOpsWarmup(rng: () => number): ProblemDraft {
   const a = randInt(rng, 2, 9);
   const b = randInt(rng, 2, 6);
@@ -260,7 +274,7 @@ function fractionAddSame(rng: () => number): ProblemDraft {
     {
       prompt: `Compute $\\frac{${n1}}{${d}} + \\frac{${n2}}{${d}}$ (give a simplified fraction).`,
       answer: ans,
-      acceptableAnswers: [ans, `${sum}/${d}`],
+      acceptableAnswers: [ans],
       choices: makeChoices(rng, ans, [addedDens, subtracted === ans ? formatFrac(sum, d + 1) : subtracted, formatFrac(sum + 1, d)]),
       formatConstraint: "simplified-fraction",
       hint: "The denominators already match. Add the numerators and keep the denominator.",
@@ -278,10 +292,12 @@ function fractionAddSame(rng: () => number): ProblemDraft {
       },
     },
     [
+      unreducedFractionSlip(ans),
       {
         id: "added-denominators",
         answer: addedDens,
-        diagnosis: `The denominators were added too. These fractions already share $${d}$, so only the numerators $${n1}$ and $${n2}$ are added. The sum is $${ans}$.`,
+        diagnosis:
+          "The denominators were added too. These fractions already share a denominator, so only the numerators are added and the shared denominator stays the same.",
       },
     ],
   );
@@ -336,7 +352,7 @@ function fractionSubUnlike(rng: () => number): ProblemDraft {
     {
       prompt: `Compute $\\frac{${n1}}{${d1}} - \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
       answer: ans,
-      acceptableAnswers: [ans, `${num}/${common}`],
+      acceptableAnswers: [ans],
       choices: makeChoices(rng, ans, [added, formatFrac(num + 1, common), formatFrac(left, common)]),
       formatConstraint: "simplified-fraction",
       hint: `Rewrite both fractions with denominator $${common}$, then subtract the numerators.`,
@@ -354,15 +370,18 @@ function fractionSubUnlike(rng: () => number): ProblemDraft {
       },
     },
     [
+      unreducedFractionSlip(ans),
       {
         id: "added-instead-of-subtracted",
         answer: added,
-        diagnosis: `The fractions were added. This is a subtraction, so after the common denominator $${common}$ the numerators $${left}$ and $${right}$ are subtracted. The difference is $${ans}$.`,
+        diagnosis:
+          "The fractions were added. This is a subtraction, so after a common denominator the numerators are subtracted rather than combined.",
       },
       {
         id: "subtracted-denominators",
         answer: formatFrac(n1 - n2, d1 - d2),
-        diagnosis: `The numerators were subtracted and the denominators were subtracted. Unlike denominators need a common denominator first. $\\text{LCM}(${d1}, ${d2}) = ${common}$, and the difference is $${ans}$.`,
+        diagnosis:
+          "The numerators were subtracted and the denominators were subtracted. Unlike denominators need a common denominator before the numerators can be subtracted.",
       },
     ],
   );
@@ -1067,10 +1086,12 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         },
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "divided-numerator-only",
           answer: formatFrac(n, bigD),
-          diagnosis: `Only the numerator was divided by $${k}$. The denominator $${bigD}$ has to be divided by the same factor, which gives $${n}/${d}$.`,
+          diagnosis:
+            "Only the numerator was divided by the common factor. The denominator has to be divided by that same factor before the fraction is in lowest terms.",
         },
       ],
     );
@@ -1093,8 +1114,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
       {
         prompt: `Compute $\\frac{${n1}}{${d1}} + \\frac{${n2}}{${d2}}$ (give a simplified fraction).`,
         answer: ans,
-        acceptableAnswers: [ans, `${num}/${common}`],
+        acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [wrong, formatFrac(num + 1, common), formatFrac(Math.abs(n1 * (common / d1) - n2 * (common / d2)) || 1, common)]),
+        formatConstraint: "simplified-fraction",
         hint: `Convert both fractions to denominator $${common}$ first, then add numerators.`,
         steps: [
           `Common denominator: $\\text{LCM}(${d1}, ${d2}) = ${common}$.`,
@@ -1110,15 +1132,18 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         },
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "added-denominators",
           answer: wrong,
-          diagnosis: `The numerators were added and the denominators were added. Unlike denominators need a common denominator first. $\\text{LCM}(${d1}, ${d2}) = ${common}$, and the sum is $${ans}$.`,
+          diagnosis:
+            "The numerators were added and the denominators were added. Unlike denominators need a common denominator before the numerators can be added.",
         },
         {
           id: "subtracted-fractions",
           answer: subtracted,
-          diagnosis: `The fractions were subtracted. The operation is addition, so the numerators $${n1 * (common / d1)}$ and $${n2 * (common / d2)}$ are added over $${common}$.`,
+          diagnosis:
+            "The fractions were subtracted. The operation is addition, so the numerators are added once both fractions share a common denominator.",
         },
       ],
     );
@@ -1142,8 +1167,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         {
           prompt: `Multiply: $\\frac{${n1}}{${d1}} \\times \\frac{${n2}}{${d2}}$ (simplified).`,
           answer: ans,
-          acceptableAnswers: [ans, `${num}/${den}`],
+          acceptableAnswers: [ans],
           choices: makeChoices(rng, ans, [added, formatFrac(n1 * d2, d1 * n2), formatFrac(num + 1, den)]),
+          formatConstraint: "simplified-fraction",
           hint: "Multiply top times top and bottom times bottom, then simplify.",
           steps: [
             `Multiply across: $\\frac{${n1} \\times ${n2}}{${d1} \\times ${d2}} = \\frac{${num}}{${den}}$.`,
@@ -1151,6 +1177,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           ],
         },
         [
+          unreducedFractionSlip(ans),
           {
             id: "added-numerators-and-denominators",
             answer: added,
@@ -1170,8 +1197,9 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
       {
         prompt: `Divide: $\\frac{${n1}}{${d1}} \\div \\frac{${n2}}{${d2}}$ (simplified).`,
         answer: ans,
-        acceptableAnswers: [ans, `${num}/${den}`],
+        acceptableAnswers: [ans],
         choices: makeChoices(rng, ans, [inverted, forgotFlip, formatFrac(num + 1, den)]),
+        formatConstraint: "simplified-fraction",
         hint: "Keep the first fraction, flip the second fraction, and multiply.",
         steps: [
           `Multiply by the reciprocal: $\\frac{${n1}}{${d1}} \\times \\frac{${d2}}{${n2}} = \\frac{${num}}{${den}}$.`,
@@ -1179,6 +1207,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         ],
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "inverted-fraction-division",
           answer: inverted,
@@ -1299,7 +1328,8 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           {
             id: "inverted-fraction",
             answer: formatFrac(d, n),
-            diagnosis: `The fraction was flipped before dividing. $${n} \\div ${d}$ is $${dec}$. Dividing $${d}$ by $${n}$ runs the conversion upside down.`,
+            diagnosis:
+              "The fraction was flipped before dividing. Divide the numerator by the denominator. Dividing the denominator by the numerator runs the conversion upside down.",
           },
         ],
       );
@@ -1327,10 +1357,12 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         ],
       },
       [
+        unreducedFractionSlip(ans),
         {
           id: "reciprocal-of-decimal",
           answer: formatFrac(d, n),
-          diagnosis: `The fraction was turned upside down. $${dec}$ is $${n}$ parts out of $${d}$, which is $${ans}$, not the reciprocal.`,
+          diagnosis:
+            "The fraction was turned upside down. The decimal names how many parts sit in the whole, and the reciprocal swaps those two counts.",
         },
       ],
     );

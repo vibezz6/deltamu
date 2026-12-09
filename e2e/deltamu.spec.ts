@@ -25,6 +25,29 @@ async function readExpandedSum(page: Page): Promise<{ collapsed: string; expande
   return { collapsed, expanded: terms.join(" + ") };
 }
 
+/** Core unlike-denominator sums ask for the reduced total and reject its double. */
+async function readUnlikeFractionSum(page: Page): Promise<{ ans: string; doubled: string }> {
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const fracs = [...source.matchAll(/\\frac\{(\d+)\}\{(\d+)\}/g)];
+  if (fracs.length !== 2) throw new Error(`Unparsed fraction sum: ${source}`);
+  let numerator = Number(fracs[0]![1]) * Number(fracs[1]![2]) + Number(fracs[1]![1]) * Number(fracs[0]![2]);
+  let denominator = Number(fracs[0]![2]) * Number(fracs[1]![2]);
+  let x = numerator;
+  let y = denominator;
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+  const divisor = x || 1;
+  numerator /= divisor;
+  denominator /= divisor;
+  const ans = denominator === 1 ? String(numerator) : `${numerator}/${denominator}`;
+  const doubled = denominator === 1 ? `${numerator * 2}/2` : `${numerator * 2}/${denominator * 2}`;
+  return { ans, doubled };
+}
+
 /** Warm-up fraction prompts ask for a fraction in lowest terms. */
 async function readSimplifiedFraction(page: Page): Promise<string> {
   const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
@@ -6314,6 +6337,61 @@ test.describe("DeltaMu core UI", () => {
       const matrixRetry = page.getByRole("textbox", { name: "Answer input" });
       await matrixRetry.fill(matrixTwin.sum);
       await matrixRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("fraction addition core rejects an unreduced sum at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    await seedLessonMastery(page, "fraction-add-sub", 40);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/fraction-add-sub");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: simplified fraction")).toBeVisible();
+
+      const first = await readUnlikeFractionSum(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.doubled);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/lowest terms/i);
+      expect(await note.innerText()).not.toContain(first.ans);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: simplified fraction")).toBeVisible();
+
+      const twin = await readUnlikeFractionSum(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.ans);
+      await retry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }

@@ -3213,6 +3213,21 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "matrix-operations", level: 2 as const, patternId: "matrix-product-entry" },
       { nodeId: "matrix-operations", level: 2 as const, patternId: "matrix-add-entry" },
       { nodeId: "matrix-operations", level: 3 as const, patternId: "matrix-product-trace" },
+      { nodeId: "fraction-meaning", level: 1 as const, patternId: "simplify-fraction-easy" },
+      { nodeId: "fraction-meaning", level: 2 as const, patternId: "simplify-fraction" },
+      { nodeId: "fraction-meaning", level: 3 as const, patternId: "equivalent-numerator" },
+      { nodeId: "fraction-meaning", level: 2 as const, patternId: "equivalent-numerator" },
+      { nodeId: "fraction-add-sub", level: 1 as const, patternId: "fraction-add-same" },
+      { nodeId: "fraction-add-sub", level: 2 as const, patternId: "fraction-add-unlike" },
+      { nodeId: "fraction-add-sub", level: 3 as const, patternId: "fraction-sub-unlike" },
+      { nodeId: "fraction-mul-div", level: 1 as const, patternId: "fraction-multiply-unit" },
+      { nodeId: "fraction-mul-div", level: 2 as const, patternId: "fraction-multiply" },
+      { nodeId: "fraction-mul-div", level: 2 as const, patternId: "fraction-divide" },
+      { nodeId: "fraction-mul-div", level: 3 as const, patternId: "fraction-divide-reciprocal" },
+      { nodeId: "fractions-decimals-conv", level: 1 as const, patternId: "fraction-to-decimal-easy" },
+      { nodeId: "fractions-decimals-conv", level: 2 as const, patternId: "fraction-to-decimal" },
+      { nodeId: "fractions-decimals-conv", level: 2 as const, patternId: "decimal-to-fraction" },
+      { nodeId: "fractions-decimals-conv", level: 3 as const, patternId: "decimal-to-fraction-hundredths" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -3225,6 +3240,10 @@ describe("mentor mistake diagnosis", () => {
         for (const mistake of slips) {
           if (
             spec.patternId === "difference-quotient" ||
+            spec.nodeId === "fraction-meaning" ||
+            spec.nodeId === "fraction-add-sub" ||
+            spec.nodeId === "fraction-mul-div" ||
+            spec.nodeId === "fractions-decimals-conv" ||
             spec.nodeId === "algebra-expressions" ||
             spec.nodeId === "derivative-applications" ||
             spec.nodeId === "factors-multiples" ||
@@ -3630,6 +3649,105 @@ describe("mentor mistake diagnosis", () => {
       "quadratic-formula:quadratic-larger-root",
       "quadratic-formula:quadratic-product",
     ]);
+  }, 20_000);
+
+  it("diagnoses an unreduced fraction without naming the simplified value", () => {
+    const nodes = [
+      "fraction-meaning",
+      "fraction-add-sub",
+      "fraction-mul-div",
+      "fractions-decimals-conv",
+    ] as const;
+    const levels = [1, 2, 3, undefined] as const;
+    let integerHits = 0;
+    let mixedHits = 0;
+    for (const nodeId of nodes) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 24; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          if (problem.formatConstraint !== "simplified-fraction") continue;
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          const slip = problem.mistakePatterns?.find((item) => item.id === "fraction-left-unreduced");
+          expect(slip, label).toBeTruthy();
+          expect(slip?.diagnosis.length ?? 0, label).toBeGreaterThan(40);
+          expectCleanMath(slip?.diagnosis ?? "");
+          expect(slip?.diagnosis ?? "", label).toMatch(/lowest terms/i);
+          expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+          expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+            "fraction-left-unreduced",
+          );
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(slip?.diagnosis ?? "", canonical),
+              `${label} reveals ${canonical}`,
+            ).toBe(false);
+          }
+          if (!problem.answer.includes("/")) {
+            integerHits += 1;
+            const n = Number(problem.answer);
+            for (const attempt of [`${n * 2}/2`, `${n}/1`]) {
+              expect(
+                checkMathAnswer(attempt, problem.answer, problem.acceptableAnswers),
+                `${label} ${attempt}`,
+              ).toBe(true);
+              expect(
+                checkMathAnswer(
+                  attempt,
+                  problem.answer,
+                  problem.acceptableAnswers,
+                  problem.formatConstraint,
+                ),
+                `${label} ${attempt}`,
+              ).toBe(false);
+              expect(diagnoseMistake(problem, attempt)?.patternId, `${label} ${attempt}`).toBe(
+                "fraction-left-unreduced",
+              );
+            }
+          } else {
+            const [num, den] = problem.answer.split("/").map(Number);
+            const whole = Math.floor(num / den);
+            const rem = num % den;
+            if (whole > 0 && rem > 0) {
+              mixedHits += 1;
+              const mixed = `${whole} ${rem}/${den}`;
+              expect(
+                checkMathAnswer(mixed, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+                `${label} ${mixed}`,
+              ).toBe(true);
+              expect(diagnoseMistake(problem, mixed), `${label} ${mixed}`).toBeNull();
+            }
+          }
+        }
+      }
+    }
+    expect(integerHits).toBeGreaterThan(0);
+    expect(mixedHits).toBeGreaterThan(0);
+
+    for (const spec of [
+      { level: 3 as const },
+      { level: 2 as const, patternId: "equivalent-numerator" },
+    ]) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("fraction-meaning", seed, spec.level, spec.patternId);
+        const label = `equivalent-numerator d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe("equivalent-numerator");
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const missing = problem.prompt.match(/\\frac\{\?\}\{(\d+)\} = \\frac\{(\d+)\}\{(\d+)\}/);
+        expect(missing, problem.prompt).toBeTruthy();
+        const expression = `${Number(missing?.[2])}*${Number(missing?.[1]) / Number(missing?.[3])}`;
+        expect(
+          checkMathAnswer(expression, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, expression)?.patternId, label).toBe("expression-left-unevaluated");
+        const note = diagnoseMistake(problem, expression)?.diagnosis ?? "";
+        expect(note.length, label).toBeGreaterThan(40);
+        expectCleanMath(note);
+        for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+          expect(mentorTextReveals(note, canonical), `${label} reveals ${canonical}`).toBe(false);
+        }
+      }
+    }
   }, 20_000);
 
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
