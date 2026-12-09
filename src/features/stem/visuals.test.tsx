@@ -695,4 +695,33 @@ describe("foundational figures", () => {
     expect(wrap?.className).toContain("max-w-full");
     expect(container.querySelector("svg")?.getAttribute("viewBox")).toMatch(/^0 0 320 /);
   });
+
+  it("defines all Lamplight SVG semantic tokens and layered border defaults in globals.css", () => {
+    const cssSource = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+    for (const token of [
+      "--accent-bg:",
+      "--accent-bg-strong:",
+      "--text-heading:",
+      "--text-muted:",
+      "--text-subtle:",
+      "--bg-sunken:",
+      "--bg-panel:",
+      "--rule:",
+      "--rule-strong:",
+      "--accent-border:",
+    ]) {
+      expect(cssSource).toContain(token);
+    }
+    expect(cssSource).toContain("@custom-variant dark");
+    expect(cssSource).toMatch(/@layer base\s*\{[\s\S]*?\*\s*\{[\s\S]*?border-color:\s*var\(--hairline\);/);
+  });
+
+  it("preserves natural SVG max-width caps inside LessonDiagram", () => {
+    const { container } = render(
+      <LessonDiagram diagram={{ kind: "parabola", a: 1, b: -2, c: -3, roots: [-1, 3] }} />,
+    );
+    const wrap = container.firstElementChild;
+    expect(wrap?.className).not.toContain("[&>svg]:max-w-full");
+    expect(container.querySelector("svg")?.getAttribute("class")).toContain("max-w-[240px]");
+  });
 });
