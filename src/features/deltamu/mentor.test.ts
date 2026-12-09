@@ -877,21 +877,40 @@ describe("mentor mistake diagnosis", () => {
     for (let seed = 1; seed <= 16; seed += 1) {
       const problem = generateProblem("derivative-applications", seed, 2, "interval-extremum");
       expect(problem.patternId).toBe("interval-extremum");
-      expect(problem.formatConstraint).toBe("canceled-quotient");
+      expect(problem.formatConstraint).toBe("evaluated-integer");
       seen.add(problem.prompt);
       const slips = problem.mistakePatterns ?? [];
       expect(slips.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
         "reported-critical-x",
         "reported-the-other-extreme",
         "reported-left-endpoint",
       ]);
+      const unevaluated = slips[0]!;
+      expect(
+        checkMathAnswer(unevaluated.answer, problem.answer, problem.acceptableAnswers),
+        `${unevaluated.answer} ~ ${problem.answer}`,
+      ).toBe(true);
+      expect(
+        checkMathAnswer(
+          unevaluated.answer,
+          problem.answer,
+          problem.acceptableAnswers,
+          "evaluated-integer",
+        ),
+        `${unevaluated.answer} ~ ${problem.answer}`,
+      ).toBe(false);
+      const integerSlips = slips.slice(1);
+      for (const integer of integerSlips) {
+        expect(checkMathAnswer(unevaluated.answer, integer.answer)).toBe(false);
+      }
       for (const mistake of slips) {
         expect(
           checkMathAnswer(
             mistake.answer,
             problem.answer,
             problem.acceptableAnswers,
-            "canceled-quotient",
+            "evaluated-integer",
           ),
           `${mistake.id} ${mistake.answer} ~ ${problem.answer}`,
         ).toBe(false);
@@ -900,18 +919,196 @@ describe("mentor mistake diagnosis", () => {
         expect(mistake.diagnosis.length).toBeGreaterThan(40);
         expectCleanMath(mistake.diagnosis);
       }
-      for (let left = 0; left < slips.length; left += 1) {
-        for (let right = left + 1; right < slips.length; right += 1) {
-          expect(checkMathAnswer(slips[left]!.answer, slips[right]!.answer)).toBe(false);
-          expect(checkMathAnswer(slips[left]!.answer, problem.answer, problem.acceptableAnswers)).toBe(
-            false,
-          );
+      for (let left = 0; left < integerSlips.length; left += 1) {
+        for (let right = left + 1; right < integerSlips.length; right += 1) {
+          expect(checkMathAnswer(integerSlips[left]!.answer, integerSlips[right]!.answer)).toBe(false);
+          expect(
+            checkMathAnswer(integerSlips[left]!.answer, problem.answer, problem.acceptableAnswers),
+          ).toBe(false);
         }
       }
       expect(diagnoseMistake(problem, problem.answer)).toBeNull();
       expectCleanMath(problem.prompt);
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("requires an evaluated integer on derivative-applications patterns and keeps the operation slips", () => {
+    function leadingZero(ans: string): string {
+      return ans.startsWith("-") ? `-0${ans.slice(1)}` : `0${ans}`;
+    }
+
+    function keptSiblings(
+      problem: GeneratedProblem,
+      unevaluated: string,
+      candidates: { id: string; answer: string }[],
+    ): { id: string; answer: string }[] {
+      const kept: { id: string; answer: string }[] = [];
+      for (const slip of candidates) {
+        if (
+          checkMathAnswer(
+            slip.answer,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          )
+        ) {
+          continue;
+        }
+        if (checkMathAnswer(slip.answer, unevaluated)) continue;
+        if (kept.some((earlier) => checkMathAnswer(slip.answer, earlier.answer))) continue;
+        kept.push(slip);
+      }
+      return kept;
+    }
+
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expressions: string[],
+      kept: { id: string; answer: string }[],
+    ) {
+      const ans = problem.answer;
+      expect(expressions.length).toBeGreaterThan(0);
+      expect(problem.formatConstraint).toBe("evaluated-integer");
+      expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
+      expect(describeExpectedFormat(problem)).not.toMatch(/\d/);
+      expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+        "expression-left-unevaluated",
+        ...kept.map((item) => item.id),
+      ]);
+      expect(problem.mistakePatterns?.[0]?.answer).toBe(expressions[0]);
+      for (const accepted of [ans, `(${ans})`, `x=${ans}`, ...problem.acceptableAnswers]) {
+        expect(
+          checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+          accepted,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, accepted), accepted).toBeNull();
+      }
+      for (const unfinished of [...expressions, `${ans}.0`, leadingZero(ans), `((${ans}))`]) {
+        expect(
+          checkMathAnswer(unfinished, ans, problem.acceptableAnswers, problem.formatConstraint),
+          unfinished,
+        ).toBe(false);
+      }
+      for (const unfinished of expressions) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, unfinished).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", unfinished).not.toMatch(/\d/);
+        expect(noted?.diagnosis ?? "", unfinished).not.toContain(ans);
+        expect(noted?.diagnosis ?? "", unfinished).toMatch(/unevaluated expression/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const slip of kept) {
+        const noted = diagnoseMistake(problem, slip.answer);
+        expect(noted?.patternId, slip.id).toBe(slip.id);
+        expect(noted?.diagnosis.length ?? 0, slip.id).toBeGreaterThan(40);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      const twin = generateFreshTwin(problem, 19100 + expressions.join("").length * 17 + ans.length);
+      expect(twin.formatConstraint).toBe("evaluated-integer");
+      expect(twin.patternId).toBe(problem.patternId);
+      expect(twin.difficulty).toBe(problem.difficulty);
+      expect(twin.prompt).not.toBe(problem.prompt);
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const warm = generateProblem("derivative-applications", seed, 1, "vertex-x");
+      expect(warm.patternId).toBe("vertex-x");
+      expect(warm.difficulty).toBe(1);
+      const warmParts = warm.prompt.match(
+        /Find the \$x\$-coordinate of the minimum of \$f\(x\) = x\^2 - (\d+)x\$\./,
+      );
+      expect(warmParts, warm.prompt).toBeTruthy();
+      const warmS = Number(warmParts?.[1]);
+      expect(warm.answer).toBe(String(warmS / 2));
+      const warmRaw = `${warmS}/2`;
+      expectEvaluatedInteger(
+        warm,
+        [warmRaw],
+        keptSiblings(warm, warmRaw, [{ id: "vertex-used-linear-coeff", answer: String(warmS) }]),
+      );
+
+      const coreX = generateProblem("derivative-applications", seed, 2, "vertex-x");
+      expect(coreX.patternId).toBe("vertex-x");
+      expect(coreX.difficulty).toBe(2);
+      const coreParts = coreX.prompt.match(
+        /Find the \$x\$-coordinate of the minimum of \$f\(x\) = x\^2 - (\d+)x \+ (\d+)\$\./,
+      );
+      expect(coreParts, coreX.prompt).toBeTruthy();
+      const coreS = Number(coreParts?.[1]);
+      expect(coreX.answer).toBe(String(coreS / 2));
+      const coreRaw = `${coreS}/2`;
+      expectEvaluatedInteger(
+        coreX,
+        [coreRaw],
+        keptSiblings(coreX, coreRaw, [{ id: "vertex-used-linear-coeff", answer: String(coreS) }]),
+      );
+
+      const mid = generateProblem("derivative-applications", seed, 2, "vertex-max-value");
+      expect(mid.patternId).toBe("vertex-max-value");
+      expect(mid.difficulty).toBe(2);
+      const midParts = mid.prompt.match(/Find the maximum value of \$f\(x\) = -x\^2 \+ (\d+)x\$\./);
+      expect(midParts, mid.prompt).toBeTruthy();
+      const midS = Number(midParts?.[1]);
+      expect(mid.answer).toBe(String((midS * midS) / 4));
+      const midRaw = `${midS}^2/4`;
+      expectEvaluatedInteger(
+        mid,
+        [midRaw],
+        keptSiblings(mid, midRaw, [
+          { id: "reported-critical-x", answer: String(midS / 2) },
+          { id: "vertex-squared-without-dividing", answer: String(midS * midS) },
+        ]),
+      );
+
+      const hard = generateProblem("derivative-applications", seed, 3, "vertex-max-value");
+      expect(hard.patternId).toBe("vertex-max-value");
+      expect(hard.difficulty).toBe(3);
+      const hardParts = hard.prompt.match(
+        /Find the maximum value of \$f\(x\) = -x\^2 \+ (\d+)x \+ (\d+)\$\./,
+      );
+      expect(hardParts, hard.prompt).toBeTruthy();
+      const hardS = Number(hardParts?.[1]);
+      const hardC = Number(hardParts?.[2]);
+      expect(hard.answer).toBe(String((hardS * hardS) / 4 + hardC));
+      const hardRaw = `${hardS}^2/4+${hardC}`;
+      expectEvaluatedInteger(
+        hard,
+        [hardRaw],
+        keptSiblings(hard, hardRaw, [
+          { id: "reported-critical-x", answer: String(hardS / 2) },
+          { id: "vertex-forgot-constant", answer: String((hardS * hardS) / 4) },
+        ]),
+      );
+
+      const interval = generateProblem("derivative-applications", seed, 2, "interval-extremum");
+      expect(interval.patternId).toBe("interval-extremum");
+      expect(interval.difficulty).toBe(2);
+      const parsed = interval.prompt.match(
+        /Find the absolute \$\\text\{(maximum|minimum)\}\$ value of \$f\(x\) = x\^2 - (\d+)x \+ (\d+)\$ on the closed interval \$\[0, (\d+)\]\$/,
+      );
+      expect(parsed, interval.prompt).toBeTruthy();
+      const ask = parsed?.[1];
+      const s = Number(parsed?.[2]);
+      const c = Number(parsed?.[3]);
+      const right = Number(parsed?.[4]);
+      const criticalX = s / 2;
+      const criticalVal = s / 2 + 1;
+      const leftVal = c;
+      const rightVal = right * right - s * right + c;
+      const answerNum = ask === "maximum" ? rightVal : criticalVal;
+      expect(interval.answer).toBe(String(answerNum));
+      const intervalRaw = ask === "maximum" ? `${right}^2-${s}*${right}+${c}` : `${s}/2+1`;
+      expectEvaluatedInteger(
+        interval,
+        [intervalRaw],
+        keptSiblings(interval, intervalRaw, [
+          { id: "reported-critical-x", answer: String(criticalX) },
+          { id: "reported-the-other-extreme", answer: String(ask === "maximum" ? criticalVal : rightVal) },
+          { id: "reported-left-endpoint", answer: String(leftVal) },
+        ]),
+      );
+    }
   });
 
   it("names an uncanceled rational quotient and accepts the simplified binomial", () => {
@@ -2394,6 +2591,11 @@ describe("mentor mistake diagnosis", () => {
       { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-add" },
       { nodeId: "algebra-expressions", level: 2 as const, patternId: "eval-subtract" },
       { nodeId: "algebra-expressions", level: 3 as const, patternId: "eval-square-term" },
+      { nodeId: "derivative-applications", level: 1 as const, patternId: "vertex-x" },
+      { nodeId: "derivative-applications", level: 2 as const, patternId: "vertex-x" },
+      { nodeId: "derivative-applications", level: 2 as const, patternId: "vertex-max-value" },
+      { nodeId: "derivative-applications", level: 3 as const, patternId: "vertex-max-value" },
+      { nodeId: "derivative-applications", level: 2 as const, patternId: "interval-extremum" },
     ];
     for (const spec of specs) {
       for (let seed = 1; seed <= 25; seed += 1) {
@@ -2404,7 +2606,11 @@ describe("mentor mistake diagnosis", () => {
         expect(slips.length, label).toBeGreaterThan(0);
         const canonicals = [problem.answer, ...problem.acceptableAnswers];
         for (const mistake of slips) {
-          if (spec.patternId === "difference-quotient" || spec.nodeId === "algebra-expressions") {
+          if (
+            spec.patternId === "difference-quotient" ||
+            spec.nodeId === "algebra-expressions" ||
+            spec.nodeId === "derivative-applications"
+          ) {
             expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
           }
           expectCleanMath(mistake.diagnosis);
@@ -2565,7 +2771,7 @@ describe("fresh twin problems", () => {
         const twin = generateFreshTwin(problem, 900 + level * 20 + seed);
         expect(twin.nodeId).toBe("derivative-applications");
         expect(twin.patternId).toBe("interval-extremum");
-        expect(twin.formatConstraint).toBe("canceled-quotient");
+        expect(twin.formatConstraint).toBe("evaluated-integer");
         expect(twin.difficulty).toBe(level);
         expect(twin.prompt).not.toBe(problem.prompt);
         expect(twin.graphPreset).toBeUndefined();

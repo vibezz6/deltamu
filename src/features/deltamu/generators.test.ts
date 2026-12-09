@@ -2169,6 +2169,7 @@ describe("mastery difficulty ramps", () => {
             ? generateProblem("derivative-applications", seed)
             : generateProblem("derivative-applications", seed, level);
         expect(omitted.patternId, `d${level ?? "omitted"} seed ${seed}`).not.toBe("interval-extremum");
+        expect(omitted.formatConstraint, `d${level ?? "omitted"} seed ${seed}`).toBe("evaluated-integer");
         expect(omitted.formatConstraint).not.toBe("canceled-quotient");
         if (level === 1) expect(omitted.patternId).toBe("vertex-x");
       }
@@ -2181,10 +2182,10 @@ describe("mastery difficulty ramps", () => {
         expect(problem.id).toBe(`derivative-applications-d${level}-${seed.toString(36)}`);
         expect(problem.difficulty).toBe(level);
         expect(problem.patternId).toBe("interval-extremum");
-        expect(problem.formatConstraint).toBe("canceled-quotient");
+        expect(problem.formatConstraint).toBe("evaluated-integer");
         expect(problem.graphPreset).toBeUndefined();
         expect(problem.diagram).toBeUndefined();
-        expect(describeExpectedFormat(problem)).toBe("Format: canceled quotient");
+        expect(describeExpectedFormat(problem)).toBe("Format: evaluated number");
 
         const parsed = problem.prompt.match(
           /Find the absolute \$\\text\{(maximum|minimum)\}\$ value of \$f\(x\) = x\^2 - (\d+)x \+ (\d+)\$ on the closed interval \$\[0, (\d+)\]\$ as an integer, with no fraction remaining\./,
@@ -2211,28 +2212,31 @@ describe("mastery difficulty ramps", () => {
         expect(problem.answer).toBe(String(answerNum));
         expect(problem.acceptableAnswers).toEqual([String(answerNum)]);
 
+        const unevaluatedAnswer = ask === "maximum" ? `${right}^2-${s}*${right}+${c}` : `${s}/2+1`;
         expect(problem.mistakePatterns?.map((item) => item.id)).toEqual([
+          "expression-left-unevaluated",
           "reported-critical-x",
           "reported-the-other-extreme",
           "reported-left-endpoint",
         ]);
         expect(problem.mistakePatterns?.map((item) => item.answer)).toEqual([
+          unevaluatedAnswer,
           String(criticalX),
           String(otherExtreme),
           String(leftVal),
         ]);
-        expect(problem.mistakePatterns?.[0]?.diagnosis).toMatch(/where the extremum happens/);
-        expect(problem.mistakePatterns?.[0]?.diagnosis).toMatch(/both endpoints/);
+        expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/where the extremum happens/);
+        expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/both endpoints/);
         if (ask === "maximum") {
-          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/low point/);
-          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/higher endpoint/);
+          expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/low point/);
+          expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/higher endpoint/);
         } else {
-          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/endpoint exceeds/);
-          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/upward parabola/);
-          expect(problem.mistakePatterns?.[1]?.diagnosis).toMatch(/minimum/);
+          expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/endpoint exceeds/);
+          expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/upward parabola/);
+          expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/minimum/);
         }
-        expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/x = 0/);
-        expect(problem.mistakePatterns?.[2]?.diagnosis).toMatch(/neither extreme/);
+        expect(problem.mistakePatterns?.[3]?.diagnosis).toMatch(/x = 0/);
+        expect(problem.mistakePatterns?.[3]?.diagnosis).toMatch(/neither extreme/);
         expect(new Set(problem.choices).size).toBe(4);
         expect(new Set(problem.choices)).toEqual(
           new Set([String(answerNum), String(criticalX), String(otherExtreme), String(leftVal)]),
@@ -2278,8 +2282,34 @@ describe("mastery difficulty ramps", () => {
         ).toBe(false);
 
         const slips = problem.mistakePatterns ?? [];
-        const values = [problem.answer, ...slips.map((item) => item.answer)];
-        expect(new Set(values).size).toBe(4);
+        const unevaluated = slips[0];
+        const integerSlips = slips.slice(1);
+        expect(unevaluated?.id).toBe("expression-left-unevaluated");
+        expect(unevaluated?.diagnosis ?? "").not.toMatch(/\d/);
+        expect(unevaluated?.diagnosis ?? "").not.toContain(problem.answer);
+        expect(unevaluated?.diagnosis ?? "").toMatch(/unevaluated expression/);
+        expectCleanMath(unevaluated?.diagnosis ?? "");
+        expect(
+          checkMathAnswer(
+            unevaluated?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+          ),
+        ).toBe(true);
+        expect(
+          checkMathAnswer(
+            unevaluated?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+        ).toBe(false);
+        for (const integer of integerSlips) {
+          expect(checkMathAnswer(unevaluated?.answer ?? "", integer.answer)).toBe(false);
+        }
+        const integerValues = [problem.answer, ...integerSlips.map((item) => item.answer)];
+        expect(new Set(integerValues).size).toBe(4);
+        expect(new Set([problem.answer, ...slips.map((item) => item.answer)]).size).toBe(5);
         for (const mistake of slips) {
           expect(mistake.diagnosis.length).toBeGreaterThan(40);
           expect(
@@ -2292,16 +2322,72 @@ describe("mastery difficulty ramps", () => {
           ).toBe(false);
           expectCleanMath(mistake.diagnosis);
         }
-        for (let left = 0; left < values.length; left += 1) {
-          for (let right = left + 1; right < values.length; right += 1) {
-            expect(checkMathAnswer(values[left]!, values[right]!)).toBe(false);
-            expect(checkMathAnswer(values[right]!, values[left]!)).toBe(false);
+        for (let left = 0; left < integerValues.length; left += 1) {
+          for (let right = left + 1; right < integerValues.length; right += 1) {
+            expect(checkMathAnswer(integerValues[left]!, integerValues[right]!)).toBe(false);
+            expect(checkMathAnswer(integerValues[right]!, integerValues[left]!)).toBe(false);
           }
         }
       }
     }
     expect([...asks].sort()).toEqual(["maximum", "minimum"]);
   });
+
+  it("requires an evaluated integer on every unfiltered derivative-applications builder", () => {
+    const levels = [1, 2, 3, undefined] as const;
+    const seen = new Set<string>();
+    for (const level of levels) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem("derivative-applications", seed, level);
+        const label = `derivative-applications d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+        if (level === 1) expect(problem.patternId, label).toBe("vertex-x");
+        else if (level === 3) expect(problem.patternId, label).toBe("vertex-max-value");
+        else expect(["vertex-x", "vertex-max-value"], label).toContain(problem.patternId);
+        seen.add(problem.patternId ?? "");
+        expect(problem.patternId, label).not.toBe("interval-extremum");
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const slip = problem.mistakePatterns?.find((item) => item.id === "expression-left-unevaluated");
+        expect(slip, label).toBeTruthy();
+        expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+        expect(slip?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+        expect(slip?.diagnosis ?? "", label).not.toMatch(/\d/);
+        expect(slip?.diagnosis ?? "", label).not.toContain(problem.answer);
+        expectCleanMath(slip?.diagnosis ?? "");
+        expect(checkMathAnswer(slip?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(
+          true,
+        );
+        expect(
+          checkMathAnswer(
+            slip?.answer ?? "",
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 19000 + seed * 11 + (level ?? 0));
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(problem.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
+      }
+    }
+    expect([...seen].sort()).toEqual(["vertex-max-value", "vertex-x"]);
+  }, 20_000);
 
   it("requires a canceled quotient on rational cancel, product, and square cancel", () => {
     const nodeId = "rational-radical-expressions";
@@ -2764,7 +2850,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, and algebra expressions", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, and derivative applications", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2775,6 +2861,7 @@ describe("mastery difficulty ramps", () => {
       "multi-digit-ops",
       "percent-basics",
       "algebra-expressions",
+      "derivative-applications",
     ]);
     const calculusNodes = new Set(["derivatives-power-chain", "definite-integrals"]);
     const calculusIntegerPatterns = new Set([
@@ -2814,7 +2901,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !calculusNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(47);
+    expect(otherNodes).toBe(46);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {

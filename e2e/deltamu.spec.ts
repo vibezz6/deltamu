@@ -4048,7 +4048,7 @@ test.describe("DeltaMu core UI", () => {
     async function missCriticalPoint() {
       const answer = page.getByRole("textbox", { name: "Answer input" });
       await expect(answer).toBeVisible();
-      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       expect(await promptText(page)).toMatch(/closed interval/i);
       expect(await promptText(page)).toMatch(/absolute (maximum|minimum)/i);
       const opener = await readIntervalExtremum(page);
@@ -4069,18 +4069,21 @@ test.describe("DeltaMu core UI", () => {
       await page.getByRole("button", { name: "Try a fresh twin" }).click();
       await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
       await expect.poll(async () => promptText(page)).not.toBe(missed);
-      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       const twin = await readIntervalExtremum(page);
       const fraction = page.getByRole("textbox", { name: "Answer input" });
       await fraction.fill(`${twin.answer}/1`);
       await fraction.press("Enter");
       await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(twin.answer);
 
       const rejected = await promptText(page);
       await page.getByRole("button", { name: "Try a fresh twin" }).click();
       await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
       await expect.poll(async () => promptText(page)).not.toBe(rejected);
-      await expect(page.getByText("Format: canceled quotient")).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       const exact = await readIntervalExtremum(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(exact.answer);
@@ -4089,6 +4092,7 @@ test.describe("DeltaMu core UI", () => {
 
       await page.getByRole("button", { name: "Next Problem", exact: true }).click();
       await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
       await expect(page.getByText("Format: canceled quotient")).toHaveCount(0);
       const followed = await promptText(page);
       expect(followed).not.toMatch(/closed interval/i);

@@ -872,13 +872,15 @@ export function createUpperGenerators(
           `$2x - ${s} = 0$ gives $x = ${vertex}$.`,
         ],
         diagram: minimum,
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${s}/2`),
         {
           id: "vertex-used-linear-coeff",
           answer: String(s),
           diagnosis:
-            "The linear coefficient is not the vertex. Set the derivative $2x - s$ equal to $0$, which divides $s$ by $2$.",
+            "The linear coefficient is not the vertex. Set the derivative $f'(x)$ equal to zero and halve the linear coefficient.",
         },
       ],
     );
@@ -912,8 +914,10 @@ export function createUpperGenerators(
           `$f(${vertex}) = ${bare} + ${c} = ${value}$.`,
         ],
         diagram: maximum,
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${s}^2/4+${c}`),
         {
           id: "reported-critical-x",
           answer: String(vertex),
@@ -924,7 +928,7 @@ export function createUpperGenerators(
           id: "vertex-forgot-constant",
           answer: String(bare),
           diagnosis:
-            "That is $s^2/4$, the maximum of $-x^2 + sx$ with no constant. The constant $c$ still adds to the height.",
+            "That is only the peak height before the vertical shift. Include the constant term $c$ when evaluating $f$ at the critical point.",
         },
       ],
     );
@@ -2220,13 +2224,15 @@ export function createUpperGenerators(
               `$2x - ${s} = 0$ gives $x = ${vertex}$.`,
             ],
             diagram: minimum,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${s}/2`),
             {
               id: "vertex-used-linear-coeff",
               answer: String(s),
               diagnosis:
-                "The linear coefficient is not the vertex. Set the derivative $2x - s$ equal to $0$, which divides $s$ by $2$.",
+                "The linear coefficient is not the vertex. Set the derivative $f'(x)$ equal to zero and halve the linear coefficient.",
             },
           ],
         );
@@ -2255,8 +2261,10 @@ export function createUpperGenerators(
             `$f(${vertex}) = -(${vertex})^2 + ${s} \\cdot ${vertex} = ${value}$.`,
           ],
           diagram: maximum,
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${s}^2/4`),
           {
             id: "reported-critical-x",
             answer: String(vertex),
@@ -2267,7 +2275,7 @@ export function createUpperGenerators(
             id: "vertex-squared-without-dividing",
             answer: String(s * s),
             diagnosis:
-              "The square of the linear coefficient was not divided by $4$. The maximum of $-x^2 + sx$ is $s^2/4$, not $s^2$.",
+              "Squaring the linear coefficient alone skips the division step. Evaluate $f$ at the critical point rather than squaring the linear coefficient directly.",
           },
         ],
       );
@@ -2880,6 +2888,7 @@ export function buildIntervalExtremum(rng: Rng): ProblemDraft {
   const extreme = askMax ? "maximum" : "minimum";
   const otherExtreme = String(askMax ? criticalVal : rightVal);
   const mistakes: MistakePattern[] = [
+    unevaluatedIntegerSlip(askMax ? `${right}^2-${s}*${right}+${c}` : `${s}/2+1`),
     {
       id: "reported-critical-x",
       answer: String(criticalX),
@@ -2901,7 +2910,7 @@ export function buildIntervalExtremum(rng: Rng): ProblemDraft {
   ];
   return {
     patternId: "interval-extremum",
-    formatConstraint: "canceled-quotient",
+    formatConstraint: "evaluated-integer",
     prompt: `Find the absolute $\\text{${extreme}}$ value of $f(x) = x^2 - ${s}x + ${c}$ on the closed interval $[0, ${right}]$ as an integer, with no fraction remaining.`,
     answer,
     acceptableAnswers: [answer],
