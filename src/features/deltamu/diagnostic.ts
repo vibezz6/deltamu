@@ -4,6 +4,7 @@ import {
   getNode,
   getNodesByTier,
   KNOWLEDGE_GRAPH,
+  TIER_LABELS,
 } from "./graph";
 import { classifyFluency, MASTERY_THRESHOLD } from "./mastery";
 import {
@@ -258,5 +259,76 @@ export function applyDiagnosticToState(
       frontierNodeIds: frontierNodes.map((n) => n.id),
       records,
     },
+  };
+}
+
+export interface PlacementTierRow {
+  tier: MathTier;
+  label: string;
+  creditedCount: number;
+  totalCount: number;
+}
+
+export interface PlacementFrontierItem {
+  id: string;
+  title: string;
+  tier: MathTier;
+}
+
+export interface PlacementSummary {
+  answeredCount: number;
+  correctCount: number;
+  maxQuestions: number;
+  totalNodes: number;
+  creditedCount: number;
+  tiers: PlacementTierRow[];
+  frontier: PlacementFrontierItem[];
+}
+
+/** Short tier name from `TIER_LABELS`, so a row can read "Tier 1 · Foundations". */
+function placementTierLabel(tier: MathTier): string {
+  const title = TIER_LABELS[tier].title;
+  const prefix = `Tier ${tier} · `;
+  return title.startsWith(prefix) ? title.slice(prefix.length) : title;
+}
+
+export function summarizePlacement(result: DiagnosticResult): PlacementSummary {
+  const answeredCount = result.records.length;
+  const correctCount = result.records.filter(
+    (r) => r.outcome === "correct-fast" || r.outcome === "correct-slow",
+  ).length;
+  const masteredSet = new Set(result.masteredNodeIds);
+  const byTier = getNodesByTier();
+  const tiers = ALL_TIERS.map((tier) => {
+    const nodes = byTier[tier];
+    const creditedCount = nodes.filter((n) => masteredSet.has(n.id)).length;
+    return {
+      tier,
+      label: placementTierLabel(tier),
+      creditedCount,
+      totalCount: nodes.length,
+    };
+  });
+  const creditedCount = tiers.reduce((sum, row) => sum + row.creditedCount, 0);
+
+  const seen = new Set<string>();
+  const frontier: PlacementFrontierItem[] = [];
+  for (const id of result.frontierNodeIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const node = getNode(id);
+    if (!node) continue;
+    frontier.push({ id: node.id, title: node.title, tier: node.tier });
+  }
+  frontier.sort((a, b) => a.tier - b.tier);
+
+  return {
+    answeredCount,
+    correctCount,
+    maxQuestions: DIAGNOSTIC_MAX_QUESTIONS,
+    totalNodes: KNOWLEDGE_GRAPH.length,
+    creditedCount,
+    tiers,
+    frontier,
   };
 }

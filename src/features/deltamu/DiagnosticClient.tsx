@@ -18,6 +18,7 @@ import {
   createDiagnosticSession,
   DIAGNOSTIC_MAX_QUESTIONS,
   pickNextDiagnosticNodeId,
+  summarizePlacement,
   type DiagnosticEngineState,
 } from "./diagnostic";
 import { generateProblem } from "./generators";
@@ -183,62 +184,99 @@ export function DiagnosticClient() {
   };
 
   if (result) {
-    const accuracyCount = result.records.filter(
-      (r) => r.outcome === "correct-fast" || r.outcome === "correct-slow",
-    ).length;
+    const summary = summarizePlacement(result);
 
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+      <div className="mx-auto w-full min-w-0 max-w-2xl space-y-6">
+        <section
+          aria-label="Placement result"
+          className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8"
+        >
           <p className="prep-meta">Placement Complete</p>
           <h1 className="prep-display mt-2">Your Knowledge Frontier is Ready</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            Based on {result.records.length} adaptive questions ({accuracyCount} answered correctly), DeltaMu mapped what you already know and unlocked your starting topics.
+            Based on {summary.answeredCount} of {summary.maxQuestions} adaptive questions ({summary.correctCount} answered correctly), DeltaMu mapped what you already know and unlocked your starting topics.
+          </p>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Passed topics and prerequisite foundations below your first miss are credited as mastered; missed or skipped topics stay open for practice.
           </p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+            <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
               <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <CheckCircle2 className="h-4 w-4 text-[var(--ok)]" aria-hidden />
-                <span>Concepts Credited as Mastered</span>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
+                <span className="min-w-0">Concepts Credited as Mastered</span>
               </div>
               <p className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
-                {result.masteredNodeIds.length}
+                {summary.creditedCount} / {summary.totalNodes}
               </p>
             </div>
 
-            <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+            <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
               <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-                <span>Frontier Topics Unlocked Next</span>
+                <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
+                <span className="min-w-0">Frontier Topics Unlocked Next</span>
               </div>
               <p className="mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
-                {result.frontierNodeIds.length}
+                {summary.frontier.length}
               </p>
             </div>
           </div>
 
-          {result.frontierNodeIds.length > 0 ? (
-            <div className="mt-6">
+          <div className="mt-6 min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              Tier Breakdown
+            </p>
+            <ol className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {summary.tiers.map((row) => (
+                <li
+                  key={row.tier}
+                  className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="min-w-0 truncate">
+                      Tier {row.tier} · {row.label}
+                    </span>
+                    <span className="shrink-0 font-mono text-[var(--muted)]">
+                      {row.creditedCount} / {row.totalCount}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--ok)]"
+                      style={{
+                        width: `${row.totalCount > 0 ? Math.round((row.creditedCount / row.totalCount) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {summary.frontier.length > 0 ? (
+            <div className="mt-6 min-w-0">
               <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
                 Recommended Starting Topics
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {result.frontierNodeIds.slice(0, 5).map((id) => {
-                  const n = getNode(id);
-                  if (!n) return null;
-                  return (
-                    <Link
-                      key={id}
-                      href={`/session/${id}`}
-                      className="inline-flex items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-                    >
-                      <span>{n.title}</span>
-                      <ArrowRight className="h-3 w-3 text-[var(--accent)]" aria-hidden />
-                    </Link>
-                  );
-                })}
+                {summary.frontier.slice(0, 8).map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/session/${item.id}`}
+                    className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                  >
+                    <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">Tier {item.tier}</span>
+                    <span className="min-w-0 truncate">{item.title}</span>
+                    <ArrowRight className="h-3 w-3 shrink-0 text-[var(--accent)]" aria-hidden />
+                  </Link>
+                ))}
               </div>
+              {summary.frontier.length > 8 ? (
+                <p className="mt-2 text-xs text-[var(--muted)]">
+                  +{summary.frontier.length - 8} more on Knowledge Map
+                </p>
+              ) : null}
             </div>
           ) : null}
 
