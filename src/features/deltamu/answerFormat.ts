@@ -11,6 +11,7 @@ const SIMPLIFIED_RADICAL = "Format: simplified radical";
 const EXACT_VALUE = "Format: exact value";
 const EXACT_RADIAN = "Format: exact radian";
 const EVALUATED_EXPONENT = "Format: evaluated exponent";
+const EVALUATED_INTEGER = "Format: evaluated number";
 const ORDERED_PAIR = "Format: ordered pair (x, y)";
 const VECTOR = "Format: vector ⟨a, b⟩";
 const INEQUALITY = "Format: inequality";
@@ -64,6 +65,7 @@ export function describeExpectedFormat(problem: {
   if (problem.formatConstraint === "exact-trig") return EXACT_VALUE;
   if (problem.formatConstraint === "exact-radian") return EXACT_RADIAN;
   if (problem.formatConstraint === "evaluated-exponent") return EVALUATED_EXPONENT;
+  if (problem.formatConstraint === "evaluated-integer") return EVALUATED_INTEGER;
 
   const answer = typeof problem.answer === "string" ? problem.answer : "";
   if (isDelimitedTuple(answer, "(", ")")) return ORDERED_PAIR;

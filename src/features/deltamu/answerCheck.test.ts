@@ -418,6 +418,41 @@ describe("checkMathAnswer", () => {
     }
   });
 
+  it("requires an evaluated integer and still accepts an unevaluated expression unconstrained", () => {
+    const accepted = [
+      ["28", "28"],
+      ["(28)", "28"],
+      ["-4", "-4"],
+      ["0", "0"],
+      ["+6", "6"],
+      ["x = 6", "6"],
+      ["n = 6", "6"],
+      ["n=6", "6"],
+      ["(x = 6)", "6"],
+      ["\\left(28\\right)", "28"],
+    ] as const;
+    for (const [input, canonical] of accepted) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-integer"), input).toBe(true);
+    }
+
+    const rejected = [
+      ["7*2^2", "28"],
+      ["7*4", "28"],
+      ["7-1", "6"],
+      ["2+4", "6"],
+      ["ln(e^2)", "2"],
+      ["log(4)/log(2)", "2"],
+      ["28.0", "28"],
+      ["028", "28"],
+      ["((28))", "28"],
+      ["x^6", "x^6"],
+    ] as const;
+    for (const [input, canonical] of rejected) {
+      expect(checkMathAnswer(input, canonical, [], "evaluated-integer"), input).toBe(false);
+      expect(checkMathAnswer(input, canonical), input).toBe(true);
+    }
+  });
+
   it("enforces simplified-fraction and decimal format constraints when specified", () => {
     expect(checkMathAnswer("1/2", "1/2", [], "simplified-fraction")).toBe(true);
     expect(checkMathAnswer("6/12", "1/2", [], "simplified-fraction")).toBe(false);
@@ -527,6 +562,14 @@ describe("checkMathAnswer", () => {
     expect(checkMathAnswer("x^{3+5}", "x^8")).toBe(true);
     expect(checkMathAnswer("3+5", "8", [], "evaluated-exponent")).toBe(false);
     expect(checkMathAnswer("x^{3+5}", "x^8", [], "evaluated-exponent")).toBe(false);
+    expect(checkMathAnswer("7*2^2", "28")).toBe(true);
+    expect(checkMathAnswer("7*4", "28")).toBe(true);
+    expect(checkMathAnswer("ln(e^2)", "2")).toBe(true);
+    expect(checkMathAnswer("log(4)/log(2)", "2")).toBe(true);
+    expect(checkMathAnswer("7*2^2", "28", [], "evaluated-integer")).toBe(false);
+    expect(checkMathAnswer("7*4", "28", [], "evaluated-integer")).toBe(false);
+    expect(checkMathAnswer("ln(e^2)", "2", [], "evaluated-integer")).toBe(false);
+    expect(checkMathAnswer("log(4)/log(2)", "2", [], "evaluated-integer")).toBe(false);
     expect(checkMathAnswer("0.5", "1/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("sqrt(8)/4", "sqrt(2)/2", [], "exact-trig")).toBe(false);
     expect(checkMathAnswer("2pi/2", "pi", [], "exact-radian")).toBe(false);
