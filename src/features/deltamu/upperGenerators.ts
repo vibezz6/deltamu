@@ -399,8 +399,10 @@ export function createUpperGenerators(
           vertexY: vertexX * vertexX + b * vertexX + c,
           showLabels: false,
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${b})^2-4*(${c})`),
         {
           id: "discriminant-sign",
           answer: String(added),
@@ -449,8 +451,10 @@ export function createUpperGenerators(
           vertexY: 2 * vertexX * vertexX + b * vertexX + c,
           showLabels: false,
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(-(${b})+sqrt(${b * b - 8 * c}))/4`),
         {
           id: "quadratic-smaller-root",
           answer: String(smaller),
@@ -1213,8 +1217,10 @@ export function createUpperGenerators(
             ],
             diagram: parabola,
             graphPreset: { f: expr },
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`(${b})^2-4*(${c})`),
             {
               id: "discriminant-sign",
               answer: String(added),
@@ -1244,8 +1250,10 @@ export function createUpperGenerators(
               `The larger root is $${larger}$.`,
             ],
             diagram: parabola,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`(-(${b})+sqrt(${disc}))/2`),
             {
               id: "quadratic-smaller-root",
               answer: String(smaller),
@@ -1268,8 +1276,10 @@ export function createUpperGenerators(
             `Their product is $${p} \\cdot ${q} = ${c}$.`,
           ],
           diagram: parabola,
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`(${p})*(${q})`),
           {
             id: "quadratic-sum-for-product",
             answer: String(p + q),
@@ -2372,8 +2382,18 @@ export function createUpperGenerators(
               `Pair the matching row and column.`,
               `Their dot product is $${answer}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(
+              key === "11"
+                ? `${a}*${e}+${b}*${g}`
+                : key === "12"
+                  ? `${a}*${f}+${b}*${h}`
+                  : key === "21"
+                    ? `${c}*${e}+${d}*${g}`
+                    : `${c}*${f}+${d}*${h}`,
+            ),
             {
               id: "matrix-single-product",
               answer: String(dropped),
@@ -2384,7 +2404,7 @@ export function createUpperGenerators(
               id: "matrix-entry-off-by-one",
               answer: String(answer + 1),
               diagnosis:
-                "The row-column dot product was computed and then $1$ was added. The entry is exactly the sum of the two paired products.",
+                "An extra unit was added onto the row-column dot product. The entry is just the sum of the two paired products.",
             },
           ],
         );
@@ -2402,19 +2422,21 @@ export function createUpperGenerators(
             `The $(1,2)$ entries are $${b}$ and $${f}$.`,
             `$${b} + ${f} = ${sum12}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${b}+${f}`),
           {
             id: "matrix-multiplied-instead",
             answer: String(b * f),
             diagnosis:
-              "Addition does not multiply entries. The $(1,2)$ entry of a sum is the sum of the two $(1,2)$ entries.",
+              "Addition does not multiply entries. Add the matching top-right entries from the two matrices instead.",
           },
           {
             id: "matrix-added-an-extra-one",
             answer: String(sum12 + 1),
             diagnosis:
-              "The two $(1,2)$ entries were added and then $1$ more was included. Matrix addition uses exactly those two entries.",
+              "An extra unit was added onto the sum of the matching top-right entries. Matrix addition combines only those two entries.",
           },
         ],
       );

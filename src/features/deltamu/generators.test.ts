@@ -2862,7 +2862,7 @@ describe("mastery difficulty ramps", () => {
     }
   }, 20_000);
 
-  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, proportions, and linear equations", () => {
+  it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, proportions, linear equations, quadratics, and matrix operations", () => {
     expect(KNOWLEDGE_GRAPH).toHaveLength(57);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
@@ -2888,6 +2888,8 @@ describe("mastery difficulty ramps", () => {
       "similar-triangles",
       "scientific-notation",
       "sequences-series",
+      "quadratic-formula",
+      "matrix-operations",
     ]);
     const mixedIntegerNodes = new Set([
       "derivatives-power-chain",
@@ -2958,7 +2960,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(27);
+    expect(otherNodes).toBe(25);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -3322,6 +3324,268 @@ describe("mastery difficulty ramps", () => {
       "sci-notation-decimal-power",
       "sci-notation-expand",
       "sci-notation-whole-power",
+    ]);
+  }, 20_000);
+
+  it("requires an evaluated integer on quadratic formula and matrix operations", () => {
+    function parseQuadratic(prompt: string): { a: number; b: number; c: number } {
+      const wrapped = prompt.match(/\$([^$]*x\^2[^$]*)\$/);
+      if (!wrapped?.[1]) throw new Error(`Unparsed quadratic: ${prompt}`);
+      const body = wrapped[1].replace(/\s*=\s*0\s*$/, "").trim();
+      const lead = body.match(/^(-?)(\d*)x\^2(.*)$/);
+      if (!lead) throw new Error(`Unparsed quadratic: ${prompt}`);
+      const aMag = lead[2] ? Number(lead[2]) : 1;
+      const a = lead[1] === "-" ? -aMag : aMag;
+      let rest = lead[3] ?? "";
+      let b = 0;
+      const linear = rest.match(/^\s*([+-])\s*(\d*)x(.*)$/);
+      if (linear) {
+        const mag = linear[2] ? Number(linear[2]) : 1;
+        b = linear[1] === "-" ? -mag : mag;
+        rest = linear[3] ?? "";
+      }
+      let c = 0;
+      if (rest.trim()) {
+        const constant = rest.match(/^\s*([+-])\s*(\d+)\s*$/);
+        if (!constant) throw new Error(`Unparsed quadratic tail: ${prompt}`);
+        c = constant[1] === "-" ? -Number(constant[2]) : Number(constant[2]);
+      }
+      return { a, b, c };
+    }
+
+    function parseMatrices(prompt: string): Array<[number, number, number, number]> {
+      const matches = [
+        ...prompt.matchAll(
+          /\\begin\{pmatrix\} (-?\d+) & (-?\d+) \\\\ (-?\d+) & (-?\d+) \\end\{pmatrix\}/g,
+        ),
+      ];
+      if (matches.length < 2) throw new Error(`Unparsed matrices: ${prompt}`);
+      return matches.slice(0, 2).map((match) => [
+        Number(match[1]),
+        Number(match[2]),
+        Number(match[3]),
+        Number(match[4]),
+      ]);
+    }
+
+    function expectedSlip(problem: GeneratedProblem): string {
+      if (problem.patternId === "quadratic-discriminant" || problem.patternId === "quadratic-larger-root") {
+        const { a, b, c } = parseQuadratic(problem.prompt);
+        if (problem.patternId === "quadratic-discriminant") return `(${b})^2-4*(${c})`;
+        if (a === 2) return `(-(${b})+sqrt(${b * b - 8 * c}))/4`;
+        return `(-(${b})+sqrt(${b * b - 4 * c}))/2`;
+      }
+      const [left, right] = parseMatrices(problem.prompt);
+      const [a, b, c, d] = left;
+      const [e, f, g, h] = right;
+      if (problem.patternId === "matrix-add-11") return `${a}+${e}`;
+      if (problem.patternId === "matrix-add-entry") return `${b}+${f}`;
+      if (problem.patternId === "matrix-product-trace") {
+        return `(${a}*${e}+${b}*${g})+(${c}*${f}+${d}*${h})`;
+      }
+      const label = problem.prompt.match(/\$\((\d),(\d)\)\$/);
+      const key = `${label?.[1] ?? ""}${label?.[2] ?? ""}`;
+      if (key === "11") return `${a}*${e}+${b}*${g}`;
+      if (key === "12") return `${a}*${f}+${b}*${h}`;
+      if (key === "21") return `${c}*${e}+${d}*${g}`;
+      return `${c}*${f}+${d}*${h}`;
+    }
+
+    function assertEvaluatedInteger(problem: GeneratedProblem, label: string, twinSeed: number) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      const cue = describeExpectedFormat(problem);
+      expect(cue, label).toBe("Format: evaluated number");
+      expect(cue, label).not.toMatch(/\d/);
+      const ans = problem.answer;
+      const accepted = [ans, `(${ans})`, `x = ${ans}`, ...problem.acceptableAnswers];
+      for (const attempt of accepted) {
+        expect(
+          checkMathAnswer(attempt, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${attempt}`,
+        ).toBe(true);
+        expect(diagnoseMistake(problem, attempt), `${label} ${attempt}`).toBeNull();
+      }
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+      const unfinished = slips[0]!;
+      if (problem.patternId === "quadratic-product") {
+        const { b, c } = parseQuadratic(problem.prompt);
+        const match = unfinished.answer.match(/^\((-?\d+)\)\*\((-?\d+)\)$/);
+        expect(match, `${label} ${unfinished.answer}`).toBeTruthy();
+        const p = Number(match?.[1]);
+        const q = Number(match?.[2]);
+        expect(p * q, label).toBe(c);
+        expect(p + q + b, label).toBe(0);
+        expect(String(c), label).toBe(ans);
+      } else {
+        expect(unfinished.answer, label).toBe(expectedSlip(problem));
+      }
+      expect(unfinished.diagnosis, label).toMatch(/unevaluated expression/);
+      expect(unfinished.diagnosis, label).not.toMatch(/\d/);
+      expect(unfinished.diagnosis.length, label).toBeGreaterThan(40);
+      expectCleanMath(unfinished.diagnosis);
+      expect(checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers), label).toBe(true);
+      expect(
+        checkMathAnswer(unfinished.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+        label,
+      ).toBe(false);
+      expect(diagnoseMistake(problem, unfinished.answer)?.patternId, label).toBe(
+        "expression-left-unevaluated",
+      );
+      const siblings = slips.filter((item) => item.id !== "expression-left-unevaluated");
+      for (const mistake of siblings) {
+        expect(
+          checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} ${mistake.id}`,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+      }
+      const has = (id: string) => slips.some((item) => item.id === id);
+      if (problem.patternId === "quadratic-discriminant") {
+        expect(has("discriminant-sign"), label).toBe(parseQuadratic(problem.prompt).c !== 0);
+      } else if (problem.patternId === "quadratic-larger-root") {
+        expect(has("quadratic-smaller-root"), label).toBe(!unfinished.answer.includes("sqrt(0)"));
+      } else if (problem.patternId === "quadratic-product") {
+        const match = unfinished.answer.match(/^\((-?\d+)\)\*\((-?\d+)\)$/);
+        const p = Number(match?.[1]);
+        const q = Number(match?.[2]);
+        expect(has("quadratic-sum-for-product"), label).toBe(p + q !== p * q);
+      } else if (problem.patternId === "matrix-product-entry") {
+        const parts = unfinished.answer.match(/^(-?\d+)\*(-?\d+)\+(-?\d+)\*(-?\d+)$/);
+        expect(parts, label).toBeTruthy();
+        const second = Number(parts?.[3]) * Number(parts?.[4]);
+        expect(has("matrix-single-product"), label).toBe(second !== 0);
+        expect(has("matrix-entry-off-by-one"), label).toBe(true);
+      } else if (problem.patternId === "matrix-add-entry") {
+        const parts = unfinished.answer.match(/^(-?\d+)\+(-?\d+)$/);
+        expect(parts, label).toBeTruthy();
+        const left = Number(parts?.[1]);
+        const right = Number(parts?.[2]);
+        expect(has("matrix-multiplied-instead"), label).toBe(left * right !== left + right);
+        expect(has("matrix-added-an-extra-one"), label).toBe(left * right !== left + right + 1);
+      } else if (problem.patternId === "matrix-add-11") {
+        expect(has("matrix-multiplied-instead"), label).toBe(true);
+      } else {
+        expect(problem.patternId, label).toBe("matrix-product-trace");
+        expect(has("matrix-trace-one-diagonal"), label).toBe(true);
+        expect(has("matrix-trace-off-by-one"), label).toBe(true);
+      }
+      const twin = generateFreshTwin(problem, twinSeed);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      expect(twin.patternId, label).toBe(problem.patternId);
+      expect(twin.prompt, label).not.toBe(problem.prompt);
+    }
+
+    function hunt(
+      nodeId: "quadratic-formula" | "matrix-operations",
+      level: 1 | 2 | 3 | undefined,
+      patternId: string,
+      pred: (problem: GeneratedProblem) => boolean,
+    ): GeneratedProblem {
+      for (let seed = 1; seed <= 400; seed += 1) {
+        const problem = generateProblem(nodeId, seed, level, patternId);
+        if (pred(problem)) return problem;
+      }
+      throw new Error(`No ${patternId} edge within 400 seeds`);
+    }
+
+    const levels = [1, 2, 3, undefined] as const;
+    for (const nodeId of ["quadratic-formula", "matrix-operations"] as const) {
+      for (const level of levels) {
+        for (let seed = 1; seed <= 8; seed += 1) {
+          const problem = generateProblem(nodeId, seed, level);
+          const label = `${nodeId} d${level ?? "omitted"} seed ${seed} ${problem.patternId}`;
+          expect(problem.formatConstraint, label).toBe("evaluated-integer");
+          expect(problem.mistakePatterns?.[0]?.id, label).toBe("expression-left-unevaluated");
+          expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+          expect(describeExpectedFormat(problem), label).not.toMatch(/\d/);
+        }
+      }
+    }
+
+    const specs = [
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: 1 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-discriminant", level: undefined },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: undefined },
+      { nodeId: "quadratic-formula", patternId: "quadratic-larger-root", level: 3 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-product", level: 2 },
+      { nodeId: "quadratic-formula", patternId: "quadratic-product", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-add-11", level: 1 },
+      { nodeId: "matrix-operations", patternId: "matrix-product-entry", level: 2 },
+      { nodeId: "matrix-operations", patternId: "matrix-product-entry", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-add-entry", level: 2 },
+      { nodeId: "matrix-operations", patternId: "matrix-add-entry", level: undefined },
+      { nodeId: "matrix-operations", patternId: "matrix-product-trace", level: 3 },
+    ] as const;
+    const seen = new Set<string>();
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 12; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level ?? "omitted"} seed ${seed}`;
+        seen.add(spec.patternId);
+        expect(problem.patternId, label).toBe(spec.patternId);
+        if (spec.level === undefined) expect(problem, label).not.toHaveProperty("difficulty");
+        else expect(problem.difficulty, label).toBe(spec.level);
+        assertEvaluatedInteger(problem, label, 53000 + seed * 19 + (spec.level ?? 4));
+      }
+    }
+
+    const zeroConstant = hunt("quadratic-formula", 2, "quadratic-discriminant", (problem) =>
+      (problem.mistakePatterns?.[0]?.answer ?? "").includes("-4*(0)"),
+    );
+    assertEvaluatedInteger(zeroConstant, "quadratic c = 0", 54001);
+    expect(zeroConstant.mistakePatterns?.some((item) => item.id === "discriminant-sign")).toBe(false);
+
+    const equalRoots = hunt("quadratic-formula", 2, "quadratic-larger-root", (problem) =>
+      (problem.mistakePatterns?.[0]?.answer ?? "").includes("sqrt(0)"),
+    );
+    assertEvaluatedInteger(equalRoots, "quadratic p = q", 54002);
+    expect(equalRoots.mistakePatterns?.some((item) => item.id === "quadratic-smaller-root")).toBe(false);
+
+    const zeroSecond = hunt("matrix-operations", 2, "matrix-product-entry", (problem) => {
+      if (!problem.prompt.includes("(1,1)")) return false;
+      return /\+0\*\d+$|\+\d+\*0$/.test(problem.mistakePatterns?.[0]?.answer ?? "");
+    });
+    assertEvaluatedInteger(zeroSecond, "matrix b * g = 0", 54003);
+    expect(zeroSecond.mistakePatterns?.some((item) => item.id === "matrix-single-product")).toBe(false);
+
+    const sameProduct = hunt("matrix-operations", 2, "matrix-add-entry", (problem) => {
+      const match = problem.mistakePatterns?.[0]?.answer.match(/^(-?\d+)\+(-?\d+)$/);
+      if (!match) return false;
+      const left = Number(match[1]);
+      const right = Number(match[2]);
+      return left * right === left + right;
+    });
+    assertEvaluatedInteger(sameProduct, "matrix b * f = b + f", 54004);
+    expect(sameProduct.mistakePatterns?.some((item) => item.id === "matrix-multiplied-instead")).toBe(
+      false,
+    );
+
+    const zeroAnswer = hunt(
+      "quadratic-formula",
+      2,
+      "quadratic-product",
+      (problem) => problem.answer === "0",
+    );
+    assertEvaluatedInteger(zeroAnswer, "quadratic answer 0", 54005);
+
+    const negativeAnswer = hunt("quadratic-formula", 2, "quadratic-larger-root", (problem) =>
+      problem.answer.startsWith("-"),
+    );
+    assertEvaluatedInteger(negativeAnswer, "quadratic negative answer", 54006);
+
+    expect([...seen].sort()).toEqual([
+      "matrix-add-11",
+      "matrix-add-entry",
+      "matrix-product-entry",
+      "matrix-product-trace",
+      "quadratic-discriminant",
+      "quadratic-larger-root",
+      "quadratic-product",
     ]);
   }, 20_000);
 

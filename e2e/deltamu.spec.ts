@@ -395,6 +395,40 @@ async function readExponentialWarmup(page: Page): Promise<{ unfinished: string; 
   return { unfinished: `${coeff}*2^2`, simplified: String(coeff * 4) };
 }
 
+/** Warm-up quadratic prompts ask for the discriminant of x^2 + bx + c = 0. */
+async function readQuadraticDiscriminantWarmup(
+  page: Page,
+): Promise<{ unfinished: string; disc: string }> {
+  const text = await promptText(page);
+  if (!/discriminant/i.test(text)) throw new Error(`Expected a discriminant prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(
+    /x\^\{?2\}?(?:\s*([+-])\s*(?:(\d+)x|x))?\s*([+-])\s*(\d+)\s*=\s*0/,
+  );
+  if (!match) throw new Error(`Unparsed discriminant: ${source}`);
+  const b = match[1] ? (match[1] === "-" ? -1 : 1) * (match[2] ? Number(match[2]) : 1) : 0;
+  const c = (match[3] === "-" ? -1 : 1) * Number(match[4]);
+  return { unfinished: `(${b})^2-4*(${c})`, disc: String(b * b - 4 * c) };
+}
+
+/** Warm-up matrix prompts ask for the sum of the two (1,1) entries. */
+async function readMatrixAdd11Warmup(page: Page): Promise<{ unfinished: string; sum: string }> {
+  const text = await promptText(page);
+  if (!/entry/i.test(text)) throw new Error(`Expected a matrix entry prompt: ${text}`);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const matrices = [
+    ...source.matchAll(
+      /\\begin\{pmatrix\}\s*(-?\d+)\s*&\s*(-?\d+)\s*\\\\\s*(-?\d+)\s*&\s*(-?\d+)\s*\\end\{pmatrix\}/g,
+    ),
+  ];
+  if (matrices.length < 2) throw new Error(`Unparsed matrix sum: ${source}`);
+  const a = Number(matrices[0]?.[1]);
+  const e = Number(matrices[1]?.[1]);
+  return { unfinished: `${a}+${e}`, sum: String(a + e) };
+}
+
 /** Warm-up exponent prompts ask for the combined exponent of x^p * x^q. */
 async function readProductOfPowers(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -6190,6 +6224,98 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.locator(".katex-error")).toHaveCount(0);
       expect(await page.locator("body").innerText()).not.toContain("$");
       await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("quadratic and matrix warm-ups reject unevaluated expressions at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/quadratic-formula");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("img", { name: /parabola/i })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const first = await readQuadraticDiscriminantWarmup(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      const noteText = await note.innerText();
+      expect(noteText).not.toContain(first.disc);
+      expect(noteText.replace(/\s+/g, "")).not.toContain(first.unfinished);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("img", { name: /parabola/i })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twin = await readQuadraticDiscriminantWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.disc);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/matrix-operations");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const matrix = await readMatrixAdd11Warmup(page);
+      const matrixInput = page.getByRole("textbox", { name: "Answer input" });
+      await matrixInput.fill(matrix.unfinished);
+      await matrixInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const matrixNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(matrixNote).toContainText(/unevaluated expression/i);
+      const matrixNoteText = await matrixNote.innerText();
+      expect(matrixNoteText).not.toContain(matrix.sum);
+      expect(matrixNoteText.replace(/\s+/g, "")).not.toContain(matrix.unfinished);
+      await assertClean(size);
+
+      const matrixRejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(matrixRejected);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const matrixTwin = await readMatrixAdd11Warmup(page);
+      const matrixRetry = page.getByRole("textbox", { name: "Answer input" });
+      await matrixRetry.fill(matrixTwin.sum);
+      await matrixRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
     }
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
