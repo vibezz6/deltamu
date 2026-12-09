@@ -184,8 +184,9 @@ export function KnowledgeMapClient() {
   }, []);
 
   useLayoutEffect(() => {
+    if (!ready) return;
     recomputeEdges();
-  }, [filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
+  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
 
   useLayoutEffect(() => {
     const id = pendingScrollId.current;
@@ -197,12 +198,13 @@ export function KnowledgeMapClient() {
   }, [filter, branch, tierFilter, query, bonusShelfOpen, selectedId]);
 
   useEffect(() => {
+    if (!ready) return;
     const container = containerRef.current;
     if (!container || typeof ResizeObserver === "undefined") return;
     const obs = new ResizeObserver(() => recomputeEdges());
     obs.observe(container);
     return () => obs.disconnect();
-  }, [recomputeEdges]);
+  }, [ready, recomputeEdges]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -262,12 +264,12 @@ export function KnowledgeMapClient() {
         <div className="flex items-center gap-2">
           <span
             className={[
-              "rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium",
+              "tabular rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
               selectedStatus === "mastered"
-                ? "bg-[var(--ok)]/15 text-[var(--ok)]"
+                ? "border-[var(--ok)]/40 bg-[var(--bg)] text-[var(--ok)]"
                 : selectedStatus === "locked"
-                  ? "bg-[var(--hairline)] text-[var(--muted)]"
-                  : "bg-[var(--accent)]/15 text-[var(--accent)]",
+                  ? "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)]"
+                  : "border-[var(--accent)]/40 bg-[var(--bg)] text-[var(--accent)]",
             ].join(" ")}
           >
             {selectedStatus === "mastered"
@@ -286,7 +288,7 @@ export function KnowledgeMapClient() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close topic details"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -333,7 +335,7 @@ export function KnowledgeMapClient() {
 
       {selectedRec ? (
         <>
-          <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
+          <div className="tabular mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
             <div>
               <div className="text-[10px] text-[var(--muted)]">Reps</div>
               <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
@@ -360,7 +362,7 @@ export function KnowledgeMapClient() {
           ) : null}
         </>
       ) : (
-        <div className="mt-4 flex items-center gap-2 text-xs text-[var(--muted)]">
+        <div className="tabular mt-4 flex items-center gap-2 text-xs text-[var(--muted)]">
           <Clock className="h-3.5 w-3.5" aria-hidden />
           <span>
             Target fluency pace: {selected.targetSeconds}s / problem · +{selected.xpValue} XP
@@ -387,9 +389,9 @@ export function KnowledgeMapClient() {
                   type="button"
                   onClick={() => selectNode(p.id, showCloseButton)}
                   className={[
-                    "inline-flex items-center gap-1 rounded-[var(--radius)] border px-2 py-1 text-xs",
+                    "inline-flex min-h-10 items-center gap-1 rounded-[var(--radius)] border px-2.5 py-1 text-xs",
                     done
-                      ? "border-[var(--ok)]/40 bg-[var(--ok)]/10 text-[var(--ok)]"
+                      ? "border-[var(--ok)]/40 bg-[var(--bg)] text-[var(--ok)]"
                       : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--accent)]",
                   ].join(" ")}
                 >
@@ -418,7 +420,7 @@ export function KnowledgeMapClient() {
                 key={d.id}
                 type="button"
                 onClick={() => selectNode(d.id, showCloseButton)}
-                className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
               >
                 {d.shortTitle}
               </button>
@@ -433,14 +435,14 @@ export function KnowledgeMapClient() {
           <>
             <Link
               href={`/session/${firstMissingPrereq.id}`}
-              className="flex w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <span>Master {firstMissingPrereq.shortTitle} First</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
             <Link
               href={`/session/${selected.id}`}
-              className="flex w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               Practice anyway (preview)
             </Link>
@@ -452,7 +454,7 @@ export function KnowledgeMapClient() {
                 ? `/session/${selected.id}?mode=review`
                 : `/session/${selected.id}`
             }
-            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <span>
               {selectedStatus === "mastered"
@@ -468,7 +470,7 @@ export function KnowledgeMapClient() {
         {selected.lessonSlug ? (
           <Link
             href={`/learn/${selected.lessonSlug}`}
-            className="flex w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
           >
             <BookOpen className="h-3.5 w-3.5" aria-hidden />
             <span>Open Paper-First Desk Sitting</span>
@@ -482,6 +484,10 @@ export function KnowledgeMapClient() {
     vaultStats.retention === null ? "Ready to build" : `${Math.round(vaultStats.retention * 100)}%`;
   const activeSlips = activeMistakeSlips(state);
 
+  if (!ready) {
+    return <div className="min-h-[85vh] min-w-0" aria-busy="true" />;
+  }
+
   return (
     <div className="min-w-0 space-y-5">
       <header>
@@ -494,9 +500,9 @@ export function KnowledgeMapClient() {
 
       <section
         aria-label="Vault summary"
-        className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4"
       >
-        <p className="min-w-0 break-words text-sm leading-relaxed text-[var(--muted)] sm:col-span-2 lg:col-span-4">
+        <p className="tabular col-span-2 min-w-0 break-words text-sm leading-relaxed text-[var(--muted)] lg:col-span-4">
           {formatCalculusReadiness(calculusTrackStats(state))}
         </p>
         <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
@@ -512,7 +518,7 @@ export function KnowledgeMapClient() {
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
             Retention
           </p>
-          <p className="mt-1 text-xl font-semibold text-[var(--ink)]">{retentionLabel}</p>
+          <p className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">{retentionLabel}</p>
         </div>
         <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -565,7 +571,7 @@ export function KnowledgeMapClient() {
                   </div>
                   <Link
                     href={`/session/${node.id}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                   >
                     <span>{learning ? "Practice" : "Start"}</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -588,7 +594,7 @@ export function KnowledgeMapClient() {
             </h2>
             <Link
               href="/session/slips"
-              className="text-xs font-semibold text-[var(--accent)] hover:underline"
+              className="inline-flex min-h-10 items-center px-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
             >
               Repair slips
             </Link>
@@ -619,7 +625,7 @@ export function KnowledgeMapClient() {
                   </div>
                   <Link
                     href={`/session/${slip.nodeId}`}
-                    className="inline-flex shrink-0 items-center gap-1 self-start rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:self-center"
+                    className="inline-flex min-h-10 shrink-0 items-center gap-1 self-start rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:self-center"
                   >
                     <span>Practice</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -645,8 +651,8 @@ export function KnowledgeMapClient() {
             onClick={() => setBranch("all")}
             className={
               branch === "all"
-                ? "rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-fg)]"
-                : "rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                ? "inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)]"
+                : "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
             }
           >
             All branches
@@ -686,9 +692,9 @@ export function KnowledgeMapClient() {
                       style={{ width: `${depthPct}%` }}
                     />
                   </span>
-                  <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
+                  <span className="tabular flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
                     <span>{item.retention === null ? "Unstarted" : "Memory"}</span>
-                    <span className="text-[var(--ink)]">{memory}</span>
+                    <span className="tabular text-[var(--ink)]">{memory}</span>
                   </span>
                 </button>
               </li>
@@ -707,13 +713,13 @@ export function KnowledgeMapClient() {
               aria-label="Find a topic"
               placeholder="Find a topic"
               autoComplete="off"
-              className="w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
+              className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
             />
           </div>
           {vaultNext.kind === "diagnostic" ? (
             <Link
               href="/diagnostic"
-              className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
             >
               Placement diagnostic
             </Link>
@@ -721,7 +727,7 @@ export function KnowledgeMapClient() {
           {dueNodes.length >= 2 ? (
             <Link
               href="/session/review"
-              className="inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
             >
               Mix the due topics
             </Link>
@@ -739,8 +745,8 @@ export function KnowledgeMapClient() {
                 onClick={() => setTierFilter(chip.id)}
                 className={
                   pressed
-                    ? "rounded-[var(--radius)] bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-fg)]"
-                    : "rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    ? "tabular inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)]"
+                    : "tabular inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
                 }
               >
                 {chip.label}
@@ -756,7 +762,7 @@ export function KnowledgeMapClient() {
             <button
               type="button"
               onClick={revealNext}
-              className="rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               Show next
             </button>
@@ -779,8 +785,8 @@ export function KnowledgeMapClient() {
             onClick={() => setFilter(key)}
             className={
               filter === key
-                ? "rounded-[var(--radius)] bg-[var(--accent)] px-3 py-1.5 font-medium text-[var(--accent-fg)]"
-                : "rounded-[var(--radius)] px-3 py-1.5 text-[var(--muted)] hover:text-[var(--ink)]"
+                ? "tabular inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 font-medium text-[var(--accent-fg)]"
+                : "tabular inline-flex min-h-10 items-center rounded-[var(--radius)] px-3.5 text-[var(--muted)] hover:text-[var(--ink)]"
             }
           >
             {label}
@@ -912,7 +918,7 @@ export function KnowledgeMapClient() {
                       <Link
                         href={`/session/quiz?tier=${tier}`}
                         aria-label={`Tier ${tier} Stage Checkpoint`}
-                        className="text-xs font-medium text-[var(--accent)] hover:underline"
+                        className="inline-flex min-h-10 items-center px-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
                       >
                         Stage Checkpoint
                       </Link>
@@ -953,7 +959,7 @@ export function KnowledgeMapClient() {
                         className={[
                           "flex flex-col justify-between rounded-[var(--radius)] border p-3 text-left transition-colors",
                           isSelected
-                            ? "border-[var(--accent)] bg-[var(--bg)] ring-1 ring-[var(--accent)]"
+                            ? "border-2 border-[var(--accent)] bg-[var(--bg)]"
                             : isNext
                               ? "border-[var(--accent)] bg-[var(--bg)]"
                               : isPrereqOfFocus
@@ -963,7 +969,7 @@ export function KnowledgeMapClient() {
                                   : st === "mastered"
                                     ? "border-[var(--ok)]/40 bg-[var(--bg)] hover:border-[var(--ok)]"
                                     : st === "locked"
-                                      ? "border-[var(--hairline)] bg-[var(--bg)]/50 opacity-75 hover:opacity-100"
+                                      ? "border-dashed border-[var(--hairline)] bg-[var(--bg)]/60 hover:border-[var(--muted)]"
                                       : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]",
                         ].join(" ")}
                       >
@@ -991,9 +997,9 @@ export function KnowledgeMapClient() {
                           </span>
                         </div>
 
-                        <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
+                        <div className="tabular mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
                           <span>{DOMAIN_LABELS[node.domain]}</span>
-                          <span>
+                          <span className="tabular">
                             {st === "mastered"
                               ? isDue
                                 ? "Review due"
@@ -1029,7 +1035,7 @@ export function KnowledgeMapClient() {
                 className="relative z-10 min-w-0"
               >
                 <summary
-                  className="cursor-pointer font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]"
+                  className="inline-flex min-h-11 cursor-pointer items-center font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]"
                   onClick={(event) => {
                     if (bonusLockedOpen) event.preventDefault();
                   }}
@@ -1066,7 +1072,7 @@ export function KnowledgeMapClient() {
             role="dialog"
             aria-modal="true"
             aria-label={`Details for ${selected.title}`}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 shadow-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] p-5"
           >
             {renderInspectorBody(true)}
           </aside>
