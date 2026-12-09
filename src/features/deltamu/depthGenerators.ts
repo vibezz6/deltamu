@@ -105,6 +105,15 @@ function pair(x: number, y: number): string {
   return `(${x}, ${y})`;
 }
 
+function unevaluatedDecimalSlip(expression: string): MistakePattern {
+  return {
+    id: "expression-left-unevaluated",
+    answer: expression,
+    diagnosis:
+      "That matches the value, but it is still an unevaluated expression. Finish the arithmetic and write one decimal.",
+  };
+}
+
 export function createDepthGenerators(
   tools: DepthTools,
 ): Record<string, (rng: Rng, difficulty?: DifficultyLevel) => ProblemDraft> {
@@ -1052,8 +1061,10 @@ export function createDepthGenerators(
             `$V = 3.14 \\times ${r * r} \\times ${h} = ${vol}$.`,
           ],
           diagram: { kind: "circle", radius: r, label: `height ${h}` },
+          formatConstraint: "evaluated-decimal",
         },
         [
+          unevaluatedDecimalSlip(`3.14*${r}*${r}*${h}`),
           {
             id: "cylinder-forgot-height",
             answer: String(base),

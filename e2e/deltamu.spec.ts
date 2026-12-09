@@ -240,6 +240,29 @@ async function readDecimalPlaceOpsWarmup(page: Page): Promise<{ unfinished: stri
   };
 }
 
+/** Core circle prompts ask for area or circumference with π ≈ 3.14. */
+async function readCircleCorePrompt(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/r\s*=\s*(\d+)/);
+  if (!match?.[1]) throw new Error(`Unparsed circle prompt: ${source}`);
+  const r = Number(match[1]);
+  if (/circumference/i.test(text)) {
+    return {
+      unfinished: `2*3.14*${r}`,
+      simplified: String(Number((2 * 3.14 * r).toFixed(2))),
+    };
+  }
+  if (/area/i.test(text)) {
+    return {
+      unfinished: `3.14*${r}*${r}`,
+      simplified: String(Number((3.14 * r * r).toFixed(2))),
+    };
+  }
+  throw new Error(`Expected an area or circumference prompt: ${text}`);
+}
+
 /** Warm-up exponents-roots prompts ask for the value of a perfect square root. */
 async function readExponentsRootsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -4978,6 +5001,61 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByText("Format: evaluated decimal")).toBeVisible();
 
       const twin = await readDecimalPlaceOpsWarmup(page);
+      const retry = page.getByRole("textbox", { name: "Answer input" });
+      await retry.fill(twin.simplified);
+      await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("circles core rejects an unevaluated 3.14 product at desktop and phone", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    await seedLessonMastery(page, "circles", 40);
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/circles");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated decimal")).toBeVisible();
+
+      const first = await readCircleCorePrompt(page);
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.unfinished);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/unevaluated expression/i);
+      expect(await note.innerText()).not.toContain(first.simplified);
+      await assertClean(size);
+
+      const rejected = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejected);
+      await expect(page.getByText("Core", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated decimal")).toBeVisible();
+
+      const twin = await readCircleCorePrompt(page);
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");
