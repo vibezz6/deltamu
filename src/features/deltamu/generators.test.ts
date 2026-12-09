@@ -2887,20 +2887,51 @@ describe("mastery difficulty ramps", () => {
       "parallel-transversals",
       "similar-triangles",
     ]);
-    const calculusNodes = new Set(["derivatives-power-chain", "definite-integrals"]);
-    const calculusIntegerPatterns = new Set([
+    const mixedIntegerNodes = new Set([
+      "derivatives-power-chain",
+      "definite-integrals",
+      "circles",
+      "surface-area-volume",
+      "stats-probability",
+      "right-triangle-trig",
+      "distance-midpoint",
+    ]);
+    const mixedIntegerPatterns = new Set([
       "product-rule-point",
       "chain-rule-point",
       "power-rule-at-point",
       "definite-power",
       "definite-power-bounds",
       "ftc-both-bounds",
+      "circle-diameter",
+      "stats-mean-three",
+      "stats-mean-four",
+      "horizontal-distance",
+      "coordinate-distance",
+      "cube-volume",
+      "prism-volume",
+      "prism-surface-area",
+      "prism-missing-height",
+      "trig-cosine-side",
+      "trig-thirty-sixty-hypotenuse",
     ]);
-    const nonIntegerCalculusPatterns = new Set([
+    const nonIntegerMixedPatterns = new Set([
       "power-rule",
       "quotient-rule-point",
       "u-sub-linear",
       "difference-quotient",
+      "circle-area",
+      "circle-circumference",
+      "circle-area-from-diameter",
+      "cylinder-volume",
+      "probability-simple",
+      "probability-complement",
+      "trig-sine-ratio",
+      "trig-sin",
+      "trig-cos",
+      "trig-tan",
+      "coordinate-midpoint",
+      "endpoint-from-midpoint",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2912,20 +2943,20 @@ describe("mastery difficulty ramps", () => {
           expect(other.formatConstraint, label).toBe("evaluated-integer");
           continue;
         }
-        if (calculusNodes.has(node.id)) {
-          if (calculusIntegerPatterns.has(other.patternId ?? "")) {
+        if (mixedIntegerNodes.has(node.id)) {
+          if (mixedIntegerPatterns.has(other.patternId ?? "")) {
             expect(other.formatConstraint, label).toBe("evaluated-integer");
           } else {
-            expect(nonIntegerCalculusPatterns.has(other.patternId ?? ""), label).toBe(true);
+            expect(nonIntegerMixedPatterns.has(other.patternId ?? ""), label).toBe(true);
             expect(other.formatConstraint, label).not.toBe("evaluated-integer");
           }
           continue;
         }
         expect(other.formatConstraint, label).not.toBe("evaluated-integer");
       }
-      if (!evaluatedIntegerNodes.has(node.id) && !calculusNodes.has(node.id)) otherNodes += 1;
+      if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(34);
+    expect(otherNodes).toBe(29);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -4186,10 +4217,139 @@ describe("mastery difficulty ramps", () => {
         const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
         const label = `${spec.patternId} d${spec.level} seed ${seed}`;
         expect(problem.patternId, label).toBe(spec.patternId);
-        expect(problem.formatConstraint, label).toBeUndefined();
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
         if (spec.patternId === "circle-diameter") {
           expect(problem.diagram?.kind, label).toBe("circle");
         }
+      }
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on the mixed geometry and stats builders", () => {
+    function expectedSlip(problem: GeneratedProblem): string {
+      const prompt = problem.prompt;
+      if (problem.patternId === "circle-diameter") {
+        const radius = prompt.match(/radius \$(\d+)\$/);
+        expect(radius, prompt).toBeTruthy();
+        return `2*${radius?.[1]}`;
+      }
+      if (problem.patternId === "stats-mean-three") {
+        const values = prompt.match(/\$(\d+), (\d+), (\d+)\$/);
+        expect(values, prompt).toBeTruthy();
+        const sum = Number(values?.[1]) + Number(values?.[2]) + Number(values?.[3]);
+        return `${sum}/3`;
+      }
+      if (problem.patternId === "stats-mean-four") {
+        const values = prompt.match(/\$(\d+), (\d+), (\d+), (\d+)\$/);
+        expect(values, prompt).toBeTruthy();
+        const sum =
+          Number(values?.[1]) + Number(values?.[2]) + Number(values?.[3]) + Number(values?.[4]);
+        return `${sum}/4`;
+      }
+      if (problem.patternId === "horizontal-distance" || problem.patternId === "coordinate-distance") {
+        const points = prompt.match(/\$\((\d+), (\d+)\)\$ and \$\((\d+), (\d+)\)\$/);
+        expect(points, prompt).toBeTruthy();
+        const x1 = Number(points?.[1]);
+        const y1 = Number(points?.[2]);
+        const x2 = Number(points?.[3]);
+        const y2 = Number(points?.[4]);
+        if (problem.patternId === "horizontal-distance") return `${x2}-${x1}`;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        return `sqrt(${dx}*${dx}+${dy}*${dy})`;
+      }
+      if (problem.patternId === "cube-volume") {
+        const side = prompt.match(/side length \$(\d+)\$/);
+        expect(side, prompt).toBeTruthy();
+        return `${side?.[1]}^3`;
+      }
+      if (problem.patternId === "prism-missing-height") {
+        const prism = prompt.match(/volume \$(\d+)\$, length \$(\d+)\$, and width \$(\d+)\$/);
+        expect(prism, prompt).toBeTruthy();
+        const volume = Number(prism?.[1]);
+        const base = Number(prism?.[2]) * Number(prism?.[3]);
+        return `${volume}/${base}`;
+      }
+      if (problem.patternId === "trig-cosine-side") {
+        const hypS = prompt.match(/hypotenuse \$(\d+)\$/);
+        const ratio = prompt.match(/\\frac\{(\d+)\}\{(\d+)\}/);
+        expect(hypS, prompt).toBeTruthy();
+        expect(ratio, prompt).toBeTruthy();
+        return `(${ratio?.[1]}/${ratio?.[2]})*${hypS?.[1]}`;
+      }
+      if (problem.patternId === "prism-volume" || problem.patternId === "prism-surface-area") {
+        const edges = prompt.match(/\$(\d+)\$ by \$(\d+)\$ by \$(\d+)\$/);
+        expect(edges, prompt).toBeTruthy();
+        const l = Number(edges?.[1]);
+        const w = Number(edges?.[2]);
+        const h = Number(edges?.[3]);
+        if (problem.patternId === "prism-volume") return `${l}*${w}*${h}`;
+        return `2*(${l * w}+${l * h}+${w * h})`;
+      }
+      const short = prompt.match(/is \$(\d+)\$/);
+      expect(problem.patternId, prompt).toBe("trig-thirty-sixty-hypotenuse");
+      expect(short, prompt).toBeTruthy();
+      return `2*${short?.[1]}`;
+    }
+
+    const specs = [
+      { nodeId: "circles", patternId: "circle-diameter", level: 1 as const },
+      { nodeId: "stats-probability", patternId: "stats-mean-three", level: 1 as const },
+      { nodeId: "stats-probability", patternId: "stats-mean-four", level: 2 as const },
+      { nodeId: "distance-midpoint", patternId: "horizontal-distance", level: 1 as const },
+      { nodeId: "distance-midpoint", patternId: "coordinate-distance", level: 2 as const },
+      { nodeId: "surface-area-volume", patternId: "cube-volume", level: 1 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-volume", level: 2 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-surface-area", level: 2 as const },
+      { nodeId: "surface-area-volume", patternId: "prism-missing-height", level: 3 as const },
+      { nodeId: "right-triangle-trig", patternId: "trig-thirty-sixty-hypotenuse", level: 2 as const },
+      { nodeId: "right-triangle-trig", patternId: "trig-cosine-side", level: 3 as const },
+    ];
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.patternId} d${spec.level} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const cue = describeExpectedFormat(problem);
+        expect(cue, label).toBe("Format: evaluated number");
+        expect(cue, label).not.toMatch(/\d/);
+        const ans = problem.answer;
+        for (const accepted of [ans, `x = ${ans}`]) {
+          expect(
+            checkMathAnswer(accepted, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${accepted}`,
+          ).toBe(true);
+          expect(diagnoseMistake(problem, accepted), `${label} ${accepted}`).toBeNull();
+        }
+        const slip = problem.mistakePatterns?.[0];
+        expect(slip?.id, label).toBe("expression-left-unevaluated");
+        expect(slip?.answer, label).toBe(expectedSlip(problem));
+        expect(checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers), label).toBe(true);
+        expect(
+          checkMathAnswer(slip?.answer ?? "", ans, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(diagnoseMistake(problem, slip?.answer ?? "")?.patternId, label).toBe(
+          "expression-left-unevaluated",
+        );
+        const siblings = (problem.mistakePatterns ?? []).filter(
+          (item) => item.id !== "expression-left-unevaluated",
+        );
+        expect(siblings.length, label).toBeGreaterThan(0);
+        for (const mistake of siblings) {
+          expect(
+            checkMathAnswer(mistake.answer, ans, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} ${mistake.id}`,
+          ).toBe(false);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+        }
+        const twin = generateFreshTwin(problem, 52000 + seed * 17 + spec.level);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.prompt, label).not.toBe(problem.prompt);
       }
     }
   }, 20_000);

@@ -801,12 +801,15 @@ export function createDepthGenerators(
               ],
               [{ x1, y1, x2, y2 }],
             ),
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`sqrt(${dx}*${dx}+${dy}*${dy})`),
             {
               id: "distance-added-legs",
               answer: String(dx + dy),
-              diagnosis: `The horizontal and vertical changes were added. Distance follows the Pythagorean relation: square each change, add, then take the square root. That length is $${dist}$.`,
+              diagnosis:
+                "The horizontal and vertical changes were added. Distance follows the Pythagorean relation: square each change, add, then take the square root.",
             },
           ],
         );
@@ -1003,12 +1006,15 @@ export function createDepthGenerators(
               `$V = ${volume}$.`,
             ],
             diagram: { kind: "prism", length: String(l), width: String(w), height: String(h) },
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${l}*${w}*${h}`),
             {
               id: "volume-used-surface-area",
               answer: String(sa),
-              diagnosis: `That total is the surface area of the six faces. Volume is the space inside: $${l} \\times ${w} \\times ${h} = ${volume}$.`,
+              diagnosis:
+                "That total is the surface area of the six faces. Volume is the space inside the prism, the product of the three edge lengths.",
             },
           ],
         );
@@ -1041,12 +1047,15 @@ export function createDepthGenerators(
               `Surface area $= 2(${l * w} + ${l * h} + ${w * h}) = ${sa}$.`,
             ],
             diagram: { kind: "prism", length: String(l), width: String(w), height: String(h) },
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`2*(${l * w}+${l * h}+${w * h})`),
             {
               id: "surface-used-volume",
               answer: String(volume),
-              diagnosis: `That is the volume, the space inside the prism. Surface area adds all six faces: $2(${l * w} + ${l * h} + ${w * h}) = ${sa}$.`,
+              diagnosis:
+                "That is the volume, the space inside the prism. Surface area adds every face, doubling each of the three different face areas.",
             },
             {
               id: "surface-one-face",
@@ -1183,12 +1192,14 @@ export function createDepthGenerators(
             hypotenuse: "?",
             angle: "30°",
           },
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`2*${short}`),
           {
             id: "trig-forgot-double-hypotenuse",
             answer: String(short),
-            diagnosis: `The short leg was copied. In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle the hypotenuse is twice the side opposite $30^\\circ$, so it is $2 \\times ${short} = ${hyp}$.`,
+            diagnosis: `The short leg was copied. In a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle the hypotenuse is twice the side opposite $30^\\circ$.`,
           },
         ],
       );

@@ -316,6 +316,34 @@ async function readCircleCorePrompt(page: Page): Promise<{ unfinished: string; s
   throw new Error(`Expected an area or circumference prompt: ${text}`);
 }
 
+/** Warm-up circle prompts ask for the diameter, twice the given radius. */
+async function readCircleDiameterWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/diameter/i.test(text) || !/radius/i.test(text)) {
+    throw new Error(`Expected a circle diameter prompt: ${text}`);
+  }
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)/);
+  if (!match?.[1]) throw new Error(`Unparsed circle diameter prompt: ${source || text}`);
+  const radius = Number(match[1]);
+  return { unfinished: `2*${radius}`, simplified: String(radius * 2) };
+}
+
+/** Warm-up cube prompts ask for the volume, the side length cubed. */
+async function readCubeVolumeWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
+  const text = await promptText(page);
+  if (!/cube/i.test(text) || !/volume/i.test(text)) {
+    throw new Error(`Expected a cube volume prompt: ${text}`);
+  }
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/(\d+)/);
+  if (!match?.[1]) throw new Error(`Unparsed cube volume prompt: ${source || text}`);
+  const side = Number(match[1]);
+  return { unfinished: `${side}^3`, simplified: String(side ** 3) };
+}
+
 /** Warm-up exponents-roots prompts ask for the value of a perfect square root. */
 async function readExponentsRootsWarmup(page: Page): Promise<{ unfinished: string; simplified: string }> {
   const text = await promptText(page);
@@ -5293,6 +5321,92 @@ test.describe("DeltaMu core UI", () => {
       const retry = page.getByRole("textbox", { name: "Answer input" });
       await retry.fill(twin.simplified);
       await retry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("circle diameter and cube volume warm-ups reject an unevaluated expression at desktop and phone", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    const errors = trackConsoleErrors(page);
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/circles");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstCircle = await readCircleDiameterWarmup(page);
+      const circleInput = page.getByRole("textbox", { name: "Answer input" });
+      await circleInput.fill(firstCircle.unfinished);
+      await circleInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const circleNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(circleNote).toContainText(/unevaluated expression/i);
+      expect(await circleNote.innerText()).not.toContain(firstCircle.simplified);
+      await assertClean(size);
+
+      const rejectedCircle = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedCircle);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinCircle = await readCircleDiameterWarmup(page);
+      const circleRetry = page.getByRole("textbox", { name: "Answer input" });
+      await circleRetry.fill(twinCircle.simplified);
+      await circleRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/surface-area-volume");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstCube = await readCubeVolumeWarmup(page);
+      const cubeInput = page.getByRole("textbox", { name: "Answer input" });
+      await cubeInput.fill(firstCube.unfinished);
+      await cubeInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const cubeNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(cubeNote).toContainText(/unevaluated expression/i);
+      expect(await cubeNote.innerText()).not.toContain(firstCube.simplified);
+      await assertClean(size);
+
+      const rejectedCube = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Answer input" })).toBeVisible();
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedCube);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinCube = await readCubeVolumeWarmup(page);
+      const cubeRetry = page.getByRole("textbox", { name: "Answer input" });
+      await cubeRetry.fill(twinCube.simplified);
+      await cubeRetry.press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();
       await assertClean(size);
     }
