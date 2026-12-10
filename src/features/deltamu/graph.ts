@@ -2325,6 +2325,38 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     ],
   },
   {
+    id: "product-quotient-rules",
+    title: "Product & Quotient Rules",
+    shortTitle: "Product & Quotient",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 36,
+    xpValue: 34,
+    prerequisites: ["derivatives-power-chain"],
+    idea: "The derivative of a product is not the product of the derivatives: $(uv)' = u'v + uv'$. For a quotient, subtract in the exact order $vu' - uv'$ and divide by the square of the denominator.",
+    formula: "(uv)' = u'v + uv',\\quad \\left(\\frac{u}{v}\\right)' = \\frac{vu' - uv'}{v^2}",
+    workedExamples: [
+      {
+        title: "Product rule at a point",
+        prompt: "If $f(x) = (x + 2)(x^2 + 1)$, find $f'(1)$.",
+        steps: [
+          "Let $u(x) = x + 2$ and $v(x) = x^2 + 1$, so $u'(x) = 1$ and $v'(x) = 2x$.",
+          "$f'(1) = 1 \\cdot 2 + 3 \\cdot 2 = 8$.",
+        ],
+        answer: "8",
+      },
+      {
+        title: "Quotient rule from values",
+        prompt: "Suppose $u(2) = 6$, $u'(2) = 5$, $v(2) = 3$, and $v'(2) = 1$. For $q(x) = \\dfrac{u(x)}{v(x)}$, find $q'(2)$.",
+        steps: [
+          "$q'(2) = \\dfrac{3 \\cdot 5 - 6 \\cdot 1}{3^2}$.",
+          "$= \\dfrac{9}{9} = 1$.",
+        ],
+        answer: "1",
+      },
+    ],
+  },
+  {
     id: "derivative-applications",
     title: "Derivative Applications & Extrema",
     shortTitle: "Extrema",
@@ -2332,7 +2364,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "calculus",
     targetSeconds: 36,
     xpValue: 34,
-    prerequisites: ["derivatives-power-chain", "quadratic-formula"],
+    prerequisites: ["derivatives-power-chain", "product-quotient-rules", "quadratic-formula"],
     idea: "A smooth function can change from rising to falling only where its derivative is zero or undefined. For $f(x) = ax^2 + bx + c$, that critical point is the vertex $x = -b/(2a)$. The sign of $a$ tells whether the vertex is a minimum or a maximum.",
     formula: "f'(x)=0,\\quad x=-\\frac{b}{2a}",
     diagram: {

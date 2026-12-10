@@ -62,6 +62,7 @@ export const LESSON_TRANSFER_PATTERNS: Record<string, { learn: string; core: str
   "domain-range-asymptotes": { learn: "vertical-asymptote-linear", core: "horizontal-asymptote-ratio" },
   "limits-continuity": { learn: "canceled-limit", core: "limit-polynomial" },
   "derivatives-power-chain": { learn: "power-rule", core: "chain-rule-point" },
+  "product-quotient-rules": { learn: "product-rule-linear-quad", core: "product-rule-table-point" },
   "derivative-applications": { learn: "vertex-x", core: "vertex-max-value" },
   "definite-integrals": { learn: "definite-power", core: "definite-power" },
   "matrix-operations": { learn: "matrix-add-11", core: "matrix-add-entry" },

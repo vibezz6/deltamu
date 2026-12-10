@@ -4123,6 +4123,39 @@ describe("mentor mistake diagnosis", () => {
     }
   }, 20_000);
 
+  it("diagnoses product-quotient-rules slips cleanly without revealing answers or digits", () => {
+    const specs = [
+      { level: 1 as const, patternId: "product-rule-linear-quad" },
+      { level: 2 as const, patternId: "product-rule-table-point" },
+      { level: 2 as const, patternId: "quotient-rule-table-point" },
+      { level: 3 as const, patternId: "quotient-rule-rational-point" },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("product-quotient-rules", seed, spec.level, spec.patternId);
+        const label = `product-quotient-rules:${spec.patternId} seed ${seed}`;
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          expectCleanMath(mistake.diagnosis);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  }, 20_000);
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
