@@ -179,7 +179,7 @@ function FlagProblemBar({
       <button
         type="button"
         onClick={onSaveNote}
-        className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]"
+        className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
       >
         Save note
       </button>
@@ -230,8 +230,8 @@ function StudioHud({
   title,
   sector,
   exitHref = "/today",
-  exitVisual = "← Command Center",
-  exitShort = "← CC",
+  exitVisual = "← Universe",
+  exitShort = "←",
   exitAria = "Today",
   points,
   meta,
@@ -260,7 +260,7 @@ function StudioHud({
         </Link>
         <span className="hidden h-4 w-px shrink-0 bg-[var(--hairline)] sm:block" aria-hidden />
         <p className="min-w-0 max-w-[42vw] truncate font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] sm:max-w-[16rem] lg:max-w-xs">
-          <span className="text-[var(--cyan)]">{sector}</span>
+          <span className="text-[var(--muted)]">{sector}</span>
           <span> · {title}</span>
         </p>
       </div>
@@ -320,9 +320,9 @@ const QUIZ_BAND_LABEL: Record<QuizTopicDiagnostic["band"], string> = {
 };
 
 const QUIZ_BAND_CLASS: Record<QuizTopicDiagnostic["band"], string> = {
-  "needs-repair": "border-[var(--warn)] text-[var(--warn)]",
-  steady: "border-[var(--ochre)] text-[var(--ochre)]",
-  fast: "border-[var(--ok)] text-[var(--ok)]",
+  "needs-repair": "text-[var(--warn)]",
+  steady: "text-[var(--muted)]",
+  fast: "text-[var(--ok)]",
 };
 
 function QuizDiagnosticBreakdown({
@@ -332,8 +332,8 @@ function QuizDiagnosticBreakdown({
 }) {
   if (topics.length === 0) return null;
   return (
-    <section className="os-frame os-holo-top mt-5 min-w-0 p-4" aria-label="Mastery Exam Diagnostic Breakdown">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+    <section className="os-frame mt-5 min-w-0 p-4" aria-label="Mastery Exam Diagnostic Breakdown">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
         Mastery Exam Diagnostic Breakdown
       </p>
       <ul className="mt-3 space-y-2">
@@ -350,7 +350,7 @@ function QuizDiagnosticBreakdown({
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span
-                className={`inline-flex min-h-8 items-center border px-2 font-mono text-[10px] uppercase tracking-[0.12em] ${QUIZ_BAND_CLASS[topic.band]}`}
+                className={`font-mono text-[11px] uppercase tracking-[0.12em] ${QUIZ_BAND_CLASS[topic.band]}`}
               >
                 {QUIZ_BAND_LABEL[topic.band]}
               </span>
@@ -895,7 +895,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   if (isInterleaved && reviewNodes.length === 0) {
     return (
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-8">
-      <div className="os-frame os-holo-top mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
+      <div className="os-frame os-frame-focal mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
         <p className="prep-meta">DeltaMu · Interleaved Review</p>
         <h1 className="prep-display mt-2">Nothing is ready to mix yet</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -917,7 +917,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   if (isSlips && slipTargets.length === 0) {
     return (
       <div className="min-h-dvh bg-[var(--bg)] px-4 py-8">
-      <div className="os-frame os-holo-top mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
+      <div className="os-frame os-frame-focal mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
         <p className="prep-meta">DeltaMu · Slip Repair</p>
         <h1 className="prep-display mt-2">No recurring slips to repair</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -934,7 +934,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           </Link>
           <Link
             href="/map"
-            className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+            className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
           >
             <span>Knowledge Map</span>
           </Link>
@@ -1008,12 +1008,12 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           />
         }
       >
-        <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
+        <section className="os-frame os-frame-focal min-w-0 max-w-full p-4 sm:p-6">
           <p className="prep-meta">Step 1 · Learn the Concept</p>
           <h1 className="prep-display mt-2">{node.title}</h1>
 
           <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--cyan)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
               Core Idea
             </p>
             <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
@@ -1134,7 +1134,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           />
         }
       >
-        <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
+        <section className="os-frame os-frame-focal min-w-0 max-w-full p-4 sm:p-6">
           {interludeStage === 2 ? (
             <>
               <p className="prep-meta">Knowledge Point 2</p>
@@ -1153,7 +1153,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               <h1 className="prep-display mt-2">Key Takeaway</h1>
               <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
               <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
-                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--cyan)]">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
                   Idea
                 </p>
                 <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
@@ -1201,7 +1201,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     const remaining = activeMistakeSlips(state).length;
     return (
       <div className="mx-auto min-w-0 max-w-xl space-y-6 px-4 py-8">
-        <section className="os-frame os-holo-top min-w-0 p-6 sm:p-8">
+        <section className="os-frame os-frame-focal min-w-0 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-[var(--ok)]">
             <CheckCircle2 className="h-5 w-5" aria-hidden />
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
@@ -1243,14 +1243,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </Link>
             <Link
               href="/map"
-              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
             >
               <span>Knowledge Map</span>
             </Link>
             {remaining > 0 ? (
               <Link
                 href="/session/slips"
-                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
               >
                 <span>Repair slips</span>
               </Link>
@@ -1273,7 +1273,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
     return (
       <div className="mx-auto min-w-0 max-w-xl space-y-6 px-4 py-8">
-        <section className="os-frame os-holo-top min-w-0 p-6 sm:p-8">
+        <section className="os-frame os-frame-focal min-w-0 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-[var(--ok)]">
             <CheckCircle2 className="h-5 w-5" aria-hidden />
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
@@ -1375,7 +1375,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             {isInterleaved || nextDueReviews.length > 0 ? (
               <Link
                 href="/today"
-                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
               >
                 <span>Today&rsquo;s Feed</span>
               </Link>
@@ -1383,14 +1383,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             {isQuiz && sessionCorrect < sessionTotal ? (
               <Link
                 href="/review"
-                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
               >
                 <span>Review missed topics</span>
               </Link>
             ) : null}
             <Link
               href="/map"
-              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
             >
               <span>Knowledge Map</span>
             </Link>
@@ -1549,7 +1549,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       }
     >
       {/* Problem Card */}
-      <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
+      <section className="os-frame os-frame-focal min-w-0 max-w-full p-4 sm:p-6">
         <div className="mb-4 min-w-0 space-y-2">
           <div className="flex min-w-0 items-start justify-between gap-2">
             <h1 className="min-w-0 text-base font-semibold leading-snug text-[var(--ink)] sm:text-lg">
@@ -1570,7 +1570,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               <span className="shrink-0 whitespace-nowrap border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
                 {difficultyLabel(questionDifficulty)}
               </span>
-              <span className="tabular shrink-0 whitespace-nowrap font-mono text-[11px] text-[var(--cyan)]">
+              <span className="tabular shrink-0 whitespace-nowrap font-mono text-[11px] text-[var(--ink)]">
                 {progressValue}%
               </span>
             </span>
@@ -1683,7 +1683,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 placeholder="Type your answer"
                 aria-label="Answer input"
                 aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                className="min-h-11 w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3.5 py-2.5 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
+                className="min-h-11 w-full rounded-[4px] border border-[var(--hairline)] bg-[var(--sunken)] px-3.5 py-2.5 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
               />
               {formatCue ? (
                 <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
@@ -1742,7 +1742,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                     type="button"
                     aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => submitAnswer(ch)}
-                    className="flex min-h-11 items-center gap-3 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+                    className="flex min-h-11 items-center gap-3 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] hover:border-[var(--ink)]"
                   >
                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
                       {idx + 1}
@@ -1838,7 +1838,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               ].join(" ")}
             >
               {!feedback.correct ? (
-                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--cyan)]">
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cyan)]">
                   AI Mentor // Diagnostic
                 </p>
               ) : null}
@@ -1968,7 +1968,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                   className={
                     feedback.correct && feedback.assisted
                       ? "inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-                      : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
+                      : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--ink)]"
                   }
                 >
                   <span>Try a fresh twin</span>

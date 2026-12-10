@@ -25,7 +25,7 @@ const QUICK_PROMPTS = [
 ] as const;
 
 const TAP =
-  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--bg)] px-3 text-left text-sm text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--bg)] px-3 text-left text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 
 interface ThreadCitedNode extends MentorCitedNode {
   formula: string | null;
@@ -160,8 +160,8 @@ export function MentorClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <section className="os-frame p-4 sm:p-5" aria-label="AI Mentor briefing">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--cyan)]">
+      <section className="os-frame os-frame-focal p-4 sm:p-5" aria-label="AI Mentor briefing">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
           AI MENTOR // BRIEFING
         </p>
         <h1 className="mt-2 font-display text-xl text-[var(--ink)]">{toPlainMath(briefing.headline)}</h1>
@@ -202,7 +202,7 @@ export function MentorClient() {
                   key={`${message.role}-${index}`}
                   className="border border-[var(--hairline)] bg-[var(--bg)] p-3"
                 >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
                     {message.role === "user" ? "Operative" : "Mentor"}
                   </p>
                   <p className="mt-2 text-sm text-[var(--ink)]">
@@ -322,7 +322,7 @@ export function MentorClient() {
               frontier.map((node) => (
                 <li key={node.id}>
                   <Link href={`/session/${node.id}`} className={`${TAP} w-full`}>
-                    <span className="tabular mr-2 font-mono text-[10px] text-[var(--cyan)]">
+                    <span className="tabular mr-2 font-mono text-[10px] text-[var(--muted)]">
                       T{node.tier}
                     </span>
                     <span className="min-w-0 truncate">{node.title}</span>

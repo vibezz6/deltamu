@@ -23,8 +23,8 @@ export function ScratchpadToggle({
       onClick={onClick}
       className={
         pressed
-          ? "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-          : "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--cyan)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          ? "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+          : "inline-flex min-h-11 shrink-0 items-center border border-transparent bg-transparent px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       }
     >
       Scratchpad
@@ -66,7 +66,7 @@ export function WorkbenchLayout({
           <aside className="min-w-0 max-w-full border-t border-[var(--hairline)] bg-[var(--surface)] lg:border-l lg:border-t-0">
             {onClose ? (
               <div className="flex items-center justify-between border-b border-[var(--hairline)] px-3 lg:hidden">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cyan)]">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
                   Workbench
                 </p>
                 <button
@@ -88,7 +88,7 @@ export function WorkbenchLayout({
 
 function tabClass(selected: boolean, disabled: boolean): string {
   const base =
-    "inline-flex min-h-11 shrink-0 items-center border-b-2 px-1 font-mono text-[11px] uppercase tracking-[0.08em] outline-none focus-visible:shadow-[var(--focus-ring)]";
+    "inline-flex min-h-11 shrink-0 items-center border-b-2 px-1 font-mono text-[11px] uppercase tracking-[0.14em] outline-none focus-visible:shadow-[var(--focus-ring)]";
   if (disabled) {
     return `${base} cursor-not-allowed border-transparent text-[var(--muted)]`;
   }
@@ -122,7 +122,7 @@ export function MathWorkbench({
   const tabs: { id: WorkbenchTab; label: string; name: string; disabled: boolean }[] = [
     { id: "draw", label: "Draw", name: "Draw", disabled: false },
     { id: "tools", label: "Calculator", name: "Tools", disabled: false },
-    { id: "reference", label: "Reference", name: "Reference", disabled: !referenceAvailable },
+    { id: "reference", label: "Codex", name: "Reference", disabled: !referenceAvailable },
     { id: "steps", label: "Steps", name: "Steps", disabled: false },
   ];
 

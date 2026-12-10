@@ -31,7 +31,7 @@ const BAND_LABEL = {
 
 const BAND_CLASS = {
   "needs-repair": "text-[var(--warn)]",
-  steady: "text-[var(--ochre)]",
+  steady: "text-[var(--muted)]",
   fast: "text-[var(--ok)]",
 } as const;
 
@@ -78,7 +78,7 @@ export function ReviewQueueClient() {
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 lg:col-span-8">
-          <section className="os-frame min-w-0 p-4 sm:p-5" aria-label="Latest mastery exam telemetry">
+          <section className="os-frame os-frame-focal min-w-0 p-4 sm:p-5" aria-label="Latest mastery exam telemetry">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
               Latest Mastery Exam Telemetry
             </p>
@@ -91,25 +91,28 @@ export function ReviewQueueClient() {
                 <p className="mt-2 text-sm text-[var(--ok)]">
                   FIRe intervals updated on every correct retrieval in this exam.
                 </p>
-                <ul className="mt-4 space-y-2">
+                <ul className="mt-4">
                   {breakdown.topics.map((topic) => (
                     <li
                       key={topic.nodeId}
-                      className="flex min-w-0 flex-col gap-2 border border-[var(--hairline)] bg-[var(--sunken)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                      className="grid min-w-0 grid-cols-1 items-center gap-2 border-b border-[var(--hairline)] py-2.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]"
                     >
                       <div className="min-w-0">
-                        <p className="break-words text-sm font-semibold text-[var(--ink)]">{topic.title}</p>
-                        <p className="tabular mt-1 font-mono text-xs text-[var(--muted)]">
+                        <p className="break-words text-sm text-[var(--ink)]">{topic.title}</p>
+                        <p className="tabular mt-0.5 font-mono text-xs text-[var(--muted)] sm:hidden">
                           {formatSeconds(topic.avgResponseMs)} · {topic.correct}/{topic.attempts}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`font-mono text-[10px] uppercase tracking-[0.12em] ${BAND_CLASS[topic.band]}`}>
-                          {BAND_LABEL[topic.band]}
+                      <span className={`font-mono text-[12px] tracking-[0.04em] ${BAND_CLASS[topic.band]}`}>
+                        {BAND_LABEL[topic.band]}
+                      </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+                        <span className="tabular hidden font-mono text-xs text-[var(--muted)] sm:inline">
+                          {formatSeconds(topic.avgResponseMs)} · {topic.correct}/{topic.attempts}
                         </span>
                         <Link
                           href={topic.href}
-                          className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-fg)]"
+                          className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-sm font-medium text-[var(--accent-fg)]"
                         >
                           {topic.band === "needs-repair" ? "Repair Now →" : "Practice"}
                         </Link>
@@ -143,7 +146,7 @@ export function ReviewQueueClient() {
 
           <section
             aria-labelledby="deltamu-review-heading"
-            className="os-frame min-w-0 p-4 sm:p-5"
+            className="os-frame os-frame-focal min-w-0 p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
@@ -211,21 +214,24 @@ export function ReviewQueueClient() {
                 </span>
               </div>
             ) : (
-              <ul className="mt-4 space-y-2.5">
+              <ul className="mt-4 border-t border-[var(--hairline)]">
                 {due.map((item) => {
                   const retention = Math.round(item.retrievability * 100);
                   return (
-                    <li key={item.node.id}>
+                    <li key={item.node.id} className="border-b border-[var(--hairline)]">
                       <Link
                         href={`/session/${item.node.id}?mode=review`}
-                        className={
-                          item.needsRepair
-                            ? "flex min-w-0 flex-col gap-3 border border-[var(--hairline)] border-l-[var(--warn)] bg-[var(--bg)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
-                            : "flex min-w-0 flex-col gap-3 border border-[var(--hairline)] bg-[var(--bg)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
-                        }
+                        className="flex min-w-0 flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="min-w-0">
-                          <p className="break-words text-sm font-semibold text-[var(--ink)]">{item.node.title}</p>
+                          <p className="flex min-w-0 flex-wrap items-center gap-2">
+                            {item.needsRepair ? (
+                              <span className="font-mono text-[11px] font-semibold tracking-[0.08em] text-[var(--warn)]">
+                                [REPAIR]
+                              </span>
+                            ) : null}
+                            <span className="break-words text-sm font-medium text-[var(--ink)]">{item.node.title}</span>
+                          </p>
                           <p className="tabular mt-0.5 break-words font-mono text-xs text-[var(--muted)]">
                             {DOMAIN_LABELS[item.node.domain]} · Retention ~{retention}%
                           </p>
@@ -241,16 +247,13 @@ export function ReviewQueueClient() {
                               FIRe coverage
                             </p>
                           )}
-                          <div className="mt-2 h-1 w-full max-w-xs bg-[var(--hairline)]">
-                            <div
-                              className={item.needsRepair ? "h-full bg-[var(--warn)]" : "h-full bg-[var(--ok)]"}
-                              style={{ width: `${Math.max(4, Math.min(100, retention))}%` }}
-                            />
-                          </div>
                         </div>
-                        <span className="inline-flex min-h-11 shrink-0 items-center bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-fg)]">
-                          {item.needsRepair ? "Start Repair →" : "Review →"}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--cyan)]">DUE</span>
+                          <span className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-sm font-medium text-[var(--accent-fg)]">
+                            {item.needsRepair ? "Start Repair →" : "Review →"}
+                          </span>
+                        </div>
                       </Link>
                     </li>
                   );
@@ -295,7 +298,12 @@ export function ReviewQueueClient() {
               <ul className="mt-3 space-y-3">
                 {mastered.map((node) => (
                   <li key={node.id} className="min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-3">
-                    <p className="text-sm font-semibold text-[var(--ink)]">{node.title}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                        {DOMAIN_LABELS[node.domain]}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-[var(--ink)]">{node.title}</p>
                     <div className="mt-2 overflow-x-auto text-sm text-[var(--ink)]">
                       <MathText text={stageMath(node.formula, node.idea)} />
                     </div>

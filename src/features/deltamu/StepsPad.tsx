@@ -10,7 +10,7 @@ interface StepRow {
 }
 
 const controlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
 
 const accentControlClass =
   "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";

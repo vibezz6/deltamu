@@ -29,7 +29,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
     <div
       role="region"
       aria-label="Quick check"
-      className="os-frame os-holo-top mt-8 min-w-0 max-w-full p-4"
+      className="os-frame mt-8 min-w-0 max-w-full p-4"
     >
       <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
         Quick check

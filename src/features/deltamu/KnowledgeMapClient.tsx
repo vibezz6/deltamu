@@ -426,7 +426,7 @@ export function KnowledgeMapClient() {
             className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <span>{mode === "tree" ? "Engage Mission" : "Enter Study Studio →"}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden />
+            {mode === "tree" ? <ArrowRight className="h-4 w-4" aria-hidden /> : null}
           </Link>
         )}
 

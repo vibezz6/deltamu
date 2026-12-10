@@ -19,7 +19,7 @@ const ATTRIBUTE_NOTES: Record<string, string> = {
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"] as const;
 
 const ACTION =
-  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 
 export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
@@ -53,13 +53,13 @@ export function CharacterClient() {
   const briefing = generateMentorBriefing(state, now);
 
   return (
-    <div className="os-grid min-w-0 space-y-6">
-      <header className="os-frame p-4 sm:p-6">
+    <div className="min-w-0 space-y-6">
+      <header className="os-frame os-frame-focal p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-4">
             <OperativeCrest />
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--cyan)]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
                 OPERATIVE // LVL <span className="tabular">{profile.level}</span>
               </p>
               <h1 className="mt-1 font-display text-2xl text-[var(--ink)]">
@@ -108,11 +108,11 @@ export function CharacterClient() {
             <li key={attribute.id}>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-sm text-[var(--ink)]">{attribute.label}</p>
-                <p className="tabular font-mono text-sm text-[var(--cyan)]">{attribute.value}</p>
+                <p className="tabular font-mono text-sm text-[var(--ink)]">{attribute.value}</p>
               </div>
               <div className="mt-2 h-1.5 w-full bg-[var(--hairline)]" aria-hidden>
                 <div
-                  className="h-full bg-[var(--cyan)]"
+                  className="h-full bg-[var(--accent)]"
                   style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
                 />
               </div>
@@ -134,7 +134,7 @@ export function CharacterClient() {
               key={row.tier}
               className="min-w-0 border border-[var(--hairline)] px-1.5 py-2 text-center"
             >
-              <p className="font-mono text-[11px] text-[var(--cyan)]">
+              <p className="font-mono text-[11px] text-[var(--muted)]">
                 {ROMAN[row.tier] ?? row.tier}
               </p>
               <p className="tabular mt-1 font-mono text-[10px] text-[var(--ink)]">
@@ -155,7 +155,7 @@ export function CharacterClient() {
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {profile.badges.map((badge) => (
             <li key={badge.id} className="min-w-0 border border-[var(--hairline)] p-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
                 {badge.earned ? "Earned" : "Locked"}
               </p>
               <p className="mt-1 text-sm text-[var(--ink)]">{badge.label}</p>
@@ -183,7 +183,7 @@ export function CharacterClient() {
             >
               <div className="flex h-10 items-end justify-center">
                 <span
-                  className="block w-full max-w-4 bg-[var(--cyan)]"
+                  className="block w-full max-w-4 bg-[var(--accent)]"
                   style={{ height: `${8 + day.intensity * 8}px` }}
                 />
               </div>
@@ -218,7 +218,7 @@ function SegmentedBar({ pct, label }: { pct: number; label: string }) {
       {Array.from({ length: 20 }, (_, index) => (
         <span
           key={index}
-          className={index < filled ? "h-2 flex-1 bg-[var(--cyan)]" : "h-2 flex-1 bg-[var(--hairline)]"}
+          className={index < filled ? "h-2 flex-1 bg-[var(--accent)]" : "h-2 flex-1 bg-[var(--hairline)]"}
         />
       ))}
     </div>
@@ -231,20 +231,20 @@ function OperativeCrest() {
       <polygon
         points="32,4 58,18 58,46 32,60 6,46 6,18"
         fill="none"
-        stroke="var(--cyan)"
+        stroke="var(--ink)"
         strokeWidth="1.5"
       />
       <polygon
         points="32,14 48,23 48,41 32,50 16,41 16,23"
         fill="none"
-        stroke="var(--cyan)"
+        stroke="var(--ink)"
         strokeWidth="1"
       />
       <circle cx="32" cy="32" r="4" fill="none" stroke="var(--cyan)" strokeWidth="1.5" />
       <path
         d="M32 8 V18 M32 46 V56 M10 32 H22 M42 32 H54"
         fill="none"
-        stroke="var(--cyan)"
+        stroke="var(--ink)"
         strokeWidth="1"
       />
     </svg>

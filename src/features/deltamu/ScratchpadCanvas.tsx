@@ -183,8 +183,8 @@ function toggleClass(pressed: boolean): string {
     "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-2.5 font-mono text-[11px] uppercase tracking-[0.06em]",
     "outline-none focus-visible:shadow-[var(--focus-ring)]",
     pressed
-      ? "border-[var(--cyan)] bg-[var(--surface)] text-[var(--cyan)]"
-      : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]",
+      ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--cyan)]"
+      : "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]",
   ].join(" ");
 }
 
@@ -271,7 +271,7 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
 
   return (
     <div className="min-w-0 max-w-full space-y-2">
-      <div className="flex max-w-full flex-wrap items-center gap-1.5">
+      <div className="flex max-w-full flex-wrap items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] p-1.5">
         <button
           type="button"
           aria-pressed={model.tool === "pen"}
@@ -330,7 +330,7 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
 
       <div
         ref={frameRef}
-        className="os-grid relative h-72 w-full max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)]"
+        className="os-workbench-grid relative h-72 w-full max-w-full overflow-hidden border border-[var(--hairline)]"
       >
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"

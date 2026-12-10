@@ -12,10 +12,10 @@ import {
 import type { GeneratedProblem } from "./types";
 
 const controlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
 
 const accentControlClass =
-  "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--ink)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
 
 const fieldClass =
   "tabular mt-1 min-h-11 w-full min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
@@ -74,8 +74,8 @@ function formatTick(value: number): string {
 
 function toggleClass(pressed: boolean): string {
   return pressed
-    ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:border-[var(--cyan)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+    ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--ink)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:border-[var(--ink)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 function tabClass(selected: boolean): string {

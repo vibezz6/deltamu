@@ -94,12 +94,10 @@ export function NotebookClient() {
   if (!ready) {
     return (
       <div className="w-full" aria-busy="true">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-          07 // Mathematical Codex
-        </p>
-        <h1 className="prep-display mt-3 text-3xl text-[var(--ink)]">
-          Mathematical Codex
-          <span className="sr-only"> Sitting notes</span>
+        <p className="os-kicker text-[var(--muted)]">07 Codex</p>
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--ink)]">
+          Codex Discovery Archive
+          <span className="sr-only"> Mathematical Codex Sitting notes</span>
         </h1>
       </div>
     );
@@ -109,16 +107,16 @@ export function NotebookClient() {
     <div className="min-w-0 w-full">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--cyan)]">
-            07 // Mathematical Codex
-          </p>
-          <h1 className="prep-display mt-3 text-3xl text-[var(--ink)]">
-            Mathematical Codex
-            <span className="sr-only"> Sitting notes</span>
+          <p className="os-kicker text-[var(--muted)]">07 Codex</p>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--ink)]">
+            Codex Discovery Archive
+            <span className="sr-only"> Mathematical Codex Sitting notes</span>
           </h1>
         </div>
-        <p className="tabular font-mono text-sm text-[var(--ink)]">
-          {masteredCount} / {KNOWLEDGE_GRAPH.length} Discovered
+        <p className="tabular font-mono text-xs text-[var(--muted)]">
+          <span className="text-[var(--cyan)]">{masteredCount}</span>
+          {" / "}
+          {KNOWLEDGE_GRAPH.length} Charted
         </p>
       </div>
       <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--muted)]">
@@ -126,7 +124,7 @@ export function NotebookClient() {
       </p>
 
       <div className="mt-6">
-        <label htmlFor="notebook-search" className="text-sm font-medium text-[var(--ink)]">
+        <label htmlFor="notebook-search" className="os-kicker text-[var(--muted)]">
           Search notes
         </label>
         <input
@@ -134,8 +132,8 @@ export function NotebookClient() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Theorem, formula, or note…"
-          className="mt-2 min-h-11 w-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5 text-[15px] text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
+          placeholder="Search the archive"
+          className="mt-2 min-h-11 w-full rounded-[4px] border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
         />
       </div>
 
@@ -242,12 +240,22 @@ export function NotebookClient() {
                   <li key={node.id} className="os-frame min-w-0 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink)]">
+                          {node.title}
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
                           {TIER_LABELS[node.tier].title}
                         </p>
-                        <p className="mt-1 text-sm font-semibold text-[var(--ink)]">{node.title}</p>
                       </div>
-                      <span className="tabular border border-[var(--hairline)] bg-[var(--sunken)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--cyan)]">
+                      <span
+                        className={
+                          record?.status === "mastered"
+                            ? "font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--ok)]"
+                            : record?.status === "learning" || record?.status === "available"
+                              ? "font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent)]"
+                              : "font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]"
+                        }
+                      >
                         {badge}
                       </span>
                     </div>
