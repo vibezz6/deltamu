@@ -123,7 +123,7 @@ test.describe("Prep", () => {
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
       page.locator('nav[aria-label="Primary"] a[aria-current="page"]'),
-    ).toContainText(/today/i);
+    ).toContainText(/command center/i);
 
     await page.goto("/learn/prep-whole-numbers");
     await expect(page.getByTestId("desk-progress")).toBeVisible({ timeout: 15_000 });

@@ -2,26 +2,38 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import type { OsNavLink } from "@/components/osNav";
 
 interface MobileNavProps {
-  links: ReadonlyArray<{ href: string; label: string }>;
+  links: ReadonlyArray<OsNavLink>;
+  pathname: string;
+  isActive: (link: OsNavLink) => boolean;
+  dueReviewCount: number;
+  viewer: string | null;
+  supabaseConfigured: boolean;
+  signOutAction: () => Promise<void>;
+  onSignOut: () => void;
 }
 
 /**
- * MobileNav — the small-screen disclosure for the masthead links. A quiet
- * hairline panel (no drawer, no overlay theatrics); closes on navigation,
- * outside click, and Escape. Hidden at `md:` and up, where the inline nav renders.
+ * Mobile disclosure for all seven OS destinations plus account controls.
+ * Hidden at `md` and up, where the left rail is the primary navigation.
  */
-export function MobileNav({ links }: MobileNavProps) {
+export function MobileNav({
+  links,
+  pathname,
+  isActive,
+  dueReviewCount,
+  viewer,
+  supabaseConfigured,
+  signOutAction,
+  onSignOut,
+}: MobileNavProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const pathname = usePathname() ?? "";
 
-  // Close when the route changes — Next keeps the layout (and this island)
-  // mounted across client-side navigation.
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
@@ -32,10 +44,7 @@ export function MobileNav({ links }: MobileNavProps) {
       if (e.key === "Escape") setOpen(false);
     };
     const onPointerDown = (e: PointerEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
@@ -54,8 +63,8 @@ export function MobileNav({ links }: MobileNavProps) {
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         aria-controls="mobile-nav-menu"
-        onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius)] border border-transparent text-[var(--muted)] outline-none hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       >
         {open ? (
           <X className="h-[18px] w-[18px]" aria-hidden />
@@ -65,36 +74,55 @@ export function MobileNav({ links }: MobileNavProps) {
       </button>
 
       {open ? (
-        <nav
+        <div
           id="mobile-nav-menu"
-          aria-label="Primary"
-          className="absolute left-0 top-full z-50 mt-2 w-52 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-1"
+          className="absolute right-0 top-full z-50 mt-2 w-64 border border-[var(--hairline)] bg-[var(--surface)] p-1"
         >
-          {links.map((link) => {
-            const onToday =
-              link.href === "/today" &&
-              (pathname === "/today" || pathname.startsWith("/dashboard"));
-            const active =
-              onToday ||
-              (link.href !== "/today" &&
-                (pathname === link.href || pathname.startsWith(`${link.href}/`)));
-            return (
+          <nav aria-label="All destinations">
+            {links.map((link) => {
+              const active = isActive(link);
+              const showDue = link.code === "04" && dueReviewCount > 0;
+              return (
+                <Link
+                  key={link.code}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 px-3 font-mono text-[11px] uppercase tracking-[0.14em] outline-none focus-visible:shadow-[var(--focus-ring)]",
+                    active ? "text-[var(--ink)]" : "text-[var(--muted)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  <span className="tabular w-6 text-[var(--cyan)]">{link.code}</span>
+                  <span className="min-w-0 flex-1 truncate">{link.label}</span>
+                  {showDue ? (
+                    <span className="tabular text-[var(--cyan)]">{dueReviewCount}</span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-1 border-t border-[var(--hairline)] p-1">
+            {viewer ? (
+              <form action={signOutAction} onSubmit={onSignOut}>
+                <button
+                  type="submit"
+                  className="flex min-h-11 w-full items-center px-3 text-left text-sm text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                >
+                  Sign out
+                </button>
+              </form>
+            ) : supabaseConfigured ? (
               <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "block rounded-[var(--radius)] px-3 py-2.5 text-sm outline-none transition-colors focus-visible:shadow-[var(--focus-ring)]",
-                  active
-                    ? "bg-[var(--bg)] font-medium text-[var(--ink)] underline decoration-[var(--accent)] decoration-2 underline-offset-4"
-                    : "text-[var(--muted)] hover:text-[var(--ink)]",
-                )}
+                href="/login"
+                className="flex min-h-11 items-center px-3 text-sm text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
               >
-                {link.label}
+                Sign in
               </Link>
-            );
-          })}
-        </nav>
+            ) : (
+              <p className="px-3 py-2 text-xs text-[var(--muted)]">Local device</p>
+            )}
+          </div>
+        </div>
       ) : null}
     </div>
   );

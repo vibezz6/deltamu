@@ -10,17 +10,21 @@ import { applyThemeClass, readStoredTheme, storeTheme } from "./theme";
  * the wrong icon before React mounts.
  */
 export function QuickThemeButton() {
-  const [isDark, setIsDark] = useState<boolean>(false);
+  // Dark Obsidian is the stored default, so the first paint already offers light.
+  const [isDark, setIsDark] = useState<boolean>(true);
 
   useEffect(() => {
     const stored = readStoredTheme();
-    const dark =
-      stored === "dark" ||
-      (stored === "system" &&
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches) ||
-      document.documentElement.classList.contains("dark");
-    setIsDark(dark);
+    if (stored === "light") {
+      setIsDark(false);
+      return;
+    }
+    if (stored === "dark") {
+      setIsDark(true);
+      return;
+    }
+    const osDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setIsDark(osDark || document.documentElement.classList.contains("dark"));
   }, []);
 
   const toggle = () => {

@@ -914,24 +914,81 @@ test.describe("DeltaMu core UI", () => {
     await page.goto("/today");
 
     const nav = page.locator('nav[aria-label="Primary"]');
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText("Today");
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Command Center");
 
-    await nav.getByRole("link", { name: "Map", exact: true }).click();
-    await expect(page).toHaveURL(/\/map/);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText("Map");
+    await nav.getByRole("link", { name: "Universe" }).click();
+    await expect(page).toHaveURL(/\/map\?view=universe/);
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Universe");
 
-    await nav.getByRole("link", { name: "Review", exact: true }).click();
+    await nav.getByRole("link", { name: "Skill Tree" }).click();
+    await expect(page).toHaveURL(/\/map\?view=tree/);
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Skill Tree");
+
+    await nav.getByRole("link", { name: "Missions" }).click();
     await expect(page).toHaveURL(/\/review/);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText("Review");
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Missions");
 
-    await nav.getByRole("link", { name: "Notebook", exact: true }).click();
+    await nav.getByRole("link", { name: "Character" }).click();
+    await expect(page).toHaveURL(/\/character/);
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Character");
+
+    await nav.getByRole("link", { name: "AI Mentor" }).click();
+    await expect(page).toHaveURL(/\/mentor/);
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("AI Mentor");
+
+    await nav.getByRole("link", { name: "Codex" }).click();
     await expect(page).toHaveURL(/\/notebook/);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText("Notebook");
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Codex");
 
-    await nav.getByRole("link", { name: "Today", exact: true }).click();
+    await nav.getByRole("link", { name: "Command Center" }).click();
     await expect(page).toHaveURL(/\/today/);
-    await expect(nav.locator('a[aria-current="page"]')).toHaveText("Today");
+    await expect(nav.locator('a[aria-current="page"]')).toContainText("Command Center");
     await expect(page.getByRole("heading", { name: /weekly standings/i })).toBeVisible();
+  });
+
+  test("character, mentor, and study collapse stay grounded and quiet", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/character");
+    await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
+    for (const attribute of [
+      "Algebraic Fluency",
+      "Analytical Speed",
+      "Retention Stability",
+      "Geometric & Trig Insight",
+      "Calculus Readiness",
+    ]) {
+      await expect(page.getByText(attribute, { exact: true })).toBeVisible();
+    }
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.goto("/mentor");
+    const mentorResponse = page.waitForResponse(
+      (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
+    );
+    await page.getByRole("form", { name: "Ask AI Mentor" }).getByRole("textbox").fill("Explain place value");
+    await page.getByRole("button", { name: "Transmit", exact: true }).click();
+    const posted = await mentorResponse;
+    expect(posted.ok()).toBe(true);
+    await expect(page.getByText(/Place Value/i).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Enter Study Studio →" }).first()).toBeVisible();
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.goto("/session/place-value");
+    await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
+    await expect(page.locator('nav[aria-label="Mobile navigation"]')).toHaveCount(0);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
   test("lesson session shows right/wrong feedback cleanly with 0 KaTeX errors", async ({

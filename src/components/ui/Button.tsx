@@ -49,7 +49,7 @@ export function Button({
       disabled={disabled || loading}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-medium transition-colors",
-        "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)] disabled:hover:bg-[var(--bg)] disabled:hover:text-[var(--muted)]",
+        "outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)] disabled:hover:border-[var(--hairline)] disabled:hover:bg-[var(--disabled-bg)] disabled:hover:text-[var(--disabled-fg)]",
         sizeClass[size],
         variantClass[variant],
         className,

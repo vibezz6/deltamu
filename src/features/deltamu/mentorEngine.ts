@@ -1,0 +1,293 @@
+import {
+  DOMAIN_LABELS,
+  getFrontierNodes,
+  getNode,
+  KNOWLEDGE_GRAPH,
+} from "./graph";
+import { createInitialState } from "./mastery";
+import { activeMistakeSlips } from "./storage";
+import { calculusTrackStats, getDueReviewNodes } from "./taskFeed";
+import type { DeltaMuState, KnowledgeNode, MistakeSlip } from "./types";
+
+export interface MentorBriefing {
+  headline: string;
+  body: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+export interface MentorQueryInput {
+  question: string;
+  state?: DeltaMuState;
+  now?: number;
+}
+
+export interface MentorCitedNode {
+  id: string;
+  title: string;
+  tier: number;
+}
+
+export interface MentorSuggestedAction {
+  label: string;
+  href: string;
+}
+
+export interface MentorQueryResult {
+  reply: string;
+  citedNodes: MentorCitedNode[];
+  suggestedActions: MentorSuggestedAction[];
+  mode: "deterministic";
+}
+
+export const MENTOR_QUESTION_MAX = 1000;
+
+const STOP = new Set([
+  "a",
+  "an",
+  "the",
+  "of",
+  "to",
+  "and",
+  "in",
+  "is",
+  "my",
+  "how",
+  "do",
+  "did",
+  "i",
+  "what",
+  "why",
+  "for",
+  "on",
+  "with",
+  "me",
+  "this",
+  "that",
+  "it",
+  "about",
+  "does",
+  "can",
+  "please",
+  "when",
+  "where",
+  "which",
+  "should",
+  "keep",
+  "from",
+]);
+
+/** Drop TeX delimiters so mentor copy never ships a raw or unclosed `$`. */
+export function toPlainMath(text: string): string {
+  return text
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\$[^$]*\$/g, (chunk) => ` ${chunk.slice(1, -1)} `)
+    .replace(/\$/g, "")
+    .replace(/[{}]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tokens(text: string): string[] {
+  return toPlainMath(text)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2 && !STOP.has(word));
+}
+
+function compact(text: string): string {
+  return toPlainMath(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function overlap(left: string[], right: Set<string>): number {
+  let count = 0;
+  for (const word of left) {
+    if (right.has(word)) count += 1;
+  }
+  return count;
+}
+
+function cite(node: KnowledgeNode): MentorCitedNode {
+  return { id: node.id, title: node.title, tier: node.tier };
+}
+
+function actionFor(node: KnowledgeNode, state: DeltaMuState, slips: MistakeSlip[]): MentorSuggestedAction {
+  const slip = slips.find((item) => item.nodeId === node.id);
+  if (slip) {
+    return { label: `Repair ${node.shortTitle}`, href: `/session/${node.id}` };
+  }
+  if (state.mastery[node.id]?.status === "mastered") {
+    return { label: `Review ${node.shortTitle}`, href: `/session/${node.id}?mode=review` };
+  }
+  return { label: `Study ${node.shortTitle}`, href: `/session/${node.id}` };
+}
+
+function describeNode(node: KnowledgeNode): string {
+  const example = node.workedExamples[0];
+  const exampleBit = example
+    ? ` One worked example is "${toPlainMath(example.title)}": ${toPlainMath(example.prompt)}`
+    : "";
+  return `${node.title} (Tier ${node.tier}, ${DOMAIN_LABELS[node.domain]}). ${toPlainMath(node.idea)}${exampleBit}`;
+}
+
+export function generateMentorBriefing(
+  state: DeltaMuState,
+  now = Date.now(),
+): MentorBriefing {
+  const slips = activeMistakeSlips(state);
+  const firstSlip = slips[0];
+  if (firstSlip) {
+    const node = getNode(firstSlip.nodeId);
+    const title = node?.title ?? firstSlip.nodeId;
+    const countLabel = slips.length === 1 ? "an open slip" : `${slips.length} open slips`;
+    return {
+      headline: "A named slip is still open",
+      body: `${title} still has ${countLabel}. ${toPlainMath(firstSlip.diagnosis)} Repair it before adding a new topic.`,
+      ctaLabel: "Repair the slip",
+      ctaHref: `/session/${firstSlip.nodeId}`,
+    };
+  }
+
+  const due = getDueReviewNodes(state, now);
+  const firstDue = due[0];
+  if (firstDue) {
+    const retention = Math.round(firstDue.retrievability * 100);
+    return {
+      headline: due.length === 1 ? "One review is due" : `${due.length} reviews are due`,
+      body: `${firstDue.node.title} is the weakest memory right now, at about ${retention}% retention.`,
+      ctaLabel: "Start review",
+      ctaHref:
+        due.length >= 2 ? "/session/review" : `/session/${firstDue.node.id}?mode=review`,
+    };
+  }
+
+  const masteredCount = KNOWLEDGE_GRAPH.filter(
+    (node) => state.mastery[node.id]?.status === "mastered",
+  ).length;
+  if (!state.diagnosticCompletedAt && masteredCount < 3) {
+    return {
+      headline: "Calibrate the frontier",
+      body: "A short placement diagnostic skips topics you already own and opens the exact next lesson.",
+      ctaLabel: "Start diagnostic",
+      ctaHref: "/diagnostic",
+    };
+  }
+
+  const frontier = getFrontierNodes(state.mastery);
+  const next = frontier[0];
+  if (next) {
+    return {
+      headline: `${next.title} is ready`,
+      body: `${DOMAIN_LABELS[next.domain]}, Tier ${next.tier}. ${toPlainMath(next.idea)}`,
+      ctaLabel: "Open lesson",
+      ctaHref: `/session/${next.id}`,
+    };
+  }
+
+  if (masteredCount > 0) {
+    return {
+      headline: "The track is clear",
+      body: "Nothing is due and no lesson is waiting. A mixed quiz keeps retrieval honest.",
+      ctaLabel: "Mixed quiz",
+      ctaHref: "/session/quiz",
+    };
+  }
+
+  const first = KNOWLEDGE_GRAPH[0];
+  return {
+    headline: "Begin at the foundation",
+    body: first ? toPlainMath(first.idea) : "Start with the first foundations topic.",
+    ctaLabel: "Open lesson",
+    ctaHref: first ? `/session/${first.id}` : "/today",
+  };
+}
+
+export function answerMentorQuery(input: MentorQueryInput): MentorQueryResult {
+  const now = input.now ?? Date.now();
+  const state = input.state;
+  const question = input.question.trim();
+  const qCompact = compact(question);
+  const qTokens = tokens(question);
+  const calculusIntent = /\b(calculus|derivative|integral|limits?|readiness)\b/i.test(question);
+  const slipIntent = /\b(slips?|mistakes?|wrong|repair)\b/i.test(question);
+  const slips = state ? activeMistakeSlips(state) : [];
+  const slipsByNode = new Map(slips.map((slip) => [slip.nodeId, slip]));
+
+  const ranked = KNOWLEDGE_GRAPH.map((node) => {
+    let score = 0;
+    const idPhrase = node.id.replace(/-/g, " ");
+    if (qCompact.includes(node.id) || (idPhrase.length > 2 && qCompact.includes(idPhrase))) {
+      score += 120;
+    }
+    const title = compact(node.title);
+    if (title.length > 3 && qCompact.includes(title)) score += 80;
+    const shortTitle = compact(node.shortTitle);
+    if (shortTitle.length > 3 && qCompact.includes(shortTitle)) score += 60;
+    const domain = compact(DOMAIN_LABELS[node.domain]);
+    if (domain.length > 3 && qCompact.includes(domain)) score += 18;
+    score += overlap(qTokens, new Set(tokens(node.title))) * 10;
+    score += overlap(qTokens, new Set(tokens(node.idea))) * 4;
+    if (node.formula) score += overlap(qTokens, new Set(tokens(node.formula))) * 4;
+    for (const example of node.workedExamples) {
+      const exampleTitle = compact(example.title);
+      if (exampleTitle.length > 6 && qCompact.includes(exampleTitle)) score += 50;
+      score += overlap(qTokens, new Set(tokens(`${example.title} ${example.prompt}`))) * 3;
+    }
+    if (calculusIntent && node.domain === "calculus") score += 28;
+    if (calculusIntent && node.calculusBridge) {
+      score += overlap(qTokens, new Set(tokens(node.calculusBridge))) * 3;
+    }
+    const slip = slipsByNode.get(node.id);
+    if (slip && slipIntent) score += 40;
+    if (slip) score += overlap(qTokens, new Set(tokens(slip.diagnosis))) * 6;
+    return { node, score };
+  })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || a.node.tier - b.node.tier || a.node.id.localeCompare(b.node.id));
+
+  let chosen = ranked.slice(0, 3).map((item) => item.node);
+  if (chosen.length === 0) {
+    const frontier = state ? getFrontierNodes(state.mastery) : [];
+    const fallback = frontier[0] ?? KNOWLEDGE_GRAPH[0];
+    chosen = fallback ? [fallback] : [];
+  }
+
+  const citedNodes = chosen.map(cite);
+  const top = chosen[0];
+  const parts: string[] = [];
+
+  if (calculusIntent) {
+    const track = calculusTrackStats(state ?? createInitialState(now));
+    parts.push(
+      `Calculus track: ${track.mastered} of ${track.total} topics mastered (${track.readinessPct}%).`,
+    );
+  }
+
+  if (top && ranked.length > 0) {
+    const names = chosen.map((node) => node.title).join(", ");
+    parts.push(chosen.length > 1 ? `Closest topics: ${names}. ${describeNode(top)}` : describeNode(top));
+  } else if (top) {
+    parts.push(`No graph topic matched that wording. The next open topic is ${describeNode(top)}`);
+  } else {
+    parts.push("The knowledge graph has no topic to cite for that question.");
+  }
+
+  if (top) {
+    const slip = slipsByNode.get(top.id);
+    if (slip) {
+      parts.push(`Open slip: ${toPlainMath(slip.diagnosis)}`);
+    }
+  }
+
+  const reply = toPlainMath(parts.join(" "));
+  const suggestedActions = chosen
+    .slice(0, 3)
+    .map((node) => actionFor(node, state ?? createInitialState(now), slips));
+
+  return {
+    reply,
+    citedNodes,
+    suggestedActions,
+    mode: "deterministic",
+  };
+}

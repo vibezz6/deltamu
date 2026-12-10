@@ -24,12 +24,11 @@ const META: Record<Theme, { label: string; Icon: typeof Sun }> = {
  * pre-paint boot script then re-applies the same choice before first paint, so
  * there is never a light→dark flash.
  *
- * Renders "system" as the visual default until mounted, so the server markup is
- * stable; the stored choice is reconciled on mount (no `prefers-color-scheme`
- * round-trip needed because "system" simply wears no class).
+ * Renders no selection until mounted, so the server markup is stable. The
+ * stored choice (dark, when nothing is saved) is reconciled on mount.
  */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("system");
+  const [theme, setTheme] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
