@@ -12,10 +12,13 @@ import {
 import type { GeneratedProblem } from "./types";
 
 const controlClass =
-  "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+
+const accentControlClass =
+  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--bg)]";
 
 const fieldClass =
-  "mt-1 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+  "mt-1 min-h-11 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
 
 const MAX_TAPE = 12;
 const PLOT_W = 320;
@@ -71,14 +74,14 @@ function formatTick(value: number): string {
 
 function toggleClass(pressed: boolean): string {
   return pressed
-    ? "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--muted)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+    ? "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 function tabClass(selected: boolean): string {
   return selected
-    ? "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "inline-flex shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1 text-xs font-medium text-[var(--muted)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+    ? "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 export function ToolsPad({
@@ -182,7 +185,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
         </label>
       </div>
       <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
-        <button type="button" onClick={evaluate} className={`${controlClass} border-[var(--accent)]`}>
+        <button type="button" onClick={evaluate} className={accentControlClass}>
           Evaluate
         </button>
         <button
@@ -231,7 +234,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
         {rows.map((row) => (
           <li
             key={row.id}
-            className="min-w-0 max-w-full break-all font-mono text-xs text-[var(--ink)]"
+            className="tabular min-w-0 max-w-full break-all font-mono text-xs text-[var(--ink)]"
           >
             {row.expr} = {formatValue(row.value, frac)}
           </li>
@@ -244,7 +247,7 @@ function CalcPane({ onUseAnswer }: { onUseAnswer?: (value: string) => void }) {
           if (!latest) return;
           onUseAnswer?.(formatValue(latest.value, frac));
         }}
-        className={`${controlClass} border-[var(--accent)]`}
+        className={accentControlClass}
       >
         Use as answer
       </button>
@@ -334,14 +337,14 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
               if (!Number.isFinite(raw)) return;
               setTraceX(Math.min(view.xMax, Math.max(view.xMin, raw)));
             }}
-            className="mt-1 block w-full min-w-0 max-w-full"
+            className="block h-10 w-full min-w-0 max-w-full cursor-pointer accent-[var(--accent)]"
           />
         </label>
       </div>
-      <p className="min-w-0 max-w-full break-all font-mono text-xs text-[var(--ink)]">
+      <p className="tabular min-w-0 max-w-full break-all font-mono text-xs text-[var(--ink)]">
         ({formatTick(traced)}, {yText})
       </p>
-      <p className="min-w-0 max-w-full break-all font-mono text-xs text-[var(--muted)]">
+      <p className="tabular min-w-0 max-w-full break-all font-mono text-xs text-[var(--muted)]">
         slope ≈ {slopeText}
       </p>
     </div>
@@ -434,18 +437,22 @@ function Grid({
       {view.xMin <= 0 && view.xMax >= 0 ? (
         <line x1={axisX} y1={0} x2={axisX} y2={PLOT_H} stroke="var(--ink)" strokeWidth="1.25" />
       ) : null}
-      {xTicks.map((tick) => (
-        <text
-          key={`xl${tick}`}
-          x={xToSvg(tick)}
-          y={Math.min(PLOT_H - 4, Math.max(12, axisY - 4))}
-          textAnchor="middle"
-          fill="var(--muted)"
-          fontSize="9"
-        >
-          {formatTick(tick)}
-        </text>
-      ))}
+      {xTicks.map((tick) => {
+        const px = xToSvg(tick);
+        if (px <= 12 || px >= PLOT_W - 12) return null;
+        return (
+          <text
+            key={`xl${tick}`}
+            x={tick === 0 ? px + 5 : px}
+            y={Math.min(PLOT_H - 4, Math.max(12, axisY - 4))}
+            textAnchor={tick === 0 ? "start" : "middle"}
+            fill="var(--muted)"
+            fontSize="9"
+          >
+            {formatTick(tick)}
+          </text>
+        );
+      })}
     </g>
   );
 }

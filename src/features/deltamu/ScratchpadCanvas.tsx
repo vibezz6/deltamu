@@ -180,11 +180,11 @@ function paintCanvas(
 
 function toggleClass(pressed: boolean): string {
   return [
-    "inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border px-2 py-1 text-xs font-medium",
+    "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors",
     "outline-none focus-visible:shadow-[var(--focus-ring)]",
     pressed
       ? "border-[var(--accent)] bg-[var(--bg)] text-[var(--ink)]"
-      : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)]",
+      : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
   ].join(" ");
 }
 
