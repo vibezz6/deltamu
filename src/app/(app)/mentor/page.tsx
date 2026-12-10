@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { MentorClient } from "@/features/deltamu/MentorClient";
 
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function MentorPage() {
-  return <MentorClient />;
+  return (
+    <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
+      <MentorClient />
+    </Suspense>
+  );
 }

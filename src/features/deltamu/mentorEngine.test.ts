@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KNOWLEDGE_GRAPH } from "./graph";
+import { getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { createInitialState } from "./mastery";
 import { answerMentorQuery, generateMentorBriefing, toPlainMath } from "./mentorEngine";
 import { calculusTrackStats } from "./taskFeed";
@@ -144,5 +144,64 @@ describe("answerMentorQuery", () => {
   it("strips unclosed dollar signs from source text", () => {
     expect(toPlainMath("value $10$ and a broken $")).toBe("value 10 and a broken");
     expect(toPlainMath("pairs $y$ and $x$")).not.toContain("$");
+  });
+
+  it("tailors the reply to mentor mode and puts a pinned topic first", () => {
+    const socratic = answerMentorQuery({
+      question: "Explain place value",
+      mentorMode: "socratic",
+      now: NOW,
+    });
+    expect(socratic.mentorMode).toBe("socratic");
+    expect(socratic.citedNodes[0]?.id).toBe("place-value");
+    expect(socratic.reply).toContain("?");
+    expect(socratic.formula).toBe(getNode("place-value")?.formula);
+    expect(socratic.derivationSteps?.length).toBe(3);
+    assertClosed(socratic.reply);
+    for (const step of socratic.derivationSteps ?? []) assertClosed(step);
+
+    const pinned = answerMentorQuery({
+      question: "Explain place value",
+      pinnedNodeId: "quadratic-formula",
+      mentorMode: "walkthrough",
+      now: NOW,
+    });
+    expect(pinned.mentorMode).toBe("walkthrough");
+    expect(pinned.citedNodes[0]?.id).toBe("quadratic-formula");
+    expect(pinned.formula).toContain("sqrt");
+    expect(pinned.reply.toLowerCase()).toContain("walk");
+    assertClosed(pinned.reply);
+    for (const step of pinned.derivationSteps ?? []) assertClosed(step);
+
+    const slipped = createInitialState(NOW);
+    slipped.mistakeHistory = [
+      {
+        patternId: "column",
+        nodeId: "place-value",
+        diagnosis: "The tens digit was read as ones.",
+        count: 1,
+        lastSeenAt: NOW,
+      },
+    ];
+    const diagnosed = answerMentorQuery({
+      question: "What happened?",
+      state: slipped,
+      mentorMode: "diagnose",
+      pinnedNodeId: "place-value",
+      now: NOW,
+    });
+    expect(diagnosed.citedNodes[0]?.id).toBe("place-value");
+    expect(diagnosed.reply).toContain("tens digit");
+    assertClosed(diagnosed.reply);
+
+    const quiz = answerMentorQuery({
+      question: "Quiz me",
+      mentorMode: "quiz",
+      pinnedNodeId: "place-value",
+      now: NOW,
+    });
+    expect(quiz.reply.toLowerCase()).toContain("check");
+    expect(quiz.reply).not.toContain("700");
+    assertClosed(quiz.reply);
   });
 });
