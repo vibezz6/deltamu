@@ -139,12 +139,18 @@ export function TodayFeedClient() {
 
   const missionStage = (
     <>
-      <div className="flex h-[210px] min-h-[210px] min-w-0 items-center gap-3 overflow-hidden border border-[var(--hairline)] bg-[var(--bg)] px-3 sm:gap-5 sm:px-5">
+      <div className="flex min-h-[210px] min-w-0 items-center gap-3 border border-[var(--hairline)] bg-[var(--bg)] px-3 py-6 sm:gap-5 sm:px-5">
         <div className="min-w-0 flex-1">
           {stageNode ? (
-            <div className="min-w-0 overflow-x-auto">
-              <MathText text={stageMath(stageNode)} className="text-lg text-[var(--ink)] sm:text-2xl" />
-            </div>
+            stageNode.formula ? (
+              <div className="min-w-0 overflow-x-auto">
+                <MathText text={stageMath(stageNode)} className="text-lg text-[var(--ink)] sm:text-2xl" />
+              </div>
+            ) : (
+              <div className="max-w-[40ch] text-base leading-relaxed text-[var(--ink)] sm:text-lg">
+                <MathText text={stageMath(stageNode)} />
+              </div>
+            )
           ) : (
             <p className="text-sm text-[var(--muted)]">{featured?.subtitle}</p>
           )}
@@ -257,24 +263,26 @@ export function TodayFeedClient() {
         <section aria-label="Daily math progress" className="os-frame os-frame-focal flex min-w-0 flex-col gap-3 p-4">
           {missionLead}
           {missionStage}
-          {primaryHref ? (
-            <Link href={primaryHref} className="flex min-w-0 flex-col items-start gap-3">
-              <span className="sr-only">{featured?.title ?? "Queue is clear"}</span>
-              {featured ? (
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{featured.badge}</p>
-              ) : null}
-              {repairCopy}
-              <span className={ctaClass}>{repairFirst || !featured ? "Start Next →" : primaryLabel(featured)}</span>
+          <div className="flex flex-wrap items-center gap-3">
+            {primaryHref ? (
+              <Link href={primaryHref} className="inline-flex min-w-0 flex-col items-start gap-3">
+                <span className="sr-only">{featured?.title ?? "Queue is clear"}</span>
+                {featured ? (
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{featured.badge}</p>
+                ) : null}
+                {repairCopy}
+                <span className={ctaClass}>{repairFirst || !featured ? "Start Next →" : primaryLabel(featured)}</span>
+              </Link>
+            ) : (
+              <p className="text-sm text-[var(--muted)]">Nothing is queued.</p>
+            )}
+            <Link
+              href={conceptHref}
+              className="inline-flex min-h-11 w-fit items-center self-end border border-[var(--hairline)] px-4 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              Open Concept Lab
             </Link>
-          ) : (
-            <p className="text-sm text-[var(--muted)]">Nothing is queued.</p>
-          )}
-          <Link
-            href={conceptHref}
-            className="inline-flex min-h-11 w-fit items-center border border-[var(--hairline)] px-4 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            Open Concept Lab
-          </Link>
+          </div>
         </section>
 
         <div className="flex min-w-0 flex-col gap-3">
@@ -306,7 +314,9 @@ export function TodayFeedClient() {
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--cyan)]" aria-hidden />
             </div>
             <p className="mt-2 text-sm font-medium text-[var(--ink)]">{briefing.headline}</p>
-            <p className="mt-1 line-clamp-3 text-[13px] leading-5 text-[var(--muted)]">{briefing.body}</p>
+            <p className="mt-1 line-clamp-3 text-[13px] leading-5 text-[var(--muted)]">
+              <MathText text={briefing.body} />
+            </p>
             <Link
               href="/mentor"
               className="mt-3 inline-flex min-h-10 items-center text-xs font-medium text-[var(--cyan)]"

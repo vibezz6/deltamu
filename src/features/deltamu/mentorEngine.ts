@@ -1,3 +1,4 @@
+import { splitMath } from "@/features/stem/desk/mathText";
 import {
   DOMAIN_LABELS,
   getFrontierNodes,
@@ -77,6 +78,21 @@ const STOP = new Set([
   "from",
 ]);
 
+/**
+ * Keep balanced inline `$...$` for KaTeX. Display math and unmatched `$` drop,
+ * so a card never ships a stray dollar.
+ */
+export function inlineMathCopy(text: string): string {
+  return splitMath(text)
+    .map((part) => {
+      if (part.kind === "math") return part.display ? " " : `$${part.latex}$`;
+      return part.value.replace(/\$/g, "");
+    })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Drop TeX delimiters so mentor copy never ships a raw or unclosed `$`. */
 export function toPlainMath(text: string): string {
   return text
@@ -142,7 +158,9 @@ export function generateMentorBriefing(
     const countLabel = slips.length === 1 ? "an open slip" : `${slips.length} open slips`;
     return {
       headline: "A named slip is still open",
-      body: `${title} still has ${countLabel}. ${toPlainMath(firstSlip.diagnosis)} Repair it before adding a new topic.`,
+      body: inlineMathCopy(
+        `${title} still has ${countLabel}. ${firstSlip.diagnosis} Repair it before adding a new topic.`,
+      ),
       ctaLabel: "Repair the slip",
       ctaHref: `/session/${firstSlip.nodeId}`,
     };
@@ -178,7 +196,7 @@ export function generateMentorBriefing(
   if (next) {
     return {
       headline: `${next.title} is ready`,
-      body: `${DOMAIN_LABELS[next.domain]}, Tier ${next.tier}. ${toPlainMath(next.idea)}`,
+      body: inlineMathCopy(`${DOMAIN_LABELS[next.domain]}, Tier ${next.tier}. ${next.idea}`),
       ctaLabel: "Open lesson",
       ctaHref: `/session/${next.id}`,
     };
@@ -196,7 +214,7 @@ export function generateMentorBriefing(
   const first = KNOWLEDGE_GRAPH[0];
   return {
     headline: "Begin at the foundation",
-    body: first ? toPlainMath(first.idea) : "Start with the first foundations topic.",
+    body: first ? inlineMathCopy(first.idea) : "Start with the first foundations topic.",
     ctaLabel: "Open lesson",
     ctaHref: first ? `/session/${first.id}` : "/today",
   };
