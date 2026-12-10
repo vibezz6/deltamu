@@ -457,7 +457,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
       "Format: inequality",
       "Format: equation",
     ]);
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     for (const node of KNOWLEDGE_GRAPH) {
       for (let s = 1; s <= 25; s++) {
         const p = generateProblem(node.id, s * 1013 + node.id.length * 37);
@@ -496,7 +496,7 @@ describe("DeltaMu Dynamic Problem Generators", () => {
   });
 
   it("gives every node a mentor pattern and a non-colliding slip across 25 seeds", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     for (const node of KNOWLEDGE_GRAPH) {
       for (let s = 1; s <= 25; s++) {
         const p = generateProblem(node.id, s * 1013 + node.id.length * 37);
@@ -572,6 +572,7 @@ const FLAGSHIP_NODES = [
   "eigenvalues-transformations",
   "graphing-lines",
   "graphing-systems",
+  "domain-range-asymptotes",
 ] as const;
 
 const GRAPH_PRESET_PATTERNS = new Set([
@@ -583,6 +584,9 @@ const GRAPH_PRESET_PATTERNS = new Set([
   "exp-solve",
   "exp-solve-shift",
   "quadratic-discriminant",
+  "vertical-asymptote-linear",
+  "horizontal-asymptote-ratio",
+  "rational-vertical-asymptote-factored",
 ]);
 
 const GRAPH_PRESET_SYNTAX = /^[0-9x+\-*/^().\s]+$/;
@@ -779,7 +783,7 @@ function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(pro
 
 describe("mastery difficulty ramps", () => {
   it("keeps an omitted difficulty on the legacy id and body", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     for (const node of KNOWLEDGE_GRAPH) {
       for (let s = 1; s <= 25; s++) {
         const seed = s * 1013 + node.id.length * 37;
@@ -797,7 +801,7 @@ describe("mastery difficulty ramps", () => {
   });
 
   it("keeps a clean non-colliding slip for every node, level, and seed", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     for (const node of KNOWLEDGE_GRAPH) {
       for (const level of [1, 2, 3] as const) {
         for (let s = 1; s <= 25; s++) {
@@ -1769,7 +1773,7 @@ describe("mastery difficulty ramps", () => {
   });
 
   it("emits a non-spoiling graph preset only for allowlisted patterns", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     for (const node of KNOWLEDGE_GRAPH) {
       for (const level of [1, 2, 3] as const) {
         for (let s = 1; s <= 25; s++) {
@@ -2528,7 +2532,7 @@ describe("mastery difficulty ramps", () => {
   });
 
   it("requires a simplified radical on radical-simplify only", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
       for (const level of levels) {
@@ -2649,7 +2653,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires an exact trig value on unit-circle sine and cosine only", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
       for (const level of levels) {
@@ -2738,7 +2742,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires an exact radian on degree-to-radian patterns only", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const radianPatterns = new Set(["straight-angle-radians", "degrees-to-radians", "obtuse-radians"]);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
@@ -2810,7 +2814,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires an evaluated exponent on integer-exponent patterns only", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const exponentPatterns = new Set(["product-of-powers", "exponent-laws", "power-of-a-power"]);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
@@ -2872,7 +2876,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires an evaluated integer on exponentials, logarithms, order of operations, limits, exponents and roots, signed arithmetic, multi-digit arithmetic, percent basics, algebra expressions, derivative applications, factors and multiples, integers, ratios, proportions, linear equations, quadratics, and matrix operations", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const evaluatedIntegerNodes = new Set([
       "exponentials-logarithms",
       "order-of-ops",
@@ -2901,6 +2905,7 @@ describe("mastery difficulty ramps", () => {
       "quadratic-formula",
       "matrix-operations",
       "determinants-inverses",
+      "domain-range-asymptotes",
     ]);
     const mixedIntegerNodes = new Set([
       "derivatives-power-chain",
@@ -4608,7 +4613,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires an evaluated decimal on every decimal-place-ops builder", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const levels = [1, 2, 3, undefined] as const;
     const evaluatedDecimalPatterns = new Set([
       "decimal-add-tenths",
@@ -4642,7 +4647,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!nodesWithEvaluatedDecimal.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(53);
+    expect(otherNodes).toBe(54);
 
     const coreByLevel = new Map<string, Set<string>>();
     for (const level of levels) {
@@ -5075,7 +5080,7 @@ describe("mastery difficulty ramps", () => {
   }, 20_000);
 
   it("requires a factored product on every factoring-quadratics builder", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
       if (node.id === "polynomial-operations") continue;
@@ -5417,7 +5422,7 @@ describe("mastery difficulty ramps", () => {
   }
 
   it("requires standard form on every complex-numbers builder", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(57);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
     const levels = [1, 2, 3, undefined] as const;
     for (const node of KNOWLEDGE_GRAPH) {
       if (node.id === "complex-numbers") continue;
@@ -5818,6 +5823,41 @@ describe("mastery difficulty ramps", () => {
       expect(generateProblem("vectors-polar-intro", seed, 1, "vector-scale").formatConstraint).toBeUndefined();
       expect(generateProblem("vectors-polar-intro", seed, 2, "vector-add").formatConstraint).toBeUndefined();
       expect(generateProblem("eigenvalues-transformations", seed, 2, "diagonal-transform").formatConstraint).toBeUndefined();
+    }
+  }, 20_000);
+
+  it("generates domain-range-asymptotes across all 3 difficulty levels with evaluated-integer grading and graph presets", () => {
+    const specs = [
+      { level: 1 as const, patternId: "vertical-asymptote-linear", hasPreset: true },
+      { level: 2 as const, patternId: "horizontal-asymptote-ratio", hasPreset: true },
+      { level: 2 as const, patternId: "radical-domain-bound", hasPreset: false },
+      { level: 3 as const, patternId: "rational-vertical-asymptote-factored", hasPreset: true },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 10; seed += 1) {
+        const problem = generateProblem("domain-range-asymptotes", seed, spec.level, spec.patternId);
+        const label = `domain-range-asymptotes:${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+        if (spec.hasPreset) expect(problem.graphPreset?.f, label).toMatch(/x/);
+        else expect(problem.graphPreset, label).toBeUndefined();
+        const first = problem.mistakePatterns?.[0];
+        expect(first?.id, label).toBe("expression-left-unevaluated");
+        expect(checkMathAnswer(first?.answer ?? "", problem.answer, problem.acceptableAnswers), label).toBe(true);
+        expect(
+          checkMathAnswer(first?.answer ?? "", problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(false);
+        expect(
+          checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          label,
+        ).toBe(true);
+        const twin = generateFreshTwin(problem, 16000 + seed * 17 + spec.level);
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      }
     }
   }, 20_000);
 

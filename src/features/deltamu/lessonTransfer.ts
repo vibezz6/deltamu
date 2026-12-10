@@ -59,6 +59,7 @@ export const LESSON_TRANSFER_PATTERNS: Record<string, { learn: string; core: str
   "trig-identities-equations": { learn: "tangent-ratio", core: "double-angle-sine" },
   "function-composition-inverses": { learn: "compose-shifts", core: "inverse-evaluate" },
   "vectors-polar-intro": { learn: "vector-scale", core: "vector-length" },
+  "domain-range-asymptotes": { learn: "vertical-asymptote-linear", core: "horizontal-asymptote-ratio" },
   "limits-continuity": { learn: "canceled-limit", core: "limit-polynomial" },
   "derivatives-power-chain": { learn: "power-rule", core: "chain-rule-point" },
   "derivative-applications": { learn: "vertex-x", core: "vertex-max-value" },

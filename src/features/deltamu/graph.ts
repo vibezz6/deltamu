@@ -2221,6 +2221,40 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
       },
     ],
   },
+  {
+    id: "domain-range-asymptotes",
+    title: "Domain, Range & Asymptotes",
+    shortTitle: "Asymptotes",
+    tier: 8,
+    domain: "trig-precalc",
+    targetSeconds: 32,
+    xpValue: 32,
+    prerequisites: ["rational-radical-expressions", "function-composition-inverses"],
+    idea: "A rational function breaks where its denominator hits zero, producing a vertical asymptote unless that factor cancels into a hole. As $x$ grows large, the ratio of leading terms sets the horizontal asymptote, and a square root requires a nonnegative input.",
+    calculusBridge:
+      "Limits at infinity formalize horizontal asymptotes via $\\lim_{x\\to\\infty}\\frac{ax+b}{cx+d}=\\frac{a}{c}$, while vertical asymptotes mark infinite one-sided limits.",
+    formula: "f(x)=\\frac{ax+b}{cx+d}\\implies \\text{VA: } x=-\\frac{d}{c},\\; \\text{HA: } y=\\frac{a}{c}",
+    workedExamples: [
+      {
+        title: "Find a vertical asymptote",
+        prompt: "Find the vertical asymptote of $f(x) = \\dfrac{3}{x - 4}$. Enter the $x$-value where $f$ is undefined.",
+        steps: [
+          "Set the denominator equal to zero: $x - 4 = 0$.",
+          "$x = 4$.",
+        ],
+        answer: "4",
+      },
+      {
+        title: "Find a horizontal asymptote",
+        prompt: "Find the horizontal asymptote of $f(x) = \\dfrac{6x + 5}{2x - 1}$. Enter the $y$-value.",
+        steps: [
+          "The degrees match, so divide the leading coefficients: $\\dfrac{6}{2}$.",
+          "$\\dfrac{6}{2} = 3$, so the horizontal asymptote is $y = 3$.",
+        ],
+        answer: "3",
+      },
+    ],
+  },
 
   // =========================================================================
   // TIER 9 — Calculus
@@ -2233,7 +2267,7 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     domain: "calculus",
     targetSeconds: 34,
     xpValue: 34,
-    prerequisites: ["rational-radical-expressions", "function-composition-inverses"],
+    prerequisites: ["rational-radical-expressions", "function-composition-inverses", "domain-range-asymptotes"],
     idea: "A limit is the height a function approaches as $x$ approaches a point, even when the function itself is undefined there. If a shared factor cancels, the limit equals the simplified value. A function is continuous at that point when the limit equals the function value.",
     formula: "\\lim_{x\\to a}\\frac{x^2-a^2}{x-a}=2a",
     workedExamples: [

@@ -274,16 +274,16 @@ function masterTier(state: DeltaMuState, tier: number, now: number) {
 }
 
 describe("calculusTrackStats", () => {
-  it("counts Tiers 1–9 as 54 topics and leaves Tier 10 out of readiness", () => {
+  it("counts Tiers 1–9 as 55 topics and leaves Tier 10 out of readiness", () => {
     const now = 6_000_000_000;
     const fresh = createInitialState(now);
     expect(CALCULUS_TRACK_TIERS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(KNOWLEDGE_GRAPH.length).toBe(57);
-    expect(getDailyStats(fresh, now).totalNodes).toBe(57);
+    expect(KNOWLEDGE_GRAPH.length).toBe(58);
+    expect(getDailyStats(fresh, now).totalNodes).toBe(58);
 
     const stats = calculusTrackStats(fresh);
-    expect(stats.total).toBe(54);
-    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(54);
+    expect(stats.total).toBe(55);
+    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(55);
     expect(stats.tiers.map((tier) => tier.tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const tier of stats.tiers) {
       expect(tier.title).toBe(TIER_LABELS[tier.tier].title);
@@ -297,7 +297,7 @@ describe("calculusTrackStats", () => {
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 0% · 0 / 54 topics · Next: Tier 1 · Foundations",
+      "0 → Calculus readiness · 0% · 0 / 55 topics · Next: Tier 1 · Foundations",
     );
 
     const tier10Only = createInitialState(now);
@@ -305,7 +305,7 @@ describe("calculusTrackStats", () => {
     const untouched = calculusTrackStats(tier10Only);
     expect(untouched.mastered).toBe(0);
     expect(untouched.readinessPct).toBe(0);
-    expect(untouched.total).toBe(54);
+    expect(untouched.total).toBe(55);
     expect(untouched.bottleneck?.tier).toBe(1);
     expect(idsInTier(10)).toHaveLength(3);
   });
@@ -323,20 +323,20 @@ describe("calculusTrackStats", () => {
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 9% · 5 / 54 topics · Next: Tier 2 · Fractions & Decimals",
+      "0 → Calculus readiness · 9% · 5 / 55 topics · Next: Tier 2 · Fractions & Decimals",
     );
   });
 
-  it("reaches 100% with a clear bottleneck at 54/54, ignoring Tier 10", () => {
+  it("reaches 100% with a clear bottleneck at 55/55, ignoring Tier 10", () => {
     const now = 6_200_000_000;
     const state = createInitialState(now);
     for (const tier of CALCULUS_TRACK_TIERS) masterTier(state, tier, now);
     const stats = calculusTrackStats(state);
-    expect(stats.mastered).toBe(54);
+    expect(stats.mastered).toBe(55);
     expect(stats.readinessPct).toBe(100);
     expect(stats.bottleneck).toBeNull();
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 100% · 54 / 54 topics · Next: Calculus ready",
+      "0 → Calculus readiness · 100% · 55 / 55 topics · Next: Calculus ready",
     );
     expect(KNOWLEDGE_GRAPH.filter((node) => node.tier === 10).every((node) => !state.mastery[node.id])).toBe(
       true,
@@ -388,18 +388,18 @@ describe("pickMixedQuizNodeIds", () => {
     expect(tier1.every((id) => idsInTier(1).includes(id))).toBe(true);
   });
 
-  it("returns five Tier 5 ids and round-robins Tiers 8 and 10 up to five", () => {
+  it("returns five Tier 5 & Tier 8 ids and round-robins Tier 10 up to five", () => {
     const now = 6_400_000_000;
     const state = createInitialState(now);
     const tier5 = idsInTier(5);
     const tier8 = idsInTier(8);
     const tier10 = idsInTier(10);
     expect(tier5.length).toBeGreaterThanOrEqual(5);
-    expect(tier8).toHaveLength(4);
+    expect(tier8).toHaveLength(5);
     expect(tier10).toHaveLength(3);
 
     expect(pickMixedQuizNodeIds(state, 5, 5, now)).toEqual(tier5.slice(0, 5));
-    expect(pickMixedQuizNodeIds(state, 5, 8, now)).toEqual([...tier8, tier8[0]]);
+    expect(pickMixedQuizNodeIds(state, 5, 8, now)).toEqual(tier8);
     expect(pickMixedQuizNodeIds(state, 5, 10, now)).toEqual([...tier10, tier10[0], tier10[1]]);
 
     for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
