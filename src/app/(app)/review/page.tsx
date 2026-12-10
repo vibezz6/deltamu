@@ -23,7 +23,7 @@ export const metadata: Metadata = {
  */
 export default function ReviewPage() {
   return (
-    <div className="mx-auto max-w-[40rem]">
+    <div className="w-full">
       <ReviewQueueClient />
       <Suspense fallback={null}>
         <LegacyReviewSection />

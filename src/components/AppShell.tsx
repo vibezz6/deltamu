@@ -66,9 +66,14 @@ function AppShellInner({
   const pathname = usePathname() ?? "";
   const deltaMu = useOptionalDeltaMuContext();
   const [view, setView] = useState<string | null>(null);
+  const ready = deltaMu?.ready ?? false;
   const profile = useMemo(
-    () => computeOperativeProfile(deltaMu?.state ?? createInitialState()),
-    [deltaMu?.state],
+    () =>
+      computeOperativeProfile(
+        deltaMu?.state ?? createInitialState(0),
+        ready ? Date.now() : 0,
+      ),
+    [deltaMu?.state, ready],
   );
 
   const onSignOut = () => {

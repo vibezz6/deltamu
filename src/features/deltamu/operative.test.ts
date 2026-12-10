@@ -168,6 +168,27 @@ describe("computeOperativeProfile", () => {
     expect(open.badges.find((badge) => badge.id === "slip-free")?.earned).toBe(false);
   });
 
+  it("uses UTC day keys and an empty orbit when the clock is still zero", () => {
+    const utcNoon = Date.UTC(2026, 11, 10, 12, 0, 0);
+    const profile = computeOperativeProfile(createInitialState(utcNoon), utcNoon);
+    expect(profile.orbitPulse14d).toHaveLength(14);
+    expect(profile.orbitPulse14d[13]).toMatchObject({
+      dateKey: "2026-12-10",
+      label: "Thu",
+    });
+    expect(profile.orbitPulse14d[0]?.dateKey).toBe("2026-11-27");
+
+    const pending = computeOperativeProfile(createInitialState(0), 0);
+    expect(pending.orbitPulse14d).toHaveLength(14);
+    expect(
+      pending.orbitPulse14d.every(
+        (day) => day.dateKey === "" && day.label === "" && day.xp === 0 && day.intensity === 0,
+      ),
+    ).toBe(true);
+    expect(pending.level).toBe(1);
+    expect(pending.dueReviewCount).toBe(0);
+  });
+
   it("marks a partially mastered later tier active without unlocking empty tiers behind it", () => {
     const state = createInitialState(NOW);
     const tierFive = KNOWLEDGE_GRAPH.filter((node) => node.tier === 5);

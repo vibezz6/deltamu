@@ -69,7 +69,7 @@ export function KnowledgeMapClient() {
   const [edges, setEdges] = useState<EdgeCoord[]>([]);
   const [svgSize, setSvgSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
-  const now = Date.now();
+  const now = ready ? Date.now() : 0;
 
   const focusId = hoveredId ?? selectedId;
 
@@ -101,7 +101,6 @@ export function KnowledgeMapClient() {
   const frontier = useMemo(() => getFrontierNodes(state.mastery), [state.mastery]);
 
   const vaultStats = useMemo(() => {
-    const now = Date.now();
     const mastered = KNOWLEDGE_GRAPH.filter((node) => statusMap.get(node.id) === "mastered");
     const retention =
       mastered.length === 0
@@ -127,7 +126,7 @@ export function KnowledgeMapClient() {
       };
     });
     return { masteredCount: mastered.length, retention, branches };
-  }, [state.mastery, statusMap]);
+  }, [now, state.mastery, statusMap]);
 
   const matchesFilter = (node: KnowledgeNode): boolean => {
     if (tierFilter !== "all" && node.tier !== tierFilter) return false;
@@ -619,6 +618,28 @@ export function KnowledgeMapClient() {
         </div>
       </section>
 
+      {view === "universe" ? (
+        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <UniverseAtlas
+            nodes={KNOWLEDGE_GRAPH}
+            statusMap={statusMap}
+            dueSet={dueSet}
+            selectedId={selectedId}
+            onSelect={selectAtlasNode}
+            onJumpTier={(tier) => {
+              setTierFilter(tier);
+              if (tier === 10) setBonusOpen(true);
+            }}
+          />
+          <aside
+            aria-label="Selected topic details"
+            className="os-frame hidden min-w-0 p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          >
+            {renderInspectorBody(false)}
+          </aside>
+        </div>
+      ) : null}
+
       <section
         aria-label="Active mathematical frontier"
         className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-5"
@@ -906,20 +927,6 @@ export function KnowledgeMapClient() {
         </span>
       </div>
 
-      {view === "universe" ? (
-        <UniverseAtlas
-          nodes={KNOWLEDGE_GRAPH}
-          statusMap={statusMap}
-          dueSet={dueSet}
-          selectedId={selectedId}
-          onSelect={selectAtlasNode}
-          onJumpTier={(tier) => {
-            setTierFilter(tier);
-            if (tier === 10) setBonusOpen(true);
-          }}
-        />
-      ) : null}
-
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         {/* Tiered DAG Canvas */}
         <div
@@ -1189,13 +1196,14 @@ export function KnowledgeMapClient() {
           })}
         </div>
 
-        {/* Desktop Sticky Node Inspector */}
-        <aside
-          aria-label="Selected topic details"
-          className="os-frame hidden min-w-0 p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
-        >
-          {renderInspectorBody(false)}
-        </aside>
+        {view === "tree" ? (
+          <aside
+            aria-label="Selected topic details"
+            className="os-frame hidden min-w-0 p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          >
+            {renderInspectorBody(false)}
+          </aside>
+        ) : null}
       </div>
 
       {/* Mobile / Tablet Slide-Up Inspector Sheet */}

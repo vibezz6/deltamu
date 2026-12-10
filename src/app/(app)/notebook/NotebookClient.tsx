@@ -93,7 +93,7 @@ export function NotebookClient() {
 
   if (!ready) {
     return (
-      <div className="max-w-3xl" aria-busy="true">
+      <div className="w-full" aria-busy="true">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
           07 // Mathematical Codex
         </p>
@@ -106,7 +106,7 @@ export function NotebookClient() {
   }
 
   return (
-    <div className="max-w-3xl min-w-0">
+    <div className="min-w-0 w-full">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--cyan)]">

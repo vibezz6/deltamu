@@ -26,6 +26,7 @@ export function CharacterClient() {
   const local = useDeltaMuState();
   const source = context ?? local;
   const { state, ready } = source;
+  const now = ready ? Date.now() : 0;
   const [telemetry, setTelemetry] = useState<"cloud" | "local">("local");
 
   useEffect(() => {
@@ -48,8 +49,8 @@ export function CharacterClient() {
     return <div className="min-h-[50vh]" aria-busy="true" />;
   }
 
-  const profile = computeOperativeProfile(state);
-  const briefing = generateMentorBriefing(state);
+  const profile = computeOperativeProfile(state, now);
+  const briefing = generateMentorBriefing(state, now);
 
   return (
     <div className="os-grid min-w-0 space-y-6">
