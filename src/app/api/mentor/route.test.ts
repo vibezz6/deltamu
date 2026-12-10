@@ -102,4 +102,34 @@ describe("POST /api/mentor", () => {
     expect(rejected.mode).toBe("deterministic");
     expect(rejected.reply.includes("$")).toBe(false);
   });
+
+  it("accepts mentorMode and pinnedNodeId without putting dollars in the reply", async () => {
+    const response = await post({
+      question: "Explain place value",
+      mentorMode: "quiz",
+      pinnedNodeId: "quadratic-formula",
+    });
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.ok).toBe(true);
+    expect(body.mode).toBe("deterministic");
+    expect(body.mentorMode).toBe("quiz");
+    expect(body.citedNodes[0]?.id).toBe("quadratic-formula");
+    expect(typeof body.formula).toBe("string");
+    expect(body.formula.includes("$")).toBe(false);
+    expect(Array.isArray(body.derivationSteps)).toBe(true);
+    expect(body.reply.includes("$")).toBe(false);
+    for (const step of body.derivationSteps as string[]) {
+      expect(step.includes("$")).toBe(false);
+    }
+
+    const ignored = await (await post({
+      question: "Explain place value",
+      mentorMode: "freeform",
+      pinnedNodeId: "not-a-node",
+    })).json();
+    expect(ignored.citedNodes[0]?.id).toBe("place-value");
+    expect(ignored.mentorMode).toBeUndefined();
+    expect(ignored.reply.includes("$")).toBe(false);
+  });
 });

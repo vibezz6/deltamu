@@ -17,10 +17,14 @@ export interface MentorBriefing {
   ctaHref: string;
 }
 
+export type MentorStyleMode = "socratic" | "walkthrough" | "diagnose" | "quiz";
+
 export interface MentorQueryInput {
   question: string;
   state?: DeltaMuState;
   now?: number;
+  mentorMode?: MentorStyleMode;
+  pinnedNodeId?: string;
 }
 
 export interface MentorCitedNode {
@@ -39,6 +43,44 @@ export interface MentorQueryResult {
   citedNodes: MentorCitedNode[];
   suggestedActions: MentorSuggestedAction[];
   mode: "deterministic";
+  /** Raw KaTeX (no dollar delimiters) for the display well. Null when the topic has none. */
+  formula?: string | null;
+  /** Plain derivation lines. Dollar signs are stripped so a card never shows a raw `$`. */
+  derivationSteps?: string[];
+  mentorMode?: MentorStyleMode;
+}
+
+const MENTOR_MODES = new Set<MentorStyleMode>(["socratic", "walkthrough", "diagnose", "quiz"]);
+
+export function parseMentorMode(value: unknown): MentorStyleMode | undefined {
+  return typeof value === "string" && MENTOR_MODES.has(value as MentorStyleMode)
+    ? (value as MentorStyleMode)
+    : undefined;
+}
+
+const READABLE_TOKENS: Record<string, string> = {
+  "\\times": "×",
+  "\\cdot": "·",
+  "\\pm": "±",
+  "\\neq": "≠",
+  "\\leq": "≤",
+  "\\geq": "≥",
+  "\\le": "≤",
+  "\\ge": "≥",
+  "\\sqrt": "√",
+};
+
+/** Turn a worked-example line into journal text with no TeX delimiters. */
+export function readableMath(text: string): string {
+  const withoutDisplay = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, latex: string) => ` ${latex} `);
+  const inlined = withoutDisplay.replace(/\$([^$]+)\$/g, (_, latex: string) => ` ${latex} `);
+  return inlined
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\(?:leq|geq|times|cdot|neq|sqrt|pm|le|ge)(?![a-zA-Z])/g, (token) => READABLE_TOKENS[token] ?? "")
+    .replace(/\\[a-zA-Z]+/g, "")
+    .replace(/[{}$]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export const MENTOR_QUESTION_MAX = 1000;
@@ -144,6 +186,48 @@ function describeNode(node: KnowledgeNode): string {
     ? ` One worked example is "${toPlainMath(example.title)}": ${toPlainMath(example.prompt)}`
     : "";
   return `${node.title} (Tier ${node.tier}, ${DOMAIN_LABELS[node.domain]}). ${toPlainMath(node.idea)}${exampleBit}`;
+}
+
+function derivationFor(node: KnowledgeNode | undefined): string[] {
+  const steps = node?.workedExamples[0]?.steps ?? [];
+  return steps
+    .map((step) => readableMath(step))
+    .filter((step) => step.length > 0)
+    .slice(0, 3);
+}
+
+function styledReply(
+  mentorMode: MentorStyleMode,
+  top: KnowledgeNode | undefined,
+  slipsByNode: Map<string, MistakeSlip>,
+): string {
+  const title = top?.title ?? "this topic";
+  const idea = top ? readableMath(top.idea) : "";
+  const steps = derivationFor(top);
+  if (mentorMode === "socratic") {
+    return toPlainMath(
+      `What is ${title} really saying before any calculation? ${idea} Which phrase in that idea does the real work?`,
+    );
+  }
+  if (mentorMode === "walkthrough") {
+    const sequence = steps.length > 0 ? steps.join(" Then ") : idea;
+    return toPlainMath(`Walk ${title} in order. ${sequence}`);
+  }
+  if (mentorMode === "diagnose") {
+    const slip = top ? slipsByNode.get(top.id) : undefined;
+    if (slip && top) {
+      return toPlainMath(
+        `Open slip on ${top.title}: ${slip.diagnosis} Repair that pattern, then try a fresh variation.`,
+      );
+    }
+    return toPlainMath(
+      `No open slip is logged on ${title}. Pressure-test this idea: ${idea || "pick the frontier topic and name the first move."}`,
+    );
+  }
+  const prompt = top?.workedExamples[0]?.prompt;
+  return toPlainMath(
+    `Check question on ${title}: ${prompt ? readableMath(prompt) : idea} Work it, then ask for the walkthrough.`,
+  );
 }
 
 export function generateMentorBriefing(
@@ -270,8 +354,14 @@ export function answerMentorQuery(input: MentorQueryInput): MentorQueryResult {
     chosen = fallback ? [fallback] : [];
   }
 
+  const pinned = input.pinnedNodeId ? getNode(input.pinnedNodeId) : undefined;
+  if (pinned) {
+    chosen = [pinned, ...chosen.filter((node) => node.id !== pinned.id)].slice(0, 3);
+  }
+
   const citedNodes = chosen.map(cite);
   const top = chosen[0];
+  const mentorMode = parseMentorMode(input.mentorMode);
   const parts: string[] = [];
 
   if (calculusIntent) {
@@ -281,16 +371,20 @@ export function answerMentorQuery(input: MentorQueryInput): MentorQueryResult {
     );
   }
 
-  if (top && ranked.length > 0) {
+  if (mentorMode) {
+    parts.push(styledReply(mentorMode, top, slipsByNode));
+  } else if (top && ranked.length > 0 && !pinned) {
     const names = chosen.map((node) => node.title).join(", ");
     parts.push(chosen.length > 1 ? `Closest topics: ${names}. ${describeNode(top)}` : describeNode(top));
+  } else if (top && pinned) {
+    parts.push(describeNode(top));
   } else if (top) {
     parts.push(`No graph topic matched that wording. The next open topic is ${describeNode(top)}`);
   } else {
     parts.push("The knowledge graph has no topic to cite for that question.");
   }
 
-  if (top) {
+  if (top && !mentorMode) {
     const slip = slipsByNode.get(top.id);
     if (slip) {
       parts.push(`Open slip: ${toPlainMath(slip.diagnosis)}`);
@@ -307,5 +401,8 @@ export function answerMentorQuery(input: MentorQueryInput): MentorQueryResult {
     citedNodes,
     suggestedActions,
     mode: "deterministic",
+    formula: top?.formula ?? null,
+    derivationSteps: derivationFor(top),
+    ...(mentorMode ? { mentorMode } : {}),
   };
 }

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import {
   answerMentorQuery,
   MENTOR_QUESTION_MAX,
+  parseMentorMode,
   type MentorQueryResult,
+  type MentorStyleMode,
 } from "@/features/deltamu/mentorEngine";
 import { createInitialState } from "@/features/deltamu/mastery";
 import { parseDeltaMuBackupJson } from "@/features/deltamu/storage";
@@ -46,9 +48,28 @@ function safeEnhancement(text: string): string | null {
   return reply;
 }
 
+function gatewaySystemPrompt(mentorMode?: MentorStyleMode): string {
+  const guard =
+    "Do not add facts, node ids, or formulas that are not in the source. Do not use dollar signs or TeX. Stay under 120 words.";
+  if (mentorMode === "socratic") {
+    return `You are DeltaMu's math mentor in Socratic mode. Rewrite the grounded reply as one calm question that points at the idea without giving the final answer. ${guard}`;
+  }
+  if (mentorMode === "walkthrough") {
+    return `You are DeltaMu's math mentor in walkthrough mode. Rewrite the grounded reply as a short ordered sequence of moves. ${guard}`;
+  }
+  if (mentorMode === "diagnose") {
+    return `You are DeltaMu's math mentor in diagnosis mode. Rewrite the grounded reply so it names the slip and the repair. ${guard}`;
+  }
+  if (mentorMode === "quiz") {
+    return `You are DeltaMu's math mentor in quiz mode. Rewrite the grounded reply as one check question and do not reveal the answer. ${guard}`;
+  }
+  return `You are DeltaMu's math mentor. Rewrite the grounded reply in a calm, short voice. ${guard}`;
+}
+
 async function maybeEnhance(
   result: MentorQueryResult,
   question: string,
+  mentorMode?: MentorStyleMode,
 ): Promise<MentorResponse> {
   const key = process.env.AI_GATEWAY_API_KEY;
   if (!key) return result;
@@ -68,13 +89,13 @@ async function maybeEnhance(
         messages: [
           {
             role: "system",
-            content:
-              "You are DeltaMu's math mentor. Rewrite the grounded reply in a calm, short voice. Do not add facts, node ids, or formulas that are not in the source. Do not use dollar signs or TeX. Stay under 120 words.",
+            content: gatewaySystemPrompt(mentorMode),
           },
           {
             role: "user",
             content: JSON.stringify({
               question,
+              mentorMode: mentorMode ?? "default",
               reply: result.reply,
               citedNodes: result.citedNodes,
             }),
@@ -111,8 +132,11 @@ export async function POST(request: Request) {
   }
 
   const question = rawQuestion.trim().slice(0, MENTOR_QUESTION_MAX);
-  const state = readState((body as { state?: unknown }).state);
-  const deterministic = answerMentorQuery({ question, state });
-  const result = await maybeEnhance(deterministic, question);
+  const record = body as { state?: unknown; mentorMode?: unknown; pinnedNodeId?: unknown };
+  const state = readState(record.state);
+  const mentorMode = parseMentorMode(record.mentorMode);
+  const pinnedNodeId = typeof record.pinnedNodeId === "string" ? record.pinnedNodeId : undefined;
+  const deterministic = answerMentorQuery({ question, state, mentorMode, pinnedNodeId });
+  const result = await maybeEnhance(deterministic, question, mentorMode);
   return NextResponse.json({ ok: true, ...result });
 }

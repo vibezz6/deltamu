@@ -1,41 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { MathText } from "@/features/stem/desk/StemMath";
-import { getFrontierNodes, getNode } from "./graph";
+import { saveNote } from "@/features/prep/study";
+import {
+  getFrontierNodes,
+  getNode,
+  getNodeStatus,
+  KNOWLEDGE_GRAPH,
+} from "./graph";
 import {
   generateMentorBriefing,
+  inlineMathCopy,
+  readableMath,
   toPlainMath,
   type MentorCitedNode,
+  type MentorStyleMode,
   type MentorSuggestedAction,
 } from "./mentorEngine";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { activeMistakeSlips } from "./storage";
-import type { DeltaMuState } from "./types";
+import type { DeltaMuState, KnowledgeNode } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
 const THREAD_KEY = "deltamu.mentor.thread.v1";
 
-const QUICK_PROMPTS = [
-  "Diagnose my weak spots",
-  "Explain my next frontier topic",
-  "Fastest path to Calculus I",
-  "Worked example for Point-Slope",
-] as const;
+const MODES: { id: MentorStyleMode; label: string }[] = [
+  { id: "socratic", label: "Socratic Hint" },
+  { id: "walkthrough", label: "Step-by-Step Walkthrough" },
+  { id: "diagnose", label: "Diagnose My Slip" },
+  { id: "quiz", label: "Quiz Me" },
+];
 
-const TAP =
-  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--bg)] px-3 text-left text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+const MODE_LABEL: Record<MentorStyleMode, string> = {
+  socratic: "Socratic Hint",
+  walkthrough: "Step-by-Step Walkthrough",
+  diagnose: "Diagnose My Slip",
+  quiz: "Quiz Me",
+};
 
 interface ThreadCitedNode extends MentorCitedNode {
   formula: string | null;
 }
 
 interface ThreadMessage {
+  id: string;
   role: "user" | "mentor";
   text: string;
   citedNodes?: ThreadCitedNode[];
   suggestedActions?: MentorSuggestedAction[];
+  formula?: string | null;
+  formulaLabel?: string | null;
+  derivationSteps?: string[];
+  mentorMode?: MentorStyleMode;
 }
 
 function mentorContext(state: DeltaMuState) {
@@ -66,7 +85,10 @@ function readThread(): ThreadMessage[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isThreadMessage);
+    return parsed.filter(isThreadMessage).map((message, index) => ({
+      ...message,
+      id: message.id || `restored-${index}`,
+    }));
   } catch {
     return [];
   }
@@ -78,16 +100,126 @@ function isThreadMessage(value: unknown): value is ThreadMessage {
   return (message.role === "user" || message.role === "mentor") && typeof message.text === "string";
 }
 
+function chipsFor(mode: MentorStyleMode, title: string): string[] {
+  const topic = title || "this topic";
+  if (mode === "walkthrough") {
+    return [`Walk through ${topic}`, `Show each move in ${topic}`, `Connect ${topic} to its prerequisite`];
+  }
+  if (mode === "diagnose") {
+    return [`Diagnose my slip on ${topic}`, `What did I confuse in ${topic}?`, `How do I repair ${topic}?`];
+  }
+  if (mode === "quiz") {
+    return [`Quiz me on ${topic}`, `One check question for ${topic}`, `A fresh variation of ${topic}`];
+  }
+  return [`Why does ${topic} work?`, `What should I notice first in ${topic}?`, `One guiding question on ${topic}`];
+}
+
+function formulaCards(node: KnowledgeNode | undefined): { id: string; label: string; formula: string }[] {
+  if (!node) return [];
+  const cards: { id: string; label: string; formula: string }[] = [];
+  if (node.formula) cards.push({ id: node.id, label: node.shortTitle, formula: node.formula });
+  for (const prerequisiteId of node.prerequisites) {
+    const prerequisite = getNode(prerequisiteId);
+    if (!prerequisite?.formula) continue;
+    cards.push({ id: prerequisite.id, label: prerequisite.shortTitle, formula: prerequisite.formula });
+  }
+  return cards;
+}
+
+function displaySteps(message: ThreadMessage): string[] {
+  const citedId = message.citedNodes?.[0]?.id;
+  const fromGraph = citedId ? getNode(citedId)?.workedExamples[0]?.steps.slice(0, 3) : undefined;
+  if (fromGraph && fromGraph.length > 0) return [...fromGraph];
+  return message.derivationSteps ?? [];
+}
+
+function codexText(text: string, steps: string[] | undefined): string {
+  const parts = [readableMath(text)];
+  if (steps && steps.length > 0) {
+    parts.push(steps.map((step, index) => `${index + 1}. ${readableMath(step)}`).join("\n"));
+  }
+  return parts.filter((part) => part.length > 0).join("\n\n");
+}
+
+function DerivationStrip({ steps }: { steps: string[] }) {
+  if (steps.length === 0) return null;
+  return (
+    <div className="mt-3 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
+      <p className="min-w-0 text-sm leading-6 break-words text-[var(--ink)]">
+        {steps.map((step, index) => (
+          <span key={`${index}-${step.slice(0, 24)}`}>
+            <span className="font-mono text-[var(--cyan)]">{index + 1}.</span>{" "}
+            <MathText text={inlineMathCopy(step)} />
+            {index < steps.length - 1 ? <span className="text-[var(--muted)]"> → </span> : null}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+function FormulaWell({ formula, label }: { formula: string; label: string }) {
+  return (
+    <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3">
+      <div className="min-w-0">
+        <MathText text={`$$${formula}$$`} />
+      </div>
+      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</span>
+    </div>
+  );
+}
+
+function CodexSave({
+  saved,
+  text,
+  topicId,
+  onSave,
+}: {
+  saved: boolean;
+  text: string;
+  topicId: string | null;
+  onSave: () => void;
+}) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        aria-pressed={saved}
+        className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+        onClick={() => {
+          if (saved) return;
+          const body = text.trim();
+          if (!body) return;
+          saveNote(body, null, topicId);
+          onSave();
+        }}
+      >
+        {saved ? "Saved to Codex" : "★ Save to Codex"}
+      </button>
+      {saved ? (
+        <Link href="/notebook" className="font-mono text-[11px] text-[var(--accent)] underline underline-offset-2">
+          Field Journal
+        </Link>
+      ) : null}
+    </span>
+  );
+}
+
 export function MentorClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
   const { state, ready } = context ?? local;
+  const topicQuery = useSearchParams().get("topic");
   const now = ready ? Date.now() : 0;
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [mentorMode, setMentorMode] = useState<MentorStyleMode>("socratic");
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [topicQueryText, setTopicQueryText] = useState("");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => {
     setMessages(readThread());
@@ -95,25 +227,41 @@ export function MentorClient() {
   }, []);
 
   useEffect(() => {
+    if (!topicQuery) return;
+    const node = getNode(topicQuery);
+    if (node) setPinnedId(node.id);
+  }, [topicQuery]);
+
+  useEffect(() => {
     if (!hydrated) return;
     sessionStorage.setItem(THREAD_KEY, JSON.stringify(messages));
   }, [hydrated, messages]);
 
-  if (!ready) {
-    return <div className="min-h-[50vh]" aria-busy="true" />;
-  }
+  const slips = useMemo(() => (ready ? activeMistakeSlips(state) : []), [ready, state]);
+  const frontier = ready ? getFrontierNodes(state.mastery) : [];
+  const pinned = pinnedId ? getNode(pinnedId) : undefined;
+  const focusNode = pinned ?? frontier[0] ?? KNOWLEDGE_GRAPH[0];
+  const briefing = ready ? generateMentorBriefing(state, now) : null;
+  const welcomeSteps = focusNode?.workedExamples[0]?.steps.slice(0, 3) ?? [];
+  const repairIds = useMemo(() => new Set(slips.map((slip) => slip.nodeId)), [slips]);
 
-  const briefing = generateMentorBriefing(state, now);
-  const slips = activeMistakeSlips(state);
-  const frontier = getFrontierNodes(state.mastery).slice(0, 5);
+  const filteredTopics = useMemo(() => {
+    const needle = topicQueryText.trim().toLowerCase();
+    if (!needle) return KNOWLEDGE_GRAPH;
+    return KNOWLEDGE_GRAPH.filter((node) => {
+      const haystack = `${node.title} ${node.shortTitle} ${node.id}`.toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [topicQueryText]);
 
-  async function transmit(text: string) {
+  async function transmit(text: string, mode: MentorStyleMode = mentorMode, pinId: string | null = pinnedId) {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
     setQuestion("");
     setError("");
     setPending(true);
-    setMessages((current) => [...current, { role: "user", text: toPlainMath(trimmed) }]);
+    const userId = `user-${Date.now()}`;
+    setMessages((current) => [...current, { id: userId, role: "user", text: toPlainMath(trimmed) }]);
     try {
       const response = await fetch("/api/mentor", {
         method: "POST",
@@ -121,6 +269,8 @@ export function MentorClient() {
         body: JSON.stringify({
           question: trimmed,
           state,
+          mentorMode: mode,
+          ...(pinId ? { pinnedNodeId: pinId } : {}),
           ...mentorContext(state),
         }),
       });
@@ -128,6 +278,9 @@ export function MentorClient() {
         ok?: boolean;
         error?: string;
         reply?: string;
+        formula?: string | null;
+        derivationSteps?: unknown;
+        mentorMode?: MentorStyleMode;
         citedNodes?: MentorCitedNode[];
         suggestedActions?: MentorSuggestedAction[];
       };
@@ -138,12 +291,27 @@ export function MentorClient() {
         ...node,
         formula: getNode(node.id)?.formula ?? null,
       }));
+      const top = citedNodes[0] ? getNode(citedNodes[0].id) : undefined;
+      const formula =
+        typeof body.formula === "string" && body.formula.length > 0 && !body.formula.includes("$")
+          ? body.formula
+          : top?.formula && !top.formula.includes("$")
+            ? top.formula
+            : null;
+      const derivationSteps = Array.isArray(body.derivationSteps)
+        ? body.derivationSteps.filter((step): step is string => typeof step === "string").map((step) => readableMath(step))
+        : [];
       setMessages((current) => [
         ...current,
         {
+          id: `mentor-${Date.now()}`,
           role: "mentor",
           text: toPlainMath(body.reply ?? ""),
           citedNodes,
+          formula,
+          formulaLabel: top?.shortTitle ?? "Core formula",
+          derivationSteps,
+          mentorMode: body.mentorMode ?? mode,
           suggestedActions: (body.suggestedActions ?? []).map((action) => ({
             label: toPlainMath(action.label),
             href: action.href,
@@ -158,99 +326,200 @@ export function MentorClient() {
     }
   }
 
-  return (
-    <div className="min-w-0 space-y-4">
-      <section className="os-frame os-frame-focal p-4 sm:p-5" aria-label="AI Mentor briefing">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-          AI MENTOR // BRIEFING
-        </p>
-        <h1 className="mt-2 font-display text-xl text-[var(--ink)]">{toPlainMath(briefing.headline)}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-[var(--muted)]">
-          <MathText text={toPlainMath(briefing.body)} />
-        </p>
-        <Link href={briefing.ctaHref} className={`${TAP} mt-3`}>
-          {toPlainMath(briefing.ctaLabel)}
-        </Link>
-      </section>
+  if (!ready || !briefing) {
+    return <div className="min-h-[50vh]" aria-busy="true" />;
+  }
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <section className="os-frame min-w-0 p-4 sm:p-5" aria-label="Research console">
-          <div className="flex flex-wrap gap-2">
-            {QUICK_PROMPTS.map((prompt) => (
+  const latestSlip = slips[0];
+  const slipNode = latestSlip ? getNode(latestSlip.nodeId) : undefined;
+  const activeFrontier = frontier[0];
+  const promptChips = chipsFor(mentorMode, focusNode?.title ?? "");
+  const referenceNode = focusNode;
+  const references = formulaCards(referenceNode);
+  const welcomeFormula = focusNode?.formula && !focusNode.formula.includes("$") ? focusNode.formula : null;
+  const welcomeNote = codexText(
+    `${briefing.headline}. ${briefing.body}`,
+    welcomeSteps.map((step) => readableMath(step)),
+  );
+
+  return (
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+      <section
+        className="flex min-h-[70vh] min-w-0 flex-col border border-[var(--hairline)] bg-[var(--surface)]"
+        aria-label="Research thread"
+      >
+        <div
+          role="tablist"
+          aria-label="Mentor mode"
+          className="flex shrink-0 flex-wrap items-end gap-x-1 border-b border-[var(--hairline)] px-3"
+        >
+          {MODES.map((mode) => {
+            const selected = mentorMode === mode.id;
+            return (
               <button
-                key={prompt}
+                key={mode.id}
                 type="button"
-                className={TAP}
+                role="tab"
+                aria-selected={selected}
+                className={
+                  selected
+                    ? "inline-flex min-h-11 items-center border-b-2 border-[var(--cyan)] px-2.5 text-left text-xs font-medium text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                    : "inline-flex min-h-11 items-center border-b-2 border-transparent px-2.5 text-left text-xs font-medium text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                }
+                onClick={() => setMentorMode(mode.id)}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="mb-1 ml-auto inline-flex min-h-11 items-center px-2 text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => {
+              setMessages([]);
+              setError("");
+            }}
+          >
+            Clear thread
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6" aria-live="polite">
+          <article className="min-w-0 max-w-[40rem] space-y-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+              Δμ Mentor · {activeFrontier ? "Frontier briefing" : "Day 1 briefing"}
+            </p>
+            <h1 className="font-display text-xl text-[var(--ink)]">{toPlainMath(briefing.headline)}</h1>
+            <p className="text-sm leading-relaxed text-[var(--ink)]">
+              <MathText text={inlineMathCopy(briefing.body)} />
+            </p>
+            {focusNode ? (
+              <p className="text-sm leading-relaxed text-[var(--muted)]">
+                <MathText text={inlineMathCopy(focusNode.idea)} />
+              </p>
+            ) : null}
+            {welcomeFormula ? <FormulaWell formula={welcomeFormula} label={focusNode?.shortTitle ?? "Core formula"} /> : null}
+            <DerivationStrip steps={welcomeSteps} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link href={briefing.ctaHref} className="text-sm text-[var(--accent)] underline underline-offset-2">
+                {toPlainMath(briefing.ctaLabel)}
+              </Link>
+              <CodexSave
+                saved={savedIds.includes("briefing")}
+                text={welcomeNote}
+                topicId={focusNode?.id ?? null}
+                onSave={() => setSavedIds((current) => [...current, "briefing"])}
+              />
+            </div>
+          </article>
+
+          {messages.map((message) =>
+            message.role === "user" ? (
+              <article
+                key={message.id}
+                className="ml-auto min-w-0 max-w-[78%] border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3"
+              >
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Operative</p>
+                <p className="mt-2 text-sm break-words text-[var(--ink)]">
+                  <MathText text={toPlainMath(message.text)} />
+                </p>
+              </article>
+            ) : (
+              <article key={message.id} className="min-w-0 max-w-[40rem] space-y-3">
+                <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+                  Δμ Mentor
+                  {message.mentorMode ? ` · ${MODE_LABEL[message.mentorMode]}` : ""}
+                </p>
+                <p className="text-sm leading-relaxed break-words text-[var(--ink)]">
+                  <MathText text={inlineMathCopy(message.text)} />
+                </p>
+                {message.formula ? (
+                  <FormulaWell formula={message.formula} label={message.formulaLabel ?? "Core formula"} />
+                ) : null}
+                <DerivationStrip steps={displaySteps(message)} />
+                {message.citedNodes && message.citedNodes.length > 0 ? (
+                  <div className="flex flex-wrap gap-x-4 gap-y-2">
+                    {message.citedNodes.map((node) => {
+                      const shortTitle = getNode(node.id)?.shortTitle ?? node.title;
+                      return (
+                        <span key={node.id} className="inline-flex flex-wrap gap-x-4 gap-y-1">
+                          <Link
+                            href={`/session/${node.id}`}
+                            className="text-xs text-[var(--accent)] underline underline-offset-2"
+                          >
+                            ↗ {shortTitle} · Study Studio
+                          </Link>
+                          <Link
+                            href="/map?view=universe"
+                            className="text-xs text-[var(--accent)] underline underline-offset-2"
+                          >
+                            ↗ View on Universe
+                          </Link>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                {message.suggestedActions && message.suggestedActions.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {message.suggestedActions.map((action) => (
+                      <Link
+                        key={`${action.href}-${action.label}`}
+                        href={action.href}
+                        className="inline-flex min-h-11 items-center border border-[var(--hairline)] px-3 text-xs text-[var(--ink)]"
+                      >
+                        {action.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+                <CodexSave
+                  saved={savedIds.includes(message.id)}
+                  text={codexText(message.text, message.derivationSteps)}
+                  topicId={message.citedNodes?.[0]?.id ?? null}
+                  onSave={() => setSavedIds((current) => [...current, message.id])}
+                />
+              </article>
+            ),
+          )}
+          {pending ? (
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Transmitting</p>
+          ) : null}
+          {error ? <p className="text-sm text-[var(--warn)]">{error}</p> : null}
+        </div>
+
+        <div className="shrink-0 space-y-3 border-t border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2">
+            {pinned ? (
+              <span className="inline-flex max-w-full items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--cyan)]">
+                <span className="min-w-0 break-words">Pinned: {pinned.title}</span>
+                <button
+                  type="button"
+                  aria-label="Remove pinned topic"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                  onClick={() => setPinnedId(null)}
+                >
+                  ×
+                </button>
+              </span>
+            ) : null}
+            {promptChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                className="inline-flex min-h-11 max-w-full items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-left text-xs break-words text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
                 onClick={() => {
-                  setQuestion(prompt);
-                  void transmit(prompt);
+                  setQuestion(chip);
+                  void transmit(chip);
                 }}
               >
-                {prompt}
+                {chip}
               </button>
             ))}
           </div>
-
-          <div className="mt-4 max-h-[28rem] space-y-3 overflow-y-auto pr-1" aria-live="polite">
-            {messages.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">
-                Ask about a topic, a slip, or the path toward calculus. Replies stay inside the curriculum.
-              </p>
-            ) : (
-              messages.map((message, index) => (
-                <article
-                  key={`${message.role}-${index}`}
-                  className="border border-[var(--hairline)] bg-[var(--bg)] p-3"
-                >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                    {message.role === "user" ? "Operative" : "Mentor"}
-                  </p>
-                  <p className="mt-2 text-sm text-[var(--ink)]">
-                    <MathText text={toPlainMath(message.text)} />
-                  </p>
-                  {message.citedNodes && message.citedNodes.length > 0 ? (
-                    <ul className="mt-3 space-y-2">
-                      {message.citedNodes.map((node) => (
-                        <li key={node.id} className="border border-[var(--hairline)] p-3">
-                          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                            Cited curriculum node · Tier <span className="tabular">{node.tier}</span>
-                          </p>
-                          <p className="mt-1 text-sm text-[var(--ink)]">{toPlainMath(node.title)}</p>
-                          {node.formula ? (
-                            <p className="mt-2 text-sm text-[var(--ink)]">
-                              <MathText text={`$$${node.formula}$$`} />
-                            </p>
-                          ) : null}
-                          <Link href={`/session/${node.id}`} className={`${TAP} mt-3`}>
-                            Enter Study Studio →
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  {message.suggestedActions && message.suggestedActions.length > 0 ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {message.suggestedActions.map((action) => (
-                        <Link key={`${action.href}-${action.label}`} href={action.href} className={TAP}>
-                          {action.label}
-                        </Link>
-                      ))}
-                    </div>
-                  ) : null}
-                </article>
-              ))
-            )}
-            {pending ? (
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                Transmitting
-              </p>
-            ) : null}
-            {error ? <p className="text-sm text-[var(--warn)]">{error}</p> : null}
-          </div>
-
           <form
             aria-label="Ask AI Mentor"
-            className="mt-4 flex flex-col gap-2 sm:flex-row"
+            className="flex min-w-0 items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               void transmit(question);
@@ -264,75 +533,124 @@ export function MentorClient() {
               name="question"
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask a research question"
+              placeholder="Ask the mentor…"
               className="min-h-11 w-full min-w-0 flex-1 border border-[var(--hairline)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
             />
             <button
               type="submit"
               aria-busy={pending || undefined}
-              className="inline-flex min-h-11 items-center justify-center bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
             >
-              {pending ? "Transmitting" : "Transmit"}
-            </button>
-            <button
-              type="button"
-              className={TAP}
-              onClick={() => {
-                setMessages([]);
-                setError("");
-              }}
-            >
-              Clear Thread
+              Send
             </button>
           </form>
+        </div>
+      </section>
+
+      <aside className="flex min-w-0 flex-col border border-[var(--hairline)] bg-[var(--sunken)]" aria-label="Tactical context">
+        <section className="space-y-3 border-b border-[var(--hairline)] p-4" aria-label="Operative context">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Operative context</h2>
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--violet)]">Frontier</span>
+          </div>
+          <p className="text-base font-medium break-words text-[var(--ink)]">
+            {activeFrontier?.title ?? "The frontier is clear"}
+          </p>
+          {latestSlip ? (
+            <p className="text-sm break-words text-[var(--warn)]">
+              Latest slip · <MathText text={inlineMathCopy(latestSlip.diagnosis)} />
+              {slipNode ? ` · ${slipNode.shortTitle}` : ""}
+            </p>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">Latest slip · trajectory clean</p>
+          )}
+          <button
+            type="button"
+            className="inline-flex min-h-11 w-full items-center justify-center border border-[var(--hairline)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => {
+              const target = slipNode ?? activeFrontier ?? focusNode;
+              setMentorMode("diagnose");
+              if (target) setPinnedId(target.id);
+              const prompt = target
+                ? `Diagnose my slip on ${target.title}`
+                : "Diagnose where a slip would show up on the frontier";
+              void transmit(prompt, "diagnose", target?.id ?? null);
+            }}
+          >
+            Diagnose Slip
+          </button>
         </section>
 
-        <aside className="os-frame min-w-0 p-4" aria-label="Live study context">
+        <section className="space-y-3 border-b border-[var(--hairline)] p-4" aria-label="Pin curriculum topic">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-            Open slip diagnostics
+            Pin curriculum topic ({KNOWLEDGE_GRAPH.length})
           </h2>
-          {slips.length === 0 ? (
-            <p className="mt-3 text-sm text-[var(--muted)]">0 open slips — trajectory clean</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {slips.slice(0, 6).map((slip) => {
-                const node = getNode(slip.nodeId);
+          <input
+            type="search"
+            value={topicQueryText}
+            onChange={(event) => setTopicQueryText(event.target.value)}
+            placeholder="Pin a concept..."
+            aria-label="Pin a concept"
+            className="min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
+          />
+          <ul className="max-h-64 divide-y divide-[var(--hairline)] overflow-y-auto border border-[var(--hairline)] bg-[var(--bg)]">
+            {filteredTopics.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-[var(--muted)]">No concept matches.</li>
+            ) : (
+              filteredTopics.map((node) => {
+                const status = getNodeStatus(node.id, state.mastery);
+                const repair = repairIds.has(node.id);
+                const tone = repair
+                  ? "text-[var(--warn)]"
+                  : status === "locked"
+                    ? "text-[var(--muted)]"
+                    : status === "available" || status === "learning"
+                      ? "text-[var(--cyan)]"
+                      : "text-[var(--ink)]";
+                const badge = repair ? "REPAIR" : status === "locked" ? "LOCKED" : status === "mastered" ? "CHARTED" : "FRONTIER";
+                const isPinned = pinnedId === node.id;
                 return (
-                  <li key={`${slip.nodeId}-${slip.patternId}`} className="border border-[var(--hairline)] p-3">
-                    <p className="text-sm text-[var(--ink)]">{node?.title ?? slip.nodeId}</p>
-                    <p className="mt-1 text-xs text-[var(--muted)]">
-                      <MathText text={slip.diagnosis} />
-                    </p>
-                    <Link href={`/session/${slip.nodeId}`} className={`${TAP} mt-2 text-xs`}>
-                      Repair slip
-                    </Link>
+                  <li key={node.id} className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5">
+                    <span className={`min-w-0 truncate text-sm ${tone}`}>{node.shortTitle}</span>
+                    <span className="flex shrink-0 items-center gap-2">
+                      <span className={`font-mono text-[10px] ${tone}`}>{badge}</span>
+                      <button
+                        type="button"
+                        aria-pressed={isPinned}
+                        aria-label={isPinned ? `PINNED ${node.shortTitle}` : `PIN ${node.shortTitle}`}
+                        className={
+                          isPinned
+                            ? "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                            : "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                        }
+                        onClick={() => setPinnedId(isPinned ? null : node.id)}
+                      >
+                        {isPinned ? "PINNED" : "PIN"}
+                      </button>
+                    </span>
                   </li>
                 );
-              })}
-            </ul>
-          )}
-
-          <h2 className="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-            Quick frontier nodes
-          </h2>
-          <ul className="mt-3 space-y-2">
-            {frontier.length === 0 ? (
-              <li className="text-sm text-[var(--muted)]">The frontier is clear.</li>
-            ) : (
-              frontier.map((node) => (
-                <li key={node.id}>
-                  <Link href={`/session/${node.id}`} className={`${TAP} w-full`}>
-                    <span className="tabular mr-2 font-mono text-[10px] text-[var(--muted)]">
-                      T{node.tier}
-                    </span>
-                    <span className="min-w-0 truncate">{node.title}</span>
-                  </Link>
-                </li>
-              ))
+              })
             )}
           </ul>
-        </aside>
-      </div>
+        </section>
+
+        <section className="space-y-3 p-4" aria-label="Pinned formulas">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Pinned formulas</h2>
+          {references.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {references.map((card) => (
+                <li key={card.id} className="min-w-0 overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
+                  <MathText text={`$$${card.formula}$$`} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </aside>
     </div>
   );
 }

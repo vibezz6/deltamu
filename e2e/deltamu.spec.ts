@@ -973,11 +973,11 @@ test.describe("DeltaMu core UI", () => {
       (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
     );
     await page.getByRole("form", { name: "Ask AI Mentor" }).getByRole("textbox").fill("Explain place value");
-    await page.getByRole("button", { name: "Transmit", exact: true }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
     const posted = await mentorResponse;
     expect(posted.ok()).toBe(true);
     await expect(page.getByText(/Place Value/i).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "Enter Study Studio →" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Place Value · Study Studio/ }).first()).toBeVisible();
     expect(await page.locator("#main").innerText()).not.toContain("$");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
@@ -988,6 +988,70 @@ test.describe("DeltaMu core UI", () => {
     await page.goto("/session/place-value");
     await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
     await expect(page.locator('nav[aria-label="Mobile navigation"]')).toHaveCount(0);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 5 AI Mentor pins a topic, renders math, and saves the derivation to Codex", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/mentor?topic=place-value");
+    await expect(page.getByText("Pinned: Place Value & Expanded Form")).toBeVisible();
+    await page.getByRole("button", { name: "Remove pinned topic" }).click();
+    await expect(page.getByText("Pinned: Place Value & Expanded Form")).toHaveCount(0);
+
+    for (const mode of ["Socratic Hint", "Step-by-Step Walkthrough", "Diagnose My Slip", "Quiz Me"]) {
+      await page.getByRole("tab", { name: mode, exact: true }).click();
+      await expect(page.getByRole("tab", { name: mode, exact: true })).toHaveAttribute("aria-selected", "true");
+    }
+
+    await page.getByRole("searchbox", { name: "Pin a concept" }).fill("quadratic formula");
+    await page.getByRole("button", { name: "PIN Quadratic Formula", exact: true }).click();
+    await expect(page.getByText("Pinned: Quadratic Formula & Discriminant")).toBeVisible();
+    await expect(page.getByRole("button", { name: "PINNED Quadratic Formula", exact: true })).toBeVisible();
+
+    await page.getByRole("tab", { name: "Step-by-Step Walkthrough", exact: true }).click();
+    const mentorResponse = page.waitForResponse(
+      (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
+    );
+    await page.getByRole("form", { name: "Ask AI Mentor" }).getByRole("textbox").fill(
+      "Why does the discriminant count the roots?",
+    );
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    expect((await mentorResponse).ok()).toBe(true);
+    await expect(page.getByRole("link", { name: /Quadratic Formula · Study Studio/ }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "↗ View on Universe" }).first()).toBeVisible();
+    await expect(page.locator(".katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.getByRole("button", { name: "★ Save to Codex", exact: true }).last().click();
+    await expect(page.getByRole("button", { name: "Saved to Codex", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Field Journal" }).click();
+    await expect(page).toHaveURL(/\/notebook/);
+    await expect(page.getByText(/Walk Quadratic Formula & Discriminant/)).toBeVisible();
+    await expect(page.getByText(/Here a = 1/)).toBeVisible();
+    expect(await page.locator(".katex-error")).toHaveCount(0);
+
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("dark");
+      document.documentElement.classList.add("light");
+      document.documentElement.setAttribute("data-theme", "light");
+    });
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/mentor");
+    await expect(page.getByRole("tab", { name: "Socratic Hint", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Operative context" })).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
@@ -7850,7 +7914,7 @@ test.describe("DeltaMu core UI", () => {
           (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
         );
         await page.getByRole("form", { name: "Ask AI Mentor" }).getByRole("textbox").fill("Explain place value");
-        await page.getByRole("button", { name: "Transmit", exact: true }).click();
+        await page.getByRole("button", { name: "Send", exact: true }).click();
         expect((await mentorResponse).ok()).toBe(true);
         await expect(page.getByText(/Place Value/i).first()).toBeVisible();
         await assertQuiet();
