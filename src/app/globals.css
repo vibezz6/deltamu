@@ -240,6 +240,13 @@ html[data-theme="light"],
     right 0 bottom 0, right 0 bottom 0;
 }
 
+/* Beat .os-frame-focal { position: relative } so universe HUDs pin to the chart. */
+@media (min-width: 64rem) {
+  .os-frame-focal.atlas-hud {
+    position: absolute;
+  }
+}
+
 .os-grid {
   background-image: radial-gradient(
     circle,
