@@ -7,7 +7,7 @@ import { formatChoiceToMath } from "./MathFormat";
 import type { WorkedExample } from "./types";
 
 const controlClass =
-  "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 
 /** Worked example that can be read in full or revealed one step at a time. */
 export function WorkedExampleCard({
@@ -23,7 +23,7 @@ export function WorkedExampleCard({
   const answerVisible = view === "all" || shown > example.steps.length;
 
   return (
-    <div className="min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+    <div className="os-frame min-w-0 max-w-full p-4">
       <p className="font-mono text-[11px] text-[var(--muted)]">{kicker}</p>
       <p className="mt-1.5 min-w-0 max-w-full overflow-x-auto text-sm font-semibold text-[var(--ink)]">
         <MathText text={example.prompt} />

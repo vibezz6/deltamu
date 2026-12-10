@@ -23,8 +23,8 @@ export function ScratchpadToggle({
       onClick={onClick}
       className={
         pressed
-          ? "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-          : "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          ? "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+          : "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:border-[var(--cyan)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
       }
     >
       Scratchpad
@@ -38,44 +38,64 @@ export function WorkbenchLayout({
   header,
   children,
   workbench,
+  onClose,
 }: {
   open: boolean;
   spacing: "space-y-5" | "space-y-6";
   header: ReactNode;
   children: ReactNode;
   workbench: ReactNode;
+  onClose?: () => void;
 }) {
-  const shell = open
-    ? spacing === "space-y-6"
-      ? "mx-auto w-full min-w-0 max-w-2xl space-y-6 lg:max-w-5xl"
-      : "mx-auto w-full min-w-0 max-w-2xl space-y-5 lg:max-w-5xl"
-    : spacing === "space-y-6"
-      ? "mx-auto w-full min-w-0 max-w-2xl space-y-6"
-      : "mx-auto w-full min-w-0 max-w-2xl space-y-5";
-
   return (
-    <div className={shell}>
-      {header}
-      {open ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
-          <div className="min-w-0">{children}</div>
-          <div className="min-w-0">{workbench}</div>
+    <div className="flex min-h-dvh w-full min-w-0 max-w-full flex-col overflow-x-hidden bg-[var(--bg)]">
+      <header className="sticky top-0 z-30 min-h-14 border-b border-[var(--hairline)] bg-[var(--sunken)]/95 backdrop-blur-sm">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 sm:px-4">
+          {header}
         </div>
-      ) : (
-        children
-      )}
+      </header>
+      <div
+        className={
+          open
+            ? "grid min-w-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,58fr)_minmax(18rem,42fr)]"
+            : "min-w-0 flex-1"
+        }
+      >
+        <div className={`min-w-0 max-w-full px-3 py-4 sm:px-5 sm:py-5 ${spacing}`}>{children}</div>
+        {open ? (
+          <aside className="min-w-0 max-w-full border-t border-[var(--hairline)] bg-[var(--surface)] lg:border-l lg:border-t-0">
+            {onClose ? (
+              <div className="flex items-center justify-between border-b border-[var(--hairline)] px-3 lg:hidden">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--cyan)]">
+                  Workbench
+                </p>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)]"
+                >
+                  Close
+                </button>
+              </div>
+            ) : null}
+            <div className="min-w-0 max-w-full overflow-x-hidden">{workbench}</div>
+          </aside>
+        ) : null}
+      </div>
     </div>
   );
 }
 
 function tabClass(selected: boolean, disabled: boolean): string {
+  const base =
+    "inline-flex min-h-11 shrink-0 items-center border-b-2 px-1 font-mono text-[11px] uppercase tracking-[0.08em] outline-none focus-visible:shadow-[var(--focus-ring)]";
   if (disabled) {
-    return "inline-flex min-h-10 shrink-0 cursor-not-allowed items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)]";
+    return `${base} cursor-not-allowed border-transparent text-[var(--muted)]`;
   }
   if (selected) {
-    return "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+    return `${base} border-[var(--cyan)] text-[var(--ink)]`;
   }
-  return "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+  return `${base} border-transparent text-[var(--muted)] hover:text-[var(--ink)]`;
 }
 
 export function MathWorkbench({
@@ -99,11 +119,11 @@ export function MathWorkbench({
 }) {
   const referenceAvailable = Boolean(reference);
   const displayedTab = resolveWorkbenchTab(tab, referenceAvailable);
-  const tabs: { id: WorkbenchTab; label: string; disabled: boolean }[] = [
-    { id: "draw", label: "Draw", disabled: false },
-    { id: "steps", label: "Steps", disabled: false },
-    { id: "tools", label: "Tools", disabled: false },
-    { id: "reference", label: "Reference", disabled: !referenceAvailable },
+  const tabs: { id: WorkbenchTab; label: string; name: string; disabled: boolean }[] = [
+    { id: "draw", label: "Draw", name: "Draw", disabled: false },
+    { id: "tools", label: "Calculator", name: "Tools", disabled: false },
+    { id: "reference", label: "Reference", name: "Reference", disabled: !referenceAvailable },
+    { id: "steps", label: "Steps", name: "Steps", disabled: false },
   ];
 
   return (
@@ -111,9 +131,13 @@ export function MathWorkbench({
       role="region"
       aria-label="Workbench"
       data-workbench="true"
-      className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-3 sm:p-4"
+      className="min-w-0 max-w-full bg-[var(--surface)] p-3 sm:p-4"
     >
-      <div role="tablist" aria-label="Workbench sections" className="flex max-w-full flex-wrap gap-1.5">
+      <div
+        role="tablist"
+        aria-label="Workbench sections"
+        className="flex max-w-full flex-wrap items-end gap-x-4 gap-y-1 border-b border-[var(--hairline)]"
+      >
         {tabs.map((item) => {
           const selected = !item.disabled && item.id === displayedTab;
           return (
@@ -121,6 +145,7 @@ export function MathWorkbench({
               key={item.id}
               type="button"
               role="tab"
+              aria-label={item.name}
               aria-selected={selected}
               disabled={item.disabled}
               aria-disabled={item.disabled ? "true" : undefined}

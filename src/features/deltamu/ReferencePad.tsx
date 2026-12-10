@@ -14,7 +14,7 @@ export function ReferencePad({ node }: { node: KnowledgeNode }) {
       tabIndex={0}
       className="min-w-0 max-w-full space-y-4 outline-none focus-visible:shadow-[var(--focus-ring)]"
     >
-      <div className="min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3">
+      <div className="os-frame min-w-0 max-w-full p-3">
         <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
           Core Idea
         </p>
@@ -50,7 +50,7 @@ export function ReferencePad({ node }: { node: KnowledgeNode }) {
         {node.workedExamples.map((example, index) => (
           <div
             key={example.title}
-            className="min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3"
+            className="os-frame min-w-0 max-w-full p-3"
           >
             <p className="font-mono text-[11px] text-[var(--muted)]">
               Example {index + 1} · {example.title}

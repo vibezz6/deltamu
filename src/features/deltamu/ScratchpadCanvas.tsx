@@ -180,11 +180,11 @@ function paintCanvas(
 
 function toggleClass(pressed: boolean): string {
   return [
-    "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors",
+    "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 border px-2.5 font-mono text-[11px] uppercase tracking-[0.06em]",
     "outline-none focus-visible:shadow-[var(--focus-ring)]",
     pressed
-      ? "border-[var(--accent)] bg-[var(--bg)] text-[var(--ink)]"
-      : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]",
+      ? "border-[var(--cyan)] bg-[var(--surface)] text-[var(--cyan)]"
+      : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]",
   ].join(" ");
 }
 
@@ -330,8 +330,22 @@ export function ScratchpadCanvas({ paper, onPaperChange, problemKey }: Scratchpa
 
       <div
         ref={frameRef}
-        className="relative h-72 w-full max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)]"
+        className="os-grid relative h-72 w-full max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)]"
       >
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M50 6 V94 M6 50 H94"
+            fill="none"
+            stroke="var(--hairline)"
+            strokeWidth="0.35"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
         <canvas
           ref={canvasRef}
           aria-label="Scratchpad drawing canvas"
