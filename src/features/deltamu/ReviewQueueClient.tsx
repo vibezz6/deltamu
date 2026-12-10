@@ -323,7 +323,9 @@ export function ReviewQueueClient() {
               AI Mentor Research Cue
             </p>
             <p className="mt-2 text-sm font-semibold text-[var(--ink)]">{briefing.headline}</p>
-            <p className="mt-2 text-sm text-[var(--muted)]">{briefing.body}</p>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              <MathText text={briefing.body} />
+            </p>
             <Link
               href="/mentor"
               className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)]"

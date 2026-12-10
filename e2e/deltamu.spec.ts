@@ -7886,4 +7886,48 @@ test.describe("DeltaMu core UI", () => {
       }
     }
   });
+
+  test("LV 5 command center keeps telemetry and directives inside the viewport", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/today");
+      const telemetry = page.getByRole("region", { name: "Operative telemetry" });
+      await expect(telemetry).toBeVisible();
+      await expect(telemetry).toContainText(/LVL \d+ ·/);
+      await expect(telemetry.getByRole("img", { name: "Tier singularity" })).toBeVisible();
+      await expect(telemetry.getByRole("img", { name: "Last 14 days activity" })).toBeVisible();
+      const directives = page.getByRole("region", { name: "Immediate directives" });
+      await expect(directives.getByText("[REQ]")).toBeVisible();
+      await expect(directives.getByText("[DUE]")).toBeVisible();
+      await expect(directives.getByText("[RDY]")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Open Full Universe Map →" })).toBeVisible();
+      await expect(page.getByRole("img", { name: "Place value columns" })).toBeVisible();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("character dossier plots a pentagon attribute radar", async ({ page }) => {
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/character");
+      const radar = page.getByRole("img", { name: "Attribute radar" });
+      await expect(radar).toBeVisible();
+      await expect(radar.locator("polygon")).toHaveCount(6);
+      const html = await radar.evaluate((node) => node.outerHTML);
+      expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(html).not.toContain("currentColor");
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+  });
 });

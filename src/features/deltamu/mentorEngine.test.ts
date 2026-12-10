@@ -52,8 +52,25 @@ describe("generateMentorBriefing", () => {
     ];
     const slipBrief = generateMentorBriefing(slipped, NOW);
     expect(slipBrief.ctaHref).toBe("/session/place-value");
-    assertClosed(slipBrief.body);
+    expect(slipBrief.body).toContain("$70$");
+    expect(slipBrief.body).toContain("$7$");
+    expect((slipBrief.body.match(/\$/g) ?? []).length % 2).toBe(0);
     expect(slipBrief.body).toContain("tens");
+
+    const quadratic = createInitialState(NOW);
+    quadratic.diagnosticCompletedAt = NOW;
+    quadratic.mistakeHistory = [
+      {
+        patternId: "expand",
+        nodeId: "quadratic-formula",
+        diagnosis: "The quadratic $ax^2 + bx + c$ was left unfactored.",
+        count: 1,
+        lastSeenAt: NOW,
+      },
+    ];
+    const quadBrief = generateMentorBriefing(quadratic, NOW);
+    expect(quadBrief.body).toContain("$ax^2 + bx + c$");
+    expect((quadBrief.body.match(/\$/g) ?? []).length % 2).toBe(0);
 
     const due = createInitialState(NOW);
     due.diagnosticCompletedAt = NOW;

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Trophy } from "lucide-react";
 import {
   rankScoreboardEntries,
   type ScoreboardEntry,
@@ -137,16 +136,11 @@ export function ScoreboardCard({
   if (syncMode === "local") {
     return (
       <section aria-labelledby="scoreboard-heading">
-        <div className="os-frame flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--accent)]">
-              <Trophy className="h-4 w-4" aria-hidden />
-            </span>
-            <div>
-              <h2
-                id="scoreboard-heading"
-                className="text-sm font-semibold text-[var(--ink)]"
-              >
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <StandingsMark />
+            <div className="min-w-0">
+              <h2 id="scoreboard-heading" className="text-sm font-semibold text-[var(--ink)]">
                 Weekly Standings
               </h2>
               <p className="text-xs text-[var(--muted)]">
@@ -157,7 +151,7 @@ export function ScoreboardCard({
 
           <Link
             href="/login"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
           >
             Sign in
           </Link>
@@ -177,11 +171,11 @@ export function ScoreboardCard({
   return (
     <section
       aria-labelledby="scoreboard-heading"
-      className="os-frame min-w-0 p-5 sm:p-6"
+      className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Trophy className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+          <StandingsMark />
           <h2 id="scoreboard-heading" className="prep-title">
             Weekly Standings
           </h2>
@@ -223,12 +217,9 @@ export function ScoreboardCard({
             disabled={loading}
             aria-label="Refresh scoreboard"
             title="Refresh standings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
+            className="inline-flex h-10 w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-              aria-hidden
-            />
+            <RefreshMark spinning={loading} />
           </button>
         </div>
       </div>
@@ -241,7 +232,7 @@ export function ScoreboardCard({
         </p>
       ) : (
         <>
-          <ol className="mt-4 space-y-2.5">
+          <ol className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
             {ranked.map((entry, idx) => {
               const rank = idx + 1;
               const primaryXp =
@@ -255,7 +246,7 @@ export function ScoreboardCard({
               return (
                 <li
                   key={entry.entryKey}
-                  className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-3"
+                  className="py-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -313,5 +304,42 @@ export function ScoreboardCard({
         </>
       )}
     </section>
+  );
+}
+
+function StandingsMark() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden>
+      <path
+        d="M4 2.5h8v2.2a4 4 0 0 1-8 0V2.5z"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M4.2 4H2.6A2.2 2.2 0 0 0 4.8 6.4M11.8 4h1.6A2.2 2.2 0 0 1 11.2 6.4M8 8.6v2M5.5 13.5h5"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
+}
+
+function RefreshMark({ spinning }: { spinning: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={`h-3.5 w-3.5 ${spinning ? "animate-spin" : ""}`}
+      aria-hidden
+    >
+      <path
+        d="M13 8a5 5 0 1 1-1.4-3.4"
+        fill="none"
+        stroke="var(--muted)"
+        strokeWidth="1.25"
+      />
+      <path d="M13 2.5V5h-2.5" fill="none" stroke="var(--muted)" strokeWidth="1.25" />
+    </svg>
   );
 }
