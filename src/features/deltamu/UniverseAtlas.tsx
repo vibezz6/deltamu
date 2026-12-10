@@ -5,7 +5,18 @@ import type { KnowledgeNode, MasteryStatus } from "./types";
 
 const VB_W = 1280;
 const VB_H = 748;
-const POLAR = { x: 640, y: 374 };
+const POLAR = { x: 710, y: 340 };
+const ROMAN: Record<number, string> = {
+  1: "I",
+  2: "II",
+  3: "III",
+  4: "IV",
+  5: "V",
+  6: "VI",
+  7: "VII",
+  8: "VIII",
+  9: "IX",
+};
 
 export const SECTOR_NAME: Record<number, string> = {
   1: "FOUNDATIONS",
@@ -20,29 +31,30 @@ export const SECTOR_NAME: Record<number, string> = {
   10: "LINEAR ALGEBRA",
 };
 
+/** Star clusters sit in the open corridor between the 260px HUD and 310px inspector. */
 const ANCHOR: Record<number, { x: number; y: number }> = {
-  1: { x: 340, y: 620 },
-  2: { x: 400, y: 548 },
-  3: { x: 468, y: 498 },
-  4: { x: 548, y: 428 },
-  5: { x: 640, y: 374 },
-  6: { x: 820, y: 492 },
-  7: { x: 690, y: 228 },
-  8: { x: 830, y: 168 },
-  9: { x: 980, y: 108 },
-  10: { x: 1088, y: 560 },
+  1: { x: 510, y: 625 },
+  2: { x: 555, y: 545 },
+  3: { x: 630, y: 455 },
+  4: { x: 680, y: 375 },
+  5: { x: 710, y: 315 },
+  6: { x: 750, y: 490 },
+  7: { x: 670, y: 215 },
+  8: { x: 750, y: 175 },
+  9: { x: 690, y: 120 },
+  10: { x: 790, y: 610 },
 };
 
 const LABELS: { tier: number; x: number; y: number; text: string; tone: string }[] = [
-  { tier: 1, x: 168, y: 668, text: "I · FOUNDATIONS", tone: "var(--cyan)" },
-  { tier: 2, x: 188, y: 520, text: "II · FRACTIONS", tone: "var(--cyan)" },
-  { tier: 3, x: 188, y: 492, text: "III · RATIOS", tone: "var(--cyan)" },
-  { tier: 4, x: 392, y: 352, text: "IV · PRE-ALGEBRA", tone: "var(--cyan)" },
-  { tier: 5, x: 640, y: 292, text: "V · LINEAR SPACE", tone: "var(--accent)" },
-  { tier: 6, x: 900, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--muted)" },
-  { tier: 7, x: 600, y: 148, text: "VII · ALGEBRA II", tone: "var(--violet)" },
-  { tier: 8, x: 760, y: 96, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
-  { tier: 9, x: 860, y: 42, text: "IX · CALCULUS I SINGULARITY", tone: "var(--violet)" },
+  { tier: 1, x: 450, y: 680, text: "I · FOUNDATIONS", tone: "var(--cyan)" },
+  { tier: 2, x: 430, y: 600, text: "II · FRACTIONS", tone: "var(--cyan)" },
+  { tier: 3, x: 560, y: 490, text: "III · RATIOS", tone: "var(--cyan)" },
+  { tier: 4, x: 500, y: 340, text: "IV · PRE-ALGEBRA", tone: "var(--cyan)" },
+  { tier: 5, x: 710, y: 250, text: "V · LINEAR SPACE", tone: "var(--accent)" },
+  { tier: 6, x: 740, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--muted)" },
+  { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--violet)" },
+  { tier: 8, x: 770, y: 95, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
+  { tier: 9, x: 500, y: 36, text: "IX · CALCULUS I SINGULARITY", tone: "var(--violet)" },
 ];
 
 function cluster(count: number, slot: number, anchor: { x: number; y: number }, tier: number) {
@@ -151,7 +163,7 @@ export function UniverseAtlas({
             ))}
             <line x1={POLAR.x} y1={0} x2={POLAR.x} y2={VB_H} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
             <line x1={0} y1={POLAR.y} x2={VB_W} y2={POLAR.y} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
-            <line x1={180} y1={720} x2={1100} y2={36} stroke="var(--muted)" strokeOpacity={0.12} strokeWidth={1} />
+            <line x1={420} y1={700} x2={780} y2={48} stroke="var(--muted)" strokeOpacity={0.12} strokeWidth={1} />
             <polyline points={spine} fill="none" stroke="var(--cyan)" strokeOpacity={0.7} strokeWidth={1.2} />
             <polyline points={geometry} fill="none" stroke="var(--cyan)" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="3 3" />
             <polyline points={ascent} fill="none" stroke="var(--violet)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" />
@@ -199,13 +211,22 @@ export function UniverseAtlas({
           {LABELS.map((label) => (
             <div
               key={label.text}
-              className="pointer-events-none absolute z-[1] max-w-[34%] -translate-x-1/2"
+              className="pointer-events-none absolute z-[1] w-max max-w-[42%] -translate-x-1/2 text-center"
               style={{ left: `${(label.x / VB_W) * 100}%`, top: `${(label.y / VB_H) * 100}%` }}
             >
-              <p className="font-mono text-[10px] uppercase leading-tight tracking-[0.12em]" style={{ color: label.tone }}>
-                {label.text}
+              <p
+                className="whitespace-nowrap font-mono text-[8px] uppercase leading-none tracking-[0.04em] sm:text-[10px] sm:leading-tight sm:tracking-[0.12em]"
+                style={{ color: label.tone }}
+              >
+                <span className="sm:hidden" aria-hidden="true">
+                  {ROMAN[label.tier]}
+                </span>
+                <span className="hidden sm:inline">{label.text}</span>
               </p>
-              <p className="font-mono text-[10px] tabular-nums text-[var(--muted)]">{tierPct(label.tier)}% charted</p>
+              <p className="sr-only sm:hidden">{label.text}</p>
+              <p className="hidden font-mono text-[10px] tabular-nums leading-tight text-[var(--muted)] sm:block">
+                {tierPct(label.tier)}% charted
+              </p>
             </div>
           ))}
           {selected && selectedNode ? (

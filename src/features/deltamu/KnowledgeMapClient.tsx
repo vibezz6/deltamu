@@ -331,79 +331,14 @@ export function KnowledgeMapClient() {
       </h2>
 
       {selected.formula ? (
-        <div className="mt-3 max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-3 py-3 text-center">
-          <MathText text={`$${selected.formula}$`} />
+        <div className="mt-3 flex min-h-[68px] shrink-0 items-center justify-center overflow-visible border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-center">
+          <MathText text={`$${selected.formula}$`} clip={false} />
         </div>
       ) : null}
 
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
         <MathText text={selected.idea} />
       </p>
-
-      {selected.calculusBridge ? (
-        <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
-          <MathText text={selected.calculusBridge} />
-        </p>
-      ) : null}
-
-      <div className="mt-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-          Worked examples
-        </p>
-        <ol className="mt-2 space-y-3">
-          {selected.workedExamples.map((example) => (
-            <li key={example.title} className="min-w-0">
-              <p className="text-xs font-semibold text-[var(--ink)]">{example.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                <MathText text={example.prompt} />
-              </p>
-              <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[var(--muted)]">
-                {example.steps.map((step, index) => (
-                  <li key={`${example.title}-${index}`} className="min-w-0">
-                    <MathText text={step} />
-                  </li>
-                ))}
-              </ol>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {selectedRec ? (
-        <>
-          <div className="tabular mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
-            <div>
-              <div className="text-[10px] text-[var(--muted)]">Reps</div>
-              <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
-            </div>
-            <div>
-              <div className="text-[10px] text-[var(--muted)]">Stability</div>
-              <div className="font-semibold text-[var(--ink)]">
-                {Math.round(selectedRec.stabilityDays)}d
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] text-[var(--muted)]">Avg Pace</div>
-              <div className="font-semibold text-[var(--ink)]">
-                {selectedRec.avgResponseMs
-                  ? `${(selectedRec.avgResponseMs / 1000).toFixed(1)}s`
-                  : `${selected.targetSeconds}s`}
-              </div>
-            </div>
-          </div>
-          <p className="tabular mt-2 text-center font-mono text-xs text-[var(--ink)]">
-            FIRe retention {selectedRetention === null ? "—" : `${selectedRetention}%`}
-            {selectedFreshness ? ` · ${selectedFreshness}` : ""}
-          </p>
-        </>
-      ) : (
-        <div className="tabular mt-4 flex items-center gap-2 text-xs text-[var(--muted)]">
-          <Clock className="h-3.5 w-3.5" aria-hidden />
-          <span>
-            Target fluency pace: {selected.targetSeconds}s / problem · +{selected.xpValue} XP
-          </span>
-        </div>
-      )}
 
       {/* Prerequisites */}
       <div className="mt-5 border-t border-[var(--hairline)] pt-4">
@@ -472,7 +407,7 @@ export function KnowledgeMapClient() {
       </div>
 
       {/* Primary Action */}
-      <div className="mt-4 space-y-2">
+      <div className="mt-4 shrink-0 space-y-2">
         {selectedStatus === "locked" && firstMissingPrereq ? (
           <Link
             href={`/session/${firstMissingPrereq.id}`}
@@ -511,14 +446,12 @@ export function KnowledgeMapClient() {
           </Link>
         ) : null}
 
-        {mode !== "tree" ? (
-          <div className="border border-[var(--hairline)] bg-[var(--bg)] p-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--violet)]">AI MENTOR</p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-              Trajectory stable. Completing this node opens the next corridor.
-            </p>
-          </div>
-        ) : null}
+        <div className="border border-[var(--hairline)] bg-[var(--bg)] p-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--violet)]">AI MENTOR</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+            Trajectory stable. Completing this node opens the next corridor.
+          </p>
+        </div>
 
         {selected.lessonSlug ? (
           <Link
@@ -530,6 +463,70 @@ export function KnowledgeMapClient() {
           </Link>
         ) : null}
       </div>
+
+      {selectedRec ? (
+        <>
+          <div className="tabular mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Reps</div>
+              <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Stability</div>
+              <div className="font-semibold text-[var(--ink)]">
+                {Math.round(selectedRec.stabilityDays)}d
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] text-[var(--muted)]">Avg Pace</div>
+              <div className="font-semibold text-[var(--ink)]">
+                {selectedRec.avgResponseMs
+                  ? `${(selectedRec.avgResponseMs / 1000).toFixed(1)}s`
+                  : `${selected.targetSeconds}s`}
+              </div>
+            </div>
+          </div>
+          <p className="tabular mt-2 text-center font-mono text-xs text-[var(--ink)]">
+            FIRe retention {selectedRetention === null ? "—" : `${selectedRetention}%`}
+            {selectedFreshness ? ` · ${selectedFreshness}` : ""}
+          </p>
+        </>
+      ) : (
+        <div className="tabular mt-3 flex items-center gap-2 text-xs text-[var(--muted)]">
+          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            Target fluency pace: {selected.targetSeconds}s / problem · +{selected.xpValue} XP
+          </span>
+        </div>
+      )}
+
+      <details open className="mt-4 border-t border-[var(--hairline)] pt-3">
+        <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+          Worked examples
+        </summary>
+        {selected.calculusBridge ? (
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
+            <MathText text={selected.calculusBridge} />
+          </p>
+        ) : null}
+        <ol className="mt-2 space-y-3">
+          {selected.workedExamples.map((example) => (
+            <li key={example.title} className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--ink)]">{example.title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                <MathText text={example.prompt} />
+              </p>
+              <ol className="mt-1 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[var(--muted)]">
+                {example.steps.map((step, index) => (
+                  <li key={`${example.title}-${index}`} className="min-w-0">
+                    <MathText text={step} />
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </details>
     </>
   );
 
@@ -616,12 +613,15 @@ export function KnowledgeMapClient() {
               </li>
             </ul>
           </aside>
-          <div className="relative z-30 mx-3 mb-3 mt-3 flex max-w-full flex-wrap items-center gap-2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-3 py-2 lg:absolute lg:bottom-4 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-auto lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2">
-            <label className="inline-flex min-h-11 items-center gap-2 font-mono text-[11px] text-[var(--ink)]">
-              <span>Regions I–IX</span>
+          <div className="relative z-30 mx-2 mb-2 mt-2 grid max-w-full grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-0 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:flex lg:w-max lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:gap-3 lg:px-4 lg:py-1.5">
+            <label className="inline-flex h-9 items-center gap-1 whitespace-nowrap font-mono text-[10px] text-[var(--ink)] lg:h-11 lg:gap-2 lg:text-[11px]">
+              <span>
+                <span className="sm:hidden">I–IX</span>
+                <span className="hidden sm:inline">Regions I–IX</span>
+              </span>
               <select
                 aria-label="Jump to region"
-                className="min-h-11 border border-[var(--hairline)] bg-[var(--sunken)] px-2 text-[var(--ink)]"
+                className="h-9 max-w-[3.25rem] border border-[var(--hairline)] bg-[var(--sunken)] px-1 text-[10px] text-[var(--ink)] lg:h-11 lg:max-w-none lg:px-2 lg:text-[11px]"
                 value={tierFilter === "all" ? "" : String(tierFilter)}
                 onChange={(event) => {
                   const next = Number(event.target.value);
@@ -644,7 +644,7 @@ export function KnowledgeMapClient() {
                 ))}
               </select>
             </label>
-            <span className="text-[var(--muted)]" aria-hidden>|</span>
+            <span className="hidden text-[var(--muted)] lg:inline" aria-hidden>|</span>
             <button
               type="button"
               onClick={() =>
@@ -652,28 +652,33 @@ export function KnowledgeMapClient() {
                   current === "all" ? "ready" : current === "ready" ? "mastered" : current === "mastered" ? "due" : "all",
                 )
               }
-              className="inline-flex min-h-11 items-center px-1 font-mono text-[11px] text-[var(--violet)]"
+              className="inline-flex h-9 items-center whitespace-nowrap px-1 font-mono text-[10px] text-[var(--violet)] lg:h-11 lg:text-[11px]"
             >
               Filter: {filterLabel}
             </button>
-            <span className="text-[var(--muted)]" aria-hidden>|</span>
-            <button
-              type="button"
-              aria-label="Zoom out"
-              onClick={() => setZoom((current) => Math.max(0.8, Math.round((current - 0.1) * 10) / 10))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)]"
-            >
-              −
-            </button>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--muted)]">Zoom {Math.round(zoom * 100)}%</span>
-            <button
-              type="button"
-              aria-label="Zoom in"
-              onClick={() => setZoom((current) => Math.min(1.4, Math.round((current + 0.1) * 10) / 10))}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)]"
-            >
-              +
-            </button>
+            <span className="hidden text-[var(--muted)] lg:inline" aria-hidden>|</span>
+            <span className="inline-flex items-center gap-0.5">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() => setZoom((current) => Math.max(0.8, Math.round((current - 0.1) * 10) / 10))}
+                className="inline-flex h-9 w-8 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-11 lg:w-11"
+              >
+                −
+              </button>
+              <span className="whitespace-nowrap px-0.5 font-mono text-[10px] tabular-nums text-[var(--muted)] lg:text-[11px]">
+                <span className="sm:hidden">{Math.round(zoom * 100)}%</span>
+                <span className="hidden sm:inline">Zoom {Math.round(zoom * 100)}%</span>
+              </span>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() => setZoom((current) => Math.min(1.4, Math.round((current + 0.1) * 10) / 10))}
+                className="inline-flex h-9 w-8 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-11 lg:w-11"
+              >
+                +
+              </button>
+            </span>
           </div>
           <aside
             aria-label="Selected topic details"
@@ -926,10 +931,10 @@ export function KnowledgeMapClient() {
         </ul>
       </section>
 
-      <div className={view === "tree" ? "order-1 flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2" : "contents"}>
-      <div className={view === "tree" ? "flex min-w-0 flex-wrap items-center gap-2" : "order-2 min-w-0 space-y-2 px-4 pt-4 sm:px-6"}>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <div className={view === "tree" ? "w-full max-w-[240px]" : "min-w-0 basis-full sm:basis-80 sm:flex-1"}>
+      <div className={view === "tree" ? "order-1 flex min-w-0 flex-col gap-1 border-b border-[var(--hairline)] bg-[var(--sunken)] px-2 py-1" : "contents"}>
+      <div className={view === "tree" ? "flex w-full min-w-0 flex-nowrap items-center gap-2" : "order-2 min-w-0 space-y-2 px-4 pt-4 sm:px-6"}>
+        <div className={view === "tree" ? "flex w-full min-w-0 flex-wrap items-center gap-2" : "flex min-w-0 flex-wrap items-center gap-2"}>
+          <div className={view === "tree" ? "w-[6.5rem] shrink-0 sm:w-[240px]" : "min-w-0 basis-full sm:basis-80 sm:flex-1"}>
             <input
               type="search"
               value={query}
@@ -937,13 +942,13 @@ export function KnowledgeMapClient() {
               aria-label="Find a topic"
               placeholder={view === "tree" ? "Search 63 nodes…" : "Find a topic"}
               autoComplete="off"
-              className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"
+              className={view === "tree" ? "h-9 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)] sm:min-h-11 sm:px-3.5" : "min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--muted)]"}
             />
           </div>
           {vaultNext.kind === "diagnostic" ? (
             <Link
               href="/diagnostic"
-              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+              className={view === "tree" ? "order-4 inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)] max-sm:basis-full" : "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"}
             >
               Placement diagnostic
             </Link>
@@ -951,18 +956,18 @@ export function KnowledgeMapClient() {
           {dueNodes.length >= 2 ? (
             <Link
               href="/session/review"
-              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
+              className={view === "tree" ? "order-4 inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)] max-sm:basis-full" : "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"}
             >
               Mix the due topics
             </Link>
           ) : null}
           {view === "tree" ? (
-            <div role="group" aria-label="Skill view" className="inline-flex h-9 items-center border border-[var(--hairline)] p-0.5">
+            <div role="group" aria-label="Skill view" className="inline-flex h-8 shrink-0 items-center border border-[var(--hairline)] p-0.5">
               <button
                 type="button"
                 aria-pressed
                 onClick={() => setViewMode("tree")}
-                className="inline-flex min-h-11 items-center bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--cyan)]"
+                className="inline-flex h-7 items-center bg-[var(--surface)] px-2 font-mono text-[11px] text-[var(--cyan)]"
               >
                 Tree
               </button>
@@ -970,14 +975,14 @@ export function KnowledgeMapClient() {
                 type="button"
                 aria-pressed={false}
                 onClick={() => setViewMode("universe")}
-                className="inline-flex min-h-11 items-center px-2.5 font-mono text-[11px] text-[var(--muted)]"
+                className="inline-flex h-7 items-center px-2 font-mono text-[11px] text-[var(--muted)]"
               >
                 Universe
               </button>
             </div>
           ) : null}
           {view === "tree" ? (
-            <p className="ml-auto font-mono text-xs tabular-nums text-[var(--muted)]">
+            <p className="ml-auto shrink-0 font-mono text-xs tabular-nums text-[var(--muted)]">
               {masteredCount}/63 · {chartedPct}%
             </p>
           ) : null}
@@ -1076,13 +1081,13 @@ export function KnowledgeMapClient() {
       </div>
       </div>
 
-      <div className={`grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start ${view === "tree" ? "order-1 px-3 py-3" : "order-3 px-4 pb-8 sm:px-6"}`}>
+      <div className={`grid min-w-0 gap-2 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start ${view === "tree" ? "order-1 px-2 py-1.5" : "order-3 px-4 pb-8 sm:px-6"}`}>
         {/* Tiered DAG Canvas */}
         <div
           ref={containerRef}
           role={view === "tree" ? "region" : undefined}
           aria-label={view === "tree" ? "Skill tree" : undefined}
-          className={view === "tree" ? "relative min-h-[calc(100vh-8rem)] min-w-0 space-y-5 border border-[var(--hairline)] bg-[var(--sunken)] p-3 sm:p-4" : "os-frame relative min-w-0 space-y-6 p-4 sm:p-6"}
+          className={view === "tree" ? "relative min-h-[calc(100vh-6.5rem)] min-w-0 space-y-3 border border-[var(--hairline)] bg-[var(--sunken)] p-2 sm:p-3" : "os-frame relative min-w-0 space-y-6 p-4 sm:p-6"}
           style={view === "tree" ? { backgroundImage: "radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 55%)" } : undefined}
         >
           {view === "tree" ? (
