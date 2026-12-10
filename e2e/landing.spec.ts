@@ -5,22 +5,22 @@ test("landing page shows the calm headline and entry CTAs", async ({ page }) => 
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: /master math from the ground up/i }),
+    page.getByRole("heading", { name: /chart mathematics from foundations to calculus i/i }),
   ).toBeVisible();
 
-  const diagnosticCta = page.getByRole("link", { name: /take 5-min diagnostic/i });
+  const diagnosticCta = page.getByRole("link", { name: /start free diagnostic/i });
   await expect(diagnosticCta).toBeVisible();
   await expect(diagnosticCta).toHaveAttribute("href", "/diagnostic");
 
-  const todayCta = page.getByRole("link", { name: /open today.?s feed/i });
+  const todayCta = page.getByRole("link", { name: /enter command center/i });
   await expect(todayCta).toBeVisible();
   await expect(todayCta).toHaveAttribute("href", "/today");
 
-  await expect(page.getByText(/works right away on this device/i)).toBeVisible();
+  await expect(page.getByText(/obsidian mathematical operating system/i)).toBeVisible();
 
-  const mapCta = page.getByRole("link", { name: /explore \d+-node knowledge map/i });
+  const mapCta = page.getByRole("link", { name: /explore universe/i });
   await expect(mapCta).toBeVisible();
-  await expect(mapCta).toHaveAttribute("href", "/map");
+  await expect(mapCta).toHaveAttribute("href", "/map?view=universe");
 });
 
 test("learn home lists English and Math only", async ({ page, context }) => {

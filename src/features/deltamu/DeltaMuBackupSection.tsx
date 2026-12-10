@@ -69,7 +69,7 @@ export function DeltaMuBackupSection() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="os-frame space-y-4 p-4">
       <div>
         <p className="text-sm font-medium text-[var(--ink)]">
           DeltaMu math progress

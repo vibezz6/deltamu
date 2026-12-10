@@ -7647,4 +7647,85 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("universe atlas, skill tree, codex pin, and landing hold with zero overflow", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertMapCraft() {
+      const styleCheck = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll("main button")];
+        const shadowed = buttons.filter((button) => {
+          if (document.activeElement === button) return false;
+          const shadow = getComputedStyle(button).boxShadow;
+          return shadow && shadow !== "none";
+        }).length;
+        const fadedLocked = buttons.filter(
+          (button) => (button.textContent || "").includes("Locked") && parseFloat(getComputedStyle(button).opacity) < 0.99,
+        ).length;
+        return { shadowed, fadedLocked };
+      });
+      expect(styleCheck.shadowed).toBe(0);
+      expect(styleCheck.fadedLocked).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      expect(unexpectedConsoleErrors(errors)).toEqual([]);
+    }
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/map?view=universe");
+      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+      await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
+      if (size.width >= 1024) {
+        await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
+        await expect(page.getByRole("complementary", { name: "Selected topic details" })).toContainText("Place Value");
+      } else {
+        await expect(page.getByRole("dialog", { name: /Details for/ })).toBeVisible();
+      }
+      await assertMapCraft();
+
+      await page.goto("/map?view=tree");
+      await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Highlight 0 → Calculus I Path" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Repair \(/ })).toBeVisible();
+      await assertMapCraft();
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/notebook");
+    await page.getByRole("tab", { name: "Discovered Theorems & Formulas" }).click();
+    await expect(page.getByText("Place Value & Expanded Form")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    await page.getByRole("button", { name: "Pin to Notes" }).first().click();
+    await expect(page.getByLabel("New note")).toBeVisible();
+    await expect(page.getByText(/Place Value & Expanded Form/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Place Value & Expanded Form/)).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+
+    for (const theme of ["dark", "light"] as const) {
+      await page.addInitScript((mode) => {
+        localStorage.setItem("theme", mode);
+      }, theme);
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.goto("/");
+        await expect(
+          page.getByRole("heading", { name: /chart mathematics from foundations to calculus i/i }),
+        ).toBeVisible();
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      }
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

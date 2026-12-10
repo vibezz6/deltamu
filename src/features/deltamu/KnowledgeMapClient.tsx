@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -28,7 +29,9 @@ import {
 import { retrievability } from "./mastery";
 import { calculusTrackStats, formatCalculusReadiness, getDueReviewNodes } from "./taskFeed";
 import { activeMistakeSlips } from "./storage";
+import { hasConceptLab } from "./conceptLabMath";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain, type MathTier } from "./types";
+import { UniverseAtlas } from "./UniverseAtlas";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
@@ -45,6 +48,11 @@ interface EdgeCoord {
 
 export function KnowledgeMapClient() {
   const { state, ready } = useDeltaMuState();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const view = searchParams.get("view") === "tree" ? "tree" : "universe";
+  const [pathOn, setPathOn] = useState(false);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [branch, setBranch] = useState<MathDomain | "all">("all");
   const [tierFilter, setTierFilter] = useState<"all" | MathTier>("all");
@@ -186,7 +194,7 @@ export function KnowledgeMapClient() {
   useLayoutEffect(() => {
     if (!ready) return;
     recomputeEdges();
-  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, recomputeEdges]);
+  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, view, pathOn, recomputeEdges]);
 
   useLayoutEffect(() => {
     const id = pendingScrollId.current;
@@ -221,6 +229,7 @@ export function KnowledgeMapClient() {
   }, [ready, vaultNextId]);
 
   const selected = getNode(selectedId) ?? KNOWLEDGE_GRAPH[0]!;
+  const selectedIndex = Math.max(1, KNOWLEDGE_GRAPH.findIndex((node) => node.id === selected.id) + 1);
   const selectedStatus = statusMap.get(selected.id) ?? "locked";
   const selectedRec = state.mastery[selected.id];
   const prereqs = getPrerequisites(selected.id);
@@ -241,6 +250,18 @@ export function KnowledgeMapClient() {
     if (openSheetOnMobile) setMobileOpen(true);
   };
 
+  const setViewMode = (next: "universe" | "tree") => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("view", next);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const selectAtlasNode = (id: string) => {
+    const node = getNode(id);
+    if (node?.tier === 10) setBonusOpen(true);
+    selectNode(id, true);
+  };
+
   const revealNext = () => {
     if (!nextNode) return;
     userPicked.current = true;
@@ -254,12 +275,19 @@ export function KnowledgeMapClient() {
   };
 
   const selectedFreshness = freshnessLabel(selectedRec, now);
+  const selectedRetention =
+    selectedStatus === "mastered" ? Math.round(retrievability(selectedRec, now) * 100) : null;
 
   const renderInspectorBody = (showCloseButton: boolean) => (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-          Tier {selected.tier} · {DOMAIN_LABELS[selected.domain]}
+        <span className="min-w-0">
+          <span className="tabular block font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+            SECTOR {String(selected.tier).padStart(2, "0")} · NODE {selectedIndex}/{KNOWLEDGE_GRAPH.length}
+          </span>
+          <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+            Tier {selected.tier} · {DOMAIN_LABELS[selected.domain]}
+          </span>
         </span>
         <div className="flex items-center gap-2">
           <span
@@ -288,7 +316,7 @@ export function KnowledgeMapClient() {
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Close topic details"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -304,8 +332,14 @@ export function KnowledgeMapClient() {
         <MathText text={selected.idea} />
       </p>
 
+      {selected.calculusBridge ? (
+        <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
+          <MathText text={selected.calculusBridge} />
+        </p>
+      ) : null}
+
       {selected.formula ? (
-        <div className="mt-3 max-w-full overflow-x-auto rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
+        <div className="mt-3 max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
           <MathText text={`$${selected.formula}$`} />
         </div>
       ) : null}
@@ -355,11 +389,10 @@ export function KnowledgeMapClient() {
               </div>
             </div>
           </div>
-          {selectedFreshness ? (
-            <p className="mt-2 text-center font-mono text-xs tabular-nums text-[var(--ink)]">
-              {selectedFreshness}
-            </p>
-          ) : null}
+          <p className="tabular mt-2 text-center font-mono text-xs text-[var(--ink)]">
+            FIRe retention {selectedRetention === null ? "—" : `${selectedRetention}%`}
+            {selectedFreshness ? ` · ${selectedFreshness}` : ""}
+          </p>
         </>
       ) : (
         <div className="tabular mt-4 flex items-center gap-2 text-xs text-[var(--muted)]">
@@ -442,9 +475,9 @@ export function KnowledgeMapClient() {
             </Link>
             <Link
               href={`/session/${selected.id}`}
-              className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="flex min-h-11 w-full items-center justify-center gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-2 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
             >
-              Practice anyway (preview)
+              Start Mastery Practice
             </Link>
           </>
         ) : (
@@ -454,18 +487,36 @@ export function KnowledgeMapClient() {
                 ? `/session/${selected.id}?mode=review`
                 : `/session/${selected.id}`
             }
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
-            <span>
-              {selectedStatus === "mastered"
-                ? "Launch review"
-                : selectedStatus === "learning"
-                  ? "Continue"
-                  : "Launch"}
-            </span>
+            <span>Start Mastery Practice</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         )}
+
+        <Link
+          href={`/session/${selected.id}`}
+          className="flex min-h-11 w-full items-center justify-center gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)]"
+        >
+          Enter Study Studio →
+        </Link>
+
+        <div className="flex flex-wrap gap-2">
+          {hasConceptLab(selected.id) ? (
+            <Link
+              href={`/session/${selected.id}`}
+              className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-[var(--cyan)] hover:underline"
+            >
+              Open Concept Lab
+            </Link>
+          ) : null}
+          <Link
+            href={`/notebook?node=${selected.id}`}
+            className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-[var(--violet)] hover:underline"
+          >
+            Open in Codex
+          </Link>
+        </div>
 
         {selected.lessonSlug ? (
           <Link
@@ -489,13 +540,43 @@ export function KnowledgeMapClient() {
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header>
-        <p className="prep-meta">Personal Math Vault · {KNOWLEDGE_GRAPH.length} topics</p>
-        <h1 className="prep-display mt-2">Personal Math Vault</h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
-          Your depth, frontier, and memory — from place value through calculus and linear algebra.
-        </p>
+    <div className="min-w-0 space-y-5 px-4 py-6 sm:px-6">
+      <header className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="prep-meta">
+            {view === "tree" ? "03 // Skill Tree" : "02 // Universe"} · {KNOWLEDGE_GRAPH.length} topics
+          </p>
+          <h1 className="prep-display mt-2">Personal Math Vault</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
+            Mathematical Universe &amp; 63-Node Skill Tree
+          </p>
+        </div>
+        <div role="group" aria-label="Map view" className="inline-flex shrink-0 border border-[var(--hairline)] bg-[var(--sunken)] p-0.5">
+          <button
+            type="button"
+            aria-pressed={view === "universe"}
+            onClick={() => setViewMode("universe")}
+            className={
+              view === "universe"
+                ? "inline-flex min-h-11 items-center bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-fg)]"
+                : "inline-flex min-h-11 items-center px-4 text-sm font-medium text-[var(--ink)]"
+            }
+          >
+            Universe
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "tree"}
+            onClick={() => setViewMode("tree")}
+            className={
+              view === "tree"
+                ? "inline-flex min-h-11 items-center bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-fg)]"
+                : "inline-flex min-h-11 items-center px-4 text-sm font-medium text-[var(--ink)]"
+            }
+          >
+            Skill Tree
+          </button>
+        </div>
       </header>
 
       <section
@@ -651,8 +732,8 @@ export function KnowledgeMapClient() {
             onClick={() => setBranch("all")}
             className={
               branch === "all"
-                ? "inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)]"
-                : "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                ? "inline-flex min-h-11 items-center bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)]"
+                : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
             }
           >
             All branches
@@ -745,8 +826,8 @@ export function KnowledgeMapClient() {
                 onClick={() => setTierFilter(chip.id)}
                 className={
                   pressed
-                    ? "tabular inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)]"
-                    : "tabular inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    ? "tabular inline-flex min-h-11 min-w-11 items-center justify-center bg-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-fg)]"
+                    : "tabular inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
                 }
               >
                 {chip.label}
@@ -776,7 +857,7 @@ export function KnowledgeMapClient() {
             ["all", `All (${KNOWLEDGE_GRAPH.length})`],
             ["ready", `Ready (${readyCount})`],
             ["mastered", `Mastered (${masteredCount})`],
-            ["due", `Due (${dueSet.size})`],
+            ["due", view === "tree" ? `Repair (${dueSet.size})` : `Due (${dueSet.size})`],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -785,8 +866,8 @@ export function KnowledgeMapClient() {
             onClick={() => setFilter(key)}
             className={
               filter === key
-                ? "tabular inline-flex min-h-10 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3.5 font-medium text-[var(--accent-fg)]"
-                : "tabular inline-flex min-h-10 items-center rounded-[var(--radius)] px-3.5 text-[var(--muted)] hover:text-[var(--ink)]"
+                ? "tabular inline-flex min-h-11 items-center bg-[var(--accent)] px-3.5 font-medium text-[var(--accent-fg)]"
+                : "tabular inline-flex min-h-11 items-center px-3.5 text-[var(--muted)] hover:text-[var(--ink)]"
             }
           >
             {label}
@@ -825,12 +906,47 @@ export function KnowledgeMapClient() {
         </span>
       </div>
 
+      {view === "universe" ? (
+        <UniverseAtlas
+          nodes={KNOWLEDGE_GRAPH}
+          statusMap={statusMap}
+          dueSet={dueSet}
+          selectedId={selectedId}
+          onSelect={selectAtlasNode}
+          onJumpTier={(tier) => {
+            setTierFilter(tier);
+            if (tier === 10) setBonusOpen(true);
+          }}
+        />
+      ) : null}
+
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         {/* Tiered DAG Canvas */}
         <div
           ref={containerRef}
-          className="relative min-w-0 space-y-6 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:p-6"
+          role={view === "tree" ? "region" : undefined}
+          aria-label={view === "tree" ? "Skill tree" : undefined}
+          className="os-frame relative min-w-0 space-y-6 p-4 sm:p-6"
         >
+          {view === "tree" ? (
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                Tier 1 → Tier 10 dependency trajectories
+              </p>
+              <button
+                type="button"
+                aria-pressed={pathOn}
+                onClick={() => setPathOn((current) => !current)}
+                className={
+                  pathOn
+                    ? "inline-flex min-h-11 items-center border border-[var(--cyan)] bg-[var(--sunken)] px-3 text-xs font-semibold text-[var(--cyan)]"
+                    : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 text-xs font-medium text-[var(--ink)]"
+                }
+              >
+                Highlight 0 → Calculus I Path
+              </button>
+            </div>
+          ) : null}
           {/* SVG Dependency Edges */}
           {svgSize.w > 0 && svgSize.h > 0 ? (
             <svg
@@ -845,8 +961,23 @@ export function KnowledgeMapClient() {
                 const isIncomingPrereq = e.to === focusId;
                 const isOutgoingUnlock = e.from === focusId;
 
+                const fromTier = getNode(e.from)?.tier ?? 10;
+                const toTier = getNode(e.to)?.tier ?? 10;
+                const trackEdge = fromTier <= 9 && toTier <= 9;
+                const prereqMastered = statusMap.get(e.from) === "mastered";
+                if (view === "tree" && pathOn && trackEdge && prereqMastered) {
+                  return (
+                    <path
+                      key={`${e.from}->${e.to}`}
+                      d={d}
+                      fill="none"
+                      stroke="var(--cyan)"
+                      strokeWidth={2.2}
+                    />
+                  );
+                }
+
                 if (isIncomingPrereq) {
-                  const prereqMastered = statusMap.get(e.from) === "mastered";
                   return (
                     <path
                       key={`${e.from}->${e.to}`}
@@ -957,24 +1088,31 @@ export function KnowledgeMapClient() {
                         onMouseEnter={() => setHoveredId(node.id)}
                         onMouseLeave={() => setHoveredId(null)}
                         className={[
-                          "flex flex-col justify-between rounded-[var(--radius)] border p-3 text-left transition-colors",
+                          "flex flex-col justify-between border p-3 text-left opacity-100",
                           isSelected
                             ? "border-2 border-[var(--accent)] bg-[var(--bg)]"
-                            : isNext
-                              ? "border-[var(--accent)] bg-[var(--bg)]"
-                              : isPrereqOfFocus
-                                ? "border-[var(--ok)]/70 bg-[var(--bg)]"
-                                : isDependentOfFocus
-                                  ? "border-[var(--accent)]/60 bg-[var(--bg)]"
-                                  : st === "mastered"
-                                    ? "border-[var(--ok)]/40 bg-[var(--bg)] hover:border-[var(--ok)]"
-                                    : st === "locked"
-                                      ? "border-dashed border-[var(--hairline)] bg-[var(--bg)]/60 hover:border-[var(--muted)]"
-                                      : "border-[var(--hairline)] bg-[var(--bg)] hover:border-[var(--accent)]",
+                            : view === "tree" && pathOn && node.tier <= 9
+                              ? "border-[var(--cyan)] bg-[var(--bg)]"
+                              : isNext
+                                ? "border-[var(--accent)] bg-[var(--bg)]"
+                                : isPrereqOfFocus
+                                  ? "border-[var(--ok)] bg-[var(--bg)]"
+                                  : isDependentOfFocus
+                                    ? "border-[var(--accent)] bg-[var(--bg)]"
+                                    : st === "mastered"
+                                      ? "border-[var(--ok)] bg-[var(--bg)]"
+                                      : st === "locked"
+                                        ? "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)]"
+                                        : "border-[var(--hairline)] bg-[var(--bg)]",
                         ].join(" ")}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="min-w-0 break-words text-sm font-semibold leading-snug text-[var(--ink)]">
+                          <span
+                            className={[
+                              "min-w-0 break-words text-sm font-semibold leading-snug",
+                              st === "locked" ? "text-[var(--muted)]" : "text-[var(--ink)]",
+                            ].join(" ")}
+                          >
                             {node.shortTitle}
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
@@ -1054,7 +1192,7 @@ export function KnowledgeMapClient() {
         {/* Desktop Sticky Node Inspector */}
         <aside
           aria-label="Selected topic details"
-          className="hidden min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          className="os-frame hidden min-w-0 p-5 lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
         >
           {renderInspectorBody(false)}
         </aside>
@@ -1066,7 +1204,7 @@ export function KnowledgeMapClient() {
           <div
             aria-hidden
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 z-40 bg-black/50"
+            className="fixed inset-0 z-40 bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
           />
           <aside
             role="dialog"

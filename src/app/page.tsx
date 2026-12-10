@@ -1,146 +1,157 @@
 import Link from "next/link";
-import { ArrowRight, Compass, Flame, Network, RefreshCw, Sparkles } from "lucide-react";
-import { KNOWLEDGE_GRAPH } from "@/features/deltamu/graph";
+import { MathText } from "@/features/stem/desk/StemMath";
+import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
 
 const NODE_COUNT = KNOWLEDGE_GRAPH.length;
+const POWER = KNOWLEDGE_GRAPH.find((node) => node.id === "derivatives-power-chain");
+const POWER_INDEX = KNOWLEDGE_GRAPH.findIndex((node) => node.id === "derivatives-power-chain") + 1;
 
-const PILLARS = [
+const PROOF = [
   {
     n: "01",
-    title: "5-Min Diagnostic",
-    body: "Skip what you already know. Pinpoint your exact Knowledge Frontier in 10 adaptive questions.",
-    icon: Compass,
+    title: "63-Node Dependency Universe",
+    body: "Every topic sits on a prerequisite graph from place value through Calculus I, with a bonus linear-algebra shelf past the track.",
   },
   {
     n: "02",
-    title: `${NODE_COUNT}-Node Skill Graph`,
-    body: "Prerequisite-gated math from Place Value through Calculus & Linear Algebra. Master foundations before moving up.",
-    icon: Network,
+    title: "FIRe Spaced Repetition & Diagnostics",
+    body: "A short diagnostic places the frontier. FIRe credits mastered prerequisites when a later skill is reviewed.",
   },
   {
     n: "03",
-    title: "FSRS + FIRe Review",
-    body: "Speed + accuracy mastery checks with spaced repetition and implicit prerequisite credit.",
-    icon: RefreshCw,
+    title: "Tactile Math Workbench & AI Mentor",
+    body: "Write mathematics with a keypad, scratchpad, and a calm mentor that names the slip and walks the repair.",
   },
 ] as const;
 
-const SAMPLE_FEED = [
-  { tag: "Start Here", title: "5-Minute Placement Diagnostic", meta: "10 adaptive questions · +25 XP" },
-  { tag: "Tier 2 Ready", title: "Fractions & Equivalent Forms", meta: "Core idea + 2 examples · +34 XP" },
-  { tag: "Spaced Review", title: "Order of Operations (PEMDAS)", meta: "Retention 82% · +12 XP" },
-] as const;
+const ATLAS = CALCULUS_TRACK_TIERS.map((tier) => ({
+  tier,
+  label: tier === 9 ? "Calculus I" : TIER_LABELS[tier].title.replace(/^Tier \d+ · /, ""),
+}));
 
 export default function LandingPage() {
   return (
-    <main className="flex flex-1 justify-center px-6 py-12 sm:py-20">
-      <div className="w-full max-w-4xl">
-        <div className="grid gap-10 md:grid-cols-[1.08fr_0.92fr] md:items-center">
-          <section>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
-              <span className="font-bold text-[var(--accent)]">Δμ</span>
-              <span>DeltaMu · Adaptive Math</span>
-            </div>
+    <main className="min-w-0 flex-1 bg-[var(--bg)] px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-2">
+            <span className="font-mono text-sm font-bold text-[var(--cyan)]">Δμ</span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+              {"// DeltaMu OS"}
+            </span>
+          </Link>
+          <nav aria-label="Landing" className="flex flex-wrap items-center gap-1">
+            <Link
+              href="/map?view=universe"
+              className="inline-flex min-h-11 items-center px-3 text-sm text-[var(--ink)] hover:text-[var(--cyan)]"
+            >
+              Atlas
+            </Link>
+            <Link
+              href="/today"
+              className="inline-flex min-h-11 items-center px-3 text-sm text-[var(--ink)] hover:text-[var(--cyan)]"
+            >
+              Command Center
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center px-3 text-sm text-[var(--ink)] hover:text-[var(--cyan)]"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/diagnostic"
+              className="inline-flex min-h-11 items-center bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            >
+              Start Diagnostic
+            </Link>
+          </nav>
+        </header>
 
-            <h1 className="mt-4 text-4xl font-semibold leading-[1.08] tracking-tight text-[var(--ink)] sm:text-5xl">
-              Master math from the ground up — without wasting time.
-            </h1>
-
-            <p className="mt-4 max-w-md text-[16px] leading-relaxed text-[var(--muted)]">
-              A focused Math Academy–style trainer built on a prerequisite skill graph,
-              dynamically generated problems, speed-weighted mastery, and spaced review.
-              Works right away on this device or synced with your account.
+        <div className="mt-10 grid min-w-0 items-start gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+          <section className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--cyan)]">
+              0 → Calculus I · {NODE_COUNT} connected nodes
             </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <h1 className="prep-display mt-4 max-w-xl text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
+              Chart mathematics from foundations to Calculus I.
+            </h1>
+            <p className="mt-4 max-w-lg text-[16px] leading-relaxed text-[var(--muted)]">
+              An obsidian mathematical operating system: a 63-node universe, diagnostic placement,
+              and a study studio that keeps each idea retrievable.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href="/diagnostic"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-12 items-center justify-center bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
-                <Compass className="h-4 w-4" aria-hidden />
-                <span>Take 5-Min Diagnostic</span>
+                Start Free Diagnostic
               </Link>
               <Link
                 href="/today"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-12 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] hover:border-[var(--accent)]"
               >
-                <span>Open Today&rsquo;s Feed</span>
-                <ArrowRight className="h-4 w-4" aria-hidden />
+                Enter Command Center
               </Link>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-[var(--muted)]">
-              <Link href="/map" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">
-                {`Explore ${NODE_COUNT}-node Knowledge Map`}
-              </Link>
-              <span>·</span>
-              <Link href="/learn" className="underline decoration-[var(--hairline)] underline-offset-4 hover:text-[var(--ink)]">
-                Paper-first Desk Sittings
+              <Link
+                href="/map?view=universe"
+                className="inline-flex min-h-12 items-center justify-center border border-[var(--hairline)] px-5 text-[15px] font-medium text-[var(--cyan)] hover:border-[var(--cyan)]"
+              >
+                Explore Universe
               </Link>
             </div>
           </section>
 
-          <aside
-            aria-label="DeltaMu adaptive feed preview"
-            className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-5 sm:p-6"
-          >
-            <div className="flex items-center justify-between">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
-                Today&rsquo;s Task Feed
-              </p>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--ok)]">
-                <Flame className="h-3.5 w-3.5" aria-hidden />
-                <span>50 XP / day</span>
+          <aside aria-label="Live studio preview" className="os-frame os-grid min-w-0 p-5 sm:p-6">
+            <p className="tabular font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+              Node {POWER_INDEX} / {NODE_COUNT} · Power Rule &amp; Linearity
+            </p>
+            <p className="mt-2 text-sm text-[var(--muted)]">{POWER?.title}</p>
+            <div className="mt-4 max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-3">
+              <MathText text={"$\\dfrac{d}{dx}x^{n}=nx^{n-1}$"} />
+              <span className="mt-2 block">
+                <MathText text={"$\\dfrac{d}{dx}(af+bg)=af'+bg'$"} />
               </span>
             </div>
-
-            <ol className="mt-4 space-y-2.5">
-              {SAMPLE_FEED.map((item) => (
-                <li
-                  key={item.title}
-                  className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3.5"
-                >
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                    <Sparkles className="h-3 w-3" aria-hidden />
-                    <span>{item.tag}</span>
-                  </span>
-                  <p className="mt-1 text-sm font-semibold text-[var(--ink)]">
-                    {item.title}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
-                    {item.meta}
-                  </p>
-                </li>
-              ))}
+            <ol className="mt-4 space-y-2 font-mono text-[11px] text-[var(--muted)]">
+              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
+                01 · Bring the exponent down
+              </li>
+              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
+                02 · Reduce the power by one
+              </li>
+              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
+                03 · Linearity splits sums and constant factors
+              </li>
             </ol>
-
-            <p className="mt-4 text-xs leading-relaxed text-[var(--muted)]">
-              Fresh numbers every problem. Speed + accuracy unlocks the next tier and credits prerequisites automatically.
-            </p>
           </aside>
         </div>
 
-        <ul className="mt-12 grid gap-px overflow-hidden rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-3">
-          {PILLARS.map((p) => {
-            const Icon = p.icon;
-            return (
-              <li key={p.n} className="bg-[var(--surface)] p-5">
-                <div className="flex items-center justify-between">
-                  <p className="font-mono text-[11px] tabular-nums text-[var(--accent)]">
-                    {p.n}
-                  </p>
-                  <Icon className="h-4 w-4 text-[var(--muted)]" aria-hidden />
-                </div>
-                <p className="mt-2 text-[15px] font-semibold text-[var(--ink)]">
-                  {p.title}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-                  {p.body}
-                </p>
-              </li>
-            );
-          })}
+        <ul className="mt-12 grid min-w-0 gap-px border border-[var(--hairline)] bg-[var(--hairline)] sm:grid-cols-3">
+          {PROOF.map((item) => (
+            <li key={item.n} className="min-w-0 bg-[var(--surface)] p-5">
+              <p className="tabular font-mono text-[11px] text-[var(--cyan)]">{item.n}</p>
+              <p className="mt-2 text-[15px] font-semibold text-[var(--ink)]">{item.title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">{item.body}</p>
+            </li>
+          ))}
         </ul>
+
+        <div className="mt-8 min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+            9-tier atlas
+          </p>
+          <ol className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">
+            {ATLAS.map((item) => (
+              <li key={item.tier} className="min-w-[9.5rem] shrink-0 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-3">
+                <p className="tabular font-mono text-[10px] text-[var(--cyan)]">
+                  {String(item.tier).padStart(2, "0")}
+                </p>
+                <p className="mt-1 text-sm font-medium text-[var(--ink)]">{item.label}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </main>
   );
