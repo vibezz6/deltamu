@@ -158,12 +158,85 @@ function DerivationStrip({ steps }: { steps: string[] }) {
   );
 }
 
+function isFormulaSpace(char: string): boolean {
+  return char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
+}
+
+/** Split on `,\s*(?:\\quad\s*|\\;\s*)?` only outside `{...}` and `(...)`. */
+function splitFormulaClauses(formula: string): string[] {
+  const clauses: string[] = [];
+  let brace = 0;
+  let paren = 0;
+  let start = 0;
+
+  for (let i = 0; i < formula.length; i++) {
+    const char = formula[i];
+    if (char === "\\") {
+      i += 1;
+      continue;
+    }
+    if (char === "{") {
+      brace += 1;
+      continue;
+    }
+    if (char === "}") {
+      if (brace > 0) brace -= 1;
+      continue;
+    }
+    if (char === "(") {
+      paren += 1;
+      continue;
+    }
+    if (char === ")") {
+      if (paren > 0) paren -= 1;
+      continue;
+    }
+    if (char !== "," || brace !== 0 || paren !== 0) continue;
+
+    let end = i + 1;
+    while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
+    if (formula.startsWith("\\quad", end)) {
+      end += 5;
+      while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
+    } else if (formula.startsWith("\\;", end)) {
+      end += 2;
+      while (end < formula.length && isFormulaSpace(formula[end])) end += 1;
+    }
+
+    const clause = formula.slice(start, i).trim();
+    if (clause.length > 0) clauses.push(clause);
+    start = end;
+    i = end - 1;
+  }
+
+  const tail = formula.slice(start).trim();
+  if (tail.length > 0) clauses.push(tail);
+  if (clauses.length > 0) return clauses;
+  const fallback = formula.trim();
+  return fallback.length > 0 ? [fallback] : [];
+}
+
+function FormulaClauses({ formula, className }: { formula: string; className: string }) {
+  const clauses = splitFormulaClauses(formula);
+  return (
+    <div className={className}>
+      {clauses.map((clause, index) => (
+        <span key={`${index}-${clause}`} className="inline-flex max-w-full items-baseline gap-x-3">
+          {index > 0 ? <span className="text-[var(--muted)]">·</span> : null}
+          <MathText text={`$${clause}$`} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function FormulaWell({ formula, label }: { formula: string; label: string }) {
   return (
-    <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3">
-      <div className="min-w-0">
-        <MathText text={`$$${formula}$$`} />
-      </div>
+    <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3">
+      <FormulaClauses
+        formula={formula}
+        className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5 text-base sm:text-lg"
+      />
       <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</span>
     </div>
   );
@@ -642,9 +715,12 @@ export function MentorClient() {
           ) : (
             <ul className="space-y-2">
               {references.map((card) => (
-                <li key={card.id} className="min-w-0 overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
+                <li key={card.id} className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
-                  <MathText text={`$$${card.formula}$$`} />
+                  <FormulaClauses
+                    formula={card.formula}
+                    className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-sm"
+                  />
                 </li>
               ))}
             </ul>
