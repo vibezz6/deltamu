@@ -74,7 +74,7 @@ export function DeltaMuBackupSection() {
         <p className="text-sm font-medium text-[var(--ink)]">
           DeltaMu math progress
         </p>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+        <p className="tabular mt-1 text-sm leading-relaxed text-[var(--muted)]">
           {ready
             ? `${stats.masteredCount} / ${stats.totalNodes} concepts mastered · ${stats.totalXp} total XP · ${state.events.length} problems logged.`
             : "Loading your DeltaMu progress…"}
@@ -117,25 +117,25 @@ export function DeltaMuBackupSection() {
               setConfirmReset(true);
               setStatusMessage(null);
             }}
-            className="text-[var(--muted)] hover:text-red-600 dark:hover:text-red-400"
+            className="text-[var(--muted)] hover:text-[var(--warn)]"
           >
             <RotateCcw className="h-4 w-4" aria-hidden />
             Reset progress
           </Button>
         ) : (
-          <div className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-red-500/40 bg-[var(--bg)] px-2.5 py-1">
+          <div className="inline-flex flex-wrap items-center gap-2 rounded-[var(--radius)] border border-[var(--warn)] bg-[var(--bg)] px-3 py-1">
             <span className="text-xs text-[var(--ink)]">Erase device progress?</span>
             <button
               type="button"
               onClick={handleReset}
-              className="rounded px-2 py-0.5 text-xs font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400"
+              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)]"
             >
               Confirm reset
             </button>
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className="rounded px-2 py-0.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
             >
               Cancel
             </button>
@@ -150,7 +150,7 @@ export function DeltaMuBackupSection() {
       ) : null}
 
       {errorMessage ? (
-        <p role="alert" className="text-xs leading-relaxed text-red-600 dark:text-red-400">
+        <p role="alert" className="text-xs leading-relaxed text-[var(--warn)]">
           {errorMessage}
         </p>
       ) : null}

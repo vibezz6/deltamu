@@ -743,7 +743,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     applyInputFieldEdit(inputRef.current, typed, setTyped, deleteBeforeCursor);
   };
 
-  if ((isInterleaved || isSlips) && !ready) return null;
+  if ((isInterleaved || isSlips || isQuiz) && !ready) {
+    return <div className="min-h-[70vh] min-w-0" aria-busy="true" />;
+  }
 
   if (isInterleaved && reviewNodes.length === 0) {
     return (
@@ -842,7 +844,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               </Link>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-                <span className="tabular font-mono text-xs text-[var(--muted)]">
+                <span className="tabular w-full font-mono text-xs text-[var(--muted)] sm:w-auto">
                   Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
                 </span>
               </div>

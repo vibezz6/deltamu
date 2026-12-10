@@ -6781,4 +6781,45 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Settings Flagged Remove and Legacy switch meet touch targets and /session/quiz hydrates cleanly", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "deltamu_flagged_problems_v1",
+        JSON.stringify([
+          {
+            id: "flag-u7-test",
+            createdAt: 1733770000000,
+            nodeId: "quadratic-formula",
+            seed: 1,
+            prompt: "Solve $x^2 - 5x + 6 = 0$.",
+            answer: "2, 3",
+            difficulty: 2,
+            patternId: "quad-roots",
+            userAnswer: "-2, -3",
+            note: "Checking touch target",
+          },
+        ]),
+      );
+    });
+    await page.goto("/settings");
+    const removeBox = await page.getByRole("button", { name: "Remove", exact: true }).boundingBox();
+    const legacySwitch = page.getByRole("switch", { name: "Show Legacy archive" });
+    const switchBox = await legacySwitch.boundingBox();
+    expect(removeBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(switchBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(switchBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+
+    await page.goto("/session/quiz");
+    await expect(page.getByRole("heading", { level: 1, name: /Mixed Mastery Quiz/i })).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
