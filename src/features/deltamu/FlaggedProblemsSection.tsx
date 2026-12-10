@@ -67,7 +67,7 @@ export function FlaggedProblemsSection() {
   };
 
   return (
-    <div role="region" aria-label="Flagged problems" className="min-w-0 max-w-full space-y-4">
+    <div role="region" aria-label="Flagged problems" className="os-frame min-w-0 max-w-full space-y-4 p-4">
       {items === null ? (
         <p className="text-sm text-[var(--muted)]">Loading flagged problems…</p>
       ) : (

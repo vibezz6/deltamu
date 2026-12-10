@@ -190,7 +190,7 @@ export function DiagnosticClient() {
       <div className="mx-auto w-full min-w-0 max-w-2xl space-y-6">
         <section
           aria-label="Placement result"
-          className="min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8"
+          className="os-frame min-w-0 max-w-full p-6 sm:p-8"
         >
           <p className="prep-meta">Placement Complete</p>
           <h1 className="prep-display mt-2">Your Knowledge Frontier is Ready</h1>
@@ -355,7 +355,7 @@ export function DiagnosticClient() {
       }
     >
       {problem && currentNode ? (
-        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-8">
+        <section className="os-frame min-w-0 p-4 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
               Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}

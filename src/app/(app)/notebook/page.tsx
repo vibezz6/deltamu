@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NotebookClient } from "./NotebookClient";
 
 export const metadata: Metadata = {
-  title: "Notebook",
+  title: "Mathematical Codex",
 };
 
 export default function NotebookPage() {

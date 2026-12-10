@@ -198,7 +198,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-4">
+    <section className="os-frame space-y-4 p-4 sm:p-5">
       <div>
         <h2 className="prep-title">{title}</h2>
         {description ? (

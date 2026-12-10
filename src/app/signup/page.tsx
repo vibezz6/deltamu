@@ -13,7 +13,7 @@ export default function SignupPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
-      <div className="w-full max-w-sm">
+      <div className="os-frame w-full max-w-sm p-6">
         <Link
           href="/"
           className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"

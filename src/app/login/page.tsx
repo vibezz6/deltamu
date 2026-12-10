@@ -20,7 +20,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
-      <div className="w-full max-w-sm">
+      <div className="os-frame w-full max-w-sm p-6">
         <Link
           href="/"
           className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
@@ -42,7 +42,7 @@ export default async function LoginPage({
             role={notice.tone === "error" ? "alert" : "status"}
             className={
               notice.tone === "error"
-                ? "mt-6 rounded-[var(--radius)] border border-red-500/30 bg-red-500/5 px-3.5 py-2.5 text-sm leading-relaxed text-red-600 dark:text-red-400"
+                ? "mt-6 border border-[var(--warn)] bg-[color-mix(in_srgb,var(--warn)_10%,var(--surface))] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--warn)]"
                 : "mt-6 rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)]"
             }
           >
