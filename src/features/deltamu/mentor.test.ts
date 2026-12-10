@@ -4189,6 +4189,42 @@ describe("mentor mistake diagnosis", () => {
     }
   }, 20_000);
 
+  it("diagnoses lhopital-indeterminate-limits slips including false-L'Hopital without revealing answers or digits", () => {
+    const specs = [
+      { level: 1 as const, patternId: "lhopital-exp-zero" },
+      { level: 2 as const, patternId: "lhopital-infinity-quad" },
+      { level: 2 as const, patternId: "lhopital-false-trigger" },
+      { level: 3 as const, patternId: "lhopital-twice-exp-quad" },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("lhopital-indeterminate-limits", seed, spec.level, spec.patternId);
+        const label = `lhopital:${spec.patternId} seed ${seed}`;
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        if (spec.patternId === "lhopital-false-trigger") {
+          expect(slips.some((s) => s.id === "lhopital-applied-non-indeterminate"), label).toBe(true);
+        }
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          expectCleanMath(mistake.diagnosis);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  }, 20_000);
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();
