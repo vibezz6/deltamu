@@ -2080,6 +2080,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Run $= ${x2} - ${x1} = ${run}$.`,
           `Slope $m = \\frac{${rise}}{${run}} = ${m}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: coordinateFigure(
           [
             { x: x1, y: y1, label: `(${x1}, ${y1})` },
@@ -2089,10 +2090,12 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         ),
       },
       [
+        unevaluatedIntegerSlip(`${rise}/${run}`),
         {
           id: "swapped-rise-run",
           answer: swapped,
-          diagnosis: `Slope is rise over run: change in $y$ divided by change in $x$. Rise is $${rise}$ and run is $${run}$. This answer divides run by rise, so the fraction is upside down.`,
+          diagnosis:
+            "Slope is rise over run: the vertical change in $y$ divided by the horizontal change in $x$. This answer divides run by rise, so the fraction is upside down.",
         },
       ],
     );
@@ -2118,6 +2121,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
           `Add both equations: $(x + x) + (y - y) = ${sum} + (${diff})$.`,
           `$2x = ${2 * x} \\implies x = ${x}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: coordinateFigure(
           [{ x, y }],
           [
@@ -2128,6 +2132,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         ),
       },
       [
+        unevaluatedIntegerSlip(`(${sum}+(${diff}))/2`),
         {
           id: "solved-for-the-other-variable",
           answer: String(y),
@@ -2137,7 +2142,8 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
         {
           id: "reported-the-right-hand-sum",
           answer: String(sum),
-          diagnosis: `Adding the equations gives $${sum}$, and that sum is $2x$, not $x$. Divide by $2$ to get $x = ${x}$.`,
+          diagnosis:
+            "That is the right-hand sum from the first equation, not the value of $x$. Add both equations to eliminate $y$ and obtain twice $x$, then halve that total.",
         },
       ],
     );

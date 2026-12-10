@@ -2911,6 +2911,10 @@ describe("mastery difficulty ramps", () => {
       "distance-midpoint",
       "fraction-meaning",
       "word-problem-modeling",
+      "slope-intercept",
+      "linear-systems",
+      "graphing-lines",
+      "function-composition-inverses",
     ]);
     const mixedIntegerPatterns = new Set([
       "product-rule-point",
@@ -2933,6 +2937,12 @@ describe("mastery difficulty ramps", () => {
       "equivalent-numerator",
       "rate-times-time",
       "constant-rate-scaling",
+      "slope-unit-run",
+      "slope-two-points",
+      "system-given-y",
+      "system-add",
+      "graph-read-y",
+      "inverse-evaluate",
     ]);
     const nonIntegerMixedPatterns = new Set([
       "power-rule",
@@ -2954,6 +2964,12 @@ describe("mastery difficulty ramps", () => {
       "simplify-fraction-easy",
       "simplify-fraction",
       "linear-cost-model",
+      "slope-intercept-negative",
+      "system-elimination-pair",
+      "graph-equation",
+      "compose-shifts",
+      "compose-linear",
+      "compose-twice",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2978,7 +2994,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(22);
+    expect(otherNodes).toBe(18);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -5617,6 +5633,120 @@ describe("mastery difficulty ramps", () => {
           }
         }
       }
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on slope, linear systems, line reading, and inverse evaluation", () => {
+    function expectEvaluatedInteger(
+      problem: GeneratedProblem,
+      expectedExpression: string,
+      label: string,
+      twinSeed: number,
+    ) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      const cue = describeExpectedFormat(problem);
+      expect(cue, label).toBe("Format: evaluated number");
+      expect(cue, label).not.toMatch(/\d/);
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+      expect(slips[0]?.answer, label).toBe(expectedExpression);
+      expect(slips[0]?.diagnosis ?? "", label).toMatch(/unevaluated expression/);
+      expect(slips[0]?.diagnosis ?? "", label).not.toMatch(/\d/);
+      expect(
+        checkMathAnswer(expectedExpression, problem.answer, problem.acceptableAnswers),
+        `${label} unconstrained`,
+      ).toBe(true);
+      for (const rejected of [expectedExpression, `${problem.answer}+0`, `${problem.answer}/1`]) {
+        expect(
+          checkMathAnswer(
+            rejected,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          `${label} reject ${rejected}`,
+        ).toBe(false);
+      }
+      for (const accepted of [problem.answer, ...problem.acceptableAnswers]) {
+        expect(
+          checkMathAnswer(
+            accepted,
+            problem.answer,
+            problem.acceptableAnswers,
+            problem.formatConstraint,
+          ),
+          `${label} accept ${accepted}`,
+        ).toBe(true);
+      }
+      const twin = generateFreshTwin(problem, twinSeed);
+      expect(twin.patternId, label).toBe(problem.patternId);
+      expect(twin.formatConstraint, label).toBe("evaluated-integer");
+    }
+
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const slopeWarm = generateProblem("slope-intercept", seed, 1, "slope-unit-run");
+      const swPts = slopeWarm.prompt.match(/\(0, (\d+)\)\$ and \$\(1, (\d+)\)/);
+      expect(swPts, slopeWarm.prompt).toBeTruthy();
+      expectEvaluatedInteger(slopeWarm, `${swPts?.[2]}-${swPts?.[1]}`, `slope-unit-run ${seed}`, 14000 + seed);
+
+      const slopeCore = generateProblem("slope-intercept", seed, 2, "slope-two-points");
+      const scPts = slopeCore.prompt.match(/\((\d+), (\d+)\)\$ and \$\((\d+), (\d+)\)/);
+      expect(scPts, slopeCore.prompt).toBeTruthy();
+      const rise = Number(scPts?.[4]) - Number(scPts?.[2]);
+      const run = Number(scPts?.[3]) - Number(scPts?.[1]);
+      expectEvaluatedInteger(slopeCore, `${rise}/${run}`, `slope-two-points ${seed}`, 14100 + seed);
+
+      const slopeHard = generateProblem("slope-intercept", seed, 3, "slope-intercept-negative");
+      expect(slopeHard.formatConstraint, `slope-intercept-negative ${seed}`).toBeUndefined();
+
+      const sysWarm = generateProblem("linear-systems", seed, 1, "system-given-y");
+      const syPts = sysWarm.prompt.match(/y = (\d+)\$ and \$x \+ y = (\d+)/);
+      expect(syPts, sysWarm.prompt).toBeTruthy();
+      expectEvaluatedInteger(sysWarm, `${syPts?.[2]}-${syPts?.[1]}`, `system-given-y ${seed}`, 14200 + seed);
+
+      const sysCore = generateProblem("linear-systems", seed, 2, "system-add");
+      const saPts = sysCore.prompt.match(/x \+ y = (-?\d+)\$ and \$x - y = (-?\d+)/);
+      expect(saPts, sysCore.prompt).toBeTruthy();
+      expectEvaluatedInteger(
+        sysCore,
+        `(${saPts?.[1]}+(${saPts?.[2]}))/2`,
+        `system-add ${seed}`,
+        14300 + seed,
+      );
+
+      const sysHard = generateProblem("linear-systems", seed, 3, "system-elimination-pair");
+      expect(sysHard.formatConstraint, `system-elimination-pair ${seed}`).toBeUndefined();
+
+      const graphCoreY = generateProblem("graphing-lines", seed, 2, "graph-read-y");
+      const gcPts = graphCoreY.prompt.match(/\(0, (\d+)\)\$ and \$\(2, (\d+)\)/);
+      expect(gcPts, graphCoreY.prompt).toBeTruthy();
+      const gb = Number(gcPts?.[1]);
+      const gm = (Number(gcPts?.[2]) - gb) / 2;
+      expectEvaluatedInteger(graphCoreY, `${gb}+${gm}`, `graph-read-y core ${seed}`, 14400 + seed);
+
+      const graphHardY = generateProblem("graphing-lines", seed, 3, "graph-read-y");
+      const ghPts = graphHardY.prompt.match(/\(0, (\d+)\)\$ and \$\(2, (\d+)\)/);
+      expect(ghPts, graphHardY.prompt).toBeTruthy();
+      const hb = Number(ghPts?.[1]);
+      const hm = (Number(ghPts?.[2]) - hb) / 2;
+      expectEvaluatedInteger(graphHardY, `${hb}+3*(${hm})`, `graph-read-y mastery ${seed}`, 14500 + seed);
+
+      expect(generateProblem("graphing-lines", seed, 1, "graph-equation").formatConstraint).toBeUndefined();
+      expect(generateProblem("graphing-lines", seed, 2, "graph-equation").formatConstraint).toBeUndefined();
+
+      const invCore = generateProblem("function-composition-inverses", seed, 2, "inverse-evaluate");
+      const invPts = invCore.prompt.match(/f\(x\) = (\d+)x \+ (\d+)\$.*f\^\{-1\}\((\d+)\)/);
+      expect(invPts, invCore.prompt).toBeTruthy();
+      expectEvaluatedInteger(
+        invCore,
+        `(${invPts?.[3]}-${invPts?.[2]})/${invPts?.[1]}`,
+        `inverse-evaluate ${seed}`,
+        14600 + seed,
+      );
+
+      expect(generateProblem("function-composition-inverses", seed, 1, "compose-shifts").formatConstraint).toBeUndefined();
+      expect(generateProblem("function-composition-inverses", seed, 2, "compose-linear").formatConstraint).toBeUndefined();
+      expect(generateProblem("function-composition-inverses", seed, 3, "compose-twice").formatConstraint).toBeUndefined();
     }
   }, 20_000);
 
