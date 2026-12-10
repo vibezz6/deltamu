@@ -1,20 +1,14 @@
 /**
  * Theme primitives shared by the no-flash boot script and the client toggle.
  *
- * Strategy (three-way, explicit choice always wins):
- *   - "light"  → `<html class="light">`  (forces paper even on a dark OS)
- *   - "dark"   → `<html class="dark">`   (forces ink even on a light OS)
- *   - "system" → no class; CSS `@media (prefers-color-scheme)` decides, so the
- *                OS setting is honoured reactively without any JS round-trip.
+ * Strategy (explicit choice always wins; missing storage is dark):
+ *   - "light"  → `<html class="light">`
+ *   - "dark"   → `<html class="dark">`  (also the default when nothing is stored)
+ *   - "system" → `<html class="light">` or `<html class="dark">` from
+ *                `prefers-color-scheme`, kept in sync if the OS theme changes
  *
- * `globals.css` honours BOTH the explicit class AND the media query:
- *   :root                              → light tokens
- *   @media dark { :root:not(.light) }  → dark tokens when system/dark, never .light
- *   .dark                              → dark tokens always
- *
- * The init script below runs before first paint to apply the persisted choice,
- * so there is no light→dark flash on load. It is intentionally tiny and
- * dependency-free since it is inlined into the document.
+ * `:root` is Dark Obsidian, so a missing class never flashes light. `.light`
+ * is the only opt-in to Studio Paper.
  */
 
 export const THEME_STORAGE_KEY = "theme";
@@ -24,46 +18,76 @@ export type Theme = "light" | "system" | "dark";
 /** Toggle order, left→right, for the segmented control. */
 export const THEME_OPTIONS: readonly Theme[] = ["light", "system", "dark"] as const;
 
-/** Narrow an arbitrary stored value to a {@link Theme} ("system" is the default). */
+/** Narrow an arbitrary stored value to a {@link Theme}. Missing or unknown → dark. */
 export function normalizeTheme(value: string | null | undefined): Theme {
-  return value === "light" || value === "dark" ? value : "system";
+  if (value === "light" || value === "dark" || value === "system") return value;
+  return "dark";
 }
 
 /**
- * Inline, pre-paint boot script. Reads the persisted theme and sets the right
- * class on `<html>` before the body paints. Kept as a string so the root layout
- * can drop it in via `dangerouslySetInnerHTML` (no hydration cost, no flash).
+ * Inline, pre-paint boot script. Reads the persisted theme and sets `.light`
+ * or `.dark` on `<html>` before the body paints. "system" follows the OS and
+ * subscribes to later changes. Kept as a string so the root layout can inline
+ * it (no hydration cost, no light flash).
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
-)})||"system";var c=document.documentElement.classList;c.remove("light","dark");if(t==="dark"){c.add("dark");}else if(t==="light"){c.add("light");}}catch(e){}})();`;
+)});if(t!=="light"&&t!=="dark"&&t!=="system")t="dark";var c=document.documentElement.classList;function paint(mode){c.remove("light","dark");c.add(mode);}if(t==="light"){paint("light");return;}if(t==="dark"){paint("dark");return;}var mq=window.matchMedia("(prefers-color-scheme: dark)");var sync=function(){paint(mq.matches?"dark":"light");};sync();if(mq.addEventListener)mq.addEventListener("change",sync);}catch(e){document.documentElement.classList.add("dark");}})();`;
+
+let detachSystemListener: (() => void) | null = null;
+
+function paintThemeClass(mode: "light" | "dark"): void {
+  const classes = document.documentElement.classList;
+  classes.remove("light", "dark");
+  classes.add(mode);
+}
 
 /** Apply a theme choice to `<html>` immediately (client-only; no-op on server). */
 export function applyThemeClass(theme: Theme): void {
   if (typeof document === "undefined") return;
-  const classes = document.documentElement.classList;
-  classes.remove("light", "dark");
-  if (theme === "dark") classes.add("dark");
-  else if (theme === "light") classes.add("light");
-  // "system" → no class; the media query takes over.
+  if (detachSystemListener) {
+    detachSystemListener();
+    detachSystemListener = null;
+  }
+  if (theme === "light") {
+    paintThemeClass("light");
+    return;
+  }
+  if (theme === "dark") {
+    paintThemeClass("dark");
+    return;
+  }
+
+  const media =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+  if (!media) {
+    paintThemeClass("dark");
+    return;
+  }
+  const sync = () => paintThemeClass(media.matches ? "dark" : "light");
+  sync();
+  const onChange = () => sync();
+  media.addEventListener?.("change", onChange);
+  detachSystemListener = () => media.removeEventListener?.("change", onChange);
 }
 
-/** Read the persisted theme, defaulting to "system". Safe on the server. */
+/** Read the persisted theme, defaulting to "dark". Safe on the server. */
 export function readStoredTheme(): Theme {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "dark";
   try {
     return normalizeTheme(window.localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    return "system";
+    return "dark";
   }
 }
 
-/** Persist a theme choice. "system" clears the key so the OS setting wins. */
+/** Persist a theme choice, including "system", so a later load does not fall back to dark. */
 export function storeTheme(theme: Theme): void {
   if (typeof window === "undefined") return;
   try {
-    if (theme === "system") window.localStorage.removeItem(THEME_STORAGE_KEY);
-    else window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
     // Storage unavailable (private mode / blocked) — the choice just won't stick.
   }

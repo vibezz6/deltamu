@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import { KNOWLEDGE_GRAPH } from "./graph";
+import { createInitialState } from "./mastery";
+import { answerMentorQuery, generateMentorBriefing, toPlainMath } from "./mentorEngine";
+import { calculusTrackStats } from "./taskFeed";
+import type { NodeMastery } from "./types";
+
+const NOW = new Date(2026, 11, 10, 12, 0, 0).getTime();
+const DAY = 24 * 60 * 60 * 1000;
+
+function assertClosed(text: string) {
+  expect(text.includes("$")).toBe(false);
+  expect((text.match(/\$/g) ?? []).length % 2).toBe(0);
+}
+
+function mastered(nodeId: string, dueAt: number): NodeMastery {
+  return {
+    nodeId,
+    status: "mastered",
+    masteryScore: 100,
+    stabilityDays: 2,
+    reps: 2,
+    lapses: 0,
+    lastReviewedAt: NOW - 3 * DAY,
+    dueAt,
+    avgResponseMs: 1200,
+    updatedAt: NOW,
+    everMastered: true,
+  };
+}
+
+describe("generateMentorBriefing", () => {
+  it("sends a new learner to the diagnostic without raw TeX", () => {
+    const briefing = generateMentorBriefing(createInitialState(NOW), NOW);
+    expect(briefing.ctaHref).toBe("/diagnostic");
+    expect(briefing.ctaLabel).toBe("Start diagnostic");
+    expect(briefing.headline.length).toBeGreaterThan(0);
+    assertClosed(briefing.headline);
+    assertClosed(briefing.body);
+  });
+
+  it("prefers an open slip, then a due review", () => {
+    const slipped = createInitialState(NOW);
+    slipped.mistakeHistory = [
+      {
+        patternId: "column",
+        nodeId: "place-value",
+        diagnosis: "The tens digit was read as ones, so $70$ became $7$.",
+        count: 2,
+        lastSeenAt: NOW,
+      },
+    ];
+    const slipBrief = generateMentorBriefing(slipped, NOW);
+    expect(slipBrief.ctaHref).toBe("/session/place-value");
+    assertClosed(slipBrief.body);
+    expect(slipBrief.body).toContain("tens");
+
+    const due = createInitialState(NOW);
+    due.diagnosticCompletedAt = NOW;
+    due.mastery["place-value"] = mastered("place-value", NOW - 1000);
+    const dueBrief = generateMentorBriefing(due, NOW);
+    expect(dueBrief.ctaHref).toBe("/session/place-value?mode=review");
+    assertClosed(dueBrief.body);
+  });
+});
+
+describe("answerMentorQuery", () => {
+  it("cites place value from a title, a node id, and a worked example", () => {
+    const byTitle = answerMentorQuery({
+      question: "Explain place value and expanded form",
+      now: NOW,
+    });
+    expect(byTitle.mode).toBe("deterministic");
+    expect(byTitle.citedNodes[0]?.id).toBe("place-value");
+    expect(byTitle.suggestedActions[0]?.href).toBe("/session/place-value");
+    assertClosed(byTitle.reply);
+    expect(byTitle.reply.toLowerCase()).toContain("place");
+
+    const byId = answerMentorQuery({ question: "What is node place-value?", now: NOW });
+    expect(byId.citedNodes[0]?.id).toBe("place-value");
+
+    const byExample = answerMentorQuery({
+      question: "Read a digit's true value",
+      now: NOW,
+    });
+    expect(byExample.citedNodes.some((node) => node.id === "place-value")).toBe(true);
+    assertClosed(byExample.reply);
+  });
+
+  it("grounds calculus-path and open-slip questions in the graph", () => {
+    const state = createInitialState(NOW);
+    state.mistakeHistory = [
+      {
+        patternId: "column",
+        nodeId: "place-value",
+        diagnosis: "The tens digit was read as ones.",
+        count: 1,
+        lastSeenAt: NOW,
+      },
+    ];
+    const slip = answerMentorQuery({
+      question: "Why do I keep slipping on place value?",
+      state,
+      now: NOW,
+    });
+    expect(slip.citedNodes[0]?.id).toBe("place-value");
+    expect(slip.reply).toContain("tens digit");
+    expect(slip.suggestedActions[0]?.href).toBe("/session/place-value");
+    assertClosed(slip.reply);
+
+    const track = calculusTrackStats(state);
+    const calculus = answerMentorQuery({
+      question: "Where am I on the calculus path?",
+      state,
+      now: NOW,
+    });
+    expect(calculus.reply).toContain(`${track.mastered} of ${track.total}`);
+    expect(calculus.citedNodes.length).toBeGreaterThan(0);
+    expect(
+      calculus.citedNodes.some((cited) =>
+        KNOWLEDGE_GRAPH.some((node) => node.id === cited.id && node.domain === "calculus"),
+      ) || calculus.reply.includes("Calculus track"),
+    ).toBe(true);
+    assertClosed(calculus.reply);
+  });
+
+  it("strips unclosed dollar signs from source text", () => {
+    expect(toPlainMath("value $10$ and a broken $")).toBe("value 10 and a broken");
+    expect(toPlainMath("pairs $y$ and $x$")).not.toContain("$");
+  });
+});
