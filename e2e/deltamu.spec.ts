@@ -6607,7 +6607,7 @@ test.describe("DeltaMu core UI", () => {
     const brandBox = await page.getByRole("link", { name: /DeltaMu/i }).boundingBox();
     expect(brandBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-    // Card top accent border must resolve to --accent, not overridden by --hairline.
+    // Focal mission frame: four quiet hairline edges. Corner ticks are paint, not a second border color.
     // Wait until the client card has hydrated — the first paint is an empty shell.
     const progressCard = page.getByRole("region", { name: "Daily math progress" });
     await expect(progressCard).toBeVisible();
@@ -6617,7 +6617,7 @@ test.describe("DeltaMu core UI", () => {
       return { topColor, rightColor };
     });
     expect(borderCheck).not.toBeNull();
-    expect(borderCheck!.topColor).not.toBe(borderCheck!.rightColor);
+    expect(borderCheck!.topColor).toBe(borderCheck!.rightColor);
 
     // Toggling QuickThemeButton to dark must sync both tokens and Sun/Moon icon visibility
     const themeBtn = page.getByRole("button", { name: /Switch to dark theme/i });

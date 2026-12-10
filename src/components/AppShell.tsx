@@ -28,6 +28,9 @@ function mainClassName(pathname: string): string {
   if (pathname === "/map" || pathname.startsWith("/map/")) {
     return "w-full min-w-0 flex-1 px-0 py-0 pb-20 md:pb-0";
   }
+  if (pathname === "/today") {
+    return "mx-auto w-full min-w-0 max-w-6xl flex-1 px-3 py-3 pb-24 sm:px-4 md:pb-4";
+  }
   return "mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:pb-10";
 }
 
