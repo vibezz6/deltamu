@@ -23,15 +23,33 @@ export function LegacyToggle({ initial }: { initial: boolean }) {
   }
 
   return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
+    <div className="flex min-h-11 items-center justify-between gap-4">
       <span className="text-sm text-[var(--ink)]">Show Legacy archive</span>
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(event) => toggle(event.target.checked)}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
         aria-label="Show Legacy archive"
-        className="h-5 w-5 shrink-0 accent-[var(--accent)]"
-      />
-    </label>
+        onClick={() => toggle(!on)}
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end rounded-[var(--radius)]"
+      >
+        <span
+          aria-hidden="true"
+          className={
+            on
+              ? "inline-flex h-6 w-11 items-center rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5 transition-colors duration-150 ease-out"
+              : "inline-flex h-6 w-11 items-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] p-0.5 transition-colors duration-150 ease-out"
+          }
+        >
+          <span
+            className={
+              on
+                ? "block h-4 w-4 translate-x-5 rounded-full bg-[var(--accent-fg)] transition-transform duration-150 ease-out"
+                : "block h-4 w-4 translate-x-0 rounded-full bg-[var(--muted)] transition-transform duration-150 ease-out"
+            }
+          />
+        </span>
+      </button>
+    </div>
   );
 }

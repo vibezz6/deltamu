@@ -71,7 +71,7 @@ export function FlaggedProblemsSection() {
       {items === null ? (
         <p className="text-sm text-[var(--muted)]">Loading flagged problems…</p>
       ) : (
-        <p className="text-sm text-[var(--muted)]">{items.length} flagged</p>
+        <p className="tabular text-sm text-[var(--muted)]">{items.length} flagged</p>
       )}
 
       {items !== null && items.length === 0 ? (
@@ -103,14 +103,14 @@ export function FlaggedProblemsSection() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="rounded px-2 py-0.5 text-xs font-semibold text-[var(--warn)]"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs font-semibold text-[var(--warn)] hover:bg-[var(--surface)]"
               >
                 Confirm clear
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className="rounded px-2 py-0.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                className="inline-flex min-h-10 items-center rounded-[var(--radius)] px-2.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
               >
                 Cancel
               </button>
@@ -164,7 +164,7 @@ export function FlaggedProblemsSection() {
                   <button
                     type="button"
                     onClick={() => handleRemove(item.id)}
-                    className="text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
                   >
                     Remove
                   </button>
