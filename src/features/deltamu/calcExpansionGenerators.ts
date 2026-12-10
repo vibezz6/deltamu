@@ -23,6 +23,7 @@ export const CALC_EXPANSION_TARGET_SECONDS: Record<string, number> = {
   "implicit-logarithmic-diff": 38,
   "lhopital-indeterminate-limits": 36,
   "u-substitution-integrals": 38,
+  "related-rates-optimization": 40,
 };
 
 function unevaluatedIntegerSlip(expression: string): MistakePattern {
@@ -896,6 +897,171 @@ export function createCalcExpansionGenerators(
     );
   }
 
+  function relatedRatesExpandingCircle(rng: Rng): ProblemDraft {
+    const dr = randInt(rng, 2, 5);
+    let r = randInt(rng, 3, 8);
+    if (r === 2 * dr) r += 1;
+    const ans = 2 * r * dr;
+    return attachMentor(
+      "related-rates-expanding-circle",
+      {
+        prompt: `A circle's radius increases at $${dr}$ cm/s. When $r = ${r}$ cm, the area grows at $k\\pi\\text{ cm}^2/\\text{s}$. What is $k$?`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [r * dr, r * r, 2 * r, ans + dr])),
+        hint: "Differentiate $A = \\pi r^2$ with respect to $t$: $\\frac{dA}{dt} = 2\\pi r\\frac{dr}{dt}$.",
+        steps: [
+          `Differentiate $A = \\pi r^2$ with respect to time: $\\dfrac{dA}{dt} = 2\\pi r \\dfrac{dr}{dt}$.`,
+          `Substitute $r = ${r}$ and $\\dfrac{dr}{dt} = ${dr}$: $k = 2 \\cdot ${r} \\cdot ${dr}$.`,
+          `$k = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`2*${r}*${dr}`),
+        {
+          id: "related-rates-forgot-two",
+          answer: String(r * dr),
+          diagnosis:
+            "Differentiating the squared radius brings down a factor of two alongside the radius and its rate. Multiply by that factor when finding the area rate.",
+        },
+        {
+          id: "related-rates-used-area",
+          answer: String(r * r),
+          diagnosis:
+            "That is the area coefficient at that instant, not the rate at which the area is growing. Differentiate the area formula with respect to time using the chain rule.",
+        },
+      ],
+    );
+  }
+
+  function relatedRatesSlidingLadder(rng: Rng): ProblemDraft {
+    const ladders: readonly [number, number, number, number, number][] = [
+      [3, 4, 5, 4, -3],
+      [4, 3, 5, 3, -4],
+      [6, 8, 10, 4, -3],
+      [8, 6, 10, 3, -4],
+      [5, 12, 13, 12, -5],
+      [12, 5, 13, 5, -12],
+      [8, 15, 17, 15, -8],
+      [15, 8, 17, 8, -15],
+    ];
+    const [x, y, len, baseDx, baseAns] = pick(rng, ladders);
+    const m = randInt(rng, 1, 2);
+    const dx = baseDx * m;
+    const ans = baseAns * m;
+    return attachMentor(
+      "related-rates-sliding-ladder",
+      {
+        prompt: `A $${len}$-ft ladder slides down a vertical wall. When the foot is $${x}$ ft from the wall (height $y = ${y}$ ft), the foot moves away at $${dx}$ ft/s. Find $\\dfrac{dy}{dt}$ in ft/s.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-ans, -dx, dx, ans - 1])),
+        hint: "Differentiate $x^2 + y^2 = L^2$ with respect to $t$: $2x\\frac{dx}{dt} + 2y\\frac{dy}{dt} = 0$, so $\\frac{dy}{dt} = -\\frac{x}{y}\\frac{dx}{dt}$.",
+        steps: [
+          `Differentiate $x^2 + y^2 = ${len}^2$: $x\\dfrac{dx}{dt} + y\\dfrac{dy}{dt} = 0$.`,
+          `Solve for $\\dfrac{dy}{dt} = -\\dfrac{x}{y}\\dfrac{dx}{dt} = -\\dfrac{${x} \\cdot ${dx}}{${y}}$.`,
+          `$\\dfrac{dy}{dt} = ${ans}$ ft/s.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`-(${x}*${dx})/${y}`),
+        {
+          id: "related-rates-forgot-negative",
+          answer: String(-ans),
+          diagnosis:
+            "As the base slides away from the wall, the top of the ladder moves downward so its height decreases. Keep the negative sign when solving for the vertical rate.",
+        },
+        {
+          id: "related-rates-equal-speed",
+          answer: String(-dx),
+          diagnosis:
+            "The top and bottom of a sliding ladder do not move at equal speeds unless the distances match. Multiply the horizontal speed by the ratio of horizontal distance to height.",
+        },
+      ],
+    );
+  }
+
+  function optimizationFencedArea(rng: Rng): ProblemDraft {
+    const w = pick(rng, [4, 5, 6, 7, 8, 9, 10, 12]);
+    const perimeter = 4 * w;
+    const len = 2 * w;
+    const ans = w * len;
+    return attachMentor(
+      "optimization-fenced-area",
+      {
+        prompt: `A rectangular pen borders a straight river (so only three sides need fencing) with $${perimeter}$ meters of fence. What is the maximum possible area in square meters?`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [w * w, w, len, ans + w])),
+        hint: `Write $2w + l = ${perimeter}$, maximize $A(w) = w(${perimeter} - 2w)$ by setting $A'(w) = 0$, then compute the area.`,
+        steps: [
+          `With $l = ${perimeter} - 2w$, the area is $A(w) = ${perimeter}w - 2w^2$.`,
+          `Set $A'(w) = ${perimeter} - 4w = 0$ to get $w = ${w}$ m and $l = ${len}$ m.`,
+          `Maximum area $= ${w} \\cdot ${len} = ${ans}$ square meters.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${w}*${len}`),
+        {
+          id: "optimization-assumed-square",
+          answer: String(w * w),
+          diagnosis:
+            "With only three fenced sides, the optimal pen is not a square. Set the derivative of the area function equal to zero to find both the optimal width and length before multiplying.",
+        },
+        {
+          id: "optimization-reported-width",
+          answer: String(w),
+          diagnosis:
+            "That is the optimal width where the derivative equals zero, not the maximum area. Multiply the optimal width by the corresponding length to compute the area.",
+        },
+      ],
+    );
+  }
+
+  function relatedRatesConeVolume(rng: Rng): ProblemDraft {
+    const c = pick(rng, [1, 2]);
+    const h = pick(rng, [2, 4, 5, 6]);
+    const dh = pick(rng, [3, 6, 9]);
+    const ans = c * c * h * h * dh;
+    const keptThird = ans / 3;
+    const droppedHeightPower = c * c * h * dh;
+    const ratioTex = c === 1 ? "r = h" : `r = ${c}h`;
+    return attachMentor(
+      "related-rates-cone-volume",
+      {
+        prompt: `Water fills a conical tank with volume $V = \\dfrac{1}{3}\\pi r^2 h$ where $${ratioTex}$. When the depth is $h = ${h}$ cm and rising at $\\dfrac{dh}{dt} = ${dh}$ cm/s, the volume rises at $k\\pi\\text{ cm}^3/\\text{s}$. Find $k$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [keptThird, droppedHeightPower, c * h * h, ans + dh])),
+        hint: `Substitute $${ratioTex}$ into $V = \\frac{1}{3}\\pi r^2 h$ before differentiating with respect to $t$.`,
+        steps: [
+          `Substitute $${ratioTex}$: $V = \\dfrac{${c * c}}{3}\\pi h^3$.`,
+          `Differentiate with respect to time: $\\dfrac{dV}{dt} = ${c * c === 1 ? "" : c * c}\\pi h^2 \\dfrac{dh}{dt}$.`,
+          `At $h = ${h}$ and $\\dfrac{dh}{dt} = ${dh}$: $k = ${c * c} \\cdot ${h}^2 \\cdot ${dh} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${c * c}*${h}^2*${dh}`),
+        {
+          id: "related-rates-kept-one-third",
+          answer: String(keptThird),
+          diagnosis:
+            "Differentiating the cubed height brings down a factor of three that cancels the one-third in the cone volume formula. Drop that fraction after applying the power rule.",
+        },
+        {
+          id: "related-rates-dropped-height-square",
+          answer: String(droppedHeightPower),
+          diagnosis:
+            "Differentiating the cubed height leaves the height squared, not linear. Square the depth before multiplying by the vertical rate.",
+        },
+      ],
+    );
+  }
+
   return {
     "domain-range-asymptotes": (rng, difficulty) => {
       if (difficulty === 1) return verticalAsymptoteLinear(rng);
@@ -931,6 +1097,13 @@ export function createCalcExpansionGenerators(
       const mode = randInt(rng, 0, 1);
       if (mode === 0) return usubLinearScaleDu(rng);
       return usubQuadPower(rng);
+    },
+    "related-rates-optimization": (rng, difficulty) => {
+      if (difficulty === 1) return relatedRatesExpandingCircle(rng);
+      if (difficulty === 3) return relatedRatesConeVolume(rng);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) return relatedRatesSlidingLadder(rng);
+      return optimizationFencedArea(rng);
     },
   };
 }

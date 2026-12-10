@@ -68,6 +68,7 @@ export const LESSON_TRANSFER_PATTERNS: Record<string, { learn: string; core: str
   "derivative-applications": { learn: "vertex-x", core: "vertex-max-value" },
   "definite-integrals": { learn: "definite-power", core: "definite-power" },
   "u-substitution-integrals": { learn: "usub-linear-shifted-square", core: "usub-linear-scale-du" },
+  "related-rates-optimization": { learn: "related-rates-expanding-circle", core: "related-rates-sliding-ladder" },
   "matrix-operations": { learn: "matrix-add-11", core: "matrix-add-entry" },
   "determinants-inverses": { learn: "determinant-diagonal", core: "inverse-entry" },
   "eigenvalues-transformations": { learn: "scalar-eigenvalue", core: "diagonal-transform" },
