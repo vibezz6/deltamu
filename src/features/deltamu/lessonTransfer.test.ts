@@ -84,8 +84,8 @@ function expandedTerms(n: number): string[] {
 
 describe("lesson transfer pins", () => {
   it("maps every node and hits learn at difficulty 1 and core at difficulty 2", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(58);
-    expect(Object.keys(LESSON_TRANSFER_PATTERNS)).toHaveLength(58);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(59);
+    expect(Object.keys(LESSON_TRANSFER_PATTERNS)).toHaveLength(59);
     expect(LESSON_TRANSFER_PATTERNS["place-value"]).toEqual({
       learn: "place-value-hundreds",
       core: "place-value-expanded",
@@ -95,6 +95,10 @@ describe("lesson transfer pins", () => {
       core: "equivalent-numerator",
     });
     expect(LESSON_TRANSFER_PATTERNS["derivatives-power-chain"]?.core).toBe("chain-rule-point");
+    expect(LESSON_TRANSFER_PATTERNS["product-quotient-rules"]).toEqual({
+      learn: "product-rule-linear-quad",
+      core: "product-rule-table-point",
+    });
     expect(LESSON_TRANSFER_PATTERNS["proportions"]).toEqual({
       learn: "proportion-double",
       core: "solve-proportion-scale",

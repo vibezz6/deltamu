@@ -19,6 +19,7 @@ export interface CalcExpansionTools {
 
 export const CALC_EXPANSION_TARGET_SECONDS: Record<string, number> = {
   "domain-range-asymptotes": 32,
+  "product-quotient-rules": 36,
 };
 
 function unevaluatedIntegerSlip(expression: string): MistakePattern {
@@ -237,6 +238,176 @@ export function createCalcExpansionGenerators(
     );
   }
 
+  function productRuleLinearQuad(rng: Rng): ProblemDraft {
+    const a = randInt(rng, 1, 5);
+    const b = randInt(rng, 1, 6);
+    const x0 = randInt(rng, 1, 3);
+    const uVal = x0 + a;
+    const vVal = x0 * x0 + b;
+    const vPrime = 2 * x0;
+    const ans = vVal + uVal * vPrime;
+    return attachMentor(
+      "product-rule-linear-quad",
+      {
+        prompt: `If $f(x) = (x + ${a})(x^2 + ${b})$, find $f'(${x0})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [vPrime, vVal, uVal * vVal, ans + x0])),
+        hint: "Use the product rule: $(uv)' = u'v + uv'$, then evaluate at the given input.",
+        steps: [
+          `Let $u(x) = x + ${a}$ and $v(x) = x^2 + ${b}$, so $u'(x) = 1$ and $v'(x) = 2x$.`,
+          `The product rule gives $f'(x) = u'(x)v(x) + u(x)v'(x)$.`,
+          `$f'(${x0}) = 1 \\cdot ${vVal} + ${uVal} \\cdot ${vPrime} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${vVal}+${uVal}*${vPrime}`),
+        {
+          id: "product-of-derivatives",
+          answer: String(vPrime),
+          diagnosis:
+            "The derivative of a product is not the product of the derivatives. Apply the product rule by adding $u'v$ and $uv'$.",
+        },
+        {
+          id: "product-dropped-second-term",
+          answer: String(vVal),
+          diagnosis:
+            "That includes only the first half of the product rule. Add the second term where the first factor stays untouched and the second factor is differentiated.",
+        },
+      ],
+    );
+  }
+
+  function productRuleTablePoint(rng: Rng): ProblemDraft {
+    const at = randInt(rng, 1, 5);
+    const u0 = randInt(rng, 2, 6);
+    const up = randInt(rng, 2, 5);
+    const v0 = randInt(rng, 2, 6);
+    let vp = randInt(rng, 1, 5);
+    let ans = up * v0 + u0 * vp;
+    if (up * vp === ans) {
+      vp += 1;
+      ans = up * v0 + u0 * vp;
+    }
+    return attachMentor(
+      "product-rule-table-point",
+      {
+        prompt: `Suppose $u(${at}) = ${u0}$, $u'(${at}) = ${up}$, $v(${at}) = ${v0}$, and $v'(${at}) = ${vp}$. If $h(x) = u(x)v(x)$, find $h'(${at})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [up * vp, up * v0 - u0 * vp, u0 * v0, ans + u0])),
+        hint: `Use the product rule at $x = ${at}$: $h'(${at}) = u'(${at})v(${at}) + u(${at})v'(${at})$.`,
+        steps: [
+          `$h'(${at}) = u'(${at})v(${at}) + u(${at})v'(${at}) = ${up} \\cdot ${v0} + ${u0} \\cdot ${vp}$.`,
+          `$${up} \\cdot ${v0} + ${u0} \\cdot ${vp} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${up}*${v0}+${u0}*${vp}`),
+        {
+          id: "product-of-derivatives",
+          answer: String(up * vp),
+          diagnosis:
+            "Differentiating a product does not multiply $u'$ by $v'$. Use the product rule by adding $u'v$ and $uv'$ at that input.",
+        },
+        {
+          id: "product-subtracted-terms",
+          answer: String(up * v0 - u0 * vp),
+          diagnosis:
+            "The product rule adds its two cross terms instead of subtracting them. Sum $u'v$ and $uv'$ rather than taking their difference.",
+        },
+      ],
+    );
+  }
+
+  function quotientRuleTablePoint(rng: Rng): ProblemDraft {
+    const at = randInt(rng, 1, 5);
+    const v0 = pick(rng, [2, 3, 4]);
+    const k = randInt(rng, 1, 3);
+    const u0 = v0 * k;
+    const vp = randInt(rng, 1, 4);
+    const ans = pick(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+    const up = ans * v0 + k * vp;
+    return attachMentor(
+      "quotient-rule-table-point",
+      {
+        prompt: `Suppose $u(${at}) = ${u0}$, $u'(${at}) = ${up}$, $v(${at}) = ${v0}$, and $v'(${at}) = ${vp}$. If $q(x) = \\dfrac{u(x)}{v(x)}$, find $q'(${at})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-ans, ans * v0, up - vp, ans + 1])),
+        hint: "Use the quotient rule: $(u/v)' = (vu' - uv') / v^2$.",
+        steps: [
+          `$q'(${at}) = \\dfrac{${v0} \\cdot (${up}) - ${u0} \\cdot ${vp}}{${v0}^2}$.`,
+          `$\\dfrac{${ans * v0 * v0}}{${v0 * v0}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`((${v0})*(${up})-(${u0})*(${vp}))/${v0}^2`),
+        {
+          id: "quotient-reversed-numerator",
+          answer: String(-ans),
+          diagnosis:
+            "The numerator terms were subtracted in reverse order. In the quotient rule, subtract $uv'$ from $vu'$ so the sign stays right.",
+        },
+        {
+          id: "quotient-forgot-square-denom",
+          answer: String(ans * v0),
+          diagnosis:
+            "The denominator in the quotient rule must be squared. Dividing by $v$ instead of squaring $v$ leaves the result off by a factor of $v$.",
+        },
+      ],
+    );
+  }
+
+  function quotientRuleRationalPoint(rng: Rng): ProblemDraft {
+    const c = pick(rng, [1, 2]);
+    const x0 = pick(rng, [1, 2]);
+    const dVal = x0 + c;
+    const denom = dVal * dVal;
+    const ans = pick(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+    let a = randInt(rng, 2, 5);
+    let b = a * c - ans * denom;
+    if (b === 0) {
+      a += 1;
+      b = a * c - ans * denom;
+    }
+    const numTex = b > 0 ? `${a}x + ${b}` : `${a}x - ${-b}`;
+    return attachMentor(
+      "quotient-rule-rational-point",
+      {
+        prompt: `If $q(x) = \\dfrac{${numTex}}{x + ${c}}$, find $q'(${x0})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-ans, ans * dVal, a, ans + 1])),
+        hint: `Apply the quotient rule $(vu' - uv')/v^2$, simplify the numerator, and evaluate at $x = ${x0}$.`,
+        steps: [
+          `$q'(x) = \\dfrac{${a}(x + ${c}) - (${numTex})}{(x + ${c})^2}$.`,
+          `$q'(x) = \\dfrac{${a * c - b}}{(x + ${c})^2}$.`,
+          `At $x = ${x0}$: $\\dfrac{${a * c - b}}{${denom}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`(${a}*${c}-(${b}))/${dVal}^2`),
+        {
+          id: "quotient-reversed-numerator",
+          answer: String(-ans),
+          diagnosis:
+            "The numerator terms were subtracted in reverse order. In the quotient rule, subtract $uv'$ from $vu'$ so the sign stays right.",
+        },
+        {
+          id: "quotient-forgot-square-denom",
+          answer: String(ans * dVal),
+          diagnosis:
+            "The denominator in the quotient rule must be squared. Dividing by the linear denominator instead of its square leaves the answer off by a factor.",
+        },
+      ],
+    );
+  }
+
   return {
     "domain-range-asymptotes": (rng, difficulty) => {
       if (difficulty === 1) return verticalAsymptoteLinear(rng);
@@ -244,6 +415,13 @@ export function createCalcExpansionGenerators(
       const mode = randInt(rng, 0, 1);
       if (mode === 0) return horizontalAsymptoteRatio(rng);
       return radicalDomainBound(rng);
+    },
+    "product-quotient-rules": (rng, difficulty) => {
+      if (difficulty === 1) return productRuleLinearQuad(rng);
+      if (difficulty === 3) return quotientRuleRationalPoint(rng);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) return productRuleTablePoint(rng);
+      return quotientRuleTablePoint(rng);
     },
   };
 }
