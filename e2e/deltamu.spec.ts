@@ -7930,4 +7930,108 @@ test.describe("DeltaMu core UI", () => {
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     }
   });
+
+  test("LV 5 universe focus and spacious skill tree hold with zero box-shadow", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertMapShadows() {
+      const shadowed = await page.evaluate(() => {
+        return [...document.querySelectorAll("#main *")].filter((el) => {
+          if (el === document.activeElement) return false;
+          const shadow = getComputedStyle(el).boxShadow;
+          return Boolean(shadow && shadow !== "none");
+        }).length;
+      });
+      expect(shadowed).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("#main").innerText()).not.toContain("$");
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=universe");
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await page.getByRole("button", { name: "Hide HUD" }).click();
+    await expect(page.getByRole("button", { name: "Show HUD" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Inspector" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Selected topic details" })).toHaveCount(0);
+    await page.keyboard.press("H");
+    await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
+    await page.getByRole("searchbox", { name: "Find a topic" }).focus();
+    await page.keyboard.press("H");
+    await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
+    await page.getByRole("searchbox", { name: "Find a topic" }).blur();
+
+    const homeFrame = "0.0 0.0 1280.0 748.0";
+    const frame = page.locator("svg[data-atlas-frame]");
+    await page.getByRole("button", { name: "Region IX" }).click();
+    await expect(page.getByRole("button", { name: "Region IX" })).toHaveAttribute("aria-pressed", "true");
+    await expect(frame).not.toHaveAttribute("data-atlas-frame", homeFrame);
+    await expect(page.locator("[data-star-dim='true']").first()).toBeVisible();
+    await page.getByRole("button", { name: "Reset View" }).click();
+    await expect(frame).toHaveAttribute("data-atlas-frame", homeFrame);
+    await expect(page.locator("[data-star-dim='true']")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^Sector VII / }).click();
+    await expect(page.locator("[data-star-dim='true']").first()).toBeVisible();
+    await page.getByRole("button", { name: "Reset View" }).click();
+
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(frame).not.toHaveAttribute("data-atlas-frame", homeFrame);
+    await page.getByRole("button", { name: "Reset View" }).click();
+
+    await page.getByRole("button", { name: "Frontier Only" }).click();
+    await expect(page.getByRole("button", { name: "Atlas star 01", exact: true })).not.toHaveAttribute(
+      "data-star-dim",
+      "true",
+    );
+    await expect(page.locator("[data-star-dim='true']").first()).toBeVisible();
+    await page.getByRole("button", { name: "Calculus Critical Path" }).click();
+    await expect(page.locator("[data-trajectory='calculus']").first()).toBeAttached();
+    await page.getByRole("button", { name: "Needs Repair" }).click();
+    await expect(page.locator("[data-star-dim='true']")).toHaveCount(63);
+    await page.getByRole("button", { name: "All constellations" }).click();
+    await expect(page.locator("[data-star-dim='true']")).toHaveCount(0);
+    await assertMapShadows();
+
+    await page.goto("/map?view=tree");
+    await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Find a topic" })).toHaveAttribute(
+      "placeholder",
+      "Search 63 nodes...",
+    );
+    const details = page.getByRole("complementary", { name: "Selected topic details" });
+    await page.getByRole("button", { name: /Multi-Digit Arithmetic/ }).click();
+    await expect(details).toContainText("Multi-Digit Arithmetic");
+    await page.getByRole("button", { name: /Place Value & Expanded Form/ }).click();
+    await expect(details).toContainText("Why Calculus Needs This");
+    await expect(details.getByRole("link", { name: /Engage Mission/ })).toHaveAttribute(
+      "href",
+      "/session/place-value",
+    );
+    await expect(details.getByRole("link", { name: "Open Concept Lab" })).toBeVisible();
+    await assertMapShadows();
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        for (const view of ["universe", "tree"]) {
+          await page.goto(`/map?view=${view}`);
+          await page.evaluate((mode) => {
+            localStorage.setItem("theme", mode);
+          }, theme);
+          await page.reload();
+          await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+          await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+          await assertMapShadows();
+        }
+      }
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

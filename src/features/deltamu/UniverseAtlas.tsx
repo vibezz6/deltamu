@@ -1,10 +1,31 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { KnowledgeNode, MasteryStatus } from "./types";
 
 const VB_W = 1280;
 const VB_H = 748;
+
+export interface AtlasFrame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const ATLAS_HOME: AtlasFrame = { x: 0, y: 0, w: VB_W, h: VB_H };
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function scaleAtlasFrame(frame: AtlasFrame, factor: number): AtlasFrame {
+  const w = clamp(frame.w / factor, 280, VB_W * 1.35);
+  const h = w * (VB_H / VB_W);
+  const cx = frame.x + frame.w / 2;
+  const cy = frame.y + frame.h / 2;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
 const POLAR = { x: 710, y: 340 };
 const ROMAN: Record<number, string> = {
   1: "I",
@@ -16,6 +37,7 @@ const ROMAN: Record<number, string> = {
   7: "VII",
   8: "VIII",
   9: "IX",
+  10: "X",
 };
 
 export const SECTOR_NAME: Record<number, string> = {
@@ -55,7 +77,57 @@ const LABELS: { tier: number; x: number; y: number; text: string; tone: string }
   { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--violet)" },
   { tier: 8, x: 770, y: 95, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
   { tier: 9, x: 500, y: 36, text: "IX · CALCULUS I SINGULARITY", tone: "var(--violet)" },
+  { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--muted)" },
 ];
+
+export function layoutAtlas(nodes: readonly KnowledgeNode[]) {
+  const byTier = new Map<number, KnowledgeNode[]>();
+  for (const node of nodes) {
+    const list = byTier.get(node.tier) ?? [];
+    list.push(node);
+    byTier.set(node.tier, list);
+  }
+  const pos = new Map<string, { x: number; y: number; index: number }>();
+  nodes.forEach((node, index) => {
+    const group = byTier.get(node.tier) ?? [node];
+    const slot = Math.max(0, group.findIndex((item) => item.id === node.id));
+    const anchor = ANCHOR[node.tier] ?? ANCHOR[10]!;
+    const spot = cluster(group.length, slot, anchor, node.tier);
+    pos.set(node.id, { ...spot, index: index + 1 });
+  });
+  return pos;
+}
+
+export function frameAroundTier(tier: number, nodes: readonly KnowledgeNode[]): AtlasFrame {
+  const pos = layoutAtlas(nodes);
+  const pts = nodes
+    .filter((node) => node.tier === tier)
+    .map((node) => pos.get(node.id))
+    .filter((spot): spot is { x: number; y: number; index: number } => Boolean(spot));
+  if (pts.length === 0) return ATLAS_HOME;
+  const minX = Math.min(...pts.map((spot) => spot.x));
+  const maxX = Math.max(...pts.map((spot) => spot.x));
+  const minY = Math.min(...pts.map((spot) => spot.y));
+  const maxY = Math.max(...pts.map((spot) => spot.y));
+  const pad = 120;
+  let w = Math.max(380, maxX - minX + pad * 2);
+  let h = w * (VB_H / VB_W);
+  const needH = Math.max(240, maxY - minY + pad * 2);
+  if (h < needH) {
+    h = needH;
+    w = h * (VB_W / VB_H);
+  }
+  w = Math.min(w, VB_W);
+  h = w * (VB_H / VB_W);
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return {
+    x: clamp(cx - w / 2, -40, VB_W - w + 40),
+    y: clamp(cy - h / 2, -40, VB_H - h + 40),
+    w,
+    h,
+  };
+}
 
 function cluster(count: number, slot: number, anchor: { x: number; y: number }, tier: number) {
   const cols = count > 6 ? 4 : count > 3 ? 3 : Math.max(1, count);
@@ -79,8 +151,14 @@ export function UniverseAtlas({
   dueSet,
   selectedId,
   onSelect,
-  zoom,
   isDimmed,
+  frame = ATLAS_HOME,
+  immediate = false,
+  onFrameChange,
+  isolatedTier = null,
+  onIsolate,
+  brightIds = null,
+  trailKind = null,
   children,
 }: {
   nodes: readonly KnowledgeNode[];
@@ -88,10 +166,109 @@ export function UniverseAtlas({
   dueSet: Set<string>;
   selectedId: string;
   onSelect: (id: string) => void;
-  zoom: number;
   isDimmed: (id: string) => boolean;
+  frame?: AtlasFrame;
+  immediate?: boolean;
+  onFrameChange?: (frame: AtlasFrame, immediate: boolean) => void;
+  isolatedTier?: number | null;
+  onIsolate?: (tier: number) => void;
+  brightIds?: ReadonlySet<string> | null;
+  trailKind?: string | null;
   children?: ReactNode;
 }) {
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ px: number; py: number; frame: AtlasFrame } | null>(null);
+  const frameRef = useRef(frame);
+  frameRef.current = frame;
+  const [live, setLive] = useState<AtlasFrame>(frame);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+
+  useEffect(() => {
+    if (immediate) {
+      liveRef.current = frame;
+      setLive(frame);
+      return;
+    }
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      liveRef.current = frame;
+      setLive(frame);
+      return;
+    }
+    let raf = 0;
+    let current = liveRef.current;
+    const tick = () => {
+      const dx = frame.x - current.x;
+      const dy = frame.y - current.y;
+      const dw = frame.w - current.w;
+      const dh = frame.h - current.h;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(dw) < 0.5 && Math.abs(dh) < 0.5) {
+        current = frame;
+        liveRef.current = frame;
+        setLive(frame);
+        return;
+      }
+      current = {
+        x: current.x + dx * 0.22,
+        y: current.y + dy * 0.22,
+        w: current.w + dw * 0.22,
+        h: current.h + dh * 0.22,
+      };
+      liveRef.current = current;
+      setLive(current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [frame, immediate]);
+
+  useEffect(() => {
+    const el = chartRef.current;
+    if (!el || !onFrameChange) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const factor = Math.exp(-event.deltaY * 0.0011);
+      onFrameChange(scaleAtlasFrame(frameRef.current, factor), false);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [onFrameChange]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!onFrameChange) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("button, a, input, select, label")) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { px: event.clientX, py: event.clientY, frame: frameRef.current };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || !onFrameChange) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const dx = event.clientX - drag.px;
+    const dy = event.clientY - drag.py;
+    if (Math.abs(dx) + Math.abs(dy) < 3) return;
+    onFrameChange(
+      {
+        ...drag.frame,
+        x: drag.frame.x - (dx / rect.width) * drag.frame.w,
+        y: drag.frame.y - (dy / rect.height) * drag.frame.h,
+      },
+      true,
+    );
+  };
+
+  const onPointerUp = () => {
+    if (!dragRef.current || !onFrameChange) return;
+    dragRef.current = null;
+    onFrameChange(frameRef.current, false);
+  };
+
   const byTier = new Map<number, KnowledgeNode[]>();
   for (const node of nodes) {
     const list = byTier.get(node.tier) ?? [];
@@ -99,14 +276,7 @@ export function UniverseAtlas({
     byTier.set(node.tier, list);
   }
 
-  const pos = new Map<string, { x: number; y: number; index: number }>();
-  nodes.forEach((node, index) => {
-    const group = byTier.get(node.tier) ?? [node];
-    const slot = Math.max(0, group.findIndex((item) => item.id === node.id));
-    const anchor = ANCHOR[node.tier] ?? ANCHOR[10]!;
-    const spot = cluster(group.length, slot, anchor, node.tier);
-    pos.set(node.id, { ...spot, index: index + 1 });
-  });
+  const pos = layoutAtlas(nodes);
 
   const selected = pos.get(selectedId);
   const selectedNode = nodes.find((node) => node.id === selectedId);
@@ -132,19 +302,24 @@ export function UniverseAtlas({
       }}
     >
       <div
-        className="relative aspect-[1280/748] w-full overflow-hidden lg:absolute lg:inset-0 lg:flex lg:aspect-auto lg:items-center lg:justify-center"
-        style={{ containerType: "size" }}
+        ref={chartRef}
+        className="relative aspect-[1280/748] w-full overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto"
+        style={{ containerType: "size", touchAction: "none" }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         <div
-          className="relative mx-auto origin-center"
+          className="relative mx-auto origin-center lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2"
           style={{
             width: "min(100cqw, calc(100cqh * 1280 / 748))",
             aspectRatio: "1280 / 748",
-            transform: `scale(${zoom})`,
           }}
         >
           <svg
-            viewBox={`0 0 ${VB_W} ${VB_H}`}
+            viewBox={`${live.x} ${live.y} ${live.w} ${live.h}`}
+            data-atlas-frame={`${frame.x.toFixed(1)} ${frame.y.toFixed(1)} ${frame.w.toFixed(1)} ${frame.h.toFixed(1)}`}
             className="pointer-events-none absolute inset-0 h-full w-full"
             aria-hidden
           >
@@ -167,12 +342,34 @@ export function UniverseAtlas({
             <polyline points={spine} fill="none" stroke="var(--cyan)" strokeOpacity={0.7} strokeWidth={1.2} />
             <polyline points={geometry} fill="none" stroke="var(--cyan)" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="3 3" />
             <polyline points={ascent} fill="none" stroke="var(--violet)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" />
+            {brightIds
+              ? nodes.flatMap((node) =>
+                  node.prerequisites.map((pid) => {
+                    const from = pos.get(pid);
+                    const to = pos.get(node.id);
+                    if (!from || !to) return null;
+                    const hot = brightIds.has(pid) && brightIds.has(node.id);
+                    const midY = (from.y + to.y) / 2;
+                    return (
+                      <path
+                        key={`${pid}->${node.id}`}
+                        d={`M ${from.x} ${from.y} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.y}`}
+                        fill="none"
+                        stroke={hot ? "var(--accent)" : "var(--hairline)"}
+                        strokeOpacity={hot ? 0.95 : 0.16}
+                        strokeWidth={hot ? 1.6 : 1}
+                        data-trajectory={hot && trailKind ? trailKind : undefined}
+                      />
+                    );
+                  }),
+                )
+              : null}
             {nodes.map((node) => {
               const spot = pos.get(node.id);
               if (!spot) return null;
               const status = statusMap.get(node.id) ?? "locked";
               const due = dueSet.has(node.id);
-              const dim = isDimmed(node.id);
+              const dim = isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id));
               const fill = dim
                 ? "var(--hairline)"
                 : due
@@ -191,7 +388,7 @@ export function UniverseAtlas({
                   cy={spot.y}
                   r={node.id === selectedId ? 5 : due ? 3.6 : 3}
                   fill={fill}
-                  fillOpacity={status === "locked" && !due ? 0.55 : 1}
+                  fillOpacity={dim ? 0.2 : status === "locked" && !due ? 0.55 : 1}
                   stroke={node.tier === 9 && status !== "mastered" ? "var(--violet)" : fill}
                   strokeWidth={1}
                 />
@@ -209,12 +406,19 @@ export function UniverseAtlas({
             ) : null}
           </svg>
           {LABELS.map((label) => (
-            <div
+            <button
               key={label.text}
-              className="pointer-events-none absolute z-[1] w-max max-w-[42%] -translate-x-1/2 text-center"
-              style={{ left: `${(label.x / VB_W) * 100}%`, top: `${(label.y / VB_H) * 100}%` }}
+              type="button"
+              aria-label={`Sector ${ROMAN[label.tier]} ${label.text}`}
+              aria-pressed={isolatedTier === label.tier}
+              onClick={() => onIsolate?.(label.tier)}
+              className="absolute z-20 inline-flex w-max -translate-x-1/2 flex-col items-center border border-transparent bg-transparent text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              style={{
+                left: `${((label.x - live.x) / live.w) * 100}%`,
+                top: `${((label.y - live.y) / live.h) * 100}%`,
+              }}
             >
-              <p
+              <span
                 className="whitespace-nowrap font-mono text-[8px] uppercase leading-none tracking-[0.04em] sm:text-[10px] sm:leading-tight sm:tracking-[0.12em]"
                 style={{ color: label.tone }}
               >
@@ -222,19 +426,19 @@ export function UniverseAtlas({
                   {ROMAN[label.tier]}
                 </span>
                 <span className="hidden sm:inline">{label.text}</span>
-              </p>
-              <p className="sr-only sm:hidden">{label.text}</p>
-              <p className="hidden font-mono text-[10px] tabular-nums leading-tight text-[var(--muted)] sm:block">
+              </span>
+              <span className="sr-only sm:hidden">{label.text}</span>
+              <span className="hidden font-mono text-[10px] tabular-nums leading-tight text-[var(--muted)] sm:block">
                 {tierPct(label.tier)}% charted
-              </p>
-            </div>
+              </span>
+            </button>
           ))}
           {selected && selectedNode ? (
             <div
               className="pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[var(--sunken)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]"
               style={{
-                left: `${(selected.x / VB_W) * 100}%`,
-                top: `${((selected.y + 34) / VB_H) * 100}%`,
+                left: `${((selected.x - live.x) / live.w) * 100}%`,
+                top: `${((selected.y + 34 - live.y) / live.h) * 100}%`,
               }}
             >
               {selectedNode.shortTitle}
@@ -249,13 +453,14 @@ export function UniverseAtlas({
                 type="button"
                 aria-label={`Atlas star ${String(spot.index).padStart(2, "0")}`}
                 aria-pressed={node.id === selectedId}
+                data-star-dim={isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id)) ? "true" : undefined}
                 onClick={() => onSelect(node.id)}
-                className="absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100"
+                className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 style={{
-                  left: `${(spot.x / VB_W) * 100}%`,
-                  top: `${(spot.y / VB_H) * 100}%`,
-                  width: `${(22 / VB_W) * 100}%`,
-                  height: `${(22 / VB_H) * 100}%`,
+                  left: `${((spot.x - live.x) / live.w) * 100}%`,
+                  top: `${((spot.y - live.y) / live.h) * 100}%`,
+                  width: `${(22 / live.w) * 100}%`,
+                  height: `${(22 / live.h) * 100}%`,
                 }}
               />
             );
