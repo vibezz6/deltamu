@@ -78,24 +78,24 @@ export default async function SettingsPage() {
 
       <nav
         aria-label="Settings sections"
-        className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-b border-[var(--hairline)] pb-3 text-sm text-[var(--muted)]"
+        className="mt-6 flex flex-wrap gap-1.5 border-b border-[var(--hairline)] pb-2 text-sm text-[var(--muted)]"
       >
-        <a href="#appearance" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#appearance" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Appearance
         </a>
-        <a href="#account" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#account" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Account
         </a>
-        <a href="#data" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#data" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Data
         </a>
-        <a href="#flagged" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#flagged" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Flagged
         </a>
-        <a href="#archive" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#archive" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           Archive
         </a>
-        <a href="#about" className="rounded outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#about" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
           About
         </a>
       </nav>
