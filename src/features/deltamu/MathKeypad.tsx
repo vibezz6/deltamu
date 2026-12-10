@@ -19,7 +19,7 @@ interface KeySpec {
 }
 
 const KEY_CLASS =
-  "tabular inline-flex min-h-11 min-w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-sm text-[var(--ink)] hover:border-[var(--cyan)]";
+  "tabular inline-flex min-h-11 min-w-11 items-center justify-center rounded-[4px] border border-[var(--hairline)] bg-[var(--sunken)] px-2.5 font-mono text-sm text-[var(--ink)] hover:border-[var(--ink)]";
 
 const BASE_KEYS: readonly KeySpec[] = [
   { label: "+", token: " + ", ariaLabel: "Insert plus sign" },
@@ -115,8 +115,8 @@ export function MathKeypad({
         aria-expanded={open}
         className={
           open
-            ? "inline-flex min-h-11 items-center justify-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--ink)]"
-            : "inline-flex min-h-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--ink)] hover:border-[var(--cyan)]"
+            ? "inline-flex min-h-11 items-center justify-center rounded-[4px] border border-[var(--ink)] bg-[var(--sunken)] px-3 font-mono text-xs font-semibold text-[var(--ink)]"
+            : "inline-flex min-h-11 items-center justify-center rounded-[4px] border border-[var(--hairline)] bg-[var(--sunken)] px-3 font-mono text-xs text-[var(--ink)] hover:border-[var(--ink)]"
         }
       >
         Functions

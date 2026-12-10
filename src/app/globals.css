@@ -256,6 +256,13 @@ html[data-theme="light"],
   background-size: 1.25rem 1.25rem;
 }
 
+/* Obsidian drafting canvas — hairline dots, no cyan lattice. */
+.os-workbench-grid {
+  background-color: var(--sunken);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
 .os-holo-top {
   border-top: 1px solid color-mix(in srgb, var(--cyan) 65%, var(--hairline));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--cyan) 35%, transparent);
