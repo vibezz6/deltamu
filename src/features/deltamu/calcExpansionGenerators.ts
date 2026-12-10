@@ -22,6 +22,7 @@ export const CALC_EXPANSION_TARGET_SECONDS: Record<string, number> = {
   "product-quotient-rules": 36,
   "implicit-logarithmic-diff": 38,
   "lhopital-indeterminate-limits": 36,
+  "u-substitution-integrals": 38,
 };
 
 function unevaluatedIntegerSlip(expression: string): MistakePattern {
@@ -728,6 +729,173 @@ export function createCalcExpansionGenerators(
     );
   }
 
+  function usubLinearShiftedSquare(rng: Rng): ProblemDraft {
+    const c = randInt(rng, 1, 4);
+    const b = randInt(rng, 1, 3);
+    const k = randInt(rng, 1, 2);
+    const coeff = 3 * k;
+    const u0 = c;
+    const u1 = b + c;
+    const ans = k * (u1 ** 3 - u0 ** 3);
+    return attachMentor(
+      "usub-linear-shifted-square",
+      {
+        prompt: `Evaluate $\\int_{0}^{${b}} ${coeff}(x + ${c})^2\\,dx$ using $u$-substitution.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [k * u1 ** 3, k * b ** 3, 3 * ans, ans + k])),
+        hint: `Let $u = x + ${c}$ so $du = dx$, and convert both bounds $x = 0$ and $x = ${b}$ into $u$-values.`,
+        steps: [
+          `Let $u = x + ${c}$ so $du = dx$.`,
+          `Transform bounds: $x = 0 \\to u = ${u0}$ and $x = ${b} \\to u = ${u1}$.`,
+          `$\\int_{${u0}}^{${u1}} ${coeff}u^2\\,du = ${k === 1 ? "" : k}\\left[${u1}^3 - ${u0}^3\\right] = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${k}*(${u1}^3-${u0}^3)`),
+        {
+          id: "usub-forgot-lower-bound",
+          answer: String(k * u1 ** 3),
+          diagnosis:
+            "When $x$ starts at zero, the substituted variable $u$ does not start at zero. Convert both bounds into $u$-values and subtract the lower evaluation from the upper one.",
+        },
+        {
+          id: "usub-unadjusted-bounds",
+          answer: String(k * b ** 3),
+          diagnosis:
+            "The original $x$-limits were plugged directly into the $u$-antiderivative. Either transform both limits into $u$-values or substitute $x$ back before evaluating.",
+        },
+      ],
+    );
+  }
+
+  function usubLinearScaleDu(rng: Rng): ProblemDraft {
+    const a = pick(rng, [2, 3, 4]);
+    const d = pick(rng, [1, 2]);
+    const b = pick(rng, [1, 2]);
+    const k = pick(rng, [1, 2]);
+    const coeff = 3 * a * k;
+    const u0 = d;
+    const u1 = a * b + d;
+    const ans = k * (u1 ** 3 - u0 ** 3);
+    return attachMentor(
+      "usub-linear-scale-du",
+      {
+        prompt: `Evaluate $\\int_{0}^{${b}} ${coeff}(${a}x + ${d})^2\\,dx$ using $u$-substitution.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [a * ans, k * u1 ** 3, k * b ** 3, ans + a])),
+        hint: `Let $u = ${a}x + ${d}$ so $du = ${a}\\,dx$, giving $dx = \\frac{du}{${a}}$, and transform both limits.`,
+        steps: [
+          `Let $u = ${a}x + ${d}$, so $dx = \\dfrac{du}{${a}}$ and bounds become $u = ${u0}$ to $u = ${u1}$.`,
+          `Rewrite: $\\int_{${u0}}^{${u1}} ${3 * k}u^2\\,du$.`,
+          `Evaluate: $${k === 1 ? "" : k}(${u1}^3 - ${u0}^3) = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${k}*(${u1}^3-${u0}^3)`),
+        {
+          id: "usub-forgot-du-factor",
+          answer: String(a * ans),
+          diagnosis:
+            "When substituting $u = ax + d$, the differential divides by the inner slope $a$. Forgetting that scaling factor leaves the integral multiplied by $a$.",
+        },
+        {
+          id: "usub-forgot-lower-bound",
+          answer: String(k * u1 ** 3),
+          diagnosis:
+            "Even though the lower $x$-limit is zero, the transformed lower $u$-limit is nonzero. Evaluate the antiderivative at both transformed limits and subtract.",
+        },
+      ],
+    );
+  }
+
+  function usubQuadPower(rng: Rng): ProblemDraft {
+    const b = randInt(rng, 1, 3);
+    const d = randInt(rng, 1, 4);
+    const k = randInt(rng, 1, 3);
+    const coeff = 4 * k;
+    const u0 = d;
+    const u1 = b * b + d;
+    const ans = k * (u1 * u1 - u0 * u0);
+    return attachMentor(
+      "usub-quad-power",
+      {
+        prompt: `Evaluate $\\int_{0}^{${b}} ${coeff}x(x^2 + ${d})\\,dx$ using $u$-substitution.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [2 * ans, k * b * b, k * u1 * u1, ans + k])),
+        hint: `Let $u = x^2 + ${d}$, so $du = 2x\\,dx$ and $x\\,dx = \\frac{du}{2}$. Transform the bounds $x = 0$ and $x = ${b}$.`,
+        steps: [
+          `Let $u = x^2 + ${d}$ so $x\\,dx = \\dfrac{du}{2}$ and bounds become $u = ${u0}$ to $u = ${u1}$.`,
+          `Rewrite: $\\int_{${u0}}^{${u1}} ${2 * k}u\\,du$.`,
+          `Evaluate: $${k === 1 ? "" : k}(${u1}^2 - ${u0}^2) = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${k}*(${u1}^2-${u0}^2)`),
+        {
+          id: "usub-forgot-du-factor",
+          answer: String(2 * ans),
+          diagnosis:
+            "Substituting $u$ turns $x\\,dx$ into half of $du$. Forgetting to divide by the coefficient from $du$ doubles the value of the integral.",
+        },
+        {
+          id: "usub-unadjusted-bounds",
+          answer: String(k * b * b),
+          diagnosis:
+            "The original $x$-limits were substituted into the $u$-antiderivative without transforming them. Convert both limits into $u$-values before subtracting.",
+        },
+      ],
+    );
+  }
+
+  function usubShiftedBoundsRoot(rng: Rng): ProblemDraft {
+    const tuples: readonly [number, number, number][] = [[2, 1, 3], [2, 2, 4], [3, 1, 2], [3, 2, 4], [3, 1, 4], [3, 2, 5]];
+    const [k, r0, r1] = pick(rng, tuples);
+    const a = randInt(rng, 0, 2);
+    const m = randInt(rng, 1, 2);
+    const b = a + (r1 * r1 - r0 * r0) / k;
+    const d = r0 * r0 - k * a;
+    const coeff = 3 * k * m;
+    const ans = 2 * m * (r1 ** 3 - r0 ** 3);
+    const insideTex = d === 0 ? `${k}x` : d > 0 ? `${k}x + ${d}` : `${k}x - ${-d}`;
+    return attachMentor(
+      "usub-shifted-bounds-root",
+      {
+        prompt: `Evaluate $\\int_{${a}}^{${b}} ${coeff}\\sqrt{${insideTex}}\\,dx$ using $u$-substitution.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [k * ans, 2 * m * r1 ** 3, m * (r1 ** 3 - r0 ** 3), ans + m])),
+        hint: `Let $u = ${insideTex}$ so $dx = \\frac{du}{${k}}$, convert the bounds to $u = ${r0 * r0}$ and $u = ${r1 * r1}$, and integrate $u^{1/2}$.`,
+        steps: [
+          `Let $u = ${insideTex}$, so $dx = \\dfrac{du}{${k}}$ and bounds become $u = ${r0 * r0}$ to $u = ${r1 * r1}$.`,
+          `Rewrite: $\\int_{${r0 * r0}}^{${r1 * r1}} ${3 * m}u^{1/2}\\,du = \\left[${2 * m}u^{3/2}\\right]_{${r0 * r0}}^{${r1 * r1}}$.`,
+          `Evaluate: $${2 * m}(${r1}^3 - ${r0}^3) = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`2*${m}*(${r1}^3-${r0}^3)`),
+        {
+          id: "usub-forgot-du-factor",
+          answer: String(k * ans),
+          diagnosis:
+            "Substituting the linear expression inside the radical divides $dx$ by the coefficient of $x$. Forgetting that $du$ scaling factor multiplies the integral by that slope.",
+        },
+        {
+          id: "usub-forgot-lower-bound",
+          answer: String(2 * m * r1 ** 3),
+          diagnosis:
+            "Only the upper transformed limit was evaluated. Subtract the antiderivative evaluated at the transformed lower limit as well.",
+        },
+      ],
+    );
+  }
+
   return {
     "domain-range-asymptotes": (rng, difficulty) => {
       if (difficulty === 1) return verticalAsymptoteLinear(rng);
@@ -756,6 +924,13 @@ export function createCalcExpansionGenerators(
       const mode = randInt(rng, 0, 1);
       if (mode === 0) return lhopitalInfinityQuad(rng);
       return lhopitalFalseTrigger(rng);
+    },
+    "u-substitution-integrals": (rng, difficulty) => {
+      if (difficulty === 1) return usubLinearShiftedSquare(rng);
+      if (difficulty === 3) return usubShiftedBoundsRoot(rng);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) return usubLinearScaleDu(rng);
+      return usubQuadPower(rng);
     },
   };
 }

@@ -4225,6 +4225,39 @@ describe("mentor mistake diagnosis", () => {
     }
   }, 20_000);
 
+  it("diagnoses u-substitution-integrals du-scaling and bound slips without revealing answers or digits", () => {
+    const specs = [
+      { level: 1 as const, patternId: "usub-linear-shifted-square" },
+      { level: 2 as const, patternId: "usub-linear-scale-du" },
+      { level: 2 as const, patternId: "usub-quad-power" },
+      { level: 3 as const, patternId: "usub-shifted-bounds-root" },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem("u-substitution-integrals", seed, spec.level, spec.patternId);
+        const label = `u-sub:${spec.patternId} seed ${seed}`;
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          expectCleanMath(mistake.diagnosis);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  }, 20_000);
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();

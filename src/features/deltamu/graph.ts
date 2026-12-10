@@ -2517,6 +2517,38 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
       },
     ],
   },
+  {
+    id: "u-substitution-integrals",
+    title: "Integration by u-Substitution",
+    shortTitle: "u-Substitution",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 38,
+    xpValue: 38,
+    prerequisites: ["definite-integrals"],
+    idea: "$u$-substitution reverses the chain rule. Choose an inner expression $u = g(x)$, replace $g'(x)\\,dx$ with $du$ (watching any constant scaling factor), and transform both definite bounds into $u$-values before subtracting.",
+    formula: "\\int_a^b f(g(x))\\,g'(x)\\,dx = \\int_{g(a)}^{g(b)} f(u)\\,du",
+    workedExamples: [
+      {
+        title: "Transform definite bounds",
+        prompt: "Evaluate $\\int_{0}^{2} 3(x + 1)^2\\,dx$.",
+        steps: [
+          "Let $u = x + 1$, so $du = dx$. Bounds change from $x = 0, 2$ to $u = 1, 3$.",
+          "$\\int_{1}^{3} 3u^2\\,du = 3^3 - 1^3 = 27 - 1 = 26$.",
+        ],
+        answer: "26",
+      },
+      {
+        title: "Account for the du scaling factor",
+        prompt: "Evaluate $\\int_{0}^{1} 6(2x + 1)^2\\,dx$.",
+        steps: [
+          "Let $u = 2x + 1$, so $du = 2\\,dx$ and $dx = \\dfrac{du}{2}$. Bounds become $u = 1$ to $u = 3$.",
+          "$\\int_{1}^{3} 3u^2\\,du = 3^3 - 1^3 = 26$.",
+        ],
+        answer: "26",
+      },
+    ],
+  },
 
   // =========================================================================
   // TIER 10 — Linear Algebra
