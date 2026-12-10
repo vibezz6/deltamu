@@ -263,7 +263,7 @@ export interface CalculusTierStat {
 
 export interface CalculusTrackStats {
   tiers: CalculusTierStat[];
-  total: 54;
+  total: number;
   mastered: number;
   readinessPct: number;
   bottleneck: CalculusTierStat | null;
@@ -282,11 +282,12 @@ export function calculusTrackStats(state: DeltaMuState): CalculusTrackStats {
     };
   });
   const mastered = tiers.reduce((sum, tier) => sum + tier.mastered, 0);
+  const total = tiers.reduce((sum, tier) => sum + tier.total, 0);
   return {
     tiers,
-    total: 54,
+    total,
     mastered,
-    readinessPct: Math.round((mastered / 54) * 100),
+    readinessPct: total > 0 ? Math.round((mastered / total) * 100) : 0,
     bottleneck: tiers.find((tier) => tier.mastered < tier.total) ?? null,
   };
 }

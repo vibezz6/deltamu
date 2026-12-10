@@ -8,6 +8,10 @@ import { createAlgebraRamps, uncombinedExponentSlip } from "./algebraRamps";
 import { createFoundationsRamps } from "./foundationsRamps";
 import { createGeometryRamps } from "./geometryRamps";
 import {
+  CALC_EXPANSION_TARGET_SECONDS,
+  createCalcExpansionGenerators,
+} from "./calcExpansionGenerators";
+import {
   buildBothBoundsIntegral,
   buildCanceledLimit,
   buildDifferenceQuotient,
@@ -707,6 +711,7 @@ const TARGET_SECONDS_BY_NODE: Record<string, number> = {
   "stats-probability": 26,
   ...DEPTH_TARGET_SECONDS,
   ...UPPER_TARGET_SECONDS,
+  ...CALC_EXPANSION_TARGET_SECONDS,
 };
 
 const { ramps: foundationsRamps, forced: forcedFoundationDrafts } = createFoundationsRamps({
@@ -730,6 +735,15 @@ const algebraRamps = createAlgebraRamps({
 });
 
 const geometryRamps = createGeometryRamps({
+  randInt,
+  pick,
+  makeChoices,
+  attachMentor,
+  formatFrac,
+  formatLinear,
+});
+
+const calcExpansionGenerators = createCalcExpansionGenerators({
   randInt,
   pick,
   makeChoices,
@@ -2495,6 +2509,7 @@ const GENERATORS: Record<string, (rng: () => number, difficulty?: DifficultyLeve
     formatFrac,
     formatLinear,
   }),
+  ...calcExpansionGenerators,
 };
 
 export const FORCED_PATTERN_NODE: Record<string, string> = {

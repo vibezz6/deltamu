@@ -107,9 +107,9 @@ function mastered(nodeId: string): NodeMastery {
 
 describe("DeltaMu Knowledge Graph", () => {
   it("keeps every existing node id and adds the upper-math vault", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(57);
+    expect(KNOWLEDGE_GRAPH.length).toBe(58);
     const ids = KNOWLEDGE_GRAPH.map((node) => node.id);
-    expect(new Set(ids).size).toBe(57);
+    expect(new Set(ids).size).toBe(58);
     for (const id of ORIGINAL_NODE_IDS) expect(ids).toContain(id);
     for (const id of DEPTH_NODE_IDS) expect(ids).toContain(id);
     for (const id of UPPER_NODE_IDS) expect(ids).toContain(id);
@@ -130,6 +130,7 @@ describe("DeltaMu Knowledge Graph", () => {
       ["trig-identities-equations", 8, "trig-precalc"],
       ["function-composition-inverses", 8, "trig-precalc"],
       ["vectors-polar-intro", 8, "trig-precalc"],
+      ["domain-range-asymptotes", 8, "trig-precalc"],
       ["limits-continuity", 9, "calculus"],
       ["derivatives-power-chain", 9, "calculus"],
       ["derivative-applications", 9, "calculus"],
@@ -181,9 +182,14 @@ describe("DeltaMu Knowledge Graph", () => {
       "distance-midpoint",
       "right-triangle-trig",
     ]);
+    expect(getNode("domain-range-asymptotes")?.prerequisites).toEqual([
+      "rational-radical-expressions",
+      "function-composition-inverses",
+    ]);
     expect(getNode("limits-continuity")?.prerequisites).toEqual([
       "rational-radical-expressions",
       "function-composition-inverses",
+      "domain-range-asymptotes",
     ]);
     expect(getNode("derivatives-power-chain")?.prerequisites).toEqual([
       "limits-continuity",
@@ -243,7 +249,7 @@ describe("DeltaMu Knowledge Graph", () => {
   });
 
   it("gives each foundational node a learn-card figure and two worked examples", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(57);
+    expect(KNOWLEDGE_GRAPH.length).toBe(58);
     const figures = [
       ["integers-negatives", "number-line"],
       ["fraction-meaning", "fraction-bar"],
@@ -316,10 +322,10 @@ describe("DeltaMu Knowledge Graph", () => {
   });
 
   it("gives every tier 1–8 node an inline calculus bridge and omits tiers 9–10", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(57);
+    expect(KNOWLEDGE_GRAPH.length).toBe(58);
     const tierOneToEight = KNOWLEDGE_GRAPH.filter((node) => node.tier <= 8);
     const tierNineAndTen = KNOWLEDGE_GRAPH.filter((node) => node.tier >= 9);
-    expect(tierOneToEight).toHaveLength(50);
+    expect(tierOneToEight).toHaveLength(51);
     expect(tierNineAndTen).toHaveLength(7);
 
     const originalIds = [
