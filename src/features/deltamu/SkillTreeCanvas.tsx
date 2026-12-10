@@ -9,17 +9,22 @@ import { vaultQueryMatches } from "./vaultFocus";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 
 const W = 960;
-const H = 1200;
+/** One stratum per tier: a 24px header strip, then the node track 24px below it. */
+const ROW = 92;
+const HEADER_H = 24;
+const HEADER_LIFT = 24;
+const NODE_Y0 = HEADER_H + HEADER_LIFT + 8;
+const H = NODE_Y0 + (ALL_TIERS.length - 1) * ROW + 56;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 function layoutNodes(nodes: readonly KnowledgeNode[]) {
-  const pos = new Map<string, { x: number; y: number }>();
+  const pos = new Map<string, { x: number; y: number; index: number }>();
   for (const tier of ALL_TIERS) {
     const group = nodes.filter((node) => node.tier === tier);
-    const y = 86 + (tier - 1) * 112;
+    const y = NODE_Y0 + (tier - 1) * ROW;
     group.forEach((node, index) => {
-      const x = 48 + ((index + 0.5) * (W - 96)) / Math.max(1, group.length);
-      pos.set(node.id, { x, y });
+      const x = 40 + ((index + 0.5) * (W - 80)) / Math.max(1, group.length);
+      pos.set(node.id, { x, y, index });
     });
   }
   return pos;
@@ -67,21 +72,47 @@ export function SkillTreeCanvas({
     });
   }, [tierFilter]);
 
-  const showLabel = (node: KnowledgeNode) => {
-    const status = statusMap.get(node.id) ?? "locked";
-    const repair = dueSet.has(node.id) || slipSet.has(node.id);
-    const frontier = status === "available" || status === "learning";
-    const match =
-      query.trim().length > 0 && vaultQueryMatches(query, node, domainLabel(node));
-    return (
-      node.id === selectedId ||
-      node.id === hoveredId ||
-      node.id === focusId ||
-      repair ||
-      frontier ||
-      match
-    );
-  };
+  const labeledIds = useMemo(() => {
+    const ids = new Set<string>();
+    const rank = new Map<string, number>();
+    const accept = (id: string | null | undefined, priority: number) => {
+      if (!id || ids.has(id)) return;
+      const spot = pos.get(id);
+      const node = nodes.find((item) => item.id === id);
+      if (!spot || !node) return;
+      const drop: string[] = [];
+      for (const existing of ids) {
+        const other = pos.get(existing);
+        const otherNode = nodes.find((item) => item.id === existing);
+        if (!other || !otherNode || otherNode.tier !== node.tier) continue;
+        if (Math.abs(other.index - spot.index) > 1) continue;
+        if ((rank.get(existing) ?? 0) >= priority) return;
+        drop.push(existing);
+      }
+      for (const existing of drop) {
+        ids.delete(existing);
+        rank.delete(existing);
+      }
+      ids.add(id);
+      rank.set(id, priority);
+    };
+
+    accept(selectedId, 3);
+    accept(hoveredId, 2);
+    accept(focusId, 2);
+
+    const primary = nodes.find((node) => {
+      const status = statusMap.get(node.id) ?? "locked";
+      return status === "available" || status === "learning";
+    });
+    for (const tier of ALL_TIERS) {
+      const group = nodes.filter((node) => node.tier === tier);
+      const repair = group.find((node) => dueSet.has(node.id) || slipSet.has(node.id));
+      const extra = repair ?? (primary?.tier === tier ? primary : undefined);
+      if (extra) accept(extra.id, 1);
+    }
+    return ids;
+  }, [dueSet, focusId, hoveredId, nodes, pos, selectedId, slipSet, statusMap]);
 
   const dimmed = (node: KnowledgeNode) => {
     const status = statusMap.get(node.id) ?? "locked";
@@ -128,10 +159,15 @@ export function SkillTreeCanvas({
           Highlight 0 → Calculus I Path
         </button>
       </div>
-      <div className="relative min-h-[680px]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      <div className="relative" style={{ height: H }}>
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden
+        >
           {ALL_TIERS.map((tier) => {
-            const y = 58 + (tier - 1) * 112;
+            const y = NODE_Y0 + (tier - 1) * ROW;
             return (
               <line
                 key={tier}
@@ -171,22 +207,23 @@ export function SkillTreeCanvas({
           )}
         </svg>
         {ALL_TIERS.map((tier) => {
-          const y = 58 + (tier - 1) * 112;
+          const nodeY = NODE_Y0 + (tier - 1) * ROW;
+          const headerTop = nodeY - HEADER_LIFT - HEADER_H;
           return (
             <div
               key={tier}
               id={`skill-tier-${tier}`}
-              className="absolute left-3 right-3 z-10 flex min-w-0 flex-wrap items-center justify-between gap-1"
-              style={{ top: `${(y / H) * 100}%` }}
+              className="absolute right-2 left-2 z-30 flex h-6 min-w-0 flex-nowrap items-center justify-between gap-2"
+              style={{ top: `${(headerTop / H) * 100}%` }}
             >
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <span className="min-w-0 truncate font-mono text-[10px] uppercase leading-none tracking-[0.14em] text-[var(--muted)]">
                 TIER {ROMAN[tier]} · {SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}
               </span>
               {tier <= 9 ? (
                 <Link
                   href={`/session/quiz?tier=${tier}`}
                   aria-label={`Tier ${tier} Stage Checkpoint`}
-                  className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="inline-flex h-6 shrink-0 items-center px-1 text-xs font-medium leading-none text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   Stage Checkpoint
                 </Link>
@@ -194,12 +231,11 @@ export function SkillTreeCanvas({
             </div>
           );
         })}
-        {nodes.map((node, index) => {
+        {nodes.map((node) => {
           const spot = pos.get(node.id);
           if (!spot) return null;
           const tone = paint(node);
           const faded = dimmed(node);
-          const labelAbove = index % 2 === 0;
           return (
             <div key={node.id}>
               <button
@@ -231,12 +267,12 @@ export function SkillTreeCanvas({
                   }}
                 />
               </button>
-              {showLabel(node) ? (
+              {labeledIds.has(node.id) ? (
                 <span
-                  className="pointer-events-none absolute z-20 max-w-[34%] -translate-x-1/2 truncate rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]"
+                  className="pointer-events-none absolute z-20 max-w-[9rem] -translate-x-1/2 truncate whitespace-nowrap rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] leading-none text-[var(--ink)]"
                   style={{
-                    left: `${Math.min(84, Math.max(16, (spot.x / W) * 100))}%`,
-                    top: `${((spot.y + (labelAbove ? -28 : 18)) / H) * 100}%`,
+                    left: `${Math.min(86, Math.max(14, (spot.x / W) * 100))}%`,
+                    top: `${((spot.y + 16) / H) * 100}%`,
                   }}
                 >
                   {node.shortTitle}

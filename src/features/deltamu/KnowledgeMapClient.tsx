@@ -339,7 +339,9 @@ export function KnowledgeMapClient() {
   const selectedRetention =
     selectedStatus === "mastered" ? Math.round(retrievability(selectedRec, now) * 100) : null;
 
-  const renderInspectorBody = (showCloseButton: boolean, mode: "float" | "tree" | "sheet" = "sheet") => (
+  const renderInspectorBody = (showCloseButton: boolean, mode: "float" | "tree" | "sheet" = "sheet") => {
+    const tight = mode === "float";
+    return (
     <>
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0">
@@ -387,12 +389,12 @@ export function KnowledgeMapClient() {
         </div>
       </div>
 
-      <h2 className="mt-2 text-lg font-semibold leading-snug text-[var(--ink)]">
+      <h2 className={`${tight ? "" : "mt-2"} text-lg font-semibold leading-snug text-[var(--ink)]`}>
         {selected.title}
       </h2>
 
       {selected.formula ? (
-        <div className="mt-3 flex min-h-[68px] shrink-0 items-center justify-center overflow-visible border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-center">
+        <div className={`${tight ? "" : "mt-3"} flex min-h-[68px] shrink-0 items-center justify-center overflow-visible border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-center`}>
           <MathText text={`$${selected.formula}$`} clip={false} />
         </div>
       ) : null}
@@ -407,13 +409,13 @@ export function KnowledgeMapClient() {
           </p>
         </div>
       ) : (
-        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+        <p className={`${tight ? "" : "mt-2"} text-sm leading-relaxed text-[var(--muted)]`}>
           <MathText text={selected.idea} />
         </p>
       )}
 
       {/* Prerequisites */}
-      <div className="mt-5 border-t border-[var(--hairline)] pt-4">
+      <div className={`${tight ? "border-t border-[var(--hairline)] pt-3" : "mt-5 border-t border-[var(--hairline)] pt-4"}`}>
         <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
           {mode === "tree" ? "VERIFIED PREREQUISITES" : "PREREQUISITES"} ({prereqs.length})
         </p>
@@ -452,7 +454,7 @@ export function KnowledgeMapClient() {
 
       {/* Unlocks */}
       {dependents.length > 0 ? (
-        <div className="mt-4">
+        <div className={tight ? "" : "mt-4"}>
           <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
             UNLOCKS ({dependents.length})
           </p>
@@ -471,7 +473,7 @@ export function KnowledgeMapClient() {
         </div>
       ) : null}
 
-      <div className="mt-4 border-t border-[var(--hairline)] pt-3">
+      <div className={`${tight ? "border-t border-[var(--hairline)] pt-3" : "mt-4 border-t border-[var(--hairline)] pt-3"}`}>
         <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">FIRe IMPACT</p>
         <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
           Refreshes {prereqs.length} foundational node{prereqs.length === 1 ? "" : "s"}.
@@ -479,7 +481,7 @@ export function KnowledgeMapClient() {
       </div>
 
       {/* Primary Action */}
-      <div className="mt-4 shrink-0 space-y-2">
+      <div className={`${tight ? "shrink-0 space-y-2" : "mt-4 shrink-0 space-y-2"}`}>
         {mode === "tree" ? (
           <Link
             href={`/session/${selected.id}`}
@@ -546,7 +548,7 @@ export function KnowledgeMapClient() {
 
       {selectedRec ? (
         <>
-          <div className="tabular mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs">
+          <div className={`tabular grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-2.5 text-center font-mono text-xs ${tight ? "" : "mt-4"}`}>
             <div>
               <div className="text-[10px] text-[var(--muted)]">Reps</div>
               <div className="font-semibold text-[var(--ink)]">{selectedRec.reps}</div>
@@ -572,7 +574,7 @@ export function KnowledgeMapClient() {
           </p>
         </>
       ) : (
-        <div className="tabular mt-3 flex items-center gap-2 text-xs text-[var(--muted)]">
+        <div className={`tabular flex items-center gap-2 text-xs text-[var(--muted)] ${tight ? "" : "mt-3"}`}>
           <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span>
             Target fluency pace: {selected.targetSeconds}s / problem · +{selected.xpValue} XP
@@ -580,7 +582,7 @@ export function KnowledgeMapClient() {
         </div>
       )}
 
-      <details open className="mt-4 border-t border-[var(--hairline)] pt-3">
+      <details open className={`${tight ? "border-t border-[var(--hairline)] pt-3" : "mt-4 border-t border-[var(--hairline)] pt-3"}`}>
         <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
           Worked examples
         </summary>
@@ -608,7 +610,8 @@ export function KnowledgeMapClient() {
         </ol>
       </details>
     </>
-  );
+    );
+  };
 
   const retentionLabel =
     vaultStats.retention === null ? "Ready to build" : `${Math.round(vaultStats.retention * 100)}%`;
@@ -887,9 +890,9 @@ export function KnowledgeMapClient() {
           {hudHidden ? null : (
           <aside
             aria-label="Selected topic details"
-            className="os-frame os-frame-focal atlas-hud z-40 hidden w-[310px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto p-4 lg:absolute lg:bottom-28 lg:right-4 lg:top-4 lg:flex"
+            className="os-frame os-frame-focal atlas-hud z-40 hidden w-[310px] max-h-[calc(100%-24px)] min-h-0 max-w-[calc(100%-2rem)] flex-col overflow-y-auto p-4 lg:absolute lg:right-4 lg:top-3 lg:flex"
           >
-            {renderInspectorBody(false, "float")}
+            <div className="space-y-3">{renderInspectorBody(false, "float")}</div>
           </aside>
           )}
         </UniverseAtlas>

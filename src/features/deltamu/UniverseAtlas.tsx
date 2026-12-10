@@ -295,7 +295,7 @@ export function UniverseAtlas({
   return (
     <section
       aria-label="Universe star atlas"
-      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--sunken)] lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden"
+      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--sunken)] pb-24 md:pb-0 lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden lg:pb-0"
       style={{
         backgroundImage:
           "radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--cyan) 12%, transparent) 0%, transparent 42%), radial-gradient(circle at 86% 14%, color-mix(in srgb, var(--violet) 14%, transparent) 0%, transparent 46%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 55%)",
@@ -435,10 +435,10 @@ export function UniverseAtlas({
           ))}
           {selected && selectedNode ? (
             <div
-              className="pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[var(--sunken)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]"
+              className={`pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[var(--sunken)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.y > 560 ? "-translate-y-full" : ""}`}
               style={{
                 left: `${((selected.x - live.x) / live.w) * 100}%`,
-                top: `${((selected.y + 34 - live.y) / live.h) * 100}%`,
+                top: `${((selected.y + (selected.y > 560 ? -26 : 34) - live.y) / live.h) * 100}%`,
               }}
             >
               {selectedNode.shortTitle}
