@@ -2549,6 +2549,38 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
       },
     ],
   },
+  {
+    id: "related-rates-optimization",
+    title: "Related Rates & Applied Optimization",
+    shortTitle: "Related Rates & Opt",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 40,
+    xpValue: 40,
+    prerequisites: ["implicit-logarithmic-diff", "derivative-applications"],
+    idea: "Related rates differentiate a geometric equation implicitly with respect to time $t$ so changing quantities stay linked. Applied optimization expresses a target quantity in one variable and sets its derivative to zero to locate the maximum or minimum.",
+    formula: "\\frac{dA}{dt} = 2\\pi r\\frac{dr}{dt},\\quad x\\frac{dx}{dt} + y\\frac{dy}{dt} = 0,\\quad f'(x) = 0",
+    workedExamples: [
+      {
+        title: "Expanding circle rate",
+        prompt: "A circle's radius grows at $3$ cm/s. When $r = 5$ cm, the area grows at $k\\pi\\text{ cm}^2/\\text{s}$. Find $k$.",
+        steps: [
+          "Differentiate $A = \\pi r^2$: $\\dfrac{dA}{dt} = 2\\pi r \\dfrac{dr}{dt}$.",
+          "$k = 2 \\cdot 5 \\cdot 3 = 30$.",
+        ],
+        answer: "30",
+      },
+      {
+        title: "Maximize fenced area along a river",
+        prompt: "A rectangular pen borders a straight river with $40$ meters of fence on three sides. Find its maximum area.",
+        steps: [
+          "With $2w + l = 40$, $A(w) = 40w - 2w^2$, so $A'(w) = 40 - 4w = 0$ gives $w = 10$ and $l = 20$.",
+          "Maximum area $= 10 \\cdot 20 = 200$ square meters.",
+        ],
+        answer: "200",
+      },
+    ],
+  },
 
   // =========================================================================
   // TIER 10 — Linear Algebra

@@ -274,16 +274,16 @@ function masterTier(state: DeltaMuState, tier: number, now: number) {
 }
 
 describe("calculusTrackStats", () => {
-  it("counts Tiers 1–9 as 59 topics and leaves Tier 10 out of readiness", () => {
+  it("counts Tiers 1–9 as 60 topics and leaves Tier 10 out of readiness", () => {
     const now = 6_000_000_000;
     const fresh = createInitialState(now);
     expect(CALCULUS_TRACK_TIERS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(KNOWLEDGE_GRAPH.length).toBe(62);
-    expect(getDailyStats(fresh, now).totalNodes).toBe(62);
+    expect(KNOWLEDGE_GRAPH.length).toBe(63);
+    expect(getDailyStats(fresh, now).totalNodes).toBe(63);
 
     const stats = calculusTrackStats(fresh);
-    expect(stats.total).toBe(59);
-    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(59);
+    expect(stats.total).toBe(60);
+    expect(stats.tiers.reduce((sum, tier) => sum + tier.total, 0)).toBe(60);
     expect(stats.tiers.map((tier) => tier.tier)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     for (const tier of stats.tiers) {
       expect(tier.title).toBe(TIER_LABELS[tier.tier].title);
@@ -297,7 +297,7 @@ describe("calculusTrackStats", () => {
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 0% · 0 / 59 topics · Next: Tier 1 · Foundations",
+      "0 → Calculus readiness · 0% · 0 / 60 topics · Next: Tier 1 · Foundations",
     );
 
     const tier10Only = createInitialState(now);
@@ -305,7 +305,7 @@ describe("calculusTrackStats", () => {
     const untouched = calculusTrackStats(tier10Only);
     expect(untouched.mastered).toBe(0);
     expect(untouched.readinessPct).toBe(0);
-    expect(untouched.total).toBe(59);
+    expect(untouched.total).toBe(60);
     expect(untouched.bottleneck?.tier).toBe(1);
     expect(idsInTier(10)).toHaveLength(3);
   });
@@ -323,20 +323,20 @@ describe("calculusTrackStats", () => {
       mastered: 0,
     });
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 8% · 5 / 59 topics · Next: Tier 2 · Fractions & Decimals",
+      "0 → Calculus readiness · 8% · 5 / 60 topics · Next: Tier 2 · Fractions & Decimals",
     );
   });
 
-  it("reaches 100% with a clear bottleneck at 59/59, ignoring Tier 10", () => {
+  it("reaches 100% with a clear bottleneck at 60/60, ignoring Tier 10", () => {
     const now = 6_200_000_000;
     const state = createInitialState(now);
     for (const tier of CALCULUS_TRACK_TIERS) masterTier(state, tier, now);
     const stats = calculusTrackStats(state);
-    expect(stats.mastered).toBe(59);
+    expect(stats.mastered).toBe(60);
     expect(stats.readinessPct).toBe(100);
     expect(stats.bottleneck).toBeNull();
     expect(formatCalculusReadiness(stats)).toBe(
-      "0 → Calculus readiness · 100% · 59 / 59 topics · Next: Calculus ready",
+      "0 → Calculus readiness · 100% · 60 / 60 topics · Next: Calculus ready",
     );
     expect(KNOWLEDGE_GRAPH.filter((node) => node.tier === 10).every((node) => !state.mastery[node.id])).toBe(
       true,
