@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,7 +12,6 @@ import {
   Lightbulb,
   Sparkles,
   Timer,
-  XCircle,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { checkMathAnswer } from "./answerCheck";
@@ -141,7 +140,6 @@ function FlagProblemBar({
   flagged,
   note,
   noteStatus,
-  onFlag,
   onNoteChange,
   onSaveNote,
 }: {
@@ -152,23 +150,7 @@ function FlagProblemBar({
   onNoteChange: (value: string) => void;
   onSaveNote: () => void;
 }) {
-  if (!flagged) {
-    return (
-      <div
-        data-flag-problem=""
-        className="mt-4 min-w-0 max-w-full border-t border-[var(--hairline)] pt-3"
-      >
-        <button
-          type="button"
-          onClick={onFlag}
-          className="inline-flex min-h-10 min-w-0 max-w-full items-center gap-1.5 px-1 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
-        >
-          <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Flag problem
-        </button>
-      </div>
-    );
-  }
+  if (!flagged) return null;
 
   return (
     <div
@@ -192,12 +174,12 @@ function FlagProblemBar({
           event.stopPropagation();
           onSaveNote();
         }}
-        className="min-h-10 min-w-0 w-full max-w-full flex-1 basis-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] sm:basis-64 sm:w-auto"
+        className="min-h-11 min-w-0 w-full max-w-full flex-1 basis-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2 text-xs text-[var(--ink)] placeholder:text-[var(--muted)] sm:basis-64 sm:w-auto"
       />
       <button
         type="button"
         onClick={onSaveNote}
-        className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+        className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]"
       >
         Save note
       </button>
@@ -210,22 +192,30 @@ function FlagProblemBar({
   );
 }
 
+const STAGE_MARKS = ["01 Warm-up", "02 Core", "03 Mastery"] as const;
+
 function KnowledgePointStrip({ active }: { active: KnowledgePoint }) {
   return (
-    <nav aria-label="Knowledge points">
-      <ol className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <nav aria-label="Knowledge points" className="min-w-0 max-w-full">
+      <ol className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         {STAGE_STRIP_LABELS.map((label, index) => {
           const point = (index + 1) as KnowledgePoint;
           const current = point === active;
+          const done = point < active;
+          const mark = done ? `${STAGE_MARKS[index]} ✓` : STAGE_MARKS[index];
           return (
             <li
               key={label}
               aria-current={current ? "step" : undefined}
-              className={
+              data-stage={mark}
+              className={[
+                "inline-flex min-h-8 items-center border-b-2 px-0.5 text-[0px] before:font-mono before:text-[11px] before:uppercase before:leading-4 before:tracking-[0.08em] before:content-[attr(data-stage)]",
                 current
-                  ? "rounded-full border border-[var(--accent)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]"
-                  : "rounded-full border border-transparent px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]"
-              }
+                  ? "border-[var(--cyan)] text-[var(--ink)] before:text-[var(--ink)]"
+                  : done
+                    ? "border-[var(--ok)] text-[var(--ok)] before:text-[var(--ok)]"
+                    : "border-transparent text-[var(--muted)] before:text-[var(--muted)]",
+              ].join(" ")}
             >
               {label}
             </li>
@@ -234,6 +224,64 @@ function KnowledgePointStrip({ active }: { active: KnowledgePoint }) {
       </ol>
     </nav>
   );
+}
+
+function StudioHud({
+  title,
+  sector,
+  exitHref = "/today",
+  exitVisual = "← Command Center",
+  exitShort = "← CC",
+  exitAria = "Today",
+  points,
+  meta,
+  actions,
+}: {
+  title: string;
+  sector: string;
+  exitHref?: string;
+  exitVisual?: string;
+  exitShort?: string;
+  exitAria?: string;
+  points?: ReactNode;
+  meta?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex min-w-0 max-w-full items-center gap-2">
+        <Link
+          href={exitHref}
+          aria-label={exitAria}
+          className="inline-flex min-h-11 shrink-0 items-center px-1 text-[13px] text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          <span className="sm:hidden">{exitShort}</span>
+          <span className="hidden sm:inline">{exitVisual}</span>
+        </Link>
+        <span className="hidden h-4 w-px shrink-0 bg-[var(--hairline)] sm:block" aria-hidden />
+        <p className="min-w-0 max-w-[42vw] truncate font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] sm:max-w-[16rem] lg:max-w-xs">
+          <span className="text-[var(--cyan)]">{sector}</span>
+          <span> · {title}</span>
+        </p>
+      </div>
+      {points ? (
+        <div className="order-last flex w-full min-w-0 justify-start lg:order-none lg:w-auto lg:flex-1 lg:justify-center">
+          {points}
+        </div>
+      ) : (
+        <div className="hidden min-w-0 flex-1 lg:block" />
+      )}
+      <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
+        {meta}
+        {actions}
+      </div>
+    </>
+  );
+}
+
+function sectorCode(tier: number | undefined): string {
+  const value = typeof tier === "number" && tier > 0 ? tier : 0;
+  return `SEC-${String(value).padStart(2, "0")}`;
 }
 
 function refreshedMemoryLine(nodeIds: string[]): string | null {
@@ -846,7 +894,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
   if (isInterleaved && reviewNodes.length === 0) {
     return (
-      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+      <div className="min-h-dvh bg-[var(--bg)] px-4 py-8">
+      <div className="os-frame os-holo-top mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
         <p className="prep-meta">DeltaMu · Interleaved Review</p>
         <h1 className="prep-display mt-2">Nothing is ready to mix yet</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -855,18 +904,20 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         </p>
         <Link
           href="/today"
-          className="mt-6 inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
         >
           <span>Back to Today&rsquo;s Feed</span>
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
+      </div>
       </div>
     );
   }
 
   if (isSlips && slipTargets.length === 0) {
     return (
-      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+      <div className="min-h-dvh bg-[var(--bg)] px-4 py-8">
+      <div className="os-frame os-holo-top mx-auto w-full min-w-0 max-w-xl p-6 sm:p-8">
         <p className="prep-meta">DeltaMu · Slip Repair</p>
         <h1 className="prep-display mt-2">No recurring slips to repair</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -876,36 +927,39 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/today"
-            className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <span>Today&rsquo;s Feed</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <Link
             href="/map"
-            className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
           >
             <span>Knowledge Map</span>
           </Link>
         </div>
+      </div>
       </div>
     );
   }
 
   if (!isQuiz && !isInterleaved && !isSlips && !node) {
     return (
-      <div className="mx-auto max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6">
+      <div className="min-h-dvh bg-[var(--bg)] px-4 py-8">
+      <div className="os-frame mx-auto w-full min-w-0 max-w-xl p-6">
         <h1 className="text-lg font-semibold text-[var(--ink)]">Topic not found</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
           That concept ID doesn&rsquo;t exist in the DeltaMu graph.
         </p>
         <Link
           href="/map"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           <span>Back to Knowledge Map</span>
         </Link>
+      </div>
       </div>
     );
   }
@@ -929,41 +983,37 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             reference={node}
           />
         }
+        onClose={() => setScratchpadOpen(false)}
         header={
-          <div className="space-y-3">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <Link
-                href="/today"
-                className="inline-flex min-h-11 items-center gap-1.5 pr-2 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden />
-                <span>Today</span>
-              </Link>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-                <span className="tabular w-full font-mono text-xs text-[var(--muted)] sm:w-auto">
-                  Tier {node.tier} · {DOMAIN_LABELS[node.domain]} · Target {node.targetSeconds}s
-                </span>
-              </div>
-            </div>
-            {mode === "lesson" ? (
-              <KnowledgePointStrip
-                active={activeKnowledgePoint({
-                  phase: "learn",
-                  masteryScore: masteryPct,
-                  interludeStage,
-                })}
-              />
-            ) : null}
-          </div>
+          <StudioHud
+            title={node.shortTitle}
+            sector={sectorCode(node.tier)}
+            points={
+              mode === "lesson" ? (
+                <KnowledgePointStrip
+                  active={activeKnowledgePoint({
+                    phase: "learn",
+                    masteryScore: masteryPct,
+                    interludeStage,
+                  })}
+                />
+              ) : null
+            }
+            meta={
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">
+                Target {node.targetSeconds}s
+              </span>
+            }
+            actions={<ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />}
+          />
         }
       >
-        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
           <p className="prep-meta">Step 1 · Learn the Concept</p>
           <h1 className="prep-display mt-2">{node.title}</h1>
 
-          <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
+          <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--cyan)]">
               Core Idea
             </p>
             <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
@@ -1024,7 +1074,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             <button
               type="button"
               onClick={() => setPhase("drill")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <span>Start Mastery Practice</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1055,38 +1105,36 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             reference={node}
           />
         }
+        onClose={() => setScratchpadOpen(false)}
         header={
-          <div className="space-y-3">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <Link
-                href="/today"
-                className="inline-flex min-h-11 items-center gap-1.5 pr-2 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden />
-                <span>Today</span>
-              </Link>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-                <span className="tabular inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]">
+          <StudioHud
+            title={node.shortTitle}
+            sector={sectorCode(node.tier)}
+            points={
+              mode === "lesson" ? (
+                <KnowledgePointStrip
+                  active={activeKnowledgePoint({
+                    phase: "interlude",
+                    masteryScore: masteryPct,
+                    interludeStage,
+                  })}
+                />
+              ) : null
+            }
+            meta={
+              <>
+                <span className="tabular inline-flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
                   <Timer className="h-3.5 w-3.5" aria-hidden />
                   <span>Target {node.targetSeconds}s</span>
                 </span>
-                <span className="tabular font-mono text-xs text-[var(--muted)]">+{sessionXp} XP</span>
-              </div>
-            </div>
-            {mode === "lesson" ? (
-              <KnowledgePointStrip
-                active={activeKnowledgePoint({
-                  phase: "interlude",
-                  masteryScore: masteryPct,
-                  interludeStage,
-                })}
-              />
-            ) : null}
-          </div>
+                <span className="tabular font-mono text-[11px] text-[var(--muted)]">+{sessionXp} XP</span>
+              </>
+            }
+            actions={<ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />}
+          />
         }
       >
-        <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-6 sm:p-8">
+        <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
           {interludeStage === 2 ? (
             <>
               <p className="prep-meta">Knowledge Point 2</p>
@@ -1104,8 +1152,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               <p className="prep-meta">Knowledge Point 3</p>
               <h1 className="prep-display mt-2">Key Takeaway</h1>
               <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
-              <div className="mt-5 min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
-                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--accent)]">
+              <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--cyan)]">
                   Idea
                 </p>
                 <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
@@ -1132,7 +1180,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               type="button"
               autoFocus
               onClick={handleContinueInterlude}
-              className="inline-flex max-w-full items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <span>
                 {interludeStage === 2 ? "Continue to Core Practice" : "Start Mastery Check"}
@@ -1152,8 +1200,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
     const remaining = activeMistakeSlips(state).length;
     return (
-      <div className="mx-auto max-w-xl space-y-6">
-        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+      <div className="mx-auto min-w-0 max-w-xl space-y-6 px-4 py-8">
+        <section className="os-frame os-holo-top min-w-0 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-[var(--ok)]">
             <CheckCircle2 className="h-5 w-5" aria-hidden />
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
@@ -1188,21 +1236,21 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/today"
-              className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <span>Today&rsquo;s Feed</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
             <Link
               href="/map"
-              className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
             >
               <span>Knowledge Map</span>
             </Link>
             {remaining > 0 ? (
               <Link
                 href="/session/slips"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
               >
                 <span>Repair slips</span>
               </Link>
@@ -1224,8 +1272,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         : [];
 
     return (
-      <div className="mx-auto max-w-xl space-y-6">
-        <section className="rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--ok)] bg-[var(--surface)] p-6 sm:p-8">
+      <div className="mx-auto min-w-0 max-w-xl space-y-6 px-4 py-8">
+        <section className="os-frame os-holo-top min-w-0 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-[var(--ok)]">
             <CheckCircle2 className="h-5 w-5" aria-hidden />
             <span className="font-mono text-xs font-semibold uppercase tracking-[0.15em]">
@@ -1302,7 +1350,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             {isInterleaved ? (
               <Link
                 href="/review"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 <span>Back to Review</span>
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1310,7 +1358,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             ) : nextDueReviews.length > 0 ? (
               <Link
                 href={`/session/${nextDueReviews[0].node.id}?mode=review`}
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 <span>Next Review: {nextDueReviews[0].node.shortTitle}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1318,7 +1366,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             ) : (
               <Link
                 href="/today"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
               >
                 <span>Back to Today&rsquo;s Feed</span>
                 <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1327,7 +1375,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             {isInterleaved || nextDueReviews.length > 0 ? (
               <Link
                 href="/today"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
               >
                 <span>Today&rsquo;s Feed</span>
               </Link>
@@ -1335,14 +1383,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             {isQuiz && sessionCorrect < sessionTotal ? (
               <Link
                 href="/review"
-                className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
               >
                 <span>Review missed topics</span>
               </Link>
             ) : null}
             <Link
               href="/map"
-              className="inline-flex items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
             >
               <span>Knowledge Map</span>
             </Link>
@@ -1417,106 +1465,120 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           graphPreset={problem.graphPreset}
         />
       }
+      onClose={() => setScratchpadOpen(false)}
       header={
-        <>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
-          <Link
-            href="/today"
-            className="inline-flex min-h-11 items-center gap-1 pr-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            <span>Today</span>
-          </Link>
-          {!isQuiz && !isReview && node && !feedback ? (
-            <button
-              type="button"
-              onClick={() => {
-                setScratchpadOpen(true);
-                setWorkbenchTab("reference");
-              }}
-              className="inline-flex min-h-10 items-center px-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
-            >
-              View Examples
-            </button>
-          ) : null}
-          <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-        </div>
-
-        <div className="tabular flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--muted)]">
-          {isQuiz ? (
-            <span
-              role="timer"
-              aria-label="Time remaining"
-              className={
-                countdown.urgent || countdown.expired
-                  ? "tabular inline-flex items-center gap-1 rounded-full border border-[var(--warn)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--warn)]"
-                  : "tabular inline-flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--ink)]"
-              }
-            >
-              <Timer className="h-3.5 w-3.5" aria-hidden />
-              {formatQuizCountdown(countdown.remainingMs)}
-            </span>
-          ) : (
-            <span className="tabular inline-flex items-center gap-1">
-              <Timer className="h-3.5 w-3.5" aria-hidden />
-              <span>
-                Target {(isInterleaved ? activeNode?.targetSeconds : problem.targetSeconds) ?? problem.targetSeconds}s
-              </span>
-            </span>
-          )}
-          <span className="tabular">+{sessionXp} XP</span>
-        </div>
-      </div>
-
-      {mode === "lesson" ? (
-        <KnowledgePointStrip
-          active={activeKnowledgePoint({
-            phase: "drill",
-            masteryScore: masteryPct,
-            interludeStage,
-          })}
+        <StudioHud
+          title={
+            isQuiz
+              ? quizTier
+                ? `Tier ${quizTier}`
+                : "Quiz"
+              : (activeNode?.shortTitle ?? "Session")
+          }
+          sector={sectorCode(isQuiz ? quizTier : activeNode?.tier)}
+          points={
+            mode === "lesson" ? (
+              <KnowledgePointStrip
+                active={activeKnowledgePoint({
+                  phase: "drill",
+                  masteryScore: masteryPct,
+                  interludeStage,
+                })}
+              />
+            ) : null
+          }
+          meta={
+            <>
+              {isQuiz ? (
+                <span
+                  role="timer"
+                  aria-label="Time remaining"
+                  className={
+                    countdown.urgent || countdown.expired
+                      ? "tabular inline-flex min-h-11 items-center gap-1 border border-[var(--warn)] bg-[var(--surface)] px-2.5 font-mono text-xs font-semibold text-[var(--warn)]"
+                      : "tabular inline-flex min-h-11 items-center gap-1 border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-xs font-medium text-[var(--ink)]"
+                  }
+                >
+                  <Timer className="h-3.5 w-3.5" aria-hidden />
+                  {formatQuizCountdown(countdown.remainingMs)}
+                </span>
+              ) : (
+                <span className="tabular inline-flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
+                  <Timer className="h-3.5 w-3.5" aria-hidden />
+                  <span>
+                    Target {(isInterleaved ? activeNode?.targetSeconds : problem.targetSeconds) ?? problem.targetSeconds}s
+                  </span>
+                </span>
+              )}
+              <span className="tabular font-mono text-[11px] text-[var(--muted)]">+{sessionXp} XP</span>
+            </>
+          }
+          actions={
+            <>
+              {!isQuiz && !isReview && node && !feedback ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScratchpadOpen(true);
+                    setWorkbenchTab("reference");
+                  }}
+                  aria-label="View Examples"
+                  className="inline-flex min-h-11 items-center px-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <span className="sm:hidden">Examples</span>
+                  <span className="hidden sm:inline">View Examples</span>
+                </button>
+              ) : null}
+              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
+              {activeNodeId && problem.id !== EMPTY_PROBLEM.id && !flaggedIds.has(problem.id) ? (
+                <button
+                  type="button"
+                  onClick={() => saveFlag("")}
+                  aria-label="Flag problem"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] lg:inline">
+                    Flag
+                  </span>
+                </button>
+              ) : null}
+            </>
+          }
         />
-      ) : null}
-
-      {/* Mastery Bar */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <h1 className="tabular min-w-0 truncate text-xs font-medium text-[var(--ink)]">
-            {isSlips
-              ? `Slip Repair · Problem ${Math.min(
-                  slipTargets.length,
-                  sessionTotal + (feedback ? 0 : 1),
-                )} of ${slipTargets.length}`
-              : isInterleaved
-                ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
-                : isQuiz
-                  ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Mastery Quiz"} · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
-                  : isReview
-                    ? `Spaced Review · ${activeNode?.title ?? ""}`
-                    : activeNode?.title}
-          </h1>
-          <span className="flex shrink-0 items-center gap-2">
-            {phase === "drill" ? (
-              <span className="shrink-0 whitespace-nowrap rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                {difficultyLabel(questionDifficulty)}
-              </span>
-            ) : null}
-            <span className="tabular shrink-0 whitespace-nowrap font-mono text-[var(--muted)]">{progressValue}%</span>
-          </span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
-          <div
-            className="h-full rounded-full bg-[var(--ok)] transition-all"
-            style={{ width: `${Math.max(4, progressValue)}%` }}
-          />
-        </div>
-      </div>
-        </>
       }
     >
       {/* Problem Card */}
-      <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:p-8">
+      <section className="os-frame os-holo-top min-w-0 max-w-full p-4 sm:p-6">
+        <div className="mb-4 min-w-0 space-y-2">
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <h1 className="min-w-0 text-base font-semibold leading-snug text-[var(--ink)] sm:text-lg">
+              {isSlips
+                ? `Slip Repair · Problem ${Math.min(
+                    slipTargets.length,
+                    sessionTotal + (feedback ? 0 : 1),
+                  )} of ${slipTargets.length}`
+                : isInterleaved
+                  ? `Interleaved Review · Problem ${problemOrdinal} of ${reviewNodes.length}`
+                  : isQuiz
+                    ? `${quizTier ? `Tier ${quizTier} Checkpoint` : "Mixed Mastery Quiz"} · Problem ${Math.min(5, sessionTotal + (feedback ? 0 : 1))} of 5`
+                    : isReview
+                      ? `Spaced Review · ${activeNode?.title ?? ""}`
+                      : activeNode?.title}
+            </h1>
+            <span className="flex shrink-0 items-center gap-2">
+              <span className="shrink-0 whitespace-nowrap border border-[var(--hairline)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                {difficultyLabel(questionDifficulty)}
+              </span>
+              <span className="tabular shrink-0 whitespace-nowrap font-mono text-[11px] text-[var(--cyan)]">
+                {progressValue}%
+              </span>
+            </span>
+          </div>
+          <div className="h-px w-full bg-[var(--hairline)]">
+            <div className="h-px bg-[var(--ok)]" style={{ width: `${Math.max(4, progressValue)}%` }} />
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
             {isInterleaved && activeNode
@@ -1527,14 +1589,14 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           </span>
 
           {!feedback ? (
-            <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
+            <div className="flex border border-[var(--hairline)] bg-[var(--sunken)] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setAnswerMode("type")}
                 className={
                   answerMode === "type"
-                    ? "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                    : "inline-flex min-h-11 items-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
                 Type
@@ -1544,8 +1606,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 onClick={() => setAnswerMode("choice")}
                 className={
                   answerMode === "choice"
-                    ? "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                    : "inline-flex min-h-11 items-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
                 Choices
@@ -1621,7 +1683,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 placeholder="Type your answer"
                 aria-label="Answer input"
                 aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
+                className="min-h-11 w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3.5 py-2.5 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
               />
               {formatCue ? (
                 <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
@@ -1664,7 +1726,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 <button
                   type="submit"
                   disabled={!typed.trim()}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-transparent bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--bg)]"
+                  className="inline-flex min-h-11 items-center gap-2 border border-transparent bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]"
                 >
                   <span>Check Answer</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1680,7 +1742,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                     type="button"
                     aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => submitAnswer(ch)}
-                    className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                    className="flex min-h-11 items-center gap-3 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
                   >
                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
                       {idx + 1}
@@ -1738,12 +1800,12 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                       disabled
                       aria-label={`Option ${idx + 1}: ${ch}`}
                       className={[
-                        "flex items-center gap-3 rounded-[var(--radius)] border px-4 py-3 text-left text-base font-medium",
+                        "flex min-h-11 items-center gap-3 border px-4 py-3 text-left text-base font-medium",
                         isCorrectChoice
-                          ? "border-[var(--ok)] bg-[var(--ok)]/10 text-[var(--ink)]"
+                          ? "border-[var(--ok)] bg-[var(--surface)] text-[var(--ink)]"
                           : isPickedWrong
-                            ? "border-[var(--warn)] bg-[var(--warn)]/10 text-[var(--ink)]"
-                            : "border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] opacity-60",
+                            ? "border-[var(--ochre)] bg-[var(--surface)] text-[var(--ink)]"
+                            : "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)]",
                       ].join(" ")}
                     >
                       <span
@@ -1752,7 +1814,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                           isCorrectChoice
                             ? "border-[var(--ok)] text-[var(--ok)]"
                             : isPickedWrong
-                              ? "border-[var(--warn)] text-[var(--warn)]"
+                              ? "border-[var(--ochre)] text-[var(--ochre)]"
                               : "border-[var(--hairline)] bg-[var(--surface)] text-[var(--muted)]",
                         ].join(" ")}
                       >
@@ -1769,12 +1831,17 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
             <div
               className={[
-                "rounded-[var(--radius)] border p-4",
+                "border bg-[var(--surface)] p-4",
                 feedback.correct
-                  ? "border-[var(--ok)] bg-[var(--ok)]/10"
-                  : "border-[var(--warn)] bg-[var(--warn)]/10",
+                  ? "border-[var(--hairline)] border-l-2 border-l-[var(--ok)]"
+                  : "border-[var(--hairline)] border-l-2 border-l-[var(--cyan)]",
               ].join(" ")}
             >
+              {!feedback.correct ? (
+                <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--cyan)]">
+                  AI Mentor // Diagnostic
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-semibold">
                   {feedback.correct ? (
@@ -1784,8 +1851,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-5 w-5 text-[var(--warn)]" aria-hidden />
-                      <span className="text-[var(--warn)]">
+                      <span className="text-[var(--ochre)]">
                         {feedback.timedOut
                           ? "Time's up — correct answer is "
                           : "Not quite — correct answer is "}
@@ -1798,10 +1864,10 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={[
-                      "tabular rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium",
+                      "tabular border px-2.5 py-0.5 font-mono text-[11px] font-medium",
                       feedback.correct
-                        ? "border-[var(--ok)]/40 bg-[var(--surface)] text-[var(--ok)]"
-                        : "border-[var(--warn)]/40 bg-[var(--surface)] text-[var(--warn)]",
+                        ? "border-[var(--ok)] text-[var(--ok)]"
+                        : "border-[var(--ochre)] text-[var(--ochre)]",
                     ].join(" ")}
                   >
                     {deltaLabel}
@@ -1901,8 +1967,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                   onClick={handleFreshTwin}
                   className={
                     feedback.correct && feedback.assisted
-                      ? "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-                      : "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                      ? "inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                      : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--cyan)]"
                   }
                 >
                   <span>Try a fresh twin</span>
@@ -1925,7 +1991,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
                     if (isKeyboardActivation(event.detail, submitGestureRef.current)) return;
                     handleNextProblem();
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                  className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                 >
                   <span>{goalReached ? "Finish Session" : "Next Problem"}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />

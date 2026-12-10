@@ -29,7 +29,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
     <div
       role="region"
       aria-label="Quick check"
-      className="mt-8 min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4"
+      className="os-frame os-holo-top mt-8 min-w-0 max-w-full p-4"
     >
       <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
         Quick check
@@ -54,7 +54,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
           aria-label="Quick check answer"
           aria-describedby={formatCue ? "quick-check-format-cue" : undefined}
           placeholder="Your answer"
-          className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
+          className="min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
         />
         {formatCue ? (
           <p id="quick-check-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
@@ -66,7 +66,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
           <button
             type="submit"
             disabled={!typed.trim() || verdict !== null}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]"
+            className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:border-[var(--cyan)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]"
           >
             Check
           </button>

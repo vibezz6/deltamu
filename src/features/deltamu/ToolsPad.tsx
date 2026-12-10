@@ -12,13 +12,13 @@ import {
 import type { GeneratedProblem } from "./types";
 
 const controlClass =
-  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
 
 const accentControlClass =
-  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--bg)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
 
 const fieldClass =
-  "mt-1 min-h-11 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
+  "tabular mt-1 min-h-11 w-full min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]";
 
 const MAX_TAPE = 12;
 const PLOT_W = 320;
@@ -74,14 +74,14 @@ function formatTick(value: number): string {
 
 function toggleClass(pressed: boolean): string {
   return pressed
-    ? "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+    ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:border-[var(--cyan)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 function tabClass(selected: boolean): string {
   return selected
-    ? "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-    : "inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--muted)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+    ? "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-[var(--cyan)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+    : "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-transparent px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 }
 
 export function ToolsPad({
@@ -94,8 +94,8 @@ export function ToolsPad({
   const [pane, setPane] = useState<"calc" | "graph">("calc");
 
   return (
-    <div className="min-w-0 max-w-full">
-      <div role="tablist" aria-label="Tool panes" className="flex max-w-full flex-wrap gap-1.5">
+    <div className="os-frame min-w-0 max-w-full p-3">
+      <div role="tablist" aria-label="Tool panes" className="flex max-w-full flex-wrap gap-x-3 border-b border-[var(--hairline)]">
         <button
           type="button"
           role="tab"
@@ -298,7 +298,7 @@ function GraphPane({ graphPreset }: { graphPreset?: GeneratedProblem["graphPrese
           Reset
         </button>
       </div>
-      <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)]">
+      <div className="min-w-0 max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)]">
         <svg
           role="img"
           aria-label="Function graph"

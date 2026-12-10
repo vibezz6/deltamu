@@ -10,10 +10,10 @@ interface StepRow {
 }
 
 const controlClass =
-  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--cyan)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]";
 
 const accentControlClass =
-  "inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:bg-[var(--surface)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--bg)]";
+  "inline-flex min-h-11 shrink-0 items-center border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:bg-[var(--sunken)] focus-visible:shadow-[var(--focus-ring)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--sunken)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--sunken)]";
 
 export function StepsPad({
   active,
@@ -103,7 +103,7 @@ export function StepsPad({
   const hasContent = rows.some((row) => row.text.trim());
 
   return (
-    <div className="min-w-0 max-w-full space-y-3">
+    <div className="os-frame min-w-0 max-w-full space-y-3 p-3">
       <ol className="min-w-0 max-w-full space-y-3">
         {rows.map((row, index) => {
           const prior = previousNonEmpty(rows, index);
@@ -158,7 +158,7 @@ export function StepsPad({
                   event.stopPropagation();
                   appendRow();
                 }}
-                className="mt-1 min-h-11 w-full min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                className="tabular mt-1 min-h-11 w-full min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5 font-mono text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
               />
               <AnswerPreview value={row.text} />
             </li>
