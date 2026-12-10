@@ -56,7 +56,14 @@ import {
   upsertFlaggedProblem,
 } from "./flaggedProblems";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
-import { getDueReviewNodes, pickInterleavedReviewNodeIds, pickMixedQuizNodeIds } from "./taskFeed";
+import {
+  aggregateQuizDiagnostics,
+  formatFireCreditSummary,
+  getDueReviewNodes,
+  pickInterleavedReviewNodeIds,
+  pickMixedQuizNodeIds,
+  type QuizTopicDiagnostic,
+} from "./taskFeed";
 import type { FluencyBand, GeneratedProblem } from "./types";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -237,6 +244,82 @@ function refreshedMemoryLine(nodeIds: string[]): string | null {
   return `Refreshed earlier memory: ${titles.join(", ")}.`;
 }
 
+function FireCreditNote({ nodeIds }: { nodeIds: string[] }) {
+  const memoryLine = refreshedMemoryLine(nodeIds);
+  const credit = formatFireCreditSummary(nodeIds.length);
+  if (!memoryLine && !credit) return null;
+  return (
+    <div className="mt-5 rounded-[var(--radius)] border border-[color-mix(in_srgb,var(--ok)_35%,var(--hairline))] bg-[var(--bg)] p-4">
+      {memoryLine ? (
+        <p className="flex items-start gap-1.5 text-sm text-[var(--ink)]">
+          <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
+          <span>{memoryLine}</span>
+        </p>
+      ) : null}
+      {credit ? (
+        <p className={memoryLine ? "mt-2 text-sm text-[var(--ok)]" : "text-sm text-[var(--ok)]"}>
+          {credit}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const QUIZ_BAND_LABEL: Record<QuizTopicDiagnostic["band"], string> = {
+  "needs-repair": "Needs Repair",
+  steady: "Steady",
+  fast: "Fast",
+};
+
+const QUIZ_BAND_CLASS: Record<QuizTopicDiagnostic["band"], string> = {
+  "needs-repair": "border-[var(--warn)] text-[var(--warn)]",
+  steady: "border-[var(--ochre)] text-[var(--ochre)]",
+  fast: "border-[var(--ok)] text-[var(--ok)]",
+};
+
+function QuizDiagnosticBreakdown({
+  topics,
+}: {
+  topics: QuizTopicDiagnostic[];
+}) {
+  if (topics.length === 0) return null;
+  return (
+    <section className="os-frame os-holo-top mt-5 min-w-0 p-4" aria-label="Mastery Exam Diagnostic Breakdown">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
+        Mastery Exam Diagnostic Breakdown
+      </p>
+      <ul className="mt-3 space-y-2">
+        {topics.map((topic) => (
+          <li
+            key={topic.nodeId}
+            className="flex min-w-0 flex-col gap-2 border border-[var(--hairline)] bg-[var(--sunken)] p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="min-w-0">
+              <p className="break-words text-sm font-semibold text-[var(--ink)]">{topic.title}</p>
+              <p className="tabular mt-1 font-mono text-xs text-[var(--muted)]">
+                {(topic.avgResponseMs / 1000).toFixed(1)}s · {topic.correct}/{topic.attempts}
+              </p>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex min-h-8 items-center border px-2 font-mono text-[10px] uppercase tracking-[0.12em] ${QUIZ_BAND_CLASS[topic.band]}`}
+              >
+                {QUIZ_BAND_LABEL[topic.band]}
+              </span>
+              <Link
+                href={topic.href}
+                className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              >
+                {topic.band === "needs-repair" ? "Repair Now →" : "Practice"}
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const { state, ready, commitState } = useDeltaMuState();
   const {
@@ -298,6 +381,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const submitGestureFrameRef = useRef<number | null>(null);
   const [quizStartedAt, setQuizStartedAt] = useState(0);
   const [quizNowMs, setQuizNowMs] = useState(0);
+  const [quizOutcomes, setQuizOutcomes] = useState<
+    Array<{ nodeId: string; correct: boolean; responseMs: number; fluency: FluencyBand }>
+  >([]);
 
   const clearSubmitGesture = useCallback(() => {
     submitGestureRef.current = false;
@@ -485,6 +571,17 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         setFireSummary((prev) =>
           Array.from(new Set([...prev, ...outcome.fireCreditedNodeIds])),
         );
+      }
+      if (isQuiz) {
+        setQuizOutcomes((prev) => [
+          ...prev,
+          {
+            nodeId: activeNodeId,
+            correct,
+            responseMs,
+            fluency: outcome.fluency,
+          },
+        ]);
       }
 
       setStepCursor(1);
@@ -1087,6 +1184,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
               </div>
             </div>
           </div>
+          <FireCreditNote nodeIds={fireSummary} />
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/today"
@@ -1119,7 +1217,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     const acc = sessionTotal > 0 ? Math.round((sessionCorrect / sessionTotal) * 100) : 100;
     const unlocked = node ? getDependents(node.id) : [];
     const stillMastered = node ? state.mastery[node.id]?.status === "mastered" : true;
-    const memoryLine = refreshedMemoryLine(fireSummary);
+    const quizTopics = isQuiz ? aggregateQuizDiagnostics(quizOutcomes) : [];
     const nextDueReviews =
       isReview && !isInterleaved
         ? getDueReviewNodes(state).filter((d) => d.node.id !== node?.id)
@@ -1177,14 +1275,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </div>
           </div>
 
-          {memoryLine ? (
-            <div className="mt-5 rounded-[var(--radius)] border border-[var(--ok)]/30 bg-[var(--bg)] p-4">
-              <p className="flex items-start gap-1.5 text-sm text-[var(--ink)]">
-                <Flame className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ok)]" aria-hidden />
-                <span>{memoryLine}</span>
-              </p>
-            </div>
-          ) : null}
+          <FireCreditNote nodeIds={fireSummary} />
+          <QuizDiagnosticBreakdown topics={quizTopics} />
 
           {!isQuiz && !isReview && unlocked.length > 0 ? (
             <div className="mt-5">

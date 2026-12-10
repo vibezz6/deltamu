@@ -31,6 +31,10 @@ describe("route predicates", () => {
     expect(isPublicRoute("/notebook")).toBe(true);
     expect(isPublicRoute("/pins")).toBe(true);
     expect(isPublicRoute("/settings")).toBe(true);
+    expect(isPublicRoute("/character")).toBe(true);
+    expect(isPublicRoute("/mentor")).toBe(true);
+    expect(isPublicRoute("/api/mentor")).toBe(true);
+    expect(isPublicRoute("/api/telemetry")).toBe(true);
     expect(isPublicRoute("/notes")).toBe(false);
     expect(isPublicRoute("/onboarding")).toBe(false);
   });
