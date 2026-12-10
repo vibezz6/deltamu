@@ -21,6 +21,7 @@ export const CALC_EXPANSION_TARGET_SECONDS: Record<string, number> = {
   "domain-range-asymptotes": 32,
   "product-quotient-rules": 36,
   "implicit-logarithmic-diff": 38,
+  "lhopital-indeterminate-limits": 36,
 };
 
 function unevaluatedIntegerSlip(expression: string): MistakePattern {
@@ -571,6 +572,162 @@ export function createCalcExpansionGenerators(
     );
   }
 
+  function lhopitalExpZero(rng: Rng): ProblemDraft {
+    const b = randInt(rng, 2, 4);
+    const k = randInt(rng, 2, 6);
+    const a = b * k;
+    return attachMentor(
+      "lhopital-exp-zero",
+      {
+        prompt: `Evaluate $\\lim_{x \\to 0} \\dfrac{e^{${a}x} - 1}{${b}x}$ using L'Hôpital's rule.`,
+        answer: String(k),
+        acceptableAnswers: [String(k)],
+        choices: makeChoices(rng, String(k), numericDistractors(k, [0, a, b, k + 1])),
+        hint: "Verify the $0/0$ form, then differentiate numerator and denominator separately.",
+        steps: [
+          `At $x = 0$, the numerator is $e^0 - 1 = 0$ and the denominator is $0$ (indeterminate $0/0$).`,
+          `Apply L'Hôpital's rule: $\\lim_{x \\to 0} \\dfrac{${a}e^{${a}x}}{${b}}$.`,
+          `Evaluate at $x = 0$: $\\dfrac{${a}}{${b}} = ${k}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${a}/${b}`),
+        {
+          id: "lhopital-plugged-zero",
+          answer: "0",
+          diagnosis:
+            "Direct substitution gives zero over zero, which is indeterminate rather than equal to zero. Differentiate numerator and denominator separately before evaluating the limit.",
+        },
+        {
+          id: "lhopital-forgot-denom-deriv",
+          answer: String(a),
+          diagnosis:
+            "Differentiating the numerator gives the exponential coefficient, but L'Hôpital's rule also differentiates the denominator. Divide by the derivative of the denominator.",
+        },
+      ],
+    );
+  }
+
+  function lhopitalInfinityQuad(rng: Rng): ProblemDraft {
+    const b = randInt(rng, 2, 4);
+    const k = randInt(rng, 2, 6);
+    const a = b * k;
+    let p = randInt(rng, 1, 7);
+    while (p === k || p === a) p += 1;
+    const q = randInt(rng, 1, 7);
+    const r = randInt(rng, 1, 5);
+    return attachMentor(
+      "lhopital-infinity-quad",
+      {
+        prompt: `Evaluate $\\lim_{x \\to \\infty} \\dfrac{${a}x^2 + ${p}x + ${r}}{${b}x^2 + ${q}}$.`,
+        answer: String(k),
+        acceptableAnswers: [String(k)],
+        choices: makeChoices(rng, String(k), numericDistractors(k, [a, p, b, k + 1])),
+        hint: "This is an $\\infty/\\infty$ form. Apply L'Hôpital's rule twice (or compare the leading $x^2$ terms).",
+        steps: [
+          `First derivative ratio: $\\lim_{x \\to \\infty} \\dfrac{${2 * a}x + ${p}}{${2 * b}x}$ (still $\\infty/\\infty$).`,
+          `Second derivative ratio: $\\dfrac{${2 * a}}{${2 * b}}$.`,
+          `Simplify: $\\dfrac{${2 * a}}{${2 * b}} = ${k}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${2 * a}/${2 * b}`),
+        {
+          id: "lhopital-numerator-lead-only",
+          answer: String(a),
+          diagnosis:
+            "That keeps only the leading numerator coefficient. Applying L'Hôpital's rule twice divides the numerator's leading coefficient by the denominator's leading coefficient.",
+        },
+        {
+          id: "lhopital-used-linear-coeff",
+          answer: String(p),
+          diagnosis:
+            "Lower-degree terms vanish after differentiating twice. Only the leading squared terms determine the limit at infinity.",
+        },
+      ],
+    );
+  }
+
+  function lhopitalFalseTrigger(rng: Rng): ProblemDraft {
+    const d = randInt(rng, 2, 4);
+    const ans = randInt(rng, 2, 5);
+    const c = d * ans;
+    const b = randInt(rng, 2, 4);
+    const falseVal = pick(rng, [1, 2, 3, 4, 5, 6].filter((v) => v !== ans && v !== c));
+    const a = b * falseVal;
+    return attachMentor(
+      "lhopital-false-trigger",
+      {
+        prompt: `Evaluate $\\lim_{x \\to 0} \\dfrac{${a}x + ${c}}{${b}x + ${d}}$. Check whether the form is indeterminate before using L'Hôpital's rule.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [falseVal, c, d, ans + 1])),
+        hint: "Always test direct substitution first! L'Hôpital's rule only works on indeterminate forms like $0/0$ or $\\infty/\\infty$.",
+        steps: [
+          `Substitute $x = 0$ directly: numerator $= ${c}$ and denominator $= ${d}$.`,
+          `Because the denominator is nonzero, the limit is NOT indeterminate — do not apply L'Hôpital's rule.`,
+          `$\\dfrac{${c}}{${d}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${c}/${d}`),
+        {
+          id: "lhopital-applied-non-indeterminate",
+          answer: String(falseVal),
+          diagnosis:
+            "L'Hôpital's rule applies only to indeterminate forms like zero over zero or infinity over infinity. Here direct substitution has a nonzero denominator, so evaluate directly instead of differentiating.",
+        },
+        {
+          id: "lhopital-dropped-denominator",
+          answer: String(c),
+          diagnosis:
+            "Remember to divide the substituted numerator by the substituted denominator. Evaluating only the numerator ignores the constant in the denominator.",
+        },
+      ],
+    );
+  }
+
+  function lhopitalTwiceExpQuad(rng: Rng): ProblemDraft {
+    const a = pick(rng, [4, 6, 8]);
+    const c = randInt(rng, 1, 6);
+    const ans = (c * a * a) / 2;
+    const numTex = c === 1 ? `e^{${a}x} - 1 - ${a}x` : `${c}(e^{${a}x} - 1 - ${a}x)`;
+    return attachMentor(
+      "lhopital-twice-exp-quad",
+      {
+        prompt: `Evaluate $\\lim_{x \\to 0} \\dfrac{${numTex}}{x^2}$ using L'Hôpital's rule.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [c * a * a, c * a, 0, ans + a])),
+        hint: "Apply L'Hôpital's rule once and check if the result is still $0/0$. If so, apply it a second time.",
+        steps: [
+          `First pass ($0/0$): $\\lim_{x \\to 0} \\dfrac{${c * a}(e^{${a}x} - 1)}{2x}$ (still $0/0$).`,
+          `Second pass ($0/0$): $\\lim_{x \\to 0} \\dfrac{${c * a * a}e^{${a}x}}{2}$.`,
+          `At $x = 0$: $\\dfrac{${c * a * a}}{2} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${c}*${a}^2/2`),
+        {
+          id: "lhopital-forgot-divide-two",
+          answer: String(c * a * a),
+          diagnosis:
+            "Differentiating the squared denominator twice produces a factor of two in the denominator. Divide by that factor after applying L'Hôpital's rule twice.",
+        },
+        {
+          id: "lhopital-only-differentiated-once",
+          answer: String(c * a),
+          diagnosis:
+            "After one pass of L'Hôpital's rule, the limit is still zero over zero. Differentiate numerator and denominator a second time so the chain-rule factor appears again.",
+        },
+      ],
+    );
+  }
+
   return {
     "domain-range-asymptotes": (rng, difficulty) => {
       if (difficulty === 1) return verticalAsymptoteLinear(rng);
@@ -592,6 +749,13 @@ export function createCalcExpansionGenerators(
       const mode = randInt(rng, 0, 1);
       if (mode === 0) return implicitEllipseSlope(rng);
       return implicitProductXy(rng);
+    },
+    "lhopital-indeterminate-limits": (rng, difficulty) => {
+      if (difficulty === 1) return lhopitalExpZero(rng);
+      if (difficulty === 3) return lhopitalTwiceExpQuad(rng);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) return lhopitalInfinityQuad(rng);
+      return lhopitalFalseTrigger(rng);
     },
   };
 }

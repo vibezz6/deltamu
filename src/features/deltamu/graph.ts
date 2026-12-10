@@ -2389,6 +2389,38 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     ],
   },
   {
+    id: "lhopital-indeterminate-limits",
+    title: "L'Hôpital's Rule & Indeterminate Forms",
+    shortTitle: "L'Hôpital's Rule",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 36,
+    xpValue: 36,
+    prerequisites: ["limits-continuity", "derivatives-power-chain"],
+    idea: "When a quotient approaches $0/0$ or $\\infty/\\infty$, L'Hôpital's rule lets you replace the limit with the limit of $f'(x)/g'(x)$. Always test direct substitution first — if the form is not indeterminate, L'Hôpital's rule gives the wrong answer.",
+    formula: "\\lim_{x\\to a}\\frac{f(x)}{g(x)} = \\lim_{x\\to a}\\frac{f'(x)}{g'(x)} \\quad \\left(\\frac{0}{0}\\text{ or }\\frac{\\infty}{\\infty}\\right)",
+    workedExamples: [
+      {
+        title: "Indeterminate 0/0 limit",
+        prompt: "Evaluate $\\lim_{x \\to 0} \\dfrac{e^{6x} - 1}{2x}$.",
+        steps: [
+          "Check $x = 0$: $\\dfrac{e^0 - 1}{0} = \\dfrac{0}{0}$, so L'Hôpital's rule applies.",
+          "Differentiate top and bottom: $\\lim_{x \\to 0} \\dfrac{6e^{6x}}{2} = \\dfrac{6}{2} = 3$.",
+        ],
+        answer: "3",
+      },
+      {
+        title: "Check before differentiating",
+        prompt: "Evaluate $\\lim_{x \\to 0} \\dfrac{5x + 12}{x + 3}$.",
+        steps: [
+          "Test direct substitution first: numerator $= 12$, denominator $= 3 \\neq 0$.",
+          "Not indeterminate, so do not differentiate: $\\dfrac{12}{3} = 4$.",
+        ],
+        answer: "4",
+      },
+    ],
+  },
+  {
     id: "derivative-applications",
     title: "Derivative Applications & Extrema",
     shortTitle: "Extrema",

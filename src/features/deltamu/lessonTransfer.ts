@@ -64,6 +64,7 @@ export const LESSON_TRANSFER_PATTERNS: Record<string, { learn: string; core: str
   "derivatives-power-chain": { learn: "power-rule", core: "chain-rule-point" },
   "product-quotient-rules": { learn: "product-rule-linear-quad", core: "product-rule-table-point" },
   "implicit-logarithmic-diff": { learn: "implicit-circle-slope", core: "implicit-ellipse-slope" },
+  "lhopital-indeterminate-limits": { learn: "lhopital-exp-zero", core: "lhopital-infinity-quad" },
   "derivative-applications": { learn: "vertex-x", core: "vertex-max-value" },
   "definite-integrals": { learn: "definite-power", core: "definite-power" },
   "matrix-operations": { learn: "matrix-add-11", core: "matrix-add-entry" },
