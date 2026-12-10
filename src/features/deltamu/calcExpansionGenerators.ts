@@ -20,6 +20,7 @@ export interface CalcExpansionTools {
 export const CALC_EXPANSION_TARGET_SECONDS: Record<string, number> = {
   "domain-range-asymptotes": 32,
   "product-quotient-rules": 36,
+  "implicit-logarithmic-diff": 38,
 };
 
 function unevaluatedIntegerSlip(expression: string): MistakePattern {
@@ -408,6 +409,168 @@ export function createCalcExpansionGenerators(
     );
   }
 
+  function implicitCircleSlope(rng: Rng): ProblemDraft {
+    const y0 = randInt(rng, 1, 3);
+    const k = randInt(rng, 2, 5);
+    const signX = rng() < 0.5 ? 1 : -1;
+    const x0 = signX * k * y0;
+    const radiusSq = x0 * x0 + y0 * y0;
+    const ans = -signX * k;
+    return attachMentor(
+      "implicit-circle-slope",
+      {
+        prompt: `The circle $x^2 + y^2 = ${radiusSq}$ passes through $(${x0}, ${y0})$. Use implicit differentiation to find $\\dfrac{dy}{dx}$ at $(${x0}, ${y0})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-ans, -2 * x0, x0, ans + 1])),
+        hint: "Differentiate both sides with respect to $x$, remembering the chain rule on $y^2$: $2x + 2y\\frac{dy}{dx} = 0$.",
+        steps: [
+          `$2x + 2y\\dfrac{dy}{dx} = 0$.`,
+          `$\\dfrac{dy}{dx} = -\\dfrac{x}{y}$.`,
+          `At $(${x0}, ${y0})$: $-\\dfrac{${x0}}{${y0}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`-(${x0})/${y0}`),
+        {
+          id: "implicit-forgot-negative",
+          answer: String(-ans),
+          diagnosis:
+            "Moving the $x$-derivative term across the equals sign flips its sign. Differentiate both sides with respect to $x$ and reverse the sign before dividing.",
+        },
+        {
+          id: "implicit-dropped-y-factor",
+          answer: String(-2 * x0),
+          diagnosis:
+            "Remember to divide by the coefficient multiplying the derivative of $y$ after applying the chain rule to the squared $y$ term.",
+        },
+      ],
+    );
+  }
+
+  function implicitEllipseSlope(rng: Rng): ProblemDraft {
+    const a = randInt(rng, 2, 4);
+    const y0 = randInt(rng, 1, 3);
+    const m = randInt(rng, 1, 3);
+    const signX = rng() < 0.5 ? 1 : -1;
+    const x0 = signX * m * y0;
+    const total = a * x0 * x0 + y0 * y0;
+    const ans = -a * signX * m;
+    return attachMentor(
+      "implicit-ellipse-slope",
+      {
+        prompt: `The curve $${a}x^2 + y^2 = ${total}$ passes through $(${x0}, ${y0})$. Find $\\dfrac{dy}{dx}$ at $(${x0}, ${y0})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-ans, -signX * m, -a, ans + 1])),
+        hint: `Differentiate both sides with respect to $x$: $${2 * a}x + 2y\\frac{dy}{dx} = 0$, then solve for $\\frac{dy}{dx}$.`,
+        steps: [
+          `$${2 * a}x + 2y\\dfrac{dy}{dx} = 0$.`,
+          `$\\dfrac{dy}{dx} = -\\dfrac{${a}x}{y}$.`,
+          `At $(${x0}, ${y0})$: $-\\dfrac{${a}(${x0})}{${y0}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`-${a}*(${x0})/${y0}`),
+        {
+          id: "implicit-forgot-negative",
+          answer: String(-ans),
+          diagnosis:
+            "Moving the $x$-derivative term across the equals sign flips its sign. Differentiate both sides carefully before dividing to isolate the derivative.",
+        },
+        {
+          id: "implicit-dropped-coeff",
+          answer: String(-signX * m),
+          diagnosis:
+            "The leading coefficient on the squared $x$ term stays in the numerator after differentiating. Keep that coefficient when solving for the derivative.",
+        },
+      ],
+    );
+  }
+
+  function implicitProductXy(rng: Rng): ProblemDraft {
+    const x0 = randInt(rng, 1, 3);
+    const k = randInt(rng, 1, 4);
+    const y0 = k * x0;
+    const total = x0 * x0 + x0 * y0;
+    const ans = -(2 + k);
+    return attachMentor(
+      "implicit-product-xy",
+      {
+        prompt: `The curve $x^2 + xy = ${total}$ passes through $(${x0}, ${y0})$. Use implicit differentiation to find $\\dfrac{dy}{dx}$ at $(${x0}, ${y0})$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [-2, 2 + k, -k, ans - 1])),
+        hint: "Use the product rule on $xy$: $\\frac{d}{dx}(xy) = y + x\\frac{dy}{dx}$.",
+        steps: [
+          `$2x + y + x\\dfrac{dy}{dx} = 0$.`,
+          `$\\dfrac{dy}{dx} = -\\dfrac{2x + y}{x}$.`,
+          `At $(${x0}, ${y0})$: $-\\dfrac{${2 * x0 + y0}}{${x0}} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`-(2*${x0}+${y0})/${x0}`),
+        {
+          id: "implicit-forgot-product-rule",
+          answer: "-2",
+          diagnosis:
+            "Differentiating the product $xy$ requires the product rule, which adds a $y$ term alongside $x$ times the derivative of $y$. Include both terms before solving.",
+        },
+        {
+          id: "implicit-forgot-negative",
+          answer: String(2 + k),
+          diagnosis:
+            "Moving the non-derivative terms to the right-hand side reverses their sign. Subtract them across before dividing by $x$.",
+        },
+      ],
+    );
+  }
+
+  function logDiffPowerPoint(rng: Rng): ProblemDraft {
+    const base = pick(rng, [2, 3]);
+    const shift = base - 1;
+    const q = base;
+    const p = randInt(rng, 2, 5);
+    const c = randInt(rng, 1, 4);
+    const f1 = c * base ** q;
+    const ans = f1 * (p + 1);
+    const lead = c === 1 ? "" : String(c);
+    return attachMentor(
+      "log-diff-power-point",
+      {
+        prompt: `Use logarithmic differentiation on $f(x) = ${lead}x^{${p}}(x + ${shift})^{${q}}$ to find $f'(1)$.`,
+        answer: String(ans),
+        acceptableAnswers: [String(ans)],
+        choices: makeChoices(rng, String(ans), numericDistractors(ans, [p + 1, f1 * p, f1, ans + f1])),
+        hint: "Take $\\ln f(x)$ to split products into a sum of logs, differentiate to get $f'(x)/f(x)$, then multiply by $f(1)$.",
+        steps: [
+          `$\\dfrac{f'(x)}{f(x)} = \\dfrac{${p}}{x} + \\dfrac{${q}}{x + ${shift}}$.`,
+          `At $x = 1$: $f(1) = ${f1}$ and $\\dfrac{f'(1)}{f(1)} = ${p} + \\dfrac{${q}}{${base}} = ${p + 1}$.`,
+          `$f'(1) = ${f1} \\cdot ${p + 1} = ${ans}$.`,
+        ],
+        formatConstraint: "evaluated-integer",
+      },
+      [
+        unevaluatedIntegerSlip(`${f1}*(${p}+${q}/${base})`),
+        {
+          id: "log-diff-forgot-multiply-f",
+          answer: String(p + 1),
+          diagnosis:
+            "That is the logarithmic derivative $f'/f$, not $f'$ itself. Multiply by the function value $f(x)$ at the given point to isolate $f'$.",
+        },
+        {
+          id: "log-diff-dropped-second-term",
+          answer: String(f1 * p),
+          diagnosis:
+            "Taking the logarithm turns a product into a sum of logs, so every factor contributes a term. Include both logarithmic derivative terms before multiplying by $f(x)$.",
+        },
+      ],
+    );
+  }
+
   return {
     "domain-range-asymptotes": (rng, difficulty) => {
       if (difficulty === 1) return verticalAsymptoteLinear(rng);
@@ -422,6 +585,13 @@ export function createCalcExpansionGenerators(
       const mode = randInt(rng, 0, 1);
       if (mode === 0) return productRuleTablePoint(rng);
       return quotientRuleTablePoint(rng);
+    },
+    "implicit-logarithmic-diff": (rng, difficulty) => {
+      if (difficulty === 1) return implicitCircleSlope(rng);
+      if (difficulty === 3) return logDiffPowerPoint(rng);
+      const mode = randInt(rng, 0, 1);
+      if (mode === 0) return implicitEllipseSlope(rng);
+      return implicitProductXy(rng);
     },
   };
 }

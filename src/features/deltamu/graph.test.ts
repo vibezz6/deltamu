@@ -107,9 +107,9 @@ function mastered(nodeId: string): NodeMastery {
 
 describe("DeltaMu Knowledge Graph", () => {
   it("keeps every existing node id and adds the upper-math vault", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(59);
+    expect(KNOWLEDGE_GRAPH.length).toBe(60);
     const ids = KNOWLEDGE_GRAPH.map((node) => node.id);
-    expect(new Set(ids).size).toBe(59);
+    expect(new Set(ids).size).toBe(60);
     for (const id of ORIGINAL_NODE_IDS) expect(ids).toContain(id);
     for (const id of DEPTH_NODE_IDS) expect(ids).toContain(id);
     for (const id of UPPER_NODE_IDS) expect(ids).toContain(id);
@@ -134,6 +134,7 @@ describe("DeltaMu Knowledge Graph", () => {
       ["limits-continuity", 9, "calculus"],
       ["derivatives-power-chain", 9, "calculus"],
       ["product-quotient-rules", 9, "calculus"],
+      ["implicit-logarithmic-diff", 9, "calculus"],
       ["derivative-applications", 9, "calculus"],
       ["definite-integrals", 9, "calculus"],
       ["matrix-operations", 10, "matrices-linear-algebra"],
@@ -199,6 +200,10 @@ describe("DeltaMu Knowledge Graph", () => {
     expect(getNode("product-quotient-rules")?.prerequisites).toEqual([
       "derivatives-power-chain",
     ]);
+    expect(getNode("implicit-logarithmic-diff")?.prerequisites).toEqual([
+      "product-quotient-rules",
+      "exponentials-logarithms",
+    ]);
     expect(getNode("derivative-applications")?.prerequisites).toEqual([
       "derivatives-power-chain",
       "product-quotient-rules",
@@ -254,7 +259,7 @@ describe("DeltaMu Knowledge Graph", () => {
   });
 
   it("gives each foundational node a learn-card figure and two worked examples", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(59);
+    expect(KNOWLEDGE_GRAPH.length).toBe(60);
     const figures = [
       ["integers-negatives", "number-line"],
       ["fraction-meaning", "fraction-bar"],
@@ -327,11 +332,11 @@ describe("DeltaMu Knowledge Graph", () => {
   });
 
   it("gives every tier 1–8 node an inline calculus bridge and omits tiers 9–10", () => {
-    expect(KNOWLEDGE_GRAPH.length).toBe(59);
+    expect(KNOWLEDGE_GRAPH.length).toBe(60);
     const tierOneToEight = KNOWLEDGE_GRAPH.filter((node) => node.tier <= 8);
     const tierNineAndTen = KNOWLEDGE_GRAPH.filter((node) => node.tier >= 9);
     expect(tierOneToEight).toHaveLength(51);
-    expect(tierNineAndTen).toHaveLength(8);
+    expect(tierNineAndTen).toHaveLength(9);
 
     const originalIds = [
       "fraction-meaning",
