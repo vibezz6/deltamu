@@ -39,10 +39,10 @@ export function isPublicRoute(pathname: string): boolean {
   if (pathname === "/map" || pathname.startsWith("/map/")) return true;
   if (pathname === "/diagnostic" || pathname.startsWith("/diagnostic/")) return true;
   if (pathname === "/session" || pathname.startsWith("/session/")) return true;
-  if (pathname === "/api/health" || pathname.startsWith("/api/deltamu/")) return true;
+  if (pathname === "/api/health" || pathname.startsWith("/api/deltamu/") || pathname === "/api/mentor" || pathname === "/api/telemetry") return true;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
   if (pathname === "/review" || pathname === "/notes/review") return true;
-  if (pathname === "/notebook" || pathname === "/pins" || pathname === "/settings") return true;
+  if (pathname === "/notebook" || pathname === "/pins" || pathname === "/settings" || pathname === "/character" || pathname === "/mentor") return true;
   return false;
 }
 

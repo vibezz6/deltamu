@@ -2,18 +2,22 @@ import { describe, expect, it } from "vitest";
 import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "./graph";
 import { createInitialState, recordAttempt } from "./mastery";
 import {
+  aggregateQuizDiagnostics,
   buildTaskFeed,
   calculusTrackStats,
   formatCalculusReadiness,
+  formatFireCreditSummary,
   formatQueueMinutes,
   formatXpGain,
   getDailyStats,
   getDueReviewNodes,
+  getLatestQuizBreakdown,
+  getRecentQuizMissedNodeIds,
   pickInterleavedReviewNodeIds,
   pickMixedQuizNodeIds,
   summarizeDailyQueue,
 } from "./taskFeed";
-import type { DeltaMuState, NodeMastery } from "./types";
+import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
 
 describe("DeltaMu Task Feed & Daily Stats", () => {
   it("starts with Diagnostic + Place Value on a clean state", () => {
@@ -749,6 +753,7 @@ describe("lapse prerequisite rescue in the task feed", () => {
     expect(dueIds.indexOf("place-value")).toBeGreaterThan(1);
     expect(dueIds).not.toContain("quadratic-formula");
     expect(dueIds).not.toContain("limits-continuity");
+    expect(due.every((item) => item.needsRepair)).toBe(false);
     const placeIndex = dueIds.indexOf("place-value");
     expect(due[0]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
     expect(due[1]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
@@ -760,5 +765,144 @@ describe("lapse prerequisite rescue in the task feed", () => {
       "/session/rational-radical-expressions?mode=review",
       "/session/function-composition-inverses?mode=review",
     ]);
+  });
+});
+
+function quizEvent(
+  nodeId: string,
+  createdAt: number,
+  overrides: Partial<StudyEvent> = {},
+): StudyEvent {
+  return {
+    id: `quiz-${nodeId}-${createdAt}`,
+    nodeId,
+    kind: "quiz",
+    correct: false,
+    responseMs: 9000,
+    fluency: "slow",
+    xpEarned: 0,
+    createdAt,
+    ...overrides,
+  };
+}
+
+describe("quiz diagnostic breakdown and repair elevation", () => {
+  it("bands each tested topic and sorts repairs ahead of steady and fast", () => {
+    const topics = aggregateQuizDiagnostics([
+      { nodeId: "place-value", correct: true, responseMs: 4000, fluency: "fast" },
+      { nodeId: "order-of-ops", correct: true, responseMs: 12000, fluency: "steady" },
+      { nodeId: "multi-digit-ops", correct: false, responseMs: 8000, fluency: "slow" },
+      { nodeId: "place-value", correct: true, responseMs: 6000, fluency: "fast" },
+      { nodeId: "order-of-ops", correct: true, responseMs: 15000, fluency: "slow" },
+    ]);
+
+    expect(topics.map((topic) => topic.nodeId)).toEqual([
+      "multi-digit-ops",
+      "order-of-ops",
+      "place-value",
+    ]);
+    expect(topics[0]).toMatchObject({
+      band: "needs-repair",
+      attempts: 1,
+      correct: 0,
+      avgResponseMs: 8000,
+      href: "/session/multi-digit-ops?mode=review",
+      title: "Multi-Digit Arithmetic",
+      tier: 1,
+    });
+    expect(topics[1]).toMatchObject({
+      band: "steady",
+      attempts: 2,
+      correct: 2,
+      avgResponseMs: 13500,
+      href: "/session/order-of-ops",
+    });
+    expect(topics[2]).toMatchObject({
+      band: "fast",
+      attempts: 2,
+      correct: 2,
+      avgResponseMs: 5000,
+      href: "/session/place-value",
+    });
+  });
+
+  it("reconstructs only the latest 30-minute quiz cluster, up to 10 events", () => {
+    const now = 30_000_000_000;
+    const state = createInitialState(now);
+    const oldQuiz = quizEvent("place-value", now - 2 * 60 * 60 * 1000, {
+      correct: true,
+      fluency: "fast",
+      xpEarned: 5,
+      responseMs: 1000,
+    });
+    const cluster = Array.from({ length: 12 }, (_, index) =>
+      quizEvent(index % 2 === 0 ? "place-value" : "multi-digit-ops", now - (11 - index) * 60_000, {
+        correct: index !== 11,
+        fluency: index === 11 ? "slow" : "fast",
+        xpEarned: index === 11 ? 0 : 4,
+        responseMs: 2000 + index,
+      }),
+    );
+    state.events = [cluster[11]!, ...cluster.slice(0, 11).reverse(), oldQuiz];
+
+    const breakdown = getLatestQuizBreakdown(state);
+    expect(breakdown).not.toBeNull();
+    expect(breakdown!.completedAt).toBe(now);
+    expect(breakdown!.totalQuestions).toBe(10);
+    expect(breakdown!.correctCount).toBe(9);
+    expect(breakdown!.totalXp).toBe(36);
+    expect(breakdown!.topics.some((topic) => topic.band === "needs-repair")).toBe(true);
+    expect(breakdown!.topics.map((topic) => topic.nodeId)).not.toContain("order-of-ops");
+    expect(getLatestQuizBreakdown(createInitialState(now))).toBeNull();
+  });
+
+  it("pins a quiz miss to the front of the queues and clears it after a correct study event", () => {
+    const now = 40_000_000_000;
+    const state = createInitialState(now);
+    state.diagnosticCompletedAt = now;
+    state.mastery["place-value"] = masteredRecord("place-value", now, {
+      stabilityDays: 2,
+      lastReviewedAt: now - 4 * DAY,
+      dueAt: now - DAY,
+    });
+    state.mastery["multi-digit-ops"] = masteredRecord("multi-digit-ops", now);
+    state.events = [
+      quizEvent("multi-digit-ops", now - 1000),
+      quizEvent("place-value", now - 2000, { correct: true, fluency: "fast", xpEarned: 5 }),
+    ];
+
+    expect(getRecentQuizMissedNodeIds(state)).toEqual(["multi-digit-ops"]);
+    const due = getDueReviewNodes(state, now);
+    expect(due[0]?.node.id).toBe("multi-digit-ops");
+    expect(due[0]?.needsRepair).toBe(true);
+    expect(due.map((item) => item.node.id)).toContain("place-value");
+    expect(due.find((item) => item.node.id === "place-value")?.needsRepair).toBe(false);
+
+    const feed = buildTaskFeed(state, now);
+    expect(feed[0]).toMatchObject({
+      badge: "Needs Repair",
+      nodeId: "multi-digit-ops",
+      href: "/session/multi-digit-ops?mode=review",
+    });
+    expect(feed[0]!.priorityScore).toBeGreaterThan(feed[1]!.priorityScore);
+
+    const repaired = recordAttempt(state, "multi-digit-ops", {
+      correct: true,
+      responseMs: 4000,
+      kind: "review",
+      now: now + 1000,
+    });
+    expect(getRecentQuizMissedNodeIds(repaired.state)).not.toContain("multi-digit-ops");
+    expect(getDueReviewNodes(repaired.state, now + 1000).some((item) => item.needsRepair)).toBe(false);
+    expect(buildTaskFeed(repaired.state, now + 1000).some((task) => task.badge === "Needs Repair")).toBe(
+      false,
+    );
+  });
+
+  it("formats explicit FIRe credit only when prerequisites were refreshed", () => {
+    expect(formatFireCreditSummary(0)).toBeNull();
+    expect(formatFireCreditSummary(-2)).toBeNull();
+    expect(formatFireCreditSummary(1)).toBe("Also refreshed 1 prerequisite topic via FIRe");
+    expect(formatFireCreditSummary(3)).toBe("Also refreshed 3 prerequisite topics via FIRe");
   });
 });

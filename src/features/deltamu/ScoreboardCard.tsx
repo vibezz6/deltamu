@@ -137,7 +137,7 @@ export function ScoreboardCard({
   if (syncMode === "local") {
     return (
       <section aria-labelledby="scoreboard-heading">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4">
+        <div className="os-frame flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex items-center gap-3">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--accent)]">
               <Trophy className="h-4 w-4" aria-hidden />
@@ -177,13 +177,13 @@ export function ScoreboardCard({
   return (
     <section
       aria-labelledby="scoreboard-heading"
-      className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
+      className="os-frame min-w-0 p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Trophy className="h-4 w-4 text-[var(--accent)]" aria-hidden />
           <h2 id="scoreboard-heading" className="prep-title">
-            Scoreboard
+            Weekly Standings
           </h2>
         </div>
 
@@ -223,7 +223,7 @@ export function ScoreboardCard({
             disabled={loading}
             aria-label="Refresh scoreboard"
             title="Refresh standings"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:opacity-50"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)] disabled:border-[var(--hairline)] disabled:bg-[var(--disabled-bg)] disabled:text-[var(--disabled-fg)]"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}

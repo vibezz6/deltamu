@@ -6607,10 +6607,11 @@ test.describe("DeltaMu core UI", () => {
     const brandBox = await page.getByRole("link", { name: /DeltaMu/i }).boundingBox();
     expect(brandBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
-    // Card top accent border must resolve to --accent, not overridden by --hairline
-    const borderCheck = await page.evaluate(() => {
-      const card = document.querySelector("section[aria-label='Daily math progress']");
-      if (!card) return null;
+    // Card top accent border must resolve to --accent, not overridden by --hairline.
+    // Wait until the client card has hydrated — the first paint is an empty shell.
+    const progressCard = page.getByRole("region", { name: "Daily math progress" });
+    await expect(progressCard).toBeVisible();
+    const borderCheck = await progressCard.evaluate((card) => {
       const topColor = getComputedStyle(card).borderTopColor;
       const rightColor = getComputedStyle(card).borderRightColor;
       return { topColor, rightColor };
@@ -7518,6 +7519,130 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
       expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("mastery quiz breakdown names repair bands and a miss clears after repair", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+    const now = Date.now();
+    const day = 86_400_000;
+    const mastered = (nodeId: string) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 21,
+      reps: 6,
+      lapses: 0,
+      lastReviewedAt: now - day,
+      dueAt: now + 14 * day,
+      avgResponseMs: 4000,
+      updatedAt: now,
+      everMastered: true,
+    });
+
+    async function solveQuizPrompt(): Promise<string> {
+      const topic = await page.getByText(/Tier \d+ ·/).first().innerText();
+      if (/place value/i.test(topic)) return readPlaceValueAnswer(page);
+      if (/multi-digit/i.test(topic)) return (await readMultiDigitWarmup(page)).simplified;
+      if (/order of ops/i.test(topic)) {
+        const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+        const source = tex.join(" ");
+        const match = source.match(/\((\d+)\s*\+\s*(\d+)\)\^\{?2\}?\s*-\s*(\d+)/);
+        if (!match?.[1] || !match[2] || !match[3]) throw new Error(`Unparsed quiz prompt: ${source}`);
+        const sum = Number(match[1]) + Number(match[2]);
+        return String(sum * sum - Number(match[3]));
+      }
+      throw new Error(`Unexpected quiz topic: ${topic}`);
+    }
+
+    async function assertClean() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/);
+      const rawDollars = await page.evaluate(() => {
+        const clone = document.body.cloneNode(true) as HTMLElement;
+        clone
+          .querySelectorAll(".katex, script, style, noscript, nextjs-portal")
+          .forEach((node) => node.remove());
+        return (clone.textContent ?? "").split("$").length - 1;
+      });
+      expect(rawDollars).toBe(0);
+    }
+
+    const seeded = {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": mastered("place-value"),
+        "multi-digit-ops": mastered("multi-digit-ops"),
+        "order-of-ops": mastered("order-of-ops"),
+      },
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    };
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/today");
+      await page.evaluate((saved) => {
+        localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+      }, seeded);
+      const sync = page.waitForResponse(
+        (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+      );
+      await page.goto("/session/quiz");
+      await sync;
+      const answer = page.getByRole("textbox", { name: "Answer input" });
+      for (let step = 1; step <= 5; step += 1) {
+        await expect(page.getByRole("heading", { level: 1, name: new RegExp(`Problem ${step} of 5`) })).toBeVisible();
+        const solved = await solveQuizPrompt();
+        await answer.fill(step === 5 ? (solved === "0" ? "1" : "0") : solved);
+        await answer.press("Enter");
+        if (step === 5) await expect(page.getByText(/not quite/i)).toBeVisible();
+        else await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+        await page.getByRole("button", { name: step === 5 ? /finish session/i : /next problem/i }).click();
+      }
+
+      const breakdown = page.getByRole("region", { name: "Mastery Exam Diagnostic Breakdown" });
+      await expect(breakdown).toBeVisible();
+      await expect(breakdown.getByText("Needs Repair")).toBeVisible();
+      await expect(breakdown.getByText(/Fast|Steady/).first()).toBeVisible();
+      await expect(breakdown.locator(".tabular").first()).toBeVisible();
+      await expect(page.getByText(/Refreshed earlier memory:/)).toBeVisible();
+      await expect(page.getByText(/Also refreshed \d+ prerequisite topics? via FIRe/)).toBeVisible();
+      await assertClean();
+
+      await page.goto("/today");
+      const repair = page.getByRole("link", { name: /Start Repair/ }).first();
+      await expect(repair).toBeVisible();
+      await expect(repair).toContainText("Needs Repair");
+      await assertClean();
+
+      await page.goto("/review");
+      await expect(page.getByText("Needs Repair · Missed on Quiz")).toBeVisible();
+      const startRepair = page.getByRole("link", { name: "Start Repair →" }).first();
+      await expect(startRepair).toBeVisible();
+      await assertClean();
+
+      await startRepair.click();
+      await expect(answer).toBeVisible();
+      await answer.fill(await solveQuizPrompt());
+      await answer.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+
+      await page.goto("/today");
+      await expect(page.getByText("Needs Repair", { exact: true })).toHaveCount(0);
+      await page.goto("/review");
+      await expect(page.getByText("Needs Repair · Missed on Quiz")).toHaveCount(0);
+      await assertClean();
     }
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);

@@ -2,40 +2,189 @@ import {
   CALCULUS_TRACK_TIERS,
   DOMAIN_LABELS,
   getFrontierNodes,
+  getNode,
   getNodeStatus,
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
 import { DEFAULT_DAILY_GOAL_XP, retrievability } from "./mastery";
 import { activeMistakeSlips } from "./storage";
-import type { DeltaMuState, KnowledgeNode, StudyEvent, TaskItem } from "./types";
+import type {
+  DeltaMuState,
+  FluencyBand,
+  KnowledgeNode,
+  MathTier,
+  StudyEvent,
+  TaskItem,
+} from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REVIEW_ITEM_MINUTES = 3;
 const UPCOMING_REVIEW_LIMIT = 3;
+const QUIZ_CLUSTER_WINDOW_MS = 30 * 60 * 1000;
+const QUIZ_CLUSTER_LIMIT = 10;
+
+export type QuizDiagnosticBand = "fast" | "steady" | "needs-repair";
+
+export interface QuizTopicDiagnostic {
+  nodeId: string;
+  title: string;
+  tier: MathTier;
+  attempts: number;
+  correct: number;
+  avgResponseMs: number;
+  band: QuizDiagnosticBand;
+  href: string;
+}
+
+export interface QuizBreakdown {
+  completedAt: number;
+  totalQuestions: number;
+  correctCount: number;
+  totalXp: number;
+  totalResponseMs: number;
+  topics: QuizTopicDiagnostic[];
+}
+
+const BAND_RANK: Record<QuizDiagnosticBand, number> = {
+  "needs-repair": 0,
+  steady: 1,
+  fast: 2,
+};
 
 export interface DueReviewNode {
   node: KnowledgeNode;
   retrievability: number;
   overdueDays: number;
+  needsRepair: boolean;
+}
+
+/** Latest study event per topic. Events are stored newest-first; equal timestamps keep that order. */
+function latestEventByNode(state: DeltaMuState): Map<string, StudyEvent> {
+  const latest = new Map<string, StudyEvent>();
+  for (const event of state.events) {
+    const prev = latest.get(event.nodeId);
+    if (!prev || event.createdAt > prev.createdAt) latest.set(event.nodeId, event);
+  }
+  return latest;
+}
+
+/**
+ * Topics whose newest study event is a missed quiz question.
+ * Any later correct lesson, review, quiz, or diagnostic on that topic drops it.
+ */
+export function getRecentQuizMissedNodeIds(state: DeltaMuState): string[] {
+  const missed: StudyEvent[] = [];
+  for (const event of latestEventByNode(state).values()) {
+    if (event.kind === "quiz" && event.correct === false) missed.push(event);
+  }
+  missed.sort((a, b) => b.createdAt - a.createdAt || (a.nodeId < b.nodeId ? -1 : 1));
+  return missed.map((event) => event.nodeId);
+}
+
+export function aggregateQuizDiagnostics(
+  outcomes: Array<{ nodeId: string; correct: boolean; responseMs: number; fluency: FluencyBand }>,
+): QuizTopicDiagnostic[] {
+  const order: string[] = [];
+  const groups = new Map<string, typeof outcomes>();
+  for (const outcome of outcomes) {
+    const rows = groups.get(outcome.nodeId);
+    if (!rows) {
+      groups.set(outcome.nodeId, [outcome]);
+      order.push(outcome.nodeId);
+    } else {
+      rows.push(outcome);
+    }
+  }
+
+  const topics: QuizTopicDiagnostic[] = [];
+  for (const nodeId of order) {
+    const rows = groups.get(nodeId)!;
+    const node = getNode(nodeId);
+    const attempts = rows.length;
+    const correct = rows.filter((row) => row.correct).length;
+    const avgResponseMs = Math.round(
+      rows.reduce((sum, row) => sum + row.responseMs, 0) / Math.max(1, attempts),
+    );
+    let band: QuizDiagnosticBand = "steady";
+    if (correct < attempts) band = "needs-repair";
+    else if (rows.every((row) => row.fluency === "fast")) band = "fast";
+    topics.push({
+      nodeId,
+      title: node?.title ?? nodeId,
+      tier: node?.tier ?? 1,
+      attempts,
+      correct,
+      avgResponseMs,
+      band,
+      href: band === "needs-repair" ? `/session/${nodeId}?mode=review` : `/session/${nodeId}`,
+    });
+  }
+
+  return topics.sort((a, b) => {
+    const rank = BAND_RANK[a.band] - BAND_RANK[b.band];
+    if (rank !== 0) return rank;
+    return order.indexOf(a.nodeId) - order.indexOf(b.nodeId);
+  });
+}
+
+/** Most recent quiz cluster: quiz events inside 30 minutes of the latest one, capped at 10. */
+export function getLatestQuizBreakdown(state: DeltaMuState): QuizBreakdown | null {
+  const quizEvents = state.events.filter((event) => event.kind === "quiz");
+  if (quizEvents.length === 0) return null;
+  const completedAt = quizEvents.reduce((latest, event) => Math.max(latest, event.createdAt), 0);
+  const cluster = quizEvents
+    .filter((event) => event.createdAt >= completedAt - QUIZ_CLUSTER_WINDOW_MS && event.createdAt <= completedAt)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, QUIZ_CLUSTER_LIMIT)
+    .reverse();
+  return {
+    completedAt,
+    totalQuestions: cluster.length,
+    correctCount: cluster.filter((event) => event.correct).length,
+    totalXp: cluster.reduce((sum, event) => sum + event.xpEarned, 0),
+    totalResponseMs: cluster.reduce((sum, event) => sum + event.responseMs, 0),
+    topics: aggregateQuizDiagnostics(cluster),
+  };
+}
+
+export function formatFireCreditSummary(refreshedCount: number): string | null {
+  if (!Number.isFinite(refreshedCount) || refreshedCount <= 0) return null;
+  const count = Math.floor(refreshedCount);
+  if (count <= 0) return null;
+  if (count === 1) return "Also refreshed 1 prerequisite topic via FIRe";
+  return `Also refreshed ${count} prerequisite topics via FIRe`;
 }
 
 export function getDueReviewNodes(
   state: DeltaMuState,
   now = Date.now(),
 ): DueReviewNode[] {
+  const repairIds = getRecentQuizMissedNodeIds(state);
+  const repairSet = new Set(repairIds);
   const due: DueReviewNode[] = [];
   for (const node of KNOWLEDGE_GRAPH) {
     const rec = state.mastery[node.id];
     if (!rec || rec.status !== "mastered") continue;
     const r = retrievability(rec, now);
     const isDueByTime = rec.dueAt !== null && rec.dueAt <= now;
-    if (isDueByTime || r < 0.78) {
+    if (isDueByTime || r < 0.78 || repairSet.has(node.id)) {
       const overdueDays = rec.dueAt ? Math.max(0, (now - rec.dueAt) / DAY_MS) : 0;
-      due.push({ node, retrievability: r, overdueDays });
+      due.push({
+        node,
+        retrievability: r,
+        overdueDays,
+        needsRepair: repairSet.has(node.id),
+      });
     }
   }
-  return due.sort((a, b) => a.retrievability - b.retrievability);
+  return due.sort((a, b) => {
+    if (a.needsRepair !== b.needsRepair) return a.needsRepair ? -1 : 1;
+    if (a.needsRepair && b.needsRepair) {
+      return repairIds.indexOf(a.node.id) - repairIds.indexOf(b.node.id);
+    }
+    return a.retrievability - b.retrievability;
+  });
 }
 
 /**
@@ -112,8 +261,24 @@ export function buildTaskFeed(
     });
   }
 
-  // 2. Spaced review tasks (up to 2 highest-urgency), plus one mixed sitting
+  // 2. Quiz repairs first, then spaced review (up to 2), plus one mixed sitting
   const dueNodes = getDueReviewNodes(state, now);
+  const repairNodes = dueNodes.filter((item) => item.needsRepair);
+  const spacedNodes = dueNodes.filter((item) => !item.needsRepair);
+  repairNodes.forEach((item, index) => {
+    tasks.push({
+      id: `task-repair-${item.node.id}`,
+      kind: "review",
+      title: `Repair: ${item.node.title}`,
+      subtitle: `Missed on the latest mastery quiz · ${DOMAIN_LABELS[item.node.domain]}`,
+      href: `/session/${item.node.id}?mode=review`,
+      nodeId: item.node.id,
+      estMinutes: 3,
+      xpReward: 12,
+      priorityScore: 120 - index * 0.01,
+      badge: "Needs Repair",
+    });
+  });
   if (dueNodes.length >= 2) {
     tasks.push({
       id: "task-interleaved-review",
@@ -127,7 +292,7 @@ export function buildTaskFeed(
       badge: "Interleaved",
     });
   }
-  for (const item of dueNodes.slice(0, 2)) {
+  for (const item of spacedNodes.slice(0, 2)) {
     const pct = Math.round(item.retrievability * 100);
     tasks.push({
       id: `task-review-${item.node.id}`,
