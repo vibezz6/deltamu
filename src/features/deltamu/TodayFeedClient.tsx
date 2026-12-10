@@ -29,8 +29,8 @@ const ATTRIBUTE_SHORT: Record<string, string> = {
 };
 const BADGE_SHORT: Record<string, string> = {
   "diagnostic-calibrated": "Diagnostic\nCalibrated",
-  "foundations-cleared": "Tier I–IV\nCleared",
-  "streak-orbit": "Orbit\nStreak",
+  "foundations-cleared": "Foundations\nCleared",
+  "streak-orbit": "Streak\nOrbit",
   "fire-steward": "FIRe\nSteward",
   "slip-free": "Slip\nFree",
   "calculus-singularity": "Calculus\nSingularity",
@@ -141,7 +141,7 @@ export function TodayFeedClient() {
     <div className="min-w-0 space-y-6">
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,30fr)_minmax(0,42fr)_minmax(0,28fr)]">
         <section className="os-panel order-1 flex min-w-0 flex-col justify-between gap-5 p-4 lg:order-2">
-          <section aria-label="Daily math progress" className="os-frame os-frame-focal os-holo-top min-w-0 p-4">
+          <section aria-label="Daily math progress" className="os-frame os-frame-focal min-w-0 p-4">
             {repairFirst ? (
               <Link href="/session/slips" className="flex min-w-0 flex-col gap-4">
                 {mission}
