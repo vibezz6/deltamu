@@ -112,7 +112,7 @@ describe("pickVaultNext", () => {
       });
     }
 
-    expect(KNOWLEDGE_GRAPH).toHaveLength(59);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(60);
     expect(pickVaultNext(state, now)).toEqual({ kind: "none", nodeId: null });
   });
 });

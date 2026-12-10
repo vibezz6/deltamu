@@ -2505,7 +2505,7 @@ test.describe("DeltaMu core UI", () => {
     page,
   }) => {
     const readiness =
-      "0 → Calculus readiness · 0% · 0 / 56 topics · Next: Tier 1 · Foundations";
+      "0 → Calculus readiness · 0% · 0 / 57 topics · Next: Tier 1 · Foundations";
     await page.addInitScript(() => {
       localStorage.removeItem("deltamu_state_v1");
     });
@@ -2519,7 +2519,7 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
       await expect(page.getByText(readiness)).toBeVisible();
       await expect(page.getByRole("link", { name: /start next/i })).toBeVisible();
-      await expect(page.getByText("0 / 59")).toBeVisible();
+      await expect(page.getByText("0 / 60")).toBeVisible();
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
@@ -2529,7 +2529,7 @@ test.describe("DeltaMu core UI", () => {
       const summary = page.getByRole("region", { name: "Vault summary" });
       await expect(summary.getByText(readiness)).toBeVisible();
       await expect(summary.getByText("Topics mastered")).toBeVisible();
-      await expect(summary.getByText("0 / 59")).toBeVisible();
+      await expect(summary.getByText("0 / 60")).toBeVisible();
       await expect(summary.getByText("Ready to build")).toBeVisible();
       await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
       for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
@@ -3148,7 +3148,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("link", { name: /Stage Checkpoint/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Repair open slips/ })).toHaveCount(0);
-    await expect(page.getByText("0 / 59")).toBeVisible();
+    await expect(page.getByText("0 / 60")).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: "Daily XP goal" })).toBeVisible();
     await expect(page.getByText("Saved on this device")).toBeVisible();
     await expect(page.getByRole("link", { name: /Start Next/ })).toBeVisible();
@@ -3276,7 +3276,7 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByRole("radiogroup", { name: "Daily XP goal" })).toBeVisible();
       await expect(page.getByText("Saved on this device")).toBeVisible();
       await expect(page.getByRole("link", { name: "Retake Diagnostic" })).toBeVisible();
-      await expect(page.getByText("5 / 59")).toBeVisible();
+      await expect(page.getByText("5 / 60")).toBeVisible();
       await expectClean();
 
       await openPath("/review");
@@ -7197,6 +7197,70 @@ test.describe("DeltaMu core UI", () => {
       await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
       await expect.poll(async () => promptText(page)).not.toBe(prevPrompt);
       const twin = await readProductLinearQuad();
+      await page.getByRole("textbox", { name: "Answer input" }).fill(twin.ans);
+      await page.getByRole("textbox", { name: "Answer input" }).press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("implicit-logarithmic-diff Learn card, implicit sign-flip slip, evaluated-integer check, and fresh twin work on desktop and phone", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function readImplicitCircle(): Promise<{ slip: string; ans: string }> {
+      const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+      const source = tex.join(" ");
+      const match = source.match(/\((-?\d+),\s*(\d+)\)/);
+      if (!match) throw new Error(`Unparsed implicit-circle-slope prompt: ${source}`);
+      const x0 = Number(match[1]);
+      const y0 = Number(match[2]);
+      const ans = -x0 / y0;
+      return { slip: String(-ans), ans: String(ans) };
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/implicit-logarithmic-diff");
+      await expect(page.getByRole("heading", { level: 1, name: /Implicit & Logarithmic Differentiation/i })).toBeVisible();
+      await expect(page.getByText("Why Calculus needs this")).toHaveCount(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const first = await readImplicitCircle();
+      const input = page.getByRole("textbox", { name: "Answer input" });
+      await input.fill(first.slip);
+      await input.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const note = page.locator("p", { hasText: "What likely happened" });
+      await expect(note).toContainText(/flips its sign/i);
+      const noteText = await note.innerText();
+      expect(noteText).not.toMatch(/\d/);
+      expect(noteText).not.toContain(first.ans);
+
+      const prevPrompt = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect.poll(async () => promptText(page)).not.toBe(prevPrompt);
+      const twin = await readImplicitCircle();
       await page.getByRole("textbox", { name: "Answer input" }).fill(twin.ans);
       await page.getByRole("textbox", { name: "Answer input" }).press("Enter");
       await expect(page.getByText("Correct", { exact: true })).toBeVisible();

@@ -54,7 +54,7 @@ afterEach(() => {
 
 describe("quick check seeds", () => {
   it("stays clear of every fresh drill seed", () => {
-    expect(KNOWLEDGE_GRAPH).toHaveLength(59);
+    expect(KNOWLEDGE_GRAPH).toHaveLength(60);
     for (const node of KNOWLEDGE_GRAPH) {
       const seed = quickCheckSeed(node.id);
       expect(Number.isInteger(seed), node.id).toBe(true);

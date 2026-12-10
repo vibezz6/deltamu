@@ -36,7 +36,7 @@ const TIER_SEED_ORDER: Record<MathTier, string[]> = {
   6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem"],
   7: ["quadratic-formula", "polynomial-operations", "exponentials-logarithms", "rational-radical-expressions", "complex-numbers", "sequences-series"],
   8: ["unit-circle-radians", "trig-identities-equations", "function-composition-inverses", "vectors-polar-intro", "domain-range-asymptotes"],
-  9: ["derivatives-power-chain", "product-quotient-rules", "limits-continuity", "derivative-applications", "definite-integrals"],
+  9: ["derivatives-power-chain", "product-quotient-rules", "implicit-logarithmic-diff", "limits-continuity", "derivative-applications", "definite-integrals"],
   10: ["determinants-inverses", "matrix-operations", "eigenvalues-transformations"],
 };
 

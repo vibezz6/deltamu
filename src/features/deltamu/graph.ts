@@ -2357,6 +2357,38 @@ export const KNOWLEDGE_GRAPH: readonly KnowledgeNode[] = [
     ],
   },
   {
+    id: "implicit-logarithmic-diff",
+    title: "Implicit & Logarithmic Differentiation",
+    shortTitle: "Implicit & Log Diff",
+    tier: 9,
+    domain: "calculus",
+    targetSeconds: 38,
+    xpValue: 36,
+    prerequisites: ["product-quotient-rules", "exponentials-logarithms"],
+    idea: "When $y$ is defined implicitly by an equation, differentiate both sides with respect to $x$ and multiply every $y$-derivative by $\\frac{dy}{dx}$. For heavy products or powers, take $\\ln$ first so products become sums, differentiate to get $f'/f$, and multiply by $f$.",
+    formula: "\\frac{d}{dx}(y^n) = ny^{n-1}\\frac{dy}{dx},\\quad f'(x) = f(x)\\,\\frac{d}{dx}\\ln|f(x)|",
+    workedExamples: [
+      {
+        title: "Implicit slope on a circle",
+        prompt: "The circle $x^2 + y^2 = 20$ passes through $(4, 2)$. Find $\\dfrac{dy}{dx}$ at $(4, 2)$.",
+        steps: [
+          "$2x + 2y\\dfrac{dy}{dx} = 0 \\implies \\dfrac{dy}{dx} = -\\dfrac{x}{y}$.",
+          "At $(4, 2)$: $-\\dfrac{4}{2} = -2$.",
+        ],
+        answer: "-2",
+      },
+      {
+        title: "Logarithmic differentiation at a point",
+        prompt: "Use logarithmic differentiation on $f(x) = x^3(x + 1)^2$ to find $f'(1)$.",
+        steps: [
+          "$\\dfrac{f'(x)}{f(x)} = \\dfrac{3}{x} + \\dfrac{2}{x + 1}$, so at $x = 1$ we get $3 + 1 = 4$.",
+          "$f(1) = 1^3 \\cdot 2^2 = 4$, giving $f'(1) = 4 \\cdot 4 = 16$.",
+        ],
+        answer: "16",
+      },
+    ],
+  },
+  {
     id: "derivative-applications",
     title: "Derivative Applications & Extrema",
     shortTitle: "Extrema",
