@@ -501,6 +501,7 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `Rise $= ${y1} - ${b} = ${m}$. Run $= 1 - 0 = 1$.`,
           `Slope $= \\frac{${m}}{1} = ${m}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: coordinateFigure(
           [
             { x: 0, y: b, label: `(0, ${b})` },
@@ -510,15 +511,18 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
         ),
       },
       [
+        unevaluatedIntegerSlip(`${y1}-${b}`),
         {
           id: "reported-intercept",
           answer: String(b),
-          diagnosis: `That is the y-intercept, the height at $x = 0$. From $(0, ${b})$ to $(1, ${y1})$ the line rises $${m}$, so the slope is $${m}$.`,
+          diagnosis:
+            "That is the $y$-intercept where the line meets the vertical axis. Over a single unit step to the right, slope equals the vertical change from that intercept.",
         },
         {
           id: "slope-sign-flip",
           answer: String(-m),
-          diagnosis: `The line rises from left to right, so the slope is positive $${m}$, not $${-m}$.`,
+          diagnosis:
+            "The line rises as it moves from left to right, so its slope must be positive rather than negative.",
         },
       ],
     );
@@ -586,6 +590,7 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
           `Replace $y$ with $${y}$: $x + ${y} = ${sum}$.`,
           `$x = ${sum} - ${y} = ${x}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: coordinateFigure(
           [{ x, y }],
           [
@@ -595,15 +600,18 @@ export function createAlgebraRamps(tools: AlgebraTools): Record<string, AlgebraR
         ),
       },
       [
+        unevaluatedIntegerSlip(`${sum}-${y}`),
         {
           id: "solved-for-the-other-variable",
           answer: String(y),
-          diagnosis: `That value is $y$, which the first equation already gives. Substitute it to find $x = ${sum} - ${y} = ${x}$.`,
+          diagnosis:
+            "That is the given value of $y$, not $x$. Substitute the known value of $y$ into the sum equation and subtract to isolate $x$.",
         },
         {
           id: "reported-the-sum",
           answer: String(sum),
-          diagnosis: `$${sum}$ is the sum $x + y$, not $x$. Subtract $${y}$ to get $x = ${x}$.`,
+          diagnosis:
+            "That is the combined total $x + y$, not $x$ alone. Subtract the known value of $y$ from that total to find $x$.",
         },
       ],
     );

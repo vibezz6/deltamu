@@ -1896,8 +1896,10 @@ export function createUpperGenerators(
             `Solve $${m}x + ${b} = ${output}$.`,
             `$${m}x = ${output - b}$, so $x = ${input}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`(${output}-${b})/${m}`),
           {
             id: "inverse-applied-forward",
             answer: String(output),

@@ -432,6 +432,7 @@ export function createDepthGenerators(
           `Slope $m = \\frac{${y2 - b}}{2} = ${m}$.`,
           `At $x = 3$, $y = ${b} + 3 \\cdot (${m}) = ${y3}$.`,
         ],
+        formatConstraint: "evaluated-integer",
         diagram: coordinateFigure(
           [
             { x: 0, y: b, label: `(0, ${b})` },
@@ -441,15 +442,18 @@ export function createDepthGenerators(
         ),
       },
       [
+        unevaluatedIntegerSlip(`${b}+3*(${m})`),
         {
           id: "graph-read-intercept",
           answer: String(b),
-          diagnosis: `That is the y-intercept, the height at $x = 0$. Three units to the right, the line changes by $3 \\cdot (${m}) = ${3 * m}$, so the height is $${y3}$.`,
+          diagnosis:
+            "That is the $y$-intercept where the line crosses the vertical axis. Follow the slope three units to the right from that height to reach the requested coordinate.",
         },
         {
           id: "graph-read-far-point",
           answer: String(y2),
-          diagnosis: `That is the height at $x = 2$. The question asks for $x = 3$, one unit farther, where $y = ${y3}$.`,
+          diagnosis:
+            "That is the height at the second plotted point. Step one unit farther to the right using the slope to find the target height.",
         },
       ],
     );
@@ -694,18 +698,22 @@ export function createDepthGenerators(
             `Slope $m = \\frac{${y2 - b}}{2} = ${m}$.`,
             `At $x = 1$, $y = ${b} + ${m} = ${y1}$.`,
           ],
+          formatConstraint: "evaluated-integer",
           diagram,
         },
         [
+          unevaluatedIntegerSlip(`${b}+${m}`),
           {
             id: "graph-read-intercept",
             answer: String(b),
-            diagnosis: `That is the y-intercept, the height at $x = 0$. One unit to the right, the line rises by the slope $${m}$, so the height is $${y1}$.`,
+            diagnosis:
+              "That is the $y$-intercept where the line crosses the vertical axis. Move one unit right by adding the slope to that starting height.",
           },
           {
             id: "graph-read-far-point",
             answer: String(y2),
-            diagnosis: `That is the height at $x = 2$. The question asks for $x = 1$, halfway between the two plotted x-values, where $y = ${y1}$.`,
+            diagnosis:
+              "That is the height at the second plotted point. The requested input sits halfway between the two plotted points, one unit right of the vertical axis.",
           },
         ],
       );

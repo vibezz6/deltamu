@@ -3969,6 +3969,79 @@ describe("mentor mistake diagnosis", () => {
     }
   }, 20_000);
 
+  it("diagnoses unevaluated expressions and digit-free slips on slope, systems, line reading, and inverse evaluation", () => {
+    function assertIntegerBuilder(problem: GeneratedProblem, expectedExpression: string, label: string) {
+      expect(problem.formatConstraint, label).toBe("evaluated-integer");
+      const slips = problem.mistakePatterns ?? [];
+      expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+      expect(slips[0]?.answer, label).toBe(expectedExpression);
+      for (const unfinished of [expectedExpression, `${problem.answer}+0`, `${problem.answer}/1`]) {
+        const noted = diagnoseMistake(problem, unfinished);
+        expect(noted?.patternId, `${label} ${unfinished}`).toBe("expression-left-unevaluated");
+        expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).toMatch(/unevaluated expression/);
+        expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).not.toMatch(/\d/);
+        expectCleanMath(noted?.diagnosis ?? "");
+      }
+      for (const mistake of slips) {
+        expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+        expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+        expectCleanMath(mistake.diagnosis);
+        expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+          mistake.id,
+        );
+        for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+          expect(
+            mentorTextReveals(mistake.diagnosis, canonical),
+            `${label} ${mistake.id} reveals ${canonical}`,
+          ).toBe(false);
+        }
+      }
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      const slopeWarm = generateProblem("slope-intercept", seed, 1, "slope-unit-run");
+      const sw = slopeWarm.prompt.match(/\(0, (\d+)\)\$ and \$\(1, (\d+)\)/);
+      assertIntegerBuilder(slopeWarm, `${sw?.[2]}-${sw?.[1]}`, `slope-unit-run seed ${seed}`);
+
+      const slopeCore = generateProblem("slope-intercept", seed, 2, "slope-two-points");
+      const sc = slopeCore.prompt.match(/\((\d+), (\d+)\)\$ and \$\((\d+), (\d+)\)/);
+      const rise = Number(sc?.[4]) - Number(sc?.[2]);
+      const run = Number(sc?.[3]) - Number(sc?.[1]);
+      assertIntegerBuilder(slopeCore, `${rise}/${run}`, `slope-two-points seed ${seed}`);
+      const swapped = slopeCore.mistakePatterns?.find((item) => item.id === "swapped-rise-run");
+      expect(swapped?.diagnosis ?? "", `swapped-rise-run seed ${seed}`).toMatch(/rise/i);
+      expect(swapped?.diagnosis ?? "", `swapped-rise-run seed ${seed}`).toMatch(/run/i);
+
+      const sysWarm = generateProblem("linear-systems", seed, 1, "system-given-y");
+      const sy = sysWarm.prompt.match(/y = (\d+)\$ and \$x \+ y = (\d+)/);
+      assertIntegerBuilder(sysWarm, `${sy?.[2]}-${sy?.[1]}`, `system-given-y seed ${seed}`);
+
+      const sysCore = generateProblem("linear-systems", seed, 2, "system-add");
+      const sa = sysCore.prompt.match(/x \+ y = (-?\d+)\$ and \$x - y = (-?\d+)/);
+      assertIntegerBuilder(sysCore, `(${sa?.[1]}+(${sa?.[2]}))/2`, `system-add seed ${seed}`);
+
+      const graphCoreY = generateProblem("graphing-lines", seed, 2, "graph-read-y");
+      const gc = graphCoreY.prompt.match(/\(0, (\d+)\)\$ and \$\(2, (\d+)\)/);
+      const gb = Number(gc?.[1]);
+      const gm = (Number(gc?.[2]) - gb) / 2;
+      assertIntegerBuilder(graphCoreY, `${gb}+${gm}`, `graph-read-y core seed ${seed}`);
+
+      const graphHardY = generateProblem("graphing-lines", seed, 3, "graph-read-y");
+      const gh = graphHardY.prompt.match(/\(0, (\d+)\)\$ and \$\(2, (\d+)\)/);
+      const hb = Number(gh?.[1]);
+      const hm = (Number(gh?.[2]) - hb) / 2;
+      assertIntegerBuilder(graphHardY, `${hb}+3*(${hm})`, `graph-read-y mastery seed ${seed}`);
+
+      const invCore = generateProblem("function-composition-inverses", seed, 2, "inverse-evaluate");
+      const inv = invCore.prompt.match(/f\(x\) = (\d+)x \+ (\d+)\$.*f\^\{-1\}\((\d+)\)/);
+      assertIntegerBuilder(
+        invCore,
+        `(${inv?.[3]}-${inv?.[2]})/${inv?.[1]}`,
+        `inverse-evaluate seed ${seed}`,
+      );
+    }
+  }, 20_000);
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();

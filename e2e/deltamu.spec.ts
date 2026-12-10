@@ -656,6 +656,28 @@ async function readRateTimesTime(page: Page): Promise<{ expression: string; dist
   return { expression: `${speed}*${hours}`, distance: String(speed * hours) };
 }
 
+/** Slope warm-up passes through (0, b) and (1, y1), so the unfinished slope is y1-b. */
+async function readSlopeUnitRun(page: Page): Promise<{ expression: string; slope: string }> {
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/\(0,\s*(\d+)\)[\s\S]*\(1,\s*(\d+)\)/);
+  if (!match) throw new Error(`Unparsed slope-unit-run prompt: ${source}`);
+  const b = Number(match[1]);
+  const y1 = Number(match[2]);
+  return { expression: `${y1}-${b}`, slope: String(y1 - b) };
+}
+
+/** Linear-systems warm-up gives y = b and x + y = sum, so the unfinished x is sum-b. */
+async function readSystemGivenY(page: Page): Promise<{ expression: string; x: string }> {
+  const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+  const source = tex.join(" ");
+  const match = source.match(/y\s*=\s*(\d+)[\s\S]*x\s*\+\s*y\s*=\s*(\d+)/);
+  if (!match) throw new Error(`Unparsed system-given-y prompt: ${source}`);
+  const y = Number(match[1]);
+  const sum = Number(match[2]);
+  return { expression: `${sum}-${y}`, x: String(sum - y) };
+}
+
 /**
  * multi-digit-ops is either `Compute a × b` or `Compute a − b`.
  * Read the visible prompt so the answer matches whatever the generator drew.
@@ -6865,6 +6887,96 @@ test.describe("DeltaMu core UI", () => {
     });
     expect(clippedTicks).toBe(0);
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("slope-intercept and linear-systems require evaluated integers with non-spoiling Mentor slips on desktop and phone", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/slope-intercept");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstSlope = await readSlopeUnitRun(page);
+      const slopeInput = page.getByRole("textbox", { name: "Answer input" });
+      await slopeInput.fill(firstSlope.expression);
+      await slopeInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const slopeNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(slopeNote).toContainText(/unevaluated expression/i);
+      const slopeNoteText = await slopeNote.innerText();
+      expect(slopeNoteText).not.toMatch(/\d/);
+      expect(slopeNoteText).not.toContain(firstSlope.slope);
+      await assertClean(size);
+
+      const rejectedSlope = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedSlope);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinSlope = await readSlopeUnitRun(page);
+      const slopeRetry = page.getByRole("textbox", { name: "Answer input" });
+      await slopeRetry.fill(twinSlope.slope);
+      await slopeRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/linear-systems");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const firstSys = await readSystemGivenY(page);
+      const sysInput = page.getByRole("textbox", { name: "Answer input" });
+      await sysInput.fill(firstSys.expression);
+      await sysInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const sysNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(sysNote).toContainText(/unevaluated expression/i);
+      const sysNoteText = await sysNote.innerText();
+      expect(sysNoteText).not.toMatch(/\d/);
+      expect(sysNoteText).not.toContain(firstSys.x);
+      await assertClean(size);
+
+      const rejectedSys = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect(page.getByText(/Not quite/)).toHaveCount(0);
+      await expect.poll(async () => promptText(page)).not.toBe(rejectedSys);
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const twinSys = await readSystemGivenY(page);
+      const sysRetry = page.getByRole("textbox", { name: "Answer input" });
+      await sysRetry.fill(twinSys.x);
+      await sysRetry.press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 });
