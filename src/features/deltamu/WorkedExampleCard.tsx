@@ -7,7 +7,7 @@ import { formatChoiceToMath } from "./MathFormat";
 import type { WorkedExample } from "./types";
 
 const controlClass =
-  "rounded-[var(--radius)] px-1 py-0.5 font-mono text-[11px] text-[var(--muted)] underline-offset-2 hover:text-[var(--ink)] hover:underline focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 
 /** Worked example that can be read in full or revealed one step at a time. */
 export function WorkedExampleCard({
@@ -44,7 +44,7 @@ export function WorkedExampleCard({
           Answer: <MathText text={formatChoiceToMath(example.answer)} />
         </p>
       ) : null}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {view === "step" && shown < example.steps.length ? (
           <button type="button" onClick={() => setShown((current) => current + 1)} className={controlClass}>
             Reveal next step

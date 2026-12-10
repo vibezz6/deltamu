@@ -54,7 +54,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
           aria-label="Quick check answer"
           aria-describedby={formatCue ? "quick-check-format-cue" : undefined}
           placeholder="Your answer"
-          className="w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]/60"
+          className="min-h-11 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
         />
         {formatCue ? (
           <p id="quick-check-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
@@ -66,7 +66,7 @@ export function QuickCheck({ nodeId }: { nodeId: string }) {
           <button
             type="submit"
             disabled={!typed.trim() || verdict !== null}
-            className="inline-flex items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-45"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:border-[var(--hairline)]"
           >
             Check
           </button>

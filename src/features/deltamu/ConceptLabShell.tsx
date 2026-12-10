@@ -48,13 +48,13 @@ export function ConceptLabShell({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden />
             <span>Reset</span>
           </button>
         </div>
-        <p className={`text-xs font-medium ${TONE_CLASS[statusTone]}`}>{statusText}</p>
+        <p className={`tabular text-xs font-medium ${TONE_CLASS[statusTone]}`}>{statusText}</p>
       </div>
 
       <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start">
@@ -66,7 +66,7 @@ export function ConceptLabShell({
           <div className="@container min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
             {readout}
           </div>
-          <div className="min-w-0 max-w-full space-y-3">{controls}</div>
+          <div className="min-w-0 max-w-full space-y-1.5">{controls}</div>
         </div>
       </div>
     </div>
@@ -116,7 +116,7 @@ export function LabSlider({
           const parsed = Number(event.target.value);
           if (Number.isFinite(parsed)) onChange(parsed);
         }}
-        className="mt-1.5 block h-2 w-full min-w-0 cursor-pointer accent-[var(--accent)]"
+        className="block h-10 w-full min-w-0 cursor-pointer accent-[var(--accent)]"
       />
     </div>
   );
@@ -136,8 +136,8 @@ export function LabPresetButton({ active = false, onClick, children }: LabPreset
       onClick={onClick}
       className={
         active
-          ? "whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2 py-1 font-mono text-[11px] font-semibold text-[var(--ink)]"
-          : "whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[11px] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+          ? "inline-flex min-h-10 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--ink)]"
+          : "inline-flex min-h-10 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
       }
     >
       {children}

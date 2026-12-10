@@ -6738,4 +6738,47 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Diagnostic, ConceptLab, WorkedExampleCard, and QuickCheck keep >=40px mobile targets and readable disabled controls", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/diagnostic");
+    await expect(page.getByRole("heading", { name: /Find your starting level/i })).toBeVisible();
+
+    const typeBox = await page.getByRole("button", { name: "Type", exact: true }).boundingBox();
+    const choicesBox = await page.getByRole("button", { name: "Choices", exact: true }).boundingBox();
+    const skipBox = await page.getByRole("button", { name: /I haven.t learned this yet/i }).boundingBox();
+    const submitBtn = page.getByRole("button", { name: "Submit", exact: true });
+    const submitBox = await submitBtn.boundingBox();
+    expect(typeBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(choicesBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(skipBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(submitBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(await submitBtn.evaluate((el) => parseFloat(getComputedStyle(el).opacity))).toBe(1);
+    await expect(page.getByRole("textbox", { name: "Your answer" })).toHaveAttribute(
+      "placeholder",
+      "Type your answer",
+    );
+
+    await page.goto("/session/fraction-add-sub");
+    await expect(page.getByRole("heading", { level: 1, name: /Adding & Subtracting Fractions/i })).toBeVisible();
+
+    const resetBox = await page.getByRole("button", { name: "Reset", exact: true }).boundingBox();
+    const stepBox = await page.getByRole("button", { name: "Step through", exact: true }).first().boundingBox();
+    const sliderBox = await page.locator('input[type="range"]').first().boundingBox();
+    const checkBtn = page.getByRole("button", { name: "Check", exact: true });
+    const checkBox = await checkBtn.boundingBox();
+    expect(resetBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(stepBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(sliderBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(checkBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(await checkBtn.evaluate((el) => parseFloat(getComputedStyle(el).opacity))).toBe(1);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
