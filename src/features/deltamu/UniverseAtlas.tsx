@@ -1,33 +1,65 @@
 "use client";
 
-import type { KnowledgeNode, MasteryStatus, MathTier } from "./types";
+import type { ReactNode } from "react";
+import type { KnowledgeNode, MasteryStatus } from "./types";
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
+const VB_W = 1280;
+const VB_H = 748;
+const POLAR = { x: 640, y: 374 };
 
-const REGION_NAME = [
-  "Foundations",
-  "Fractions & Decimals",
-  "Ratios & Percents",
-  "Pre-Algebra",
-  "Linear Equations",
-  "Geometry & Data",
-  "Algebra II",
-  "Trigonometry",
-  "Calculus I Singularity",
-  "Bonus",
-] as const;
+export const SECTOR_NAME: Record<number, string> = {
+  1: "FOUNDATIONS",
+  2: "FRACTIONS",
+  3: "RATIOS",
+  4: "PRE-ALGEBRA",
+  5: "LINEAR SPACE",
+  6: "GEOMETRY & DATA",
+  7: "ALGEBRA II",
+  8: "TRIG & PRECALC",
+  9: "CALCULUS I",
+  10: "LINEAR ALGEBRA",
+};
 
-const CX = 220;
-const CY = 220;
-const VB = 440;
+const ANCHOR: Record<number, { x: number; y: number }> = {
+  1: { x: 340, y: 620 },
+  2: { x: 400, y: 548 },
+  3: { x: 468, y: 498 },
+  4: { x: 548, y: 428 },
+  5: { x: 640, y: 374 },
+  6: { x: 820, y: 492 },
+  7: { x: 690, y: 228 },
+  8: { x: 830, y: 168 },
+  9: { x: 980, y: 108 },
+  10: { x: 1088, y: 560 },
+};
 
-function ringRadius(tier: number): number {
-  return 36 + (tier - 1) * 16.5;
+const LABELS: { tier: number; x: number; y: number; text: string; tone: string }[] = [
+  { tier: 1, x: 168, y: 668, text: "I · FOUNDATIONS", tone: "var(--cyan)" },
+  { tier: 2, x: 188, y: 520, text: "II · FRACTIONS", tone: "var(--cyan)" },
+  { tier: 3, x: 188, y: 492, text: "III · RATIOS", tone: "var(--cyan)" },
+  { tier: 4, x: 392, y: 352, text: "IV · PRE-ALGEBRA", tone: "var(--cyan)" },
+  { tier: 5, x: 640, y: 292, text: "V · LINEAR SPACE", tone: "var(--accent)" },
+  { tier: 6, x: 900, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--muted)" },
+  { tier: 7, x: 600, y: 148, text: "VII · ALGEBRA II", tone: "var(--violet)" },
+  { tier: 8, x: 760, y: 96, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
+  { tier: 9, x: 860, y: 42, text: "IX · CALCULUS I SINGULARITY", tone: "var(--violet)" },
+];
+
+function cluster(count: number, slot: number, anchor: { x: number; y: number }, tier: number) {
+  const cols = count > 6 ? 4 : count > 3 ? 3 : Math.max(1, count);
+  const col = slot % cols;
+  const row = Math.floor(slot / cols);
+  const rows = Math.ceil(count / cols);
+  const gap = tier === 6 || tier === 5 || tier === 9 ? 30 : 28;
+  return {
+    x: anchor.x + (col - (cols - 1) / 2) * gap,
+    y: anchor.y + (row - (rows - 1) / 2) * gap,
+  };
 }
 
 /**
- * Polar star-atlas for the nine calculus-track regions plus the tier 10 bonus.
- * Stars are real buttons with atlas-only names so vault topic buttons stay unique.
+ * Full-bleed galactic chart. Every curriculum node stays a real button.
+ * Decorative geometry uses CSS variables only — no shadows, no hex paints.
  */
 export function UniverseAtlas({
   nodes,
@@ -35,14 +67,18 @@ export function UniverseAtlas({
   dueSet,
   selectedId,
   onSelect,
-  onJumpTier,
+  zoom,
+  isDimmed,
+  children,
 }: {
   nodes: readonly KnowledgeNode[];
   statusMap: Map<string, MasteryStatus>;
   dueSet: Set<string>;
   selectedId: string;
   onSelect: (id: string) => void;
-  onJumpTier: (tier: MathTier) => void;
+  zoom: number;
+  isDimmed: (id: string) => boolean;
+  children?: ReactNode;
 }) {
   const byTier = new Map<number, KnowledgeNode[]>();
   for (const node of nodes) {
@@ -55,153 +91,157 @@ export function UniverseAtlas({
   nodes.forEach((node, index) => {
     const group = byTier.get(node.tier) ?? [node];
     const slot = Math.max(0, group.findIndex((item) => item.id === node.id));
-    const count = Math.max(1, group.length);
-    const angle = -Math.PI / 2 + ((slot + 0.5) / count) * Math.PI * 2;
-    const radius = ringRadius(node.tier);
-    pos.set(node.id, {
-      x: CX + radius * Math.cos(angle),
-      y: CY + radius * Math.sin(angle),
-      index: index + 1,
-    });
+    const anchor = ANCHOR[node.tier] ?? ANCHOR[10]!;
+    const spot = cluster(group.length, slot, anchor, node.tier);
+    pos.set(node.id, { ...spot, index: index + 1 });
   });
 
-  const tierMastered = (tier: number) => {
+  const selected = pos.get(selectedId);
+  const selectedNode = nodes.find((node) => node.id === selectedId);
+
+  const tierPct = (tier: number) => {
     const group = byTier.get(tier) ?? [];
-    return group.length > 0 && group.every((node) => statusMap.get(node.id) === "mastered");
+    if (group.length === 0) return 0;
+    const mastered = group.filter((node) => statusMap.get(node.id) === "mastered").length;
+    return Math.round((mastered / group.length) * 100);
   };
 
-  const selected = pos.get(selectedId);
+  const spine = [1, 2, 3, 4, 5].map((tier) => ANCHOR[tier]!).map((point) => `${point.x},${point.y}`).join(" ");
+  const geometry = `${ANCHOR[5]!.x},${ANCHOR[5]!.y} ${ANCHOR[6]!.x},${ANCHOR[6]!.y}`;
+  const ascent = [5, 7, 8, 9].map((tier) => ANCHOR[tier]!).map((point) => `${point.x},${point.y}`).join(" ");
 
   return (
-    <section aria-label="Universe star atlas" className="os-frame os-grid min-w-0 p-3 sm:p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--muted)]">
-          Star atlas · 9 regions + bonus
-        </p>
-        <p className="tabular font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--violet)]">
-          IX · Calculus I Singularity
-        </p>
-      </div>
-
-      <div className="relative mx-auto mt-3 aspect-square w-full max-w-[640px]">
-        <svg viewBox={`0 0 ${VB} ${VB}`} className="h-full w-full" aria-hidden>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((tier) => (
-            <circle
-              key={tier}
-              cx={CX}
-              cy={CY}
-              r={ringRadius(tier)}
-              fill="none"
-              stroke={
-                tier === 9
-                  ? "var(--violet)"
-                  : tierMastered(tier)
+    <section
+      aria-label="Universe star atlas"
+      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--sunken)] lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--cyan) 12%, transparent) 0%, transparent 42%), radial-gradient(circle at 86% 14%, color-mix(in srgb, var(--violet) 14%, transparent) 0%, transparent 46%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 55%)",
+      }}
+    >
+      <div
+        className="relative aspect-[1280/748] w-full overflow-hidden lg:absolute lg:inset-0 lg:flex lg:aspect-auto lg:items-center lg:justify-center"
+        style={{ containerType: "size" }}
+      >
+        <div
+          className="relative mx-auto origin-center"
+          style={{
+            width: "min(100cqw, calc(100cqh * 1280 / 748))",
+            aspectRatio: "1280 / 748",
+            transform: `scale(${zoom})`,
+          }}
+        >
+          <svg
+            viewBox={`0 0 ${VB_W} ${VB_H}`}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden
+          >
+            {[140, 280, 440, 610].map((radius, index) => (
+              <circle
+                key={radius}
+                cx={POLAR.x}
+                cy={POLAR.y}
+                r={radius}
+                fill="none"
+                stroke="var(--muted)"
+                strokeOpacity={0.16 - index * 0.03}
+                strokeWidth={1}
+                strokeDasharray={index % 2 === 1 ? "3 6" : undefined}
+              />
+            ))}
+            <line x1={POLAR.x} y1={0} x2={POLAR.x} y2={VB_H} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
+            <line x1={0} y1={POLAR.y} x2={VB_W} y2={POLAR.y} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
+            <line x1={180} y1={720} x2={1100} y2={36} stroke="var(--muted)" strokeOpacity={0.12} strokeWidth={1} />
+            <polyline points={spine} fill="none" stroke="var(--cyan)" strokeOpacity={0.7} strokeWidth={1.2} />
+            <polyline points={geometry} fill="none" stroke="var(--cyan)" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="3 3" />
+            <polyline points={ascent} fill="none" stroke="var(--violet)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" />
+            {nodes.map((node) => {
+              const spot = pos.get(node.id);
+              if (!spot) return null;
+              const status = statusMap.get(node.id) ?? "locked";
+              const due = dueSet.has(node.id);
+              const dim = isDimmed(node.id);
+              const fill = dim
+                ? "var(--hairline)"
+                : due
+                  ? "var(--warn)"
+                  : status === "mastered"
                     ? "var(--cyan)"
-                    : "var(--hairline)"
-              }
-              strokeWidth={tier === 9 ? 1.6 : 1}
-            />
-          ))}
-          {nodes.flatMap((node) =>
-            node.prerequisites.map((pid) => {
-              const from = pos.get(pid);
-              const to = pos.get(node.id);
-              if (!from || !to) return null;
-              const linked =
-                statusMap.get(pid) === "mastered" && statusMap.get(node.id) === "mastered";
+                    : status === "locked"
+                      ? "var(--muted)"
+                      : node.tier >= 7
+                        ? "var(--violet)"
+                        : "var(--accent)";
               return (
-                <line
-                  key={`${pid}->${node.id}`}
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  stroke={linked ? "var(--cyan)" : "var(--hairline)"}
-                  strokeWidth={linked ? 1.4 : 0.8}
+                <circle
+                  key={node.id}
+                  cx={spot.x}
+                  cy={spot.y}
+                  r={node.id === selectedId ? 5 : due ? 3.6 : 3}
+                  fill={fill}
+                  fillOpacity={status === "locked" && !due ? 0.55 : 1}
+                  stroke={node.tier === 9 && status !== "mastered" ? "var(--violet)" : fill}
+                  strokeWidth={1}
                 />
               );
-            }),
-          )}
+            })}
+            {selected ? (
+              <>
+                <circle cx={selected.x} cy={selected.y} r={18} fill="none" stroke="var(--accent)" strokeOpacity={0.9} strokeWidth={1} />
+                <circle cx={selected.x} cy={selected.y} r={28} fill="none" stroke="var(--accent)" strokeOpacity={0.4} strokeWidth={1} strokeDasharray="4 4" />
+                <line x1={selected.x - 28} y1={selected.y} x2={selected.x - 14} y2={selected.y} stroke="var(--accent)" strokeOpacity={0.75} strokeWidth={1} />
+                <line x1={selected.x + 14} y1={selected.y} x2={selected.x + 28} y2={selected.y} stroke="var(--accent)" strokeOpacity={0.75} strokeWidth={1} />
+                <line x1={selected.x} y1={selected.y - 28} x2={selected.x} y2={selected.y - 14} stroke="var(--accent)" strokeOpacity={0.75} strokeWidth={1} />
+                <line x1={selected.x} y1={selected.y + 14} x2={selected.x} y2={selected.y + 28} stroke="var(--accent)" strokeOpacity={0.75} strokeWidth={1} />
+              </>
+            ) : null}
+          </svg>
+          {LABELS.map((label) => (
+            <div
+              key={label.text}
+              className="pointer-events-none absolute z-[1] max-w-[34%] -translate-x-1/2"
+              style={{ left: `${(label.x / VB_W) * 100}%`, top: `${(label.y / VB_H) * 100}%` }}
+            >
+              <p className="font-mono text-[10px] uppercase leading-tight tracking-[0.12em]" style={{ color: label.tone }}>
+                {label.text}
+              </p>
+              <p className="font-mono text-[10px] tabular-nums text-[var(--muted)]">{tierPct(label.tier)}% charted</p>
+            </div>
+          ))}
+          {selected && selectedNode ? (
+            <div
+              className="pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[var(--sunken)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)]"
+              style={{
+                left: `${(selected.x / VB_W) * 100}%`,
+                top: `${((selected.y + 34) / VB_H) * 100}%`,
+              }}
+            >
+              {selectedNode.shortTitle}
+            </div>
+          ) : null}
           {nodes.map((node) => {
             const spot = pos.get(node.id);
             if (!spot) return null;
-            const status = statusMap.get(node.id) ?? "locked";
-            const due = dueSet.has(node.id);
-            const fill = due
-              ? "var(--warn)"
-              : status === "mastered"
-                ? "var(--cyan)"
-                : status === "locked"
-                  ? "var(--sunken)"
-                  : "var(--accent)";
-            const stroke = node.tier === 9 && !due && status !== "mastered" ? "var(--violet)" : fill;
             return (
-              <circle
+              <button
                 key={node.id}
-                cx={spot.x}
-                cy={spot.y}
-                r={due ? 5.5 : 4.2}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={1.4}
+                type="button"
+                aria-label={`Atlas star ${String(spot.index).padStart(2, "0")}`}
+                aria-pressed={node.id === selectedId}
+                onClick={() => onSelect(node.id)}
+                className="absolute z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100"
+                style={{
+                  left: `${(spot.x / VB_W) * 100}%`,
+                  top: `${(spot.y / VB_H) * 100}%`,
+                  width: `${(22 / VB_W) * 100}%`,
+                  height: `${(22 / VB_H) * 100}%`,
+                }}
               />
             );
           })}
-          {selected ? (
-            <circle
-              className="os-reticle"
-              cx={selected.x}
-              cy={selected.y}
-              r={11}
-              fill="none"
-              stroke="var(--cyan)"
-            />
-          ) : null}
-        </svg>
-        {nodes.map((node) => {
-          const spot = pos.get(node.id);
-          if (!spot) return null;
-          return (
-            <button
-              key={node.id}
-              type="button"
-              aria-label={`Atlas star ${String(spot.index).padStart(2, "0")}`}
-              onClick={() => onSelect(node.id)}
-              className="absolute z-10 h-4 w-4 -translate-x-1/2 -translate-y-1/2 scroll-mb-24 rounded-full border border-transparent bg-transparent opacity-100"
-              style={{ left: `${(spot.x / VB) * 100}%`, top: `${(spot.y / VB) * 100}%` }}
-            />
-          );
-        })}
+        </div>
       </div>
-
-      <div
-        role="group"
-        aria-label="Universe regions"
-        className="mt-3 flex max-w-full gap-1.5 overflow-x-auto"
-      >
-        {ROMAN.map((roman, index) => {
-          const tier = (index + 1) as MathTier;
-          const hot = tierMastered(tier);
-          return (
-            <button
-              key={roman}
-              type="button"
-              onClick={() => onJumpTier(tier)}
-              aria-label={`Jump to region ${roman} ${REGION_NAME[index]}`}
-              className={[
-                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border px-2 font-mono text-xs",
-                hot
-                  ? "border-[var(--cyan)] bg-[var(--sunken)] text-[var(--cyan)]"
-                  : tier === 9
-                    ? "border-[var(--violet)] bg-[var(--sunken)] text-[var(--violet)]"
-                    : "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--ink)]",
-              ].join(" ")}
-            >
-              {roman}
-            </button>
-          );
-        })}
-      </div>
+      {children}
     </section>
   );
 }
