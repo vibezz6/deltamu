@@ -101,12 +101,15 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$${root}^2 = ${inside}$.`,
           `$\\sqrt{${inside}} = ${root}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${inside})`),
         {
           id: "reported-radicand",
           answer: String(inside),
-          diagnosis: `The number inside the square root was left as the answer. $\\sqrt{${inside}}$ is $${root}$, because $${root}^2 = ${inside}$.`,
+          diagnosis:
+            "The number inside the square root was left as the answer. Take the square root to find the whole number that multiplies by itself to make the radicand.",
         },
       ],
     );
@@ -526,17 +529,21 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           label: "u",
           label2: "v",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`sqrt(${x}^2+${y}^2)`),
         {
           id: "vector-added-components",
           answer: String(x + y),
-          diagnosis: `Adding the components skips the Pythagorean step. The length of $\\langle ${x}, ${y} \\rangle$ is $${length}$.`,
+          diagnosis:
+            "Adding the components skips the Pythagorean step. Square each component of the summed vector, add those squares, and take the square root.",
         },
         {
           id: "vector-length-unsquared-root",
           answer: String(x * x + y * y),
-          diagnosis: `That is the sum of the squares. The length is the square root, which is $${length}$.`,
+          diagnosis:
+            "That is the sum of the squared components before taking the square root. Take the square root of that sum to find the vector length.",
         },
       ],
     );
@@ -644,15 +651,17 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$ad - bc = ${a} \\cdot ${d} - 0 \\cdot 0$.`,
           `The determinant is $${det}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${a}*${d}`),
         {
           id: "determinant-added-diagonal",
           answer: String(added),
           diagnosis:
             a + d === det
-              ? `$${a} \\cdot ${d} = ${det}$. Increasing that product by $1$ changes the determinant.`
-              : `The diagonal entries are multiplied, not added. $${a} \\cdot ${d} = ${det}$.`,
+              ? "An extra unit was added to the product of the diagonal entries. For a diagonal matrix, multiply the two diagonal entries and stop there."
+              : "The diagonal entries are multiplied, not added. For a diagonal matrix, the determinant equals the product of the two diagonal entries.",
         },
       ],
     );
@@ -685,17 +694,21 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           `$\\det(A) = ${a} \\cdot ${d} - ${b} \\cdot ${c} = ${det}$.`,
           `$\\det(A^{2}) = ${det}^2 = ${squared}$.`,
         ],
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`(${a}*${d}-${b}*${c})^2`),
         {
           id: "determinant-forgot-square",
           answer: String(det),
-          diagnosis: `$\\det(A^{2})$ squares the determinant. $\\det(A) = ${det}$, so $\\det(A^{2}) = ${squared}$.`,
+          diagnosis:
+            "The determinant of a squared matrix equals the square of $\\det(A)$. Compute $\\det(A)$ first, then multiply that value by itself.",
         },
         {
           id: "determinant-off-by-one",
           answer: String(squared + 1),
-          diagnosis: `The square of the determinant was increased by $1$. $\\det(A) = ${det}$, so $\\det(A^{2}) = ${squared}$.`,
+          diagnosis:
+            "An extra unit was added onto the squared determinant. Find $\\det(A)$ first and multiply that value by itself without shifting the result.",
         },
       ],
     );
@@ -725,17 +738,21 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           label: "u",
           label2: "v",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${scale}*1`),
         {
           id: "eigenvalue-reported-trace",
           answer: String(scale * 2),
-          diagnosis: `That is the trace, the sum of the eigenvalues. Each eigenvalue of this scalar matrix is $${scale}$, not $${scale * 2}$.`,
+          diagnosis:
+            "That is the trace, the sum of the two diagonal entries. A scalar matrix stretches every nonzero vector by a single diagonal entry, not their sum.",
         },
         {
           id: "eigenvalue-off-diagonal",
           answer: "0",
-          diagnosis: `The off-diagonal entry is $0$, but that is not the stretch factor. The eigenvalue is the diagonal entry $${scale}$.`,
+          diagnosis:
+            "The off-diagonal entry is zero, not the stretch factor. The eigenvalue of a scalar matrix is the shared diagonal entry.",
         },
       ],
     );
@@ -770,20 +787,23 @@ export function createUpperRamps(tools: UpperRampTools): Record<string, UpperRam
           label: "u",
           label2: "v",
         },
+        formatConstraint: "evaluated-integer",
       },
       [
+        unevaluatedIntegerSlip(`${left}*${right}`),
         {
           id: "eigenvalue-added",
           answer: String(left + right),
-          diagnosis: `The sum of the eigenvalues is the trace. The product is $${left} \\cdot ${right} = ${product}$.`,
+          diagnosis:
+            "The sum of the diagonal entries gives the trace, not the product. Multiply the two diagonal eigenvalues together instead.",
         },
         {
           id: "eigenvalue-off-diagonal",
           answer: String(offSlip),
           diagnosis:
             offSlip === off
-              ? `The off-diagonal entry is not an eigenvalue. The eigenvalues are $${left}$ and $${right}$, and their product is $${product}$.`
-              : `That is $1$ more than the product. The eigenvalues $${left}$ and $${right}$ multiply to $${product}$.`,
+              ? "The off-diagonal entry is not an eigenvalue of a triangular matrix. Multiply the two diagonal entries to find the product of the eigenvalues."
+              : "An extra unit was added onto the product of the eigenvalues. Multiply the two diagonal entries of the triangular matrix and stop there.",
         },
       ],
     );

@@ -6979,4 +6979,103 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("determinants-inverses and rational-radical-expressions require evaluated integers with digit-free Mentor slips on desktop and phone", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    const viewports = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 844 },
+    ] as const;
+
+    async function readDiagonalDet(): Promise<{ expression: string; value: string }> {
+      const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+      const source = tex.join(" ");
+      const match = source.match(/(\d+)\s*&\s*0\s*\\\\\s*0\s*&\s*(\d+)/);
+      if (!match) throw new Error(`Unparsed determinant-diagonal prompt: ${source}`);
+      const a = Number(match[1]);
+      const d = Number(match[2]);
+      return { expression: `${a}*${d}`, value: String(a * d) };
+    }
+
+    async function readPerfectSquareRoot(): Promise<{ expression: string; value: string }> {
+      const tex = await page.locator("section div.text-lg .katex-mathml annotation").allTextContents();
+      const source = tex.join(" ");
+      const match = source.match(/\\sqrt\{(\d+)\}/);
+      if (!match) throw new Error(`Unparsed radical-perfect-square prompt: ${source}`);
+      const inside = Number(match[1]);
+      return { expression: `sqrt(${inside})`, value: String(Math.round(Math.sqrt(inside))) };
+    }
+
+    async function assertClean(size: { width: number; height: number }) {
+      await page.setViewportSize(size);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(/\bGED\b/i);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const size of viewports) {
+      await page.setViewportSize(size);
+      await page.goto("/session/determinants-inverses");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const det = await readDiagonalDet();
+      const detInput = page.getByRole("textbox", { name: "Answer input" });
+      await detInput.fill(det.expression);
+      await detInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const detNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(detNote).toContainText(/unevaluated expression/i);
+      const detNoteText = await detNote.innerText();
+      expect(detNoteText).not.toMatch(/\d/);
+      expect(detNoteText).not.toContain(det.value);
+      await assertClean(size);
+
+      const prevDet = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect.poll(async () => promptText(page)).not.toBe(prevDet);
+      const twinDet = await readDiagonalDet();
+      await page.getByRole("textbox", { name: "Answer input" }).fill(twinDet.value);
+      await page.getByRole("textbox", { name: "Answer input" }).press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+
+      await page.goto("/session/rational-radical-expressions");
+      await page.getByRole("button", { name: /start mastery practice/i }).click();
+      await expect(page.getByText("Warm-up", { exact: true })).toBeVisible();
+      await expect(page.getByText("Format: evaluated number")).toBeVisible();
+
+      const rad = await readPerfectSquareRoot();
+      const radInput = page.getByRole("textbox", { name: "Answer input" });
+      await radInput.fill(rad.expression);
+      await radInput.press("Enter");
+      await expect(page.getByText(/Not quite/)).toBeVisible();
+      const radNote = page.locator("p", { hasText: "What likely happened" });
+      await expect(radNote).toContainText(/unevaluated expression/i);
+      const radNoteText = await radNote.innerText();
+      expect(radNoteText).not.toMatch(/\d/);
+      expect(radNoteText).not.toContain(rad.value);
+      await assertClean(size);
+
+      const prevRad = await promptText(page);
+      await page.getByRole("button", { name: "Try a fresh twin", exact: true }).click();
+      await expect.poll(async () => promptText(page)).not.toBe(prevRad);
+      const twinRad = await readPerfectSquareRoot();
+      await page.getByRole("textbox", { name: "Answer input" }).fill(twinRad.value);
+      await page.getByRole("textbox", { name: "Answer input" }).press("Enter");
+      await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+      await assertClean(size);
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });

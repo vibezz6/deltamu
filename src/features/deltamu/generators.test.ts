@@ -2416,7 +2416,7 @@ describe("mastery difficulty ramps", () => {
     for (let seed = 1; seed <= 12; seed += 1) {
       const perfect = generateProblem(nodeId, seed, 1);
       expect(perfect.patternId).toBe("radical-perfect-square");
-      expect(perfect.formatConstraint).toBeUndefined();
+      expect(perfect.formatConstraint).toBe("evaluated-integer");
 
       const radical = generateProblem(nodeId, seed, 2, "radical-simplify");
       expect(radical.patternId).toBe("radical-simplify");
@@ -2545,7 +2545,7 @@ describe("mastery difficulty ramps", () => {
 
     for (let seed = 1; seed <= 16; seed += 1) {
       const warm = generateProblem("rational-radical-expressions", seed, 1);
-      expect(warm.formatConstraint, `warmup ${seed}`).toBeUndefined();
+      expect(warm.formatConstraint, `warmup ${seed}`).toBe("evaluated-integer");
       const hard = generateProblem("rational-radical-expressions", seed, 3);
       expect(hard.formatConstraint, `mastery ${seed}`).toBe("canceled-quotient");
     }
@@ -2900,6 +2900,7 @@ describe("mastery difficulty ramps", () => {
       "sequences-series",
       "quadratic-formula",
       "matrix-operations",
+      "determinants-inverses",
     ]);
     const mixedIntegerNodes = new Set([
       "derivatives-power-chain",
@@ -2915,6 +2916,9 @@ describe("mastery difficulty ramps", () => {
       "linear-systems",
       "graphing-lines",
       "function-composition-inverses",
+      "rational-radical-expressions",
+      "vectors-polar-intro",
+      "eigenvalues-transformations",
     ]);
     const mixedIntegerPatterns = new Set([
       "product-rule-point",
@@ -2943,6 +2947,14 @@ describe("mastery difficulty ramps", () => {
       "system-add",
       "graph-read-y",
       "inverse-evaluate",
+      "radical-perfect-square",
+      "vector-dot",
+      "vector-length",
+      "vector-sum-length",
+      "scalar-eigenvalue",
+      "triangular-eigenvalue",
+      "eigenvalue-trace",
+      "eigenvalue-product",
     ]);
     const nonIntegerMixedPatterns = new Set([
       "power-rule",
@@ -2970,6 +2982,13 @@ describe("mastery difficulty ramps", () => {
       "compose-shifts",
       "compose-linear",
       "compose-twice",
+      "radical-simplify",
+      "rational-cancel",
+      "rational-product",
+      "rational-square-cancel",
+      "vector-scale",
+      "vector-add",
+      "diagonal-transform",
     ]);
     const levels = [1, 2, 3, undefined] as const;
     let otherNodes = 0;
@@ -2994,7 +3013,7 @@ describe("mastery difficulty ramps", () => {
       }
       if (!evaluatedIntegerNodes.has(node.id) && !mixedIntegerNodes.has(node.id)) otherNodes += 1;
     }
-    expect(otherNodes).toBe(18);
+    expect(otherNodes).toBe(14);
 
     for (const level of levels) {
       for (let seed = 1; seed <= 12; seed += 1) {
@@ -5747,6 +5766,58 @@ describe("mastery difficulty ramps", () => {
       expect(generateProblem("function-composition-inverses", seed, 1, "compose-shifts").formatConstraint).toBeUndefined();
       expect(generateProblem("function-composition-inverses", seed, 2, "compose-linear").formatConstraint).toBeUndefined();
       expect(generateProblem("function-composition-inverses", seed, 3, "compose-twice").formatConstraint).toBeUndefined();
+    }
+  }, 20_000);
+
+  it("requires an evaluated integer on radicals, vectors, determinants, and eigenvalues", () => {
+    const specs = [
+      { nodeId: "rational-radical-expressions", level: 1 as const, patternId: "radical-perfect-square" },
+      { nodeId: "vectors-polar-intro", level: 2 as const, patternId: "vector-dot" },
+      { nodeId: "vectors-polar-intro", level: 2 as const, patternId: "vector-length" },
+      { nodeId: "vectors-polar-intro", level: 3 as const, patternId: "vector-sum-length" },
+      { nodeId: "determinants-inverses", level: 1 as const, patternId: "determinant-diagonal" },
+      { nodeId: "determinants-inverses", level: 2 as const, patternId: "determinant-2x2" },
+      { nodeId: "determinants-inverses", level: 2 as const, patternId: "inverse-entry" },
+      { nodeId: "determinants-inverses", level: 3 as const, patternId: "determinant-squared" },
+      { nodeId: "eigenvalues-transformations", level: 1 as const, patternId: "scalar-eigenvalue" },
+      { nodeId: "eigenvalues-transformations", level: 2 as const, patternId: "triangular-eigenvalue" },
+      { nodeId: "eigenvalues-transformations", level: 2 as const, patternId: "eigenvalue-trace" },
+      { nodeId: "eigenvalues-transformations", level: 3 as const, patternId: "eigenvalue-product" },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 8; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.nodeId}:${spec.patternId} seed ${seed}`;
+        expect(problem.patternId, label).toBe(spec.patternId);
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        expect(describeExpectedFormat(problem), label).toBe("Format: evaluated number");
+        const first = problem.mistakePatterns?.[0];
+        expect(first?.id, label).toBe("expression-left-unevaluated");
+        expect(
+          checkMathAnswer(first?.answer ?? "", problem.answer, problem.acceptableAnswers),
+          `${label} unconstrained`,
+        ).toBe(true);
+        for (const rejected of [first?.answer ?? "", `${problem.answer}+0`, `${problem.answer}/1`]) {
+          expect(
+            checkMathAnswer(rejected, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+            `${label} reject ${rejected}`,
+          ).toBe(false);
+        }
+        expect(
+          checkMathAnswer(problem.answer, problem.answer, problem.acceptableAnswers, problem.formatConstraint),
+          `${label} accept`,
+        ).toBe(true);
+        const twin = generateFreshTwin(problem, 15000 + seed * 19 + spec.level);
+        expect(twin.patternId, label).toBe(spec.patternId);
+        expect(twin.formatConstraint, label).toBe("evaluated-integer");
+      }
+    }
+
+    for (let seed = 1; seed <= 6; seed += 1) {
+      expect(generateProblem("vectors-polar-intro", seed, 1, "vector-scale").formatConstraint).toBeUndefined();
+      expect(generateProblem("vectors-polar-intro", seed, 2, "vector-add").formatConstraint).toBeUndefined();
+      expect(generateProblem("eigenvalues-transformations", seed, 2, "diagonal-transform").formatConstraint).toBeUndefined();
     }
   }, 20_000);
 

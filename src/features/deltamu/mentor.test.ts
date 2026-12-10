@@ -4042,6 +4042,54 @@ describe("mentor mistake diagnosis", () => {
     }
   }, 20_000);
 
+  it("diagnoses unevaluated expressions and digit-free slips on radicals, vectors, determinants, and eigenvalues", () => {
+    const specs = [
+      { nodeId: "rational-radical-expressions", level: 1 as const, patternId: "radical-perfect-square" },
+      { nodeId: "vectors-polar-intro", level: 2 as const, patternId: "vector-dot" },
+      { nodeId: "vectors-polar-intro", level: 2 as const, patternId: "vector-length" },
+      { nodeId: "vectors-polar-intro", level: 3 as const, patternId: "vector-sum-length" },
+      { nodeId: "determinants-inverses", level: 1 as const, patternId: "determinant-diagonal" },
+      { nodeId: "determinants-inverses", level: 2 as const, patternId: "determinant-2x2" },
+      { nodeId: "determinants-inverses", level: 2 as const, patternId: "inverse-entry" },
+      { nodeId: "determinants-inverses", level: 3 as const, patternId: "determinant-squared" },
+      { nodeId: "eigenvalues-transformations", level: 1 as const, patternId: "scalar-eigenvalue" },
+      { nodeId: "eigenvalues-transformations", level: 2 as const, patternId: "triangular-eigenvalue" },
+      { nodeId: "eigenvalues-transformations", level: 2 as const, patternId: "eigenvalue-trace" },
+      { nodeId: "eigenvalues-transformations", level: 3 as const, patternId: "eigenvalue-product" },
+    ] as const;
+
+    for (const spec of specs) {
+      for (let seed = 1; seed <= 6; seed += 1) {
+        const problem = generateProblem(spec.nodeId, seed, spec.level, spec.patternId);
+        const label = `${spec.nodeId}:${spec.patternId} seed ${seed}`;
+        expect(problem.formatConstraint, label).toBe("evaluated-integer");
+        const slips = problem.mistakePatterns ?? [];
+        expect(slips[0]?.id, label).toBe("expression-left-unevaluated");
+        for (const unfinished of [slips[0]?.answer ?? "", `${problem.answer}+0`, `${problem.answer}/1`]) {
+          const noted = diagnoseMistake(problem, unfinished);
+          expect(noted?.patternId, `${label} ${unfinished}`).toBe("expression-left-unevaluated");
+          expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).toMatch(/unevaluated expression/);
+          expect(noted?.diagnosis ?? "", `${label} ${unfinished}`).not.toMatch(/\d/);
+          expectCleanMath(noted?.diagnosis ?? "");
+        }
+        for (const mistake of slips) {
+          expect(mistake.diagnosis.length, `${label} ${mistake.id}`).toBeGreaterThan(40);
+          expect(mistake.diagnosis, `${label} ${mistake.id}`).not.toMatch(/\d/);
+          expectCleanMath(mistake.diagnosis);
+          expect(diagnoseMistake(problem, mistake.answer)?.patternId, `${label} ${mistake.id}`).toBe(
+            mistake.id,
+          );
+          for (const canonical of [problem.answer, ...problem.acceptableAnswers]) {
+            expect(
+              mentorTextReveals(mistake.diagnosis, canonical),
+              `${label} ${mistake.id} reveals ${canonical}`,
+            ).toBe(false);
+          }
+        }
+      }
+    }
+  }, 20_000);
+
   it("stays quiet on a correct answer and on an unrecognized miss", () => {
     const problem = generateProblem("two-step-equations", 12);
     expect(diagnoseMistake(problem, problem.answer)).toBeNull();

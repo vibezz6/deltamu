@@ -1943,8 +1943,10 @@ export function createUpperGenerators(
               `The dot product is $${ax * bx} + (${ay * by}) = ${dot}$.`,
             ],
             diagram: arrows,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`(${ax})*(${bx})+(${ay})*(${by})`),
             {
               id: "vector-added-components",
               answer: String(added),
@@ -1970,8 +1972,10 @@ export function createUpperGenerators(
               `$\\sqrt{${c * c}} = ${c}$.`,
             ],
             diagram: arrow,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`sqrt(${a}^2+${b}^2)`),
             {
               id: "vector-length-unsquared",
               answer: String(a + b),
@@ -2467,8 +2471,10 @@ export function createUpperGenerators(
               `$bc = ${b} \\cdot ${c} = ${b * c}$.`,
               `$ad - bc = ${det}$.`,
             ],
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${a}*${d}-${b}*${c}`),
             {
               id: "determinant-added",
               answer: String(plus),
@@ -2479,7 +2485,7 @@ export function createUpperGenerators(
               id: "determinant-off-by-one",
               answer: String(det + 1),
               diagnosis:
-                "The products $ad$ and $bc$ were combined and then the result was increased by $1$. The determinant is exactly $ad - bc$.",
+                "The products $ad$ and $bc$ were combined and then shifted upward by one. The determinant is exactly $ad - bc$.",
             },
           ],
         );
@@ -2512,19 +2518,21 @@ export function createUpperGenerators(
             `The inverse is $\\dfrac{1}{${det}}$ times $\\begin{pmatrix} ${d} & ${-b} \\\\ ${-c} & ${a} \\end{pmatrix}$.`,
             `The $${label}$ entry is $${answer}$.`,
           ],
+          formatConstraint: "evaluated-integer",
         },
         [
+          unevaluatedIntegerSlip(`${value}/${det}`),
           {
             id: "inverse-forgot-sign",
             answer: Number.isInteger(numericAnswer) ? String(Math.abs(numericAnswer)) : String(a),
             diagnosis:
-              "The off-diagonal entries of a $2 \\times 2$ inverse change sign. The diagonal entries are swapped and then divided by the determinant.",
+              "The off-diagonal entries of a square inverse matrix change sign. Swap the diagonal entries, negate the off-diagonal entries, and divide by the determinant.",
           },
           {
             id: "inverse-off-by-one",
             answer: Number.isInteger(value) ? String(value + 1) : formatFrac(Math.round(value * det) + det, det),
             diagnosis:
-              "That entry is $1$ larger than the inverse entry. Swap the diagonal, change the off-diagonal signs, and divide by the determinant.",
+              "That entry is one larger than the inverse entry. Swap the diagonal entries, negate the off-diagonal entries, and divide by the determinant.",
           },
         ],
       );
@@ -2560,8 +2568,10 @@ export function createUpperGenerators(
               `The larger eigenvalue is $${large}$.`,
             ],
             diagram: axes,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${large}+0`),
             {
               id: "eigenvalue-off-diagonal",
               answer: String(off),
@@ -2603,8 +2613,10 @@ export function createUpperGenerators(
               `$${p} + ${q} = ${trace}$.`,
             ],
             diagram: axes,
+            formatConstraint: "evaluated-integer",
           },
           [
+            unevaluatedIntegerSlip(`${p}+${q}`),
             {
               id: "trace-used-product",
               answer: String(p * q),
