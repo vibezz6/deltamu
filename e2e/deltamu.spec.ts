@@ -6822,4 +6822,49 @@ test.describe("DeltaMu core UI", () => {
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("Opened Scratchpad Workbench (Draw, Steps, Tools) keeps >=40px mobile targets, readable disabled states, and unclipped graph ticks", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/session/quadratic-formula");
+    await page.getByRole("button", { name: "Start Mastery Practice" }).click();
+    await page.getByRole("button", { name: "Scratchpad" }).click();
+
+    const workbench = page.locator("[data-workbench]");
+    await expect(workbench).toBeVisible();
+    const penBox = await workbench.getByRole("button", { name: "Pen", exact: true }).boundingBox();
+    expect(penBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(penBox?.width ?? 0).toBeGreaterThanOrEqual(40);
+
+    await workbench.getByRole("tab", { name: "Steps" }).click();
+    const dupBtn = workbench.getByRole("button", { name: "Duplicate prev" });
+    const dupBox = await dupBtn.boundingBox();
+    expect(dupBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(await dupBtn.evaluate((el) => parseFloat(getComputedStyle(el).opacity))).toBe(1);
+
+    await workbench.getByRole("tab", { name: "Tools" }).click();
+    const useAnsBtn = workbench.getByRole("button", { name: "Use as answer" });
+    const useAnsBox = await useAnsBtn.boundingBox();
+    expect(useAnsBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(await useAnsBtn.evaluate((el) => parseFloat(getComputedStyle(el).opacity))).toBe(1);
+
+    await workbench.getByRole("tab", { name: "Graph" }).click();
+    const traceSlider = workbench.getByRole("slider", { name: "Trace x" });
+    const traceBox = await traceSlider.boundingBox();
+    expect(traceBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+    const clippedTicks = await workbench.locator('svg[aria-label="Function graph"] text').evaluateAll((nodes) => {
+      return nodes.filter((n) => {
+        const b = (n as SVGTextElement).getBBox();
+        return b.x < 0 || b.x + b.width > 320;
+      }).length;
+    });
+    expect(clippedTicks).toBe(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
