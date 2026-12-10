@@ -85,11 +85,11 @@ export interface OperativeProfile {
   orbitPulse14d: OrbitPulseDay[];
 }
 
-function localDayKey(ts: number): string {
+function utcDayKey(ts: number): string {
   const d = new Date(ts);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
@@ -178,10 +178,25 @@ function buildTierProgress(state: DeltaMuState): TierProgress[] {
   });
 }
 
+function emptyOrbit(): OrbitPulseDay[] {
+  return Array.from({ length: 14 }, () => ({
+    dateKey: "",
+    label: "",
+    xp: 0,
+    events: 0,
+    intensity: 0 as const,
+  }));
+}
+
 function buildOrbit(state: DeltaMuState, now: number): OrbitPulseDay[] {
+  // now === 0 is the SSR / first hydration pass. Local weekdays would diverge
+  // across timezones, so the orbit stays an empty 14-day strip until the
+  // client clock is available.
+  if (now <= 0) return emptyOrbit();
+
   const byDay = new Map<string, { xp: number; events: number }>();
   for (const event of state.events) {
-    const key = localDayKey(event.createdAt);
+    const key = utcDayKey(event.createdAt);
     const prev = byDay.get(key) ?? { xp: 0, events: 0 };
     prev.xp += event.xpEarned;
     prev.events += 1;
@@ -191,11 +206,11 @@ function buildOrbit(state: DeltaMuState, now: number): OrbitPulseDay[] {
   const days: OrbitPulseDay[] = [];
   for (let offset = 13; offset >= 0; offset -= 1) {
     const ts = now - offset * DAY_MS;
-    const dateKey = localDayKey(ts);
+    const dateKey = utcDayKey(ts);
     const bucket = byDay.get(dateKey) ?? { xp: 0, events: 0 };
     days.push({
       dateKey,
-      label: WEEKDAY[new Date(ts).getDay()] ?? "Sun",
+      label: WEEKDAY[new Date(ts).getUTCDay()] ?? "Sun",
       xp: bucket.xp,
       events: bucket.events,
       intensity: pulseIntensity(bucket.xp, bucket.events),

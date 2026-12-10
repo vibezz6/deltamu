@@ -112,7 +112,7 @@ export function RitualPanel({ href, sittingLabel }: { href: string; sittingLabel
               setElapsed(0);
               setRunning(true);
             }}
-            className="text-sm text-[var(--muted)] underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50 hover:text-[var(--ink)]"
+            className="text-sm text-[var(--muted)] underline underline-offset-4 hover:text-[var(--ink)] disabled:cursor-not-allowed disabled:text-[var(--disabled-fg)]"
           >
             {allOpen ? "Start the clock (quiet)" : "Check the three first"}
           </button>

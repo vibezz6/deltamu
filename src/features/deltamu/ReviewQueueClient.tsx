@@ -37,9 +37,8 @@ const BAND_CLASS = {
 
 export function ReviewQueueClient() {
   const { state, ready } = useDeltaMuState();
+  const now = ready ? Date.now() : 0;
   if (!ready) return null;
-
-  const now = Date.now();
   const due = getDueReviewNodes(state, now);
   const summary = summarizeDailyQueue(state, now);
   const profile = computeOperativeProfile(state, now);

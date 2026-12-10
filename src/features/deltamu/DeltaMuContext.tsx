@@ -37,7 +37,7 @@ export interface DeltaMuContextValue {
 export const DeltaMuContext = createContext<DeltaMuContextValue | null>(null);
 
 export function useProvideDeltaMuState(disabled = false): DeltaMuContextValue {
-  const [state, setState] = useState<DeltaMuState>(() => createInitialState());
+  const [state, setState] = useState<DeltaMuState>(() => createInitialState(0));
   const [ready, setReady] = useState(false);
   const [syncMode, setSyncMode] = useState<CloudSyncState>("checking");
   const isAuthenticatedRef = useRef(false);

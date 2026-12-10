@@ -36,12 +36,11 @@ function taskCta(task: TaskItem, primary: boolean): string {
 
 export function TodayFeedClient() {
   const { state, ready, syncMode, retrySync, commitState } = useDeltaMuState();
+  const now = ready ? Date.now() : 0;
 
   if (!ready) {
     return <div className="min-h-[80vh] min-w-0" aria-busy="true" />;
   }
-
-  const now = Date.now();
   const stats = getDailyStats(state, now);
   const calcTrack = calculusTrackStats(state);
   const tasks = buildTaskFeed(state, now);
@@ -220,9 +219,14 @@ export function TodayFeedClient() {
               {highlightedBadges.map((badge) => (
                 <li
                   key={badge.id}
-                  className="border border-[var(--hairline)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)]"
+                  title={badge.earned ? badge.detail : `Locked: ${badge.detail}`}
+                  className={
+                    badge.earned
+                      ? "border border-[var(--ok)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ok)]"
+                      : "border border-[var(--hairline)] bg-[var(--sunken)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]"
+                  }
                 >
-                  {badge.earned ? badge.label : "Locked"}
+                  {badge.label}
                 </li>
               ))}
             </ul>

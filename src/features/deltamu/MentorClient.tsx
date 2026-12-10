@@ -82,6 +82,7 @@ export function MentorClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
   const { state, ready } = context ?? local;
+  const now = ready ? Date.now() : 0;
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [question, setQuestion] = useState("");
@@ -102,7 +103,7 @@ export function MentorClient() {
     return <div className="min-h-[50vh]" aria-busy="true" />;
   }
 
-  const briefing = generateMentorBriefing(state);
+  const briefing = generateMentorBriefing(state, now);
   const slips = activeMistakeSlips(state);
   const frontier = getFrontierNodes(state.mastery).slice(0, 5);
 

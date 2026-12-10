@@ -7728,4 +7728,162 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("full learner journey stays quiet in dark and light on desktop and mobile", async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = trackConsoleErrors(page);
+    const sizes = [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ] as const;
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+      expect(errors.filter((error) => /#418|Hydration failed|did not match/i.test(error))).toEqual([]);
+      expect(unexpectedConsoleErrors(errors)).toEqual([]);
+    }
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        await page.goto("/");
+        await page.evaluate((mode) => {
+          localStorage.setItem("theme", mode);
+        }, theme);
+        await page.reload();
+        await expect(
+          page.getByRole("heading", { name: /chart mathematics from foundations to calculus i/i }),
+        ).toBeVisible();
+        await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+        await assertQuiet();
+
+        await page.getByRole("link", { name: "Command Center" }).first().click();
+        await expect(page).toHaveURL(/\/today/);
+        await expect(page.getByRole("heading", { name: /Today.s Feed/ })).toBeVisible();
+        await expect(page.getByText("Diagnostic Calibrated")).toBeVisible();
+        await expect(page.getByText("Foundations Cleared")).toBeVisible();
+        await expect(page.getByText("Streak Orbit")).toBeVisible();
+        await assertQuiet();
+
+        await page.goto("/map?view=universe");
+        await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
+        const atlas = page.getByRole("region", { name: "Universe star atlas" });
+        const frontier = page.getByRole("region", { name: "Active mathematical frontier" });
+        await expect(atlas).toBeVisible();
+        await expect(frontier).toBeVisible();
+        await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
+        const atlasBox = await atlas.boundingBox();
+        const frontierBox = await frontier.boundingBox();
+        expect(atlasBox).not.toBeNull();
+        expect(frontierBox).not.toBeNull();
+        expect(atlasBox!.y).toBeGreaterThanOrEqual(0);
+        expect(atlasBox!.y).toBeLessThan(size.height);
+        expect(atlasBox!.y).toBeLessThan(frontierBox!.y);
+        if (size.width >= 1024) {
+          const details = page.getByRole("complementary", { name: "Selected topic details" });
+          await expect(details).toBeVisible();
+          const detailsBox = await details.boundingBox();
+          expect(detailsBox).not.toBeNull();
+          expect(Math.abs(detailsBox!.y - atlasBox!.y)).toBeLessThan(32);
+          await expect(details).toContainText("Place Value");
+        }
+        await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
+        if (size.width >= 1024) {
+          await expect(page.getByRole("complementary", { name: "Selected topic details" })).toContainText(
+            "Place Value",
+          );
+        } else {
+          await expect(page.getByRole("dialog", { name: /Details for/ })).toBeVisible();
+        }
+        await assertQuiet();
+
+        await page.goto("/map?view=tree");
+        await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
+        await expect(page.getByRole("searchbox", { name: "Find a topic" })).toBeVisible();
+        await expect(page.getByRole("group", { name: "Tier filter" })).toBeVisible();
+        await expect(page.getByLabel("Map legend")).toBeVisible();
+        await expect(page.getByRole("link", { name: "Tier 1 Stage Checkpoint" })).toBeVisible();
+        if (size.width < 1024) {
+          const tierBox = await page.getByRole("button", { name: "Tier 1" }).boundingBox();
+          expect(tierBox?.height ?? 0).toBeGreaterThanOrEqual(40);
+          expect(tierBox?.width ?? 0).toBeGreaterThanOrEqual(40);
+        }
+        await assertQuiet();
+
+        await page.goto("/session/place-value");
+        await expect(page.getByText("Step 1 · Learn the Concept")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Start Mastery Practice" })).toBeVisible();
+        await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
+        await expect(page.locator('nav[aria-label="Mobile navigation"]')).toHaveCount(0);
+        await page.getByRole("button", { name: "Start Mastery Practice" }).click();
+        await expect(page.getByRole("group", { name: "Math symbols" })).toBeVisible();
+        const scratchpadBtn = page.getByRole("button", { name: "Scratchpad", exact: true });
+        if ((await scratchpadBtn.getAttribute("aria-pressed")) !== "true") {
+          await scratchpadBtn.click();
+        }
+        await expect(page.getByRole("region", { name: "Workbench" })).toBeVisible();
+        await expect(page.locator('nav[aria-label="Primary"]')).toHaveCount(0);
+        await assertQuiet();
+
+        await page.goto("/review");
+        await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toBeVisible();
+        await expect(page.getByRole("region", { name: "Mission telemetry" })).toBeVisible();
+        if (size.width >= 1024) {
+          const reviewWidth = await page.locator("#main > div").first().evaluate((node) => node.getBoundingClientRect().width);
+          expect(reviewWidth).toBeGreaterThan(700);
+        }
+        await assertQuiet();
+
+        const telemetry = page.waitForResponse(
+          (res) => res.url().includes("/api/telemetry") && res.request().method() === "GET",
+        );
+        await page.goto("/character");
+        expect((await telemetry).ok()).toBe(true);
+        await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
+        await assertQuiet();
+
+        await page.goto("/mentor");
+        const mentorResponse = page.waitForResponse(
+          (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
+        );
+        await page.getByRole("form", { name: "Ask AI Mentor" }).getByRole("textbox").fill("Explain place value");
+        await page.getByRole("button", { name: "Transmit", exact: true }).click();
+        expect((await mentorResponse).ok()).toBe(true);
+        await expect(page.getByText(/Place Value/i).first()).toBeVisible();
+        await assertQuiet();
+
+        await page.goto("/notebook");
+        await page.getByRole("tab", { name: "Discovered Theorems & Formulas" }).click();
+        await expect(page.getByText("Place Value & Expanded Form")).toBeVisible();
+        await page.getByRole("tab", { name: "Personal Study Notes" }).click();
+        const note = `Journey note ${theme} ${size.width}`;
+        await page.getByLabel("New note").fill(note);
+        await page.getByRole("button", { name: "Save note" }).click();
+        await expect(page.getByText(note)).toBeVisible();
+        await page.reload();
+        await expect(page.getByText(note)).toBeVisible();
+        if (size.width >= 1024) {
+          const notebookWidth = await page.locator("#main > div").first().evaluate((node) => node.getBoundingClientRect().width);
+          expect(notebookWidth).toBeGreaterThan(800);
+        }
+        await assertQuiet();
+
+        await page.goto("/settings");
+        await expect(page.getByRole("button", { name: "Export backup" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Export DeltaMu backup" })).toBeVisible();
+        const nextTheme = theme === "dark" ? "light" : "dark";
+        await page.getByRole("radio", { name: nextTheme === "light" ? "Light" : "Dark" }).click();
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("theme"))).toBe(nextTheme);
+        await page.reload();
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("theme"))).toBe(nextTheme);
+        await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${nextTheme}\\b`));
+        await page.getByRole("radio", { name: theme === "dark" ? "Dark" : "Light" }).click();
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("theme"))).toBe(theme);
+        await assertQuiet();
+      }
+    }
+  });
 });
