@@ -11,6 +11,8 @@ export interface StudyNote {
   text: string;
   slug: string | null;
   createdAt: number;
+  /** Curriculum node this field note is tagged to. Omitted on older notes. */
+  topicId?: string | null;
 }
 
 export interface StudyPin {
@@ -67,6 +69,7 @@ function validNote(raw: unknown): StudyNote | null {
     text: rec.text,
     slug: typeof rec.slug === "string" ? rec.slug : null,
     createdAt: rec.createdAt,
+    ...(typeof rec.topicId === "string" ? { topicId: rec.topicId } : {}),
   };
 }
 
@@ -98,7 +101,10 @@ export function searchNotes(query: string): StudyNote[] {
   const q = query.trim().toLowerCase();
   if (!q) return readNotes();
   return readNotes().filter(
-    (note) => note.text.toLowerCase().includes(q) || (note.slug ?? "").toLowerCase().includes(q),
+    (note) =>
+      note.text.toLowerCase().includes(q) ||
+      (note.slug ?? "").toLowerCase().includes(q) ||
+      (note.topicId ?? "").toLowerCase().includes(q),
   );
 }
 
@@ -107,8 +113,18 @@ export function exportNotesJson(): string {
   return JSON.stringify({ v: 2, kind: "prep-notes", notes: readNotes() }, null, 2);
 }
 
-export function saveNote(text: string, slug: string | null = null): StudyNote {
-  const note: StudyNote = { id: uid(), text, slug, createdAt: Date.now() };
+export function saveNote(
+  text: string,
+  slug: string | null = null,
+  topicId: string | null = null,
+): StudyNote {
+  const note: StudyNote = {
+    id: uid(),
+    text,
+    slug,
+    createdAt: Date.now(),
+    ...(topicId ? { topicId } : {}),
+  };
   writeList(NOTES_KEY, [...readNotes(), note]);
   return note;
 }
