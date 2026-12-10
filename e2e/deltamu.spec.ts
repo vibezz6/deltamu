@@ -8034,4 +8034,201 @@ test.describe("DeltaMu core UI", () => {
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+
+  test("LV 5 Missions hairline telemetry, FIRe curve, and mixed flight launch", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.addInitScript((mode) => {
+          localStorage.setItem("theme", mode);
+        }, theme);
+        await page.goto("/review");
+        const ribbon = page.getByRole("region", { name: "Mission telemetry" });
+        await expect(ribbon).toContainText("FIRe STABILITY");
+        await expect(ribbon).toContainText("DUE NOW");
+        await expect(ribbon).toContainText("NEEDS REPAIR");
+        await expect(ribbon).toContainText("RETENTION HORIZON");
+        await expect(ribbon).toContainText("NEXT DECAY");
+        await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toBeVisible();
+        await expect(page.getByText("0/63 charted")).toBeVisible();
+        const curve = page.getByRole("img", { name: "FIRe retention and decay horizon" });
+        await expect(curve).toBeVisible();
+        const html = await curve.evaluate((node) => node.outerHTML);
+        expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+        expect(html).not.toContain("currentColor");
+        await expect(page.getByRole("link", { name: "Launch Flight →" })).toHaveAttribute("href", "/session/quiz");
+        await expect(page.getByText("5-Question Adaptive Flight")).toBeVisible();
+        await assertQuiet();
+      }
+    }
+
+    const now = Date.now();
+    const day = 86_400_000;
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": {
+          nodeId: "place-value",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 12,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now - 2 * day,
+          dueAt: now - 60_000,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+        "multi-digit-ops": {
+          nodeId: "multi-digit-ops",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 20,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now - day,
+          dueAt: now + 5 * day,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+      },
+      events: [
+        {
+          id: "flight-1",
+          nodeId: "place-value",
+          kind: "review",
+          correct: true,
+          responseMs: 3000,
+          fluency: "fast",
+          xpEarned: 8,
+          createdAt: now - 60_000,
+        },
+      ],
+      mistakeHistory: [],
+      updatedAt: now,
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/review");
+    await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
+    const dot = page.getByRole("button", { name: /Multi-Digit Arithmetic, \d+% retrievability/ });
+    await expect(dot).toBeVisible();
+    await dot.click();
+    const readout = page.getByRole("region", { name: "Retention readout" });
+    await expect(readout).toContainText("Multi-Digit Arithmetic");
+    await expect(readout).toContainText(/% retrievability/);
+    await expect(readout).toContainText(/stability/);
+    await expect(readout.getByRole("link", { name: "Open topic →" })).toHaveAttribute(
+      "href",
+      "/session/multi-digit-ops",
+    );
+    await expect(page.getByText("LAST FLIGHT TELEMETRY")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Launch Flight →" })).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 5 Codex archive filters, monograph math, and field journal preview", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      const rawDollars = await page.evaluate(() => {
+        const clone = document.body.cloneNode(true) as HTMLElement;
+        clone.querySelectorAll("textarea, select, script, style, .katex, noscript").forEach((node) => node.remove());
+        return (clone.textContent ?? "").split("$").length - 1;
+      });
+      expect(rawDollars).toBe(0);
+    }
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.addInitScript((mode) => {
+          localStorage.setItem("theme", mode);
+        }, theme);
+        await page.goto("/notebook");
+        await expect(page.getByRole("heading", { name: /sitting notes/i })).toBeVisible();
+        await expect(page.getByRole("tab", { name: /Discovered Theorems & Formulas/ })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        await expect(page.getByText("Discovery Archive (63)")).toBeVisible();
+        await expect(page.getByLabel("New note")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Charted", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Horizon", exact: true })).toBeVisible();
+
+        await page.getByRole("button", { name: "Codex tier 9" }).click();
+        await page.getByRole("button", { name: "Horizon", exact: true }).click();
+        await page.getByRole("button", { name: "Power & Chain Rule Derivatives" }).click();
+        const monograph = page.getByRole("region", { name: "Theorem monograph" });
+        await expect(monograph).toContainText("HORIZON");
+        await expect(monograph.getByRole("link", { name: "Limits & Continuity" })).toBeVisible();
+        await expect(monograph.getByRole("link", { name: "Polynomial Operations & Factoring" })).toBeVisible();
+        await expect(monograph.locator(".katex").first()).toBeVisible();
+
+        await page.getByRole("button", { name: "All tiers" }).click();
+        await page.getByRole("button", { name: "Horizon", exact: true }).click();
+        await page.getByRole("button", { name: "Charted", exact: true }).click();
+        await page.getByRole("button", { name: "Place Value & Expanded Form" }).click();
+        await expect(monograph).toContainText("WHY CALCULUS NEEDS THIS");
+        await expect(monograph).toContainText("WORKED INTUITION");
+        await expect(monograph.locator(".katex").first()).toBeVisible();
+        await expect(monograph.getByRole("link", { name: "Launch Study Studio →" })).toHaveAttribute(
+          "href",
+          "/session/place-value",
+        );
+        await expect(monograph.getByRole("link", { name: "Ask AI Mentor" })).toHaveAttribute(
+          "href",
+          "/mentor?topic=place-value",
+        );
+        await assertQuiet();
+      }
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("tab", { name: /Personal Study Notes/ }).click();
+    const preview = page.getByRole("region", { name: "Note preview" });
+    await page.getByLabel("New note").fill("Area scales with $x^2$.");
+    await expect(preview.locator(".katex")).toBeVisible();
+    await expect(preview.locator(".katex-error")).toHaveCount(0);
+    await page.getByLabel("Topic").selectOption("place-value");
+    await page.getByRole("button", { name: "Save note" }).click();
+    await expect(page.getByText("Area scales with $x^2$.")).toBeVisible();
+    await expect(page.getByText("Place Value & Expanded Form").last()).toBeVisible();
+    await page.getByRole("button", { name: "Pin", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Pinned", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Export MD" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Export JSON" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Area scales with $x^2$.")).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
 });
