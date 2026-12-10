@@ -33,8 +33,8 @@ describe("buildSympyCorpus", () => {
   const rows = buildSympyCorpus([1]);
   const nodeIds = getRegisteredGeneratorIds();
 
-  it("covers all 61 generators and every forced pattern", () => {
-    expect(nodeIds).toHaveLength(61);
+  it("covers all 62 generators and every forced pattern", () => {
+    expect(nodeIds).toHaveLength(62);
     expect(new Set(rows.map((row) => row.nodeId))).toEqual(new Set(nodeIds));
     const forced = Object.keys(FORCED_PATTERN_NODE);
     expect(forced).toHaveLength(6);
@@ -45,7 +45,7 @@ describe("buildSympyCorpus", () => {
   });
 
   it("keeps four choices and unconstrained grades from checkMathAnswer", () => {
-    expect(rows.length).toBeGreaterThan(61 * 4);
+    expect(rows.length).toBeGreaterThan(62 * 4);
     for (const row of rows) {
       expect(row.distractors, row.id).toHaveLength(3);
       expectUnconstrained(row);

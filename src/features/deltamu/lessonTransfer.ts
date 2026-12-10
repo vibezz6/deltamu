@@ -67,6 +67,7 @@ export const LESSON_TRANSFER_PATTERNS: Record<string, { learn: string; core: str
   "lhopital-indeterminate-limits": { learn: "lhopital-exp-zero", core: "lhopital-infinity-quad" },
   "derivative-applications": { learn: "vertex-x", core: "vertex-max-value" },
   "definite-integrals": { learn: "definite-power", core: "definite-power" },
+  "u-substitution-integrals": { learn: "usub-linear-shifted-square", core: "usub-linear-scale-du" },
   "matrix-operations": { learn: "matrix-add-11", core: "matrix-add-entry" },
   "determinants-inverses": { learn: "determinant-diagonal", core: "inverse-entry" },
   "eigenvalues-transformations": { learn: "scalar-eigenvalue", core: "diagonal-transform" },
