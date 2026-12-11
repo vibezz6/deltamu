@@ -7,6 +7,7 @@ export const APP_NAV_LINKS = [
   { code: "05", href: "/character", label: "Character", shortLabel: "Profile" },
   { code: "06", href: "/mentor", label: "AI Mentor", shortLabel: "Mentor" },
   { code: "07", href: "/notebook", label: "Codex", shortLabel: "Codex" },
+  { code: "08", href: "/labs", label: "Labs", shortLabel: "Labs" },
 ] as const;
 
 export type OsNavLink = (typeof APP_NAV_LINKS)[number];

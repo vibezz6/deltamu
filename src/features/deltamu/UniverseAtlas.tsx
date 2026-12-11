@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { KnowledgeNode, MasteryStatus } from "./types";
+import type { NodeVisibility } from "./unlocks";
 
 const VB_W = 1280;
 const VB_H = 748;
@@ -159,6 +160,9 @@ export function UniverseAtlas({
   onIsolate,
   brightIds = null,
   trailKind = null,
+  visibilityById,
+  sealedMarkers = [],
+  hintFor,
   children,
 }: {
   nodes: readonly KnowledgeNode[];
@@ -174,6 +178,9 @@ export function UniverseAtlas({
   onIsolate?: (tier: number) => void;
   brightIds?: ReadonlySet<string> | null;
   trailKind?: string | null;
+  visibilityById?: Readonly<Record<string, NodeVisibility>>;
+  sealedMarkers?: readonly { tier: number; label: string }[];
+  hintFor?: (nodeId: string) => string;
   children?: ReactNode;
 }) {
   const chartRef = useRef<HTMLDivElement | null>(null);
@@ -364,21 +371,43 @@ export function UniverseAtlas({
                   }),
                 )
               : null}
+            {sealedMarkers.map((marker) => {
+              const anchor = ANCHOR[marker.tier];
+              if (!anchor) return null;
+              return (
+                <g key={`seal-${marker.tier}`}>
+                  <circle
+                    cx={anchor.x}
+                    cy={anchor.y}
+                    r={36}
+                    fill="none"
+                    stroke="var(--hairline)"
+                    strokeWidth={1}
+                    strokeDasharray="3 4"
+                  />
+                  <circle cx={anchor.x} cy={anchor.y} r={3} fill="var(--muted)" fillOpacity={0.8} />
+                </g>
+              );
+            })}
             {nodes.map((node) => {
               const spot = pos.get(node.id);
               if (!spot) return null;
               const status = statusMap.get(node.id) ?? "locked";
+              const band = visibilityById?.[node.id];
               const due = dueSet.has(node.id);
               const dim = isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id));
+              const mastered = band ? band === "mastered" : status === "mastered";
+              const frontier = band ? band === "frontier" : status === "available" || status === "learning";
               const fill = dim
                 ? "var(--hairline)"
                 : due
                   ? "var(--ochre)"
-                  : status === "mastered"
+                  : mastered
                     ? "var(--ok)"
-                    : status === "locked"
-                      ? "var(--muted)"
-                      : "var(--accent)";
+                    : frontier
+                      ? "var(--accent)"
+                      : "var(--muted)";
+              const frosted = !dim && !due && band === "next-wave";
               return (
                 <circle
                   key={node.id}
@@ -386,9 +415,10 @@ export function UniverseAtlas({
                   cy={spot.y}
                   r={node.id === selectedId ? 5 : due ? 3.6 : 3}
                   fill={fill}
-                  fillOpacity={dim ? 0.2 : status === "locked" && !due ? 0.55 : 1}
-                  stroke={node.tier === 9 && status !== "mastered" ? "var(--accent)" : fill}
+                  fillOpacity={dim ? 0.2 : frosted ? 0.45 : 1}
+                  stroke={frontier && !dim ? "var(--accent)" : fill}
                   strokeWidth={1}
+                  strokeDasharray={frosted ? "2 2" : undefined}
                 />
               );
             })}
@@ -403,7 +433,28 @@ export function UniverseAtlas({
               </>
             ) : null}
           </svg>
-          {LABELS.map((label) => (
+          {LABELS.map((label) => {
+            const marker = sealedMarkers.find((item) => item.tier === label.tier);
+            if (marker) {
+              return (
+                <button
+                  key={label.text}
+                  type="button"
+                  aria-label={marker.label}
+                  onClick={() => onIsolate?.(label.tier)}
+                  className="absolute z-20 inline-flex max-w-[34%] -translate-x-1/2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-1.5 py-1 text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  style={{
+                    left: `${((label.x - live.x) / live.w) * 100}%`,
+                    top: `${((label.y - live.y) / live.h) * 100}%`,
+                  }}
+                >
+                  <span className="truncate font-mono text-[8px] uppercase leading-tight tracking-[0.04em] text-[var(--muted)] sm:text-[10px]">
+                    {marker.label}
+                  </span>
+                </button>
+              );
+            }
+            return (
             <button
               key={label.text}
               type="button"
@@ -430,7 +481,8 @@ export function UniverseAtlas({
                 {tierPct(label.tier)}% charted
               </span>
             </button>
-          ))}
+            );
+          })}
           {selected && selectedNode ? (
             <div
               className={`pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.y > 560 ? "-translate-y-full" : ""}`}
@@ -450,6 +502,7 @@ export function UniverseAtlas({
                 key={node.id}
                 type="button"
                 aria-label={`Atlas star ${String(spot.index).padStart(2, "0")}`}
+                title={visibilityById?.[node.id] === "next-wave" ? hintFor?.(node.id) : undefined}
                 aria-pressed={node.id === selectedId}
                 data-star-dim={isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id)) ? "true" : undefined}
                 onClick={() => onSelect(node.id)}

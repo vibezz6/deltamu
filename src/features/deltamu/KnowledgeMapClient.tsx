@@ -42,12 +42,19 @@ import {
   type AtlasFrame,
 } from "./UniverseAtlas";
 import { useDeltaMuState } from "./useDeltaMuState";
+import { computeFogSummary, getTierUnlockSummary, getUnlockHint } from "./unlocks";
 import { freshnessLabel, pickVaultNext, vaultQueryMatches } from "./vaultFocus";
 
 type FilterMode = "all" | "ready" | "mastered" | "due";
 type SkyFilter = "all" | "frontier" | "calculus" | "repair";
 
 const REGION_ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
+
+function sealedTierLabel(tier: MathTier, count: number): string {
+  const roman = REGION_ROMAN[tier - 1] ?? String(tier);
+  const name = TIER_LABELS[tier].title.split("·")[1]?.trim() ?? `Tier ${tier}`;
+  return `Tier ${roman} · ${name} — ${count} theorems sealed`;
+}
 
 function sectorSpotlight(tier: number) {
   const ids = new Set<string>();
@@ -99,6 +106,7 @@ export function KnowledgeMapClient() {
   const [isolatedTier, setIsolatedTier] = useState<number | null>(null);
   const [hudHidden, setHudHidden] = useState(false);
   const [skyFilter, setSkyFilter] = useState<SkyFilter>("all");
+  const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -121,6 +129,22 @@ export function KnowledgeMapClient() {
     }
     return map;
   }, [state.mastery]);
+
+  const fog = useMemo(() => computeFogSummary(state.mastery), [state.mastery]);
+  const sealedTiers = useMemo(
+    () =>
+      peekFullSyllabus
+        ? []
+        : ALL_TIERS.map((tier) => getTierUnlockSummary(tier, state.mastery)).filter((summary) => summary.isTierSealed),
+    [peekFullSyllabus, state.mastery],
+  );
+  const atlasNodes = useMemo(
+    () =>
+      peekFullSyllabus
+        ? KNOWLEDGE_GRAPH
+        : KNOWLEDGE_GRAPH.filter((node) => fog.byNode[node.id] !== "sealed"),
+    [fog.byNode, peekFullSyllabus],
+  );
 
   const dueNodes = useMemo(() => getDueReviewNodes(state, now), [state, now]);
   const dueSet = useMemo(() => new Set(dueNodes.map((item) => item.node.id)), [dueNodes]);
@@ -176,6 +200,7 @@ export function KnowledgeMapClient() {
   }, [now, state.mastery, statusMap]);
 
   const matchesFilter = (node: KnowledgeNode): boolean => {
+    if (!peekFullSyllabus && fog.byNode[node.id] === "sealed") return false;
     if (tierFilter !== "all" && node.tier !== tierFilter) return false;
     if (!vaultQueryMatches(query, node, DOMAIN_LABELS[node.domain])) return false;
     if (branch !== "all" && node.domain !== branch) return false;
@@ -240,7 +265,7 @@ export function KnowledgeMapClient() {
   useLayoutEffect(() => {
     if (!ready) return;
     recomputeEdges();
-  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, view, pathOn, recomputeEdges]);
+  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, view, pathOn, peekFullSyllabus, recomputeEdges]);
 
   useLayoutEffect(() => {
     const id = pendingScrollId.current;
@@ -774,7 +799,7 @@ export function KnowledgeMapClient() {
   ] as const;
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="map-flat flex min-w-0 flex-col">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-2 sm:px-6">
         <div className="min-w-0 basis-full sm:w-64 sm:basis-auto">
           <input
@@ -788,6 +813,23 @@ export function KnowledgeMapClient() {
           />
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={peekFullSyllabus}
+            onClick={() => setPeekFullSyllabus((value) => !value)}
+            className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+          >
+            Peek Full Syllabus
+            <span
+              aria-hidden
+              className={
+                peekFullSyllabus
+                  ? "inline-block h-3 w-6 border border-[var(--accent)] bg-[var(--accent)]"
+                  : "inline-block h-3 w-6 border border-[var(--hairline)] bg-[var(--sunken)]"
+              }
+            />
+          </button>
           <div role="group" aria-label="Map view" className="inline-flex shrink-0 overflow-hidden rounded-lg border border-[var(--hairline)]">
             <button
               type="button"
@@ -869,11 +911,17 @@ export function KnowledgeMapClient() {
       </div>
       {view === "universe" ? (
         <UniverseAtlas
-          nodes={KNOWLEDGE_GRAPH}
+          nodes={atlasNodes}
           statusMap={statusMap}
           dueSet={dueSet}
           selectedId={selectedId}
           onSelect={selectAtlasNode}
+          visibilityById={fog.byNode}
+          hintFor={(id) => getUnlockHint(id, state.mastery)}
+          sealedMarkers={sealedTiers.map((summary) => ({
+            tier: summary.tier,
+            label: sealedTierLabel(summary.tier, summary.total),
+          }))}
           frame={atlasFrame}
           immediate={atlasImmediate}
           onFrameChange={(next, nextImmediate) => {
@@ -1395,6 +1443,13 @@ export function KnowledgeMapClient() {
             onSelect={(id) => selectNode(id, false)}
             onHover={setHoveredId}
             domainLabel={(node) => DOMAIN_LABELS[node.domain]}
+            fogActive={!peekFullSyllabus}
+            visibilityById={fog.byNode}
+            unlockHint={(id) => getUnlockHint(id, state.mastery)}
+            sealedGates={sealedTiers.map((summary) => ({
+              tier: summary.tier,
+              label: sealedTierLabel(summary.tier, summary.total),
+            }))}
           />
         ) : null}
         {view === "tree" ? null : (
@@ -1463,7 +1518,24 @@ export function KnowledgeMapClient() {
             <p className="relative z-10 text-sm text-[var(--muted)]">No topics match.</p>
           ) : null}
 
+          {sealedTiers.length > 0 ? (
+            <div role="region" aria-label="Sealed tiers" className="relative z-10 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {sealedTiers.map((summary) => (
+                <div
+                  key={summary.tier}
+                  className="flex min-w-0 items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2"
+                >
+                  <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
+                    {sealedTierLabel(summary.tier, summary.total)}
+                  </p>
+                  <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+                </div>
+              ))}
+            </div>
+          ) : null}
+
           {tiers.map((tier) => {
+            if (sealedTiers.some((summary) => summary.tier === tier)) return null;
             const allInTier = nodesByTier[tier];
             const tierNodes = allInTier.filter(matchesFilter);
             if (tierNodes.length === 0) return null;
@@ -1510,6 +1582,8 @@ export function KnowledgeMapClient() {
                 <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                   {tierNodes.map((node) => {
                     const st = statusMap.get(node.id) ?? "locked";
+                    const band = fog.byNode[node.id];
+                    const waveHint = band === "next-wave" ? getUnlockHint(node.id, state.mastery) : null;
                     const isSelected = selectedId === node.id;
                     const isPrereqOfFocus = focusPrereqIds.has(node.id);
                     const isDependentOfFocus = focusDependentIds.has(node.id);
@@ -1525,6 +1599,7 @@ export function KnowledgeMapClient() {
                           nodeRefs.current[node.id] = el;
                         }}
                         type="button"
+                        aria-label={node.shortTitle}
                         onClick={() => selectNode(node.id, true)}
                         onMouseEnter={() => setHoveredId(node.id)}
                         onMouseLeave={() => setHoveredId(null)}
@@ -1542,9 +1617,13 @@ export function KnowledgeMapClient() {
                                     ? "border-[var(--accent)] bg-[var(--bg)]"
                                     : st === "mastered"
                                       ? "border-[var(--cyan)] bg-[var(--bg)]"
-                                      : st === "locked"
-                                        ? "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)]"
-                                        : "border-[var(--hairline)] bg-[var(--bg)]",
+                                      : band === "mastered"
+                                ? "border-[var(--ok)] bg-[var(--bg)]"
+                                : band === "frontier"
+                                  ? "border-[var(--accent)] bg-[var(--bg)]"
+                                  : st === "locked"
+                                    ? "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)]"
+                                    : "border-[var(--hairline)] bg-[var(--bg)]",
                         ].join(" ")}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1568,6 +1647,8 @@ export function KnowledgeMapClient() {
                             ) : (
                               <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-label="Mastered" />
                             )
+                          ) : band === "next-wave" ? (
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
                           ) : st === "locked" ? (
                             <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-label="Locked" />
                           ) : (
@@ -1576,18 +1657,20 @@ export function KnowledgeMapClient() {
                           </span>
                         </div>
 
-                        <div className="tabular mt-2.5 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
-                          <span>{DOMAIN_LABELS[node.domain]}</span>
-                          <span className="tabular">
-                            {st === "mastered"
-                              ? isDue
-                                ? "Review due"
-                                : "Mastered"
-                              : st === "learning"
-                                ? `${score}%`
-                                : st === "available"
-                                  ? "Ready"
-                                  : "Locked"}
+                        <div className="tabular mt-2.5 flex min-w-0 items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
+                          <span className="min-w-0 truncate">{DOMAIN_LABELS[node.domain]}</span>
+                          <span className="tabular min-w-0 truncate text-right">
+                            {waveHint
+                              ? waveHint
+                              : st === "mastered"
+                                ? isDue
+                                  ? "Review due"
+                                  : "Mastered"
+                                : st === "learning"
+                                  ? `${score}%`
+                                  : st === "available"
+                                    ? "Ready"
+                                    : "Locked"}
                           </span>
                         </div>
                         {freshLabel ? (

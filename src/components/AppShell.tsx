@@ -31,6 +31,9 @@ function mainClassName(pathname: string): string {
   if (pathname === "/today") {
     return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 pb-24 sm:px-6 md:px-8 md:py-6 md:pb-10";
   }
+  if (pathname === "/labs") {
+    return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 pb-24 sm:px-6 md:px-8 md:py-4 md:pb-6";
+  }
   return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:px-8 md:pb-10";
 }
 

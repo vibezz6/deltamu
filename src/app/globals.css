@@ -342,6 +342,12 @@ html[data-theme="light"],
   box-shadow: none !important;
 }
 
+/* /map is hairline-only. No sheet, focus, or utility shadow may land here. */
+.map-flat,
+.map-flat * {
+  box-shadow: none !important;
+}
+
 /* Print always reads as ink on paper, even from dark mode: force the
    light parchment tokens so surfaces never print white-on-dark. */
 @media print {

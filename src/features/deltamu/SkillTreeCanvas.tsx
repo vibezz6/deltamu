@@ -7,19 +7,25 @@ import { SECTOR_NAME } from "./UniverseAtlas";
 import { getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
+import type { NodeVisibility } from "./unlocks";
 
 const W = 960;
 const GUTTER = 168;
 const ROW = 104;
 const NODE_Y0 = 42;
-const H = NODE_Y0 + (ALL_TIERS.length - 1) * ROW + 52;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
-function layoutNodes(nodes: readonly KnowledgeNode[]) {
+export interface SealedTierGate {
+  tier: MathTier;
+  label: string;
+}
+
+function layoutNodes(nodes: readonly KnowledgeNode[], shownTiers: readonly MathTier[]) {
+  const tierIndex = new Map(shownTiers.map((tier, index) => [tier, index]));
   const pos = new Map<string, { x: number; y: number; index: number; count: number }>();
-  for (const tier of ALL_TIERS) {
+  for (const tier of shownTiers) {
     const group = nodes.filter((node) => node.tier === tier);
-    const y = NODE_Y0 + (tier - 1) * ROW;
+    const y = NODE_Y0 + (tierIndex.get(tier) ?? 0) * ROW;
     const span = W - GUTTER - 28;
     group.forEach((node, index) => {
       const x = GUTTER + ((index + 0.5) * span) / Math.max(1, group.length);
@@ -44,6 +50,10 @@ export function SkillTreeCanvas({
   onSelect,
   onHover,
   domainLabel,
+  fogActive = false,
+  visibilityById,
+  unlockHint,
+  sealedGates = [],
 }: {
   nodes: readonly KnowledgeNode[];
   statusMap: Map<string, MasteryStatus>;
@@ -59,9 +69,32 @@ export function SkillTreeCanvas({
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
   domainLabel: (node: KnowledgeNode) => string;
+  fogActive?: boolean;
+  visibilityById?: Readonly<Record<string, NodeVisibility>>;
+  unlockHint?: (nodeId: string) => string;
+  sealedGates?: readonly SealedTierGate[];
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
-  const pos = useMemo(() => layoutNodes(nodes), [nodes]);
+  const collapsed = useMemo(() => new Set(sealedGates.map((gate) => gate.tier)), [sealedGates]);
+  const shownTiers = useMemo(() => {
+    if (!fogActive) return ALL_TIERS;
+    return ALL_TIERS.filter((tier) => {
+      if (collapsed.has(tier)) return false;
+      return nodes.some((node) => node.tier === tier && visibilityById?.[node.id] !== "sealed");
+    });
+  }, [collapsed, fogActive, nodes, visibilityById]);
+  const visibleNodes = useMemo(
+    () =>
+      nodes.filter((node) => {
+        if (!shownTiers.includes(node.tier)) return false;
+        if (fogActive && visibilityById?.[node.id] === "sealed") return false;
+        return true;
+      }),
+    [fogActive, nodes, shownTiers, visibilityById],
+  );
+  const pos = useMemo(() => layoutNodes(visibleNodes, shownTiers), [shownTiers, visibleNodes]);
+  const chartH = NODE_Y0 + Math.max(0, shownTiers.length - 1) * ROW + 52;
+  const tierY = (tier: MathTier) => NODE_Y0 + Math.max(0, shownTiers.indexOf(tier)) * ROW;
   const selectedTier = nodes.find((node) => node.id === selectedId)?.tier;
 
   useEffect(() => {
@@ -101,15 +134,15 @@ export function SkillTreeCanvas({
           Highlight 0 → Calculus I Path
         </button>
       </div>
-      <div className="relative" style={{ height: H }}>
+      <div className="relative" style={{ height: chartH }}>
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${W} ${chartH}`}
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
           aria-hidden
         >
-          {ALL_TIERS.map((tier) => {
-            const y = NODE_Y0 + (tier - 1) * ROW;
+          {shownTiers.map((tier) => {
+            const y = tierY(tier);
             return (
               <line
                 key={tier}
@@ -122,7 +155,7 @@ export function SkillTreeCanvas({
               />
             );
           })}
-          {nodes.flatMap((node) =>
+          {visibleNodes.flatMap((node) =>
             node.prerequisites.map((pid) => {
               const from = pos.get(pid);
               const to = pos.get(node.id);
@@ -130,13 +163,17 @@ export function SkillTreeCanvas({
               if (!from || !to || !fromNode) return null;
               const fromStatus = statusMap.get(pid) ?? "locked";
               const toStatus = statusMap.get(node.id) ?? "locked";
+              const fromBand = visibilityById?.[pid];
+              const toBand = visibilityById?.[node.id];
               const mid = (from.y + to.y) / 2;
               const d = `M ${from.x} ${from.y} C ${from.x} ${mid}, ${to.x} ${mid}, ${to.x} ${to.y}`;
               const onChain = node.id === selectedId || pid === selectedId;
-              const mastered = fromStatus === "mastered" && toStatus === "mastered";
+              const mastered =
+                (fromBand ?? (fromStatus === "mastered" ? "mastered" : "sealed")) === "mastered" &&
+                (toBand ?? (toStatus === "mastered" ? "mastered" : "sealed")) === "mastered";
               const frontier =
-                fromStatus === "mastered" &&
-                (toStatus === "available" || toStatus === "learning" || node.id === selectedId);
+                (fromBand === "mastered" || fromStatus === "mastered") &&
+                (toBand === "frontier" || toStatus === "available" || toStatus === "learning" || node.id === selectedId);
               const track = pathOn && fromNode.tier <= 9 && node.tier <= 9 && fromStatus === "mastered";
               const faded = dimmed(node) && dimmed(fromNode);
               const stroke = onChain || frontier || track ? "var(--accent)" : mastered ? "var(--ok)" : "var(--hairline)";
@@ -167,8 +204,8 @@ export function SkillTreeCanvas({
             />
           ) : null}
         </svg>
-        {ALL_TIERS.map((tier) => {
-          const nodeY = NODE_Y0 + (tier - 1) * ROW;
+        {shownTiers.map((tier) => {
+          const nodeY = tierY(tier);
           const hot = tier === selectedTier || tier === tierFilter;
           const label = `${ROMAN[tier]} · ${SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}`;
           return (
@@ -176,7 +213,7 @@ export function SkillTreeCanvas({
               key={tier}
               id={`skill-tier-${tier}`}
               className="pointer-events-none absolute right-1 left-1 z-30 flex h-4 min-w-0 items-end justify-between gap-2"
-              style={{ top: `${((nodeY - 34) / H) * 100}%` }}
+              style={{ top: `${((nodeY - 34) / chartH) * 100}%` }}
             >
               <span
                 className={[
@@ -198,14 +235,16 @@ export function SkillTreeCanvas({
             </div>
           );
         })}
-        {nodes.map((node) => {
+        {visibleNodes.map((node) => {
           const spot = pos.get(node.id);
           if (!spot) return null;
           const status = statusMap.get(node.id) ?? "locked";
+          const band = visibilityById?.[node.id];
           const repair = dueSet.has(node.id) || slipSet.has(node.id);
           const selected = node.id === selectedId;
           const hotLabel = selected || node.id === hoveredId || node.id === focusId;
           const faded = dimmed(node);
+          const hint = fogActive && band === "next-wave" ? unlockHint?.(node.id) : "";
           const slotPct = ((W - GUTTER - 28) / W) * (100 / Math.max(1, spot.count));
           return (
             <div key={node.id}>
@@ -221,30 +260,61 @@ export function SkillTreeCanvas({
                 className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-transparent bg-transparent p-0 opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 style={{
                   left: `${(spot.x / W) * 100}%`,
-                  top: `${(spot.y / H) * 100}%`,
+                  top: `${(spot.y / chartH) * 100}%`,
                   width: 28,
                   height: 28,
                 }}
               >
-                <NodeGlyph status={status} repair={repair} selected={selected} quiet={faded} />
+                <NodeGlyph status={status} band={band} repair={repair} selected={selected} quiet={faded} />
               </button>
               <span
                 className={[
                   "pointer-events-none absolute z-20 -translate-x-1/2 truncate text-center text-[10px] leading-none sm:text-[11px]",
-                  hotLabel ? "font-medium text-[var(--accent)]" : faded ? "text-[var(--muted)]" : "text-[var(--ink)]",
+                  hotLabel ? "font-medium text-[var(--accent)]" : faded || band === "next-wave" ? "text-[var(--muted)]" : "text-[var(--ink)]",
                 ].join(" ")}
                 style={{
                   left: `${(spot.x / W) * 100}%`,
-                  top: `${((spot.y + 16) / H) * 100}%`,
+                  top: `${((spot.y + 16) / chartH) * 100}%`,
                   width: `${slotPct * 0.92}%`,
                 }}
               >
                 {node.shortTitle}
               </span>
+              {hint ? (
+                <span
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 truncate text-center font-mono text-[9px] leading-none text-[var(--muted)]"
+                  style={{
+                    left: `${(spot.x / W) * 100}%`,
+                    top: `${((spot.y + 30) / chartH) * 100}%`,
+                    width: `${slotPct * 0.92}%`,
+                  }}
+                >
+                  {hint}
+                </span>
+              ) : null}
             </div>
           );
         })}
       </div>
+      {sealedGates.length > 0 ? (
+        <div
+          role="region"
+          aria-label="Sealed tiers"
+          className="grid gap-2 border-t border-[var(--hairline)] p-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {sealedGates.map((gate) => (
+            <div
+              key={gate.tier}
+              className="flex min-w-0 items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2"
+            >
+              <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
+                {gate.label}
+              </p>
+              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div
         aria-label="Map legend"
         className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--hairline)] px-3 py-2 text-xs text-[var(--muted)]"
@@ -261,6 +331,12 @@ export function SkillTreeCanvas({
           <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
           <span>Due for Review</span>
         </span>
+        {fogActive ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-[var(--muted)]" aria-hidden />
+            <span>Next wave</span>
+          </span>
+        ) : null}
         <span className="inline-flex items-center gap-1.5">
           <Lock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
           <span>Locked</span>
@@ -280,17 +356,28 @@ export function SkillTreeCanvas({
 
 function NodeGlyph({
   status,
+  band,
   repair,
   selected,
   quiet,
 }: {
   status: MasteryStatus;
+  band?: NodeVisibility;
   repair: boolean;
   selected: boolean;
   quiet: boolean;
 }) {
-  const tone = quiet ? "var(--hairline)" : repair ? "var(--ochre)" : status === "mastered" ? "var(--ok)" : status === "locked" ? "var(--muted)" : "var(--accent)";
-  const frontier = status === "available" || status === "learning";
+  const mastered = band ? band === "mastered" : status === "mastered";
+  const frontier = band ? band === "frontier" : status === "available" || status === "learning";
+  const tone = quiet
+    ? "var(--hairline)"
+    : repair
+      ? "var(--ochre)"
+      : mastered
+        ? "var(--ok)"
+        : frontier
+          ? "var(--accent)"
+          : "var(--muted)";
   return (
     <span className="relative grid place-items-center" style={{ width: 22, height: 22 }} aria-hidden>
       {selected ? (
@@ -299,7 +386,7 @@ function NodeGlyph({
           style={{ width: 20, height: 20 }}
         />
       ) : null}
-      {status === "mastered" && !repair ? (
+      {mastered && !repair ? (
         <span className="rounded-full" style={{ width: 10, height: 10, background: tone }} />
       ) : frontier && !repair ? (
         <>
@@ -311,6 +398,11 @@ function NodeGlyph({
           )}
           <span className="rounded-full" style={{ width: 5, height: 5, background: tone }} />
         </>
+      ) : band === "next-wave" && !repair ? (
+        <span
+          className="rounded-full border border-dashed bg-transparent"
+          style={{ width: 12, height: 12, borderColor: tone }}
+        />
       ) : (
         <span
           className="rounded-full border-[1.5px] bg-transparent"

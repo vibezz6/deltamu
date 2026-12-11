@@ -55,6 +55,10 @@ test.describe("viewports", () => {
       await page.goto("/settings");
       await expect(page.getByRole("heading", { name: /preferences/i })).toBeVisible();
       await assertNoOverflow(page);
+
+      await page.goto("/labs");
+      await expect(page.getByRole("heading", { name: "Concept Labs" })).toBeVisible();
+      await assertNoOverflow(page);
     });
   }
 });
