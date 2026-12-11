@@ -15,12 +15,12 @@ export interface RetentionPoint {
   href: string;
 }
 
-const VB_W = 640;
-const VB_H = 270;
-const PAD_L = 48;
-const PAD_R = 24;
-const AXIS_T = 22;
-const AXIS_B = 228;
+const VB_W = 1100;
+const VB_H = 250;
+const PAD_L = 56;
+const PAD_R = 32;
+const AXIS_T = 20;
+const AXIS_B = 208;
 
 function xOf(days: number): number {
   const t = Math.min(30, Math.max(0, days));
@@ -126,13 +126,14 @@ export function FireHorizon({
   return (
     <div className={compact ? "flex min-h-0 min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-3"}>
       <div
-        className={compact ? "relative h-[150px] min-w-0" : "relative min-w-0"}
+        className={compact ? "relative h-[158px] min-w-0 lg:h-[182px]" : "relative min-w-0"}
         style={compact ? undefined : { aspectRatio: `${VB_W} / ${VB_H}` }}
       >
         <svg
           role="img"
           aria-label="FIRe retention and decay horizon"
           viewBox={`0 0 ${VB_W} ${VB_H}`}
+          preserveAspectRatio={compact ? "none" : undefined}
           className="absolute inset-0 h-full w-full"
         >
           {levels.map((level) =>
