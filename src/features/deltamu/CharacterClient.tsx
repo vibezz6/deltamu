@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { computeOperativeProfile, type OperativeAttribute } from "./operative";
+import { ScoreboardCard } from "./ScoreboardCard";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
 
@@ -16,8 +17,6 @@ const ATTRIBUTE_NOTES: Record<string, string> = {
 
 const RADAR_LABELS = ["Fluency", "Speed", "FIRe", "Geometry", "Calculus"] as const;
 
-const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"] as const;
-
 const ACTION =
   "inline-flex min-h-11 items-center border border-[var(--hairline)] px-4 text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
 
@@ -25,7 +24,7 @@ export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
   const source = context ?? local;
-  const { state, ready } = source;
+  const { state, ready, syncMode } = source;
   const now = ready ? Date.now() : 0;
   const [telemetry, setTelemetry] = useState<"cloud" | "local">("local");
 
@@ -52,19 +51,19 @@ export function CharacterClient() {
   const profile = computeOperativeProfile(state, now);
 
   return (
-    <div className="min-w-0">
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
-        <div className="atelier-sheet min-w-0 space-y-8 p-6 sm:p-8">
+    <div className="min-w-0 space-y-4">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="atelier-sheet min-w-0 space-y-5 p-5 sm:p-6">
           <div className="flex min-w-0 items-start gap-4">
             <OperativeCrest />
             <div className="min-w-0">
               <p className="os-kicker text-[var(--muted)]">
                 OPERATIVE // LVL <span className="tabular">{profile.level}</span>
               </p>
-              <h1 className="atelier-serif mt-2 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">
+              <h1 className="atelier-serif mt-1 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">
                 {profile.rankTitle}
               </h1>
-              <p className="mt-3 inline-flex items-center gap-2 border border-[var(--hairline)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+              <p className="mt-2 inline-flex items-center gap-2 border border-[var(--hairline)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
                 <span className="h-1.5 w-1.5 bg-[var(--cyan)]" aria-hidden />
                 {telemetry}
               </p>
@@ -82,74 +81,48 @@ export function CharacterClient() {
           </div>
 
           <AttributeRadar attributes={profile.attributes} />
+
+          <section aria-label="Mastery badges">
+            <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+              {profile.badges.map((badge) => (
+                <li key={badge.id} className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                    {badge.earned ? "Earned" : "Locked"}
+                  </p>
+                  <p className="truncate text-sm text-[var(--ink)]">{badge.label}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
 
-        <div className="atelier-sheet min-w-0 space-y-10 p-6 sm:p-8">
+        <div className="atelier-sheet min-w-0 space-y-6 p-5 sm:p-6">
           <section aria-label="Mathematical attributes">
             <h2 className="os-kicker text-[var(--muted)]">Attributes</h2>
-            <ul className="mt-4 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
+            <ul className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
               {profile.attributes.map((attribute) => (
-                <li key={attribute.id} className="py-3">
+                <li key={attribute.id} className="py-2" title={ATTRIBUTE_NOTES[attribute.id]}>
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-sm text-[var(--ink)]">{attribute.label}</p>
                     <p className="tabular font-mono text-sm text-[var(--ink)]">{attribute.value}</p>
                   </div>
-                  <div className="mt-2 h-1 w-full bg-[var(--hairline)]" aria-hidden>
+                  <div className="mt-1.5 h-1 w-full bg-[var(--hairline)]" aria-hidden>
                     <div
                       className="h-full bg-[var(--accent)]"
                       style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
                     />
                   </div>
-                  <p className="mt-1.5 text-xs text-[var(--muted)]">
-                    {ATTRIBUTE_NOTES[attribute.id] ?? "Measured from the live mastery record."}
-                  </p>
                 </li>
               ))}
             </ul>
           </section>
 
-          <section aria-label="Mastery badges">
-            <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
-            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
-              {profile.badges.map((badge) => (
-                <li key={badge.id} className="min-w-0">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                    {badge.earned ? "Earned" : "Locked"}
-                  </p>
-                  <p className="mt-1 text-sm text-[var(--ink)]">{badge.label}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section aria-label="Tier progress">
-            <h2 className="os-kicker text-[var(--muted)]">
-              Tier I–IX
-            </h2>
-            <ol className="mt-5 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-9">
-              {profile.tierProgress.map((row) => (
-                <li key={row.tier} className="min-w-0">
-                  <p className="font-mono text-[11px] text-[var(--muted)]">{ROMAN[row.tier] ?? row.tier}</p>
-                  <p className="tabular mt-2 font-mono text-[11px] text-[var(--ink)]">
-                    {row.mastered}/{row.total}
-                  </p>
-                  <span
-                    className={
-                      row.state === "complete"
-                        ? "mt-2 block h-px w-full bg-[var(--cyan)]"
-                        : row.state === "active"
-                          ? "mt-2 block h-px w-full bg-[var(--accent)]"
-                          : "mt-2 block h-px w-full bg-[var(--hairline)]"
-                    }
-                  />
-                </li>
-              ))}
-            </ol>
-          </section>
+          <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} embedded />
         </div>
       </div>
 
-      <div className="mt-12 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         <Link href="/diagnostic" className={ACTION}>
           Calibrate via Diagnostic
         </Link>

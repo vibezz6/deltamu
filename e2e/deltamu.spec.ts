@@ -943,6 +943,11 @@ test.describe("DeltaMu core UI", () => {
     await nav.getByRole("link", { name: "Command Center" }).click();
     await expect(page).toHaveURL(/\/today/);
     await expect(nav.locator('a[aria-current="page"]')).toContainText("Command Center");
+    await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /weekly standings/i })).toHaveCount(0);
+
+    await nav.getByRole("link", { name: "Character" }).click();
+    await expect(page).toHaveURL(/\/character/);
     await expect(page.getByRole("heading", { name: /weekly standings/i })).toBeVisible();
   });
 
@@ -1452,7 +1457,7 @@ test.describe("DeltaMu core UI", () => {
     ).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText("Saved on this device")).toBeVisible();
     await expect(page.getByRole("button", { name: "Retry sync" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toHaveCount(0);
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     const desktopOverflow = await page.evaluate(
@@ -1465,6 +1470,14 @@ test.describe("DeltaMu core UI", () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(mobileOverflow).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const characterSync = page.waitForResponse(
+      (res) => res.url().includes("/api/deltamu/sync") && res.request().method() === "GET",
+    );
+    await page.goto("/character");
+    await characterSync;
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
   });
 
   test("wide display formulas stay within mobile viewport width", async ({ page }) => {
@@ -3274,12 +3287,17 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText("Saved on this device")).toBeVisible();
     await expect(page.getByRole("link", { name: /Start Next/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Take Diagnostic" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toHaveCount(0);
     await expectClean();
 
     await page.setViewportSize({ width: 375, height: 800 });
     await expect(session).toBeVisible();
     await expect(session).toContainText("0 open slips");
+    await expectClean();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openPath("/character");
+    await expect(page.getByRole("heading", { name: "Weekly Standings" })).toBeVisible();
     await expectClean();
 
     const now = Date.now();
@@ -7951,7 +7969,7 @@ test.describe("DeltaMu core UI", () => {
     }
   });
 
-  test("LV 5 command center keeps telemetry and directives inside the viewport", async ({ page }) => {
+  test("LV 7 action desk keeps the mission and frontier queue inside the viewport", async ({ page }) => {
     const errors = trackConsoleErrors(page);
 
     for (const size of [
@@ -7960,17 +7978,14 @@ test.describe("DeltaMu core UI", () => {
     ]) {
       await page.setViewportSize(size);
       await page.goto("/today");
-      const telemetry = page.getByRole("region", { name: "Operative telemetry" });
-      await expect(telemetry).toBeVisible();
-      await expect(telemetry).toContainText(/LVL \d+ ·/);
-      await expect(telemetry.getByRole("img", { name: "Tier singularity" })).toBeVisible();
-      await expect(telemetry.getByRole("img", { name: "Last 14 days activity" })).toBeVisible();
-      const directives = page.getByRole("region", { name: "Immediate directives" });
-      await expect(directives.getByText("[REQ]")).toBeVisible();
-      await expect(directives.getByText("[DUE]")).toBeVisible();
-      await expect(directives.getByText("[RDY]")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Open Full Universe Map →" })).toBeVisible();
+      const mission = page.getByRole("region", { name: "Daily math progress" });
+      await expect(mission).toBeVisible();
+      await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+      await expect(page.getByText(/frontier queue/i)).toBeVisible();
+      await expect(page.getByRole("link", { name: /start next/i })).toBeVisible();
       await expect(page.getByRole("img", { name: "Place value columns" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Weekly Standings" })).toHaveCount(0);
+      await expect(page.getByRole("img", { name: "Tier singularity" })).toHaveCount(0);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
     }
