@@ -9464,10 +9464,19 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByTestId("answer-preview")).toBeVisible();
       const submit = page.getByRole("button", { name: "Submit", exact: true });
       await expect(submit).toBeDisabled();
+      await expect(submit).toHaveAttribute("data-can-submit", "false");
       const emptyBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
       await answer.fill("2");
       await expect(submit).toBeEnabled();
-      const filledBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await expect(submit).toHaveAttribute("data-can-submit", "true");
+      const accentBg = theme === "light" ? "rgb(29, 78, 216)" : "rgb(37, 99, 235)";
+      let filledBg = emptyBg;
+      await expect
+        .poll(async () => {
+          filledBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+          return filledBg;
+        })
+        .toBe(accentBg);
       expect(filledBg).not.toBe(emptyBg);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
@@ -9515,7 +9524,14 @@ test.describe("DeltaMu core UI", () => {
       const saveEmptyBg = await saveNote.evaluate((el) => getComputedStyle(el).backgroundColor);
       await draft.fill("LV11 PR2 journal line");
       await expect(saveNote).toBeEnabled();
-      const saveFilledBg = await saveNote.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const saveAccentBg = theme === "light" ? "rgb(29, 78, 216)" : "rgb(37, 99, 235)";
+      let saveFilledBg = saveEmptyBg;
+      await expect
+        .poll(async () => {
+          saveFilledBg = await saveNote.evaluate((el) => getComputedStyle(el).backgroundColor);
+          return saveFilledBg;
+        })
+        .toBe(saveAccentBg);
       expect(saveFilledBg).not.toBe(saveEmptyBg);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);

@@ -310,6 +310,7 @@ export function DiagnosticClient() {
 
   const stepNum = engine.records.length + 1;
   const pct = Math.round(((stepNum - 1) / DIAGNOSTIC_MAX_QUESTIONS) * 100);
+  const canSubmit = typed.trim().length > 0;
 
   return (
     <WorkbenchLayout
@@ -438,9 +439,11 @@ export function DiagnosticClient() {
                 </button>
                 <button
                   type="submit"
-                  disabled={!typed.trim()}
+                  disabled={!canSubmit}
+                  data-can-submit={canSubmit ? "true" : "false"}
+                  style={{ transition: "none" }}
                   className={
-                    typed.trim()
+                    canSubmit
                       ? "inline-flex min-h-11 items-center gap-2 border border-[var(--accent)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
                       : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--muted)] disabled:cursor-not-allowed"
                   }
