@@ -5,6 +5,8 @@ import Link from "next/link";
 export interface RetentionPoint {
   id: string;
   title: string;
+  /** Short label drawn on the curve. The button name stays `title`. */
+  label: string;
   /** Days since last review, unclamped. */
   elapsedDays: number;
   retrievability: number;
@@ -13,12 +15,12 @@ export interface RetentionPoint {
   href: string;
 }
 
-const VB_W = 460;
-const VB_H = 168;
-const PAD_L = 40;
-const PAD_R = 18;
-const AXIS_T = 16;
-const AXIS_B = 132;
+const VB_W = 640;
+const VB_H = 270;
+const PAD_L = 48;
+const PAD_R = 24;
+const AXIS_T = 22;
+const AXIS_B = 228;
 
 function xOf(days: number): number {
   const t = Math.min(30, Math.max(0, days));
@@ -41,11 +43,21 @@ function curvePath(stabilityDays: number): string {
   return path.trim();
 }
 
-const DOT_FILL = {
-  repair: "var(--warn)",
-  due: "var(--cyan)",
-  held: "var(--ink)",
-} as const;
+function dotFill(point: RetentionPoint): string {
+  if (point.kind === "repair" || point.retrievability < 0.7) return "var(--ochre)";
+  return "var(--ok)";
+}
+
+interface LabelBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function overlaps(a: LabelBox, b: LabelBox): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
 
 /**
  * Ebbinghaus / FIRe curve R(t) = e^(-t/S) from 0d to 30d.
@@ -68,7 +80,8 @@ export function FireHorizon({
 }) {
   const selected = points.find((point) => point.id === selectedId) ?? null;
   const floorY = yOf(0.7);
-  const ticks = [0, 7, 14, 30];
+  const ticks = [0, 10, 20, 30];
+  const levels = [1, 0.7, 0.5, 0];
   const placed = points.map((point) => ({
     point,
     x: xOf(point.elapsedDays),
@@ -78,9 +91,34 @@ export function FireHorizon({
     for (let j = 0; j < i; j += 1) {
       const dx = placed[i]!.x - placed[j]!.x;
       const dy = placed[i]!.y - placed[j]!.y;
-      if (Math.hypot(dx, dy) < 18) placed[i]!.y = Math.min(AXIS_B - 6, placed[i]!.y + 18);
+      if (Math.hypot(dx, dy) < 16) placed[i]!.y = Math.min(AXIS_B - 8, placed[i]!.y + 16);
     }
   }
+
+  const occupied: LabelBox[] = [];
+  const labels = placed.flatMap(({ point, x, y }) => {
+    const text = point.label;
+    const w = Math.min(168, Math.max(36, text.length * 5.6 + 6));
+    const h = 13;
+    const candidates = [
+      { x: x + 10, y: y - 8 },
+      { x: x + 10, y: y + 14 },
+      { x: x - w - 8, y: y - 8 },
+      { x: x - w - 8, y: y + 14 },
+    ];
+    for (const candidate of candidates) {
+      const box = { x: candidate.x, y: candidate.y - 10, w, h };
+      const inside =
+        box.x >= PAD_L - 4 &&
+        box.x + box.w <= VB_W - 4 &&
+        box.y >= 6 &&
+        box.y + box.h <= AXIS_B - 2;
+      if (!inside || occupied.some((other) => overlaps(box, other))) continue;
+      occupied.push(box);
+      return [{ id: point.id, text, ...candidate }];
+    }
+    return [];
+  });
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -89,31 +127,21 @@ export function FireHorizon({
           role="img"
           aria-label="FIRe retention and decay horizon"
           viewBox={`0 0 ${VB_W} ${VB_H}`}
-          preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
-          {[1, 0.7, 0].map((level) => (
-            <line
-              key={level}
-              x1={PAD_L}
-              x2={VB_W - PAD_R}
-              y1={yOf(level)}
-              y2={yOf(level)}
-              stroke="var(--hairline)"
-              strokeWidth="1"
-            />
-          ))}
-          {ticks.map((day) => (
-            <line
-              key={day}
-              x1={xOf(day)}
-              x2={xOf(day)}
-              y1={AXIS_T}
-              y2={AXIS_B}
-              stroke="var(--hairline)"
-              strokeWidth="1"
-            />
-          ))}
+          {levels.map((level) =>
+            level === 0.7 ? null : (
+              <line
+                key={level}
+                x1={PAD_L}
+                x2={VB_W - PAD_R}
+                y1={yOf(level)}
+                y2={yOf(level)}
+                stroke="var(--hairline)"
+                strokeWidth="1"
+              />
+            ),
+          )}
           <line
             x1={PAD_L}
             x2={VB_W - PAD_R}
@@ -121,54 +149,66 @@ export function FireHorizon({
             y2={floorY}
             stroke="var(--muted)"
             strokeWidth="1"
-            strokeDasharray="3 3"
+            strokeDasharray="4 4"
           />
           <text
             x={VB_W - PAD_R}
-            y={floorY - 5}
+            y={floorY - 8}
             textAnchor="end"
             fill="var(--muted)"
-            fontSize="9"
-            fontFamily="ui-monospace, monospace"
+            fontSize="11"
+            fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
           >
-            STABILITY FLOOR
+            70% FLOOR
           </text>
-          <path
-            d={curvePath(modelStability)}
-            fill="none"
-            stroke="var(--cyan)"
-            strokeWidth="1.75"
-          />
-          <text x={PAD_L - 6} y={yOf(1) + 3} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(1) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
             100%
           </text>
-          <text x={PAD_L - 6} y={yOf(0.7) + 3} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(0.7) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
             70%
           </text>
-          <text x={PAD_L - 6} y={yOf(0) + 3} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(0.5) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
+            50%
+          </text>
+          <text x={PAD_L - 8} y={yOf(0) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
             0%
           </text>
           {ticks.map((day) => (
             <text
               key={`label-${day}`}
               x={xOf(day)}
-              y={AXIS_B + 16}
+              y={AXIS_B + 22}
               textAnchor="middle"
               fill="var(--muted)"
-              fontSize="10"
-              fontFamily="ui-monospace, monospace"
+              fontSize="11"
+              fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
             >
               {day}d
             </text>
           ))}
+          <path d={curvePath(modelStability)} fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
           {placed.map(({ point, x, y }) => (
             <circle
               key={point.id}
               cx={x}
               cy={y}
-              r={selected?.id === point.id ? 5 : 3.5}
-              fill={DOT_FILL[point.kind]}
+              r={selected?.id === point.id ? 5.5 : 4.5}
+              fill={dotFill(point)}
+              stroke="var(--surface)"
+              strokeWidth="2"
             />
+          ))}
+          {labels.map((label) => (
+            <text
+              key={label.id}
+              x={label.x}
+              y={label.y}
+              fill="var(--ink)"
+              fontSize="12"
+              fontFamily="var(--font-inter), ui-sans-serif, sans-serif"
+            >
+              {label.text}
+            </text>
           ))}
         </svg>
         {placed.map(({ point, x, y }) => {
@@ -191,7 +231,7 @@ export function FireHorizon({
       </div>
 
       <div
-        className="min-w-0 border-t border-[var(--hairline)] pt-2"
+        className="min-w-0 border-t border-[var(--hairline)] pt-3"
         role="region"
         aria-live="polite"
         aria-label="Retention readout"
