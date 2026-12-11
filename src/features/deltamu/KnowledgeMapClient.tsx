@@ -713,7 +713,7 @@ export function KnowledgeMapClient() {
   ] as const;
 
   return (
-    <div className="map-flat flex min-w-0 flex-col md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:overflow-hidden">
+    <div className="map-flat flex h-[calc(100dvh-94px)] min-w-0 flex-col pb-20 md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:overflow-hidden md:pb-0">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-5 lg:flex-nowrap">
         <div className="min-w-0 basis-full sm:w-44 sm:shrink-0 sm:basis-auto">
           <input
@@ -827,7 +827,7 @@ export function KnowledgeMapClient() {
         ) : null}
       </div>
       {view === "universe" ? (
-        <div className="relative flex h-[68dvh] min-h-0 w-full min-w-0 flex-col md:h-auto md:flex-1">
+        <div className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col">
         <UniverseAtlas
           nodes={atlasNodes}
           statusMap={statusMap}

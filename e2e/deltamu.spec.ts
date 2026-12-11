@@ -7852,19 +7852,24 @@ test.describe("DeltaMu core UI", () => {
 
         await page.goto("/map?view=universe");
         await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
-        await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
         const atlas = page.getByRole("region", { name: "Universe star atlas" });
-        const frontier = page.getByRole("region", { name: "Active mathematical frontier" });
         await expect(atlas).toBeVisible();
-        await expect(frontier).toBeVisible();
-        await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Show HUD" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "All constellations" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Frontier Only" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Reset View" })).toBeVisible();
         const atlasBox = await atlas.boundingBox();
-        const frontierBox = await frontier.boundingBox();
         expect(atlasBox).not.toBeNull();
-        expect(frontierBox).not.toBeNull();
         expect(atlasBox!.y).toBeGreaterThanOrEqual(0);
         expect(atlasBox!.y).toBeLessThan(size.height);
-        expect(atlasBox!.y).toBeLessThan(frontierBox!.y);
+        if (size.width < 768) {
+          const navBox = await page.locator('nav[aria-label="Mobile navigation"]').boundingBox();
+          const pillsBox = await page.getByRole("button", { name: "Needs Repair" }).boundingBox();
+          expect(navBox).not.toBeNull();
+          expect(pillsBox).not.toBeNull();
+          expect(pillsBox!.y + pillsBox!.height).toBeLessThanOrEqual(navBox!.y);
+        }
         if (size.width >= 1024) {
           await expect(
             page.getByRole("complementary", { name: "Selected topic details" }),
