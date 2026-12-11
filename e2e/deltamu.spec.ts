@@ -1105,6 +1105,8 @@ test.describe("DeltaMu core UI", () => {
     await expect(worked).toContainText("value of the digit");
     await expect(worked).toContainText("Multiply");
     await expect(page.locator("article").first()).not.toContainText("Multiply: 7");
+    // Starter chips show while the thread is empty.
+    await expect(page.getByRole("button", { name: /Why does Place Value/ })).toBeVisible();
 
     const questionBox = page.locator("#mentor-question");
     await questionBox.fill("");
@@ -1122,6 +1124,9 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("button", { name: "Show a smaller hint", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Walk through next step", exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Give me a practice problem", exact: true }).first()).toBeVisible();
+    // Once the conversation starts, starter chips hide but the pinned badge stays.
+    await expect(page.getByRole("button", { name: /Why does Place Value/ })).toHaveCount(0);
+    await expect(page.getByText("Pinned: Place Value & Expanded Form")).toBeVisible();
 
     const followUpResponse = page.waitForResponse(
       (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
@@ -1138,9 +1143,12 @@ test.describe("DeltaMu core UI", () => {
     await page.getByRole("searchbox", { name: "Pin a concept" }).fill("quadratic formula");
     await page.getByRole("button", { name: "PIN Quadratic Formula", exact: true }).click();
     await expect(page.getByText("Pinned: Quadratic Formula & Discriminant")).toBeVisible();
+    await expect(page.getByText("1 topic", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Clear thread", exact: true }).click();
     await expect(page.getByRole("button", { name: "Show a smaller hint", exact: true })).toHaveCount(0);
+    // Clearing the thread returns to the empty state, so starter chips come back.
+    await expect(page.getByRole("button", { name: /Quiz me on Quadratic Formula/ })).toBeVisible();
 
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(await page.locator("#main").innerText()).not.toContain("$");

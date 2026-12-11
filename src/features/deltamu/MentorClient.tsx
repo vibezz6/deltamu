@@ -581,6 +581,7 @@ export function MentorClient() {
   const seminarIndex = focusNode ? Math.max(1, seminarPeers.findIndex((node) => node.id === focusNode.id) + 1) : 1;
   const seminarRoman = ROMAN[focusNode?.tier ?? 1] ?? "I";
   const marginalia = focusNode?.calculusBridge ?? focusNode?.idea ?? "";
+  const topicCount = topicGroups.unlocked.length + topicGroups.locked.length;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
@@ -810,6 +811,7 @@ export function MentorClient() {
         <div className="shrink-0 border-t border-[var(--hairline)] pt-3">
           <div className="mx-auto w-full max-w-4xl space-y-2 px-4 pb-3 sm:px-6 lg:px-8">
           <p className="os-kicker text-[var(--muted)]">{pinned ? "Pinned topic" : "Ask the seminar"}</p>
+          {pinned || messages.length === 0 ? (
           <div className="flex flex-wrap items-center gap-2">
             {pinned ? (
               <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-[var(--ink)]">
@@ -824,20 +826,23 @@ export function MentorClient() {
                 </button>
               </span>
             ) : null}
-            {promptChips.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                className="inline-flex min-h-11 max-w-full items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-left text-xs break-words text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-                onClick={() => {
-                  setQuestion(chip);
-                  void transmit(chip);
-                }}
-              >
-                {chip}
-              </button>
-            ))}
+            {messages.length === 0
+              ? promptChips.map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    className="inline-flex min-h-11 max-w-full items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-left text-xs break-words text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                    onClick={() => {
+                      setQuestion(chip);
+                      void transmit(chip);
+                    }}
+                  >
+                    {chip}
+                  </button>
+                ))
+              : null}
           </div>
+          ) : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <div role="group" aria-label="Math symbols" className="flex flex-wrap items-center gap-1">
               {MATH_SYMBOLS.map((entry) => (
@@ -971,7 +976,7 @@ export function MentorClient() {
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="os-kicker text-[var(--muted)]">Topic pins</h2>
             <span className="font-mono text-[10px] text-[var(--muted)]">
-              {topicGroups.unlocked.length + topicGroups.locked.length} topics
+              {`${topicCount} ${topicCount === 1 ? "topic" : "topics"}`}
             </span>
           </div>
           <p className="sr-only">Pin curriculum topic ({KNOWLEDGE_GRAPH.length})</p>
