@@ -9352,4 +9352,74 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
   });
 
+  test("LV 11 Skill Tree mobile height, Universe sealed badges, and zero box-shadow", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+    const overlaps = (
+      a: { x: number; y: number; width: number; height: number },
+      b: { x: number; y: number; width: number; height: number },
+    ) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+    // Mobile Skill Tree: the canvas keeps a usable height instead of collapsing.
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/map?view=tree");
+    await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
+    const scrollBox = await page.getByTestId("skill-tree-scroll").boundingBox();
+    expect(scrollBox).not.toBeNull();
+    expect(scrollBox!.height).toBeGreaterThanOrEqual(300);
+    const tierOne = page.getByRole("button", { name: "Tier 1", exact: true });
+    await expect(tierOne).toBeVisible();
+    const tierOneBox = await tierOne.boundingBox();
+    expect(tierOneBox).not.toBeNull();
+    expect(tierOneBox!.height).toBeGreaterThanOrEqual(40);
+    const placeValue = page.getByRole("button", { name: /Place Value/ });
+    await expect(placeValue).toBeVisible();
+    const placeBox = await placeValue.boundingBox();
+    expect(placeBox).not.toBeNull();
+    expect(placeBox!.y).toBeGreaterThanOrEqual(0);
+    expect(placeBox!.y).toBeLessThan(800);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+
+    // Desktop Universe: sealed Tier VIII and Tier IX badges never overlap,
+    // and the active-node pill clears the Fractions cluster title.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=universe");
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+    const tierEight = page.locator('[data-sealed-tier="8"]');
+    const tierNine = page.locator('[data-sealed-tier="9"]');
+    await expect(tierEight).toBeVisible();
+    await expect(tierNine).toBeVisible();
+    const eightBox = await tierEight.boundingBox();
+    const nineBox = await tierNine.boundingBox();
+    expect(eightBox).not.toBeNull();
+    expect(nineBox).not.toBeNull();
+    expect(overlaps(nineBox!, eightBox!)).toBe(false);
+    // Factors & GCF/LCM is fog-sealed on a fresh vault; peek to reveal its star.
+    await page.getByRole("switch", { name: "Peek Full Syllabus" }).click();
+    await expect(page.locator('button[data-node-id="factors-multiples"]')).toBeVisible();
+    await page.locator('button[data-node-id="factors-multiples"]').click();
+    const badge = page.locator('[data-active-node-badge="factors-multiples"]');
+    await expect(badge).toBeVisible();
+    const badgeBox = await badge.boundingBox();
+    const sectorTwoBox = await page.getByRole("button", { name: /^Sector II / }).boundingBox();
+    expect(badgeBox).not.toBeNull();
+    expect(sectorTwoBox).not.toBeNull();
+    expect(overlaps(badgeBox!, sectorTwoBox!)).toBe(false);
+    await page.keyboard.press("Escape");
+    const shadowed = await page.evaluate(() =>
+      [...document.querySelectorAll("#main *")].filter((el) => {
+        if (el === document.activeElement) return false;
+        const shadow = getComputedStyle(el).boxShadow;
+        return Boolean(shadow && shadow !== "none");
+      }).length,
+    );
+    expect(shadowed).toBe(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
 });
