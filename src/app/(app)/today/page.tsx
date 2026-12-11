@@ -90,8 +90,8 @@ async function ClassicDeskArchive() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <details className="atelier-sheet group">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+    <details className="group border-t border-[var(--hairline)] pt-2">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
           {stats.preview ? <PreviewBadge /> : null}
@@ -104,7 +104,7 @@ async function ClassicDeskArchive() {
         </span>
       </summary>
 
-      <div className="border-t border-[var(--hairline)] px-5 pb-6 pt-4">
+      <div className="border-t border-[var(--hairline)] pb-6 pt-4">
         <div className="mb-2 flex justify-end">
           <ProfileChip />
         </div>
