@@ -235,7 +235,7 @@ function FormulaClauses({ formula, className }: { formula: string; className: st
 
 function FormulaWell({ formula, label }: { formula: string; label: string }) {
   return (
-    <div className="mt-4 min-w-0 overflow-x-auto border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
+    <div className="mt-4 min-w-0 overflow-x-auto border-l-2 border-[var(--accent)] py-2 pl-4">
       <FormulaClauses
         formula={formula}
         className="atelier-serif flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2 text-xl text-[var(--ink)] sm:text-2xl"
@@ -296,6 +296,7 @@ export function MentorClient() {
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [topicQueryText, setTopicQueryText] = useState("");
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     setMessages(readThread());
@@ -425,7 +426,7 @@ export function MentorClient() {
       <div
         role="tablist"
         aria-label="Mentor mode"
-        className="mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--hairline)] pb-2"
+        className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--hairline)] pb-2"
       >
         {MODES.map((mode) => {
           const selected = mentorMode === mode.id;
@@ -446,24 +447,41 @@ export function MentorClient() {
             </button>
           );
         })}
-        <button
-          type="button"
-          className="inline-flex min-h-11 items-center text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] lg:ml-auto"
-          onClick={() => {
-            setMessages([]);
-            setError("");
-          }}
-        >
-          Clear thread
-        </button>
+        <span className="inline-flex flex-wrap items-center gap-x-5 lg:ml-auto">
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => {
+              setMessages([]);
+              setError("");
+            }}
+          >
+            Clear thread
+          </button>
+          <button
+            type="button"
+            aria-expanded={drawerOpen}
+            aria-controls="mentor-formula-drawer"
+            aria-label="Formula Sheet"
+            className={
+              drawerOpen
+                ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                : "inline-flex min-h-11 items-center border-b-2 border-transparent font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            }
+            onClick={() => setDrawerOpen((open) => !open)}
+          >
+            Formula Sheet
+          </button>
+        </span>
       </div>
 
-      <div className="grid min-h-0 flex-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,0.72fr)]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
       <section
-        className="atelier-sheet flex min-h-0 min-w-0 flex-col overflow-hidden p-4 sm:p-5"
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
         aria-label="Research thread"
       >
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-3xl px-1 py-5 sm:px-2">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <p className="os-kicker text-[var(--muted)]">
             Seminar · {focusNode?.shortTitle ?? "Frontier"}
@@ -520,7 +538,7 @@ export function MentorClient() {
             message.role === "user" ? (
               <article
                 key={message.id}
-                className="ml-auto min-w-0 max-w-[78%] border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-3"
+                className="ml-auto min-w-0 max-w-[85%] border-l-2 border-[var(--hairline)] py-1 pl-4"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Operative</p>
                 <p className="mt-2 text-sm break-words text-[var(--ink)]">
@@ -590,9 +608,11 @@ export function MentorClient() {
           ) : null}
           {error ? <p className="text-sm text-[var(--warn)]">{error}</p> : null}
         </div>
+          </div>
         </div>
 
-        <div className="mt-3 shrink-0 space-y-2 border-t border-[var(--hairline)] pt-3">
+        <div className="shrink-0 border-t border-[var(--hairline)] pt-3">
+          <div className="mx-auto w-full max-w-3xl space-y-2 px-1 sm:px-2">
           <p className="os-kicker text-[var(--muted)]">{pinned ? "Pinned topic" : "Ask the seminar"}</p>
           <div className="flex flex-wrap items-center gap-2">
             {pinned ? (
@@ -649,11 +669,28 @@ export function MentorClient() {
               Send<span aria-hidden="true"> →</span>
             </button>
           </form>
+          </div>
         </div>
       </section>
 
-      <aside className="atelier-sheet flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden p-4" aria-label="Tactical context">
-        <section className="flex min-h-0 flex-1 flex-col space-y-3 border-b border-[var(--hairline)] pb-4" aria-label="Pin curriculum topic">
+      {drawerOpen ? (
+      <aside
+        id="mentor-formula-drawer"
+        className="flex min-h-0 w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-[var(--hairline)] bg-[var(--surface)] p-4 lg:h-auto lg:w-[320px] lg:border-l lg:border-t-0"
+        aria-label="Pinned formula sheet"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="os-kicker text-[var(--muted)]">Formula sheet</p>
+          <button
+            type="button"
+            aria-label="Close formula sheet"
+            className="inline-flex h-11 w-11 items-center justify-center text-lg text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => setDrawerOpen(false)}
+          >
+            ×
+          </button>
+        </div>
+        <section className="space-y-3 border-b border-[var(--hairline)] pb-4" aria-label="Pin curriculum topic">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="os-kicker text-[var(--muted)]">Topic pins</h2>
             <span className="font-mono text-[10px] text-[var(--muted)]">{KNOWLEDGE_GRAPH.length} topics</span>
@@ -667,7 +704,7 @@ export function MentorClient() {
             aria-label="Pin a concept"
             className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
           />
-          <ul className="min-h-0 flex-1 divide-y divide-[var(--hairline)] overflow-y-auto">
+          <ul className="divide-y divide-[var(--hairline)]">
             {filteredTopics.length === 0 ? (
               <li className="px-3 py-2 text-sm text-[var(--muted)]">No concept matches.</li>
             ) : (
@@ -714,14 +751,14 @@ export function MentorClient() {
           </ul>
         </section>
 
-        <section className="max-h-[42%] shrink-0 space-y-3 overflow-y-auto" aria-label="Pinned formulas">
+        <section className="space-y-3" aria-label="Pinned formulas">
           <h2 className="os-kicker text-[var(--muted)]">Pinned formula</h2>
           {references.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="divide-y divide-[var(--hairline)]">
               {references.map((card) => (
-                <li key={card.id} className="min-w-0 overflow-x-auto border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
+                <li key={card.id} className="min-w-0 overflow-x-auto border-l-2 border-[var(--accent)] py-3 pl-3">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
                   <FormulaClauses
                     formula={card.formula}
@@ -733,6 +770,7 @@ export function MentorClient() {
           )}
         </section>
       </aside>
+      ) : null}
       </div>
     </div>
   );

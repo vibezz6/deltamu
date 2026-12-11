@@ -51,78 +51,91 @@ export function CharacterClient() {
   const profile = computeOperativeProfile(state, now);
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="atelier-sheet min-w-0 space-y-5 p-5 sm:p-6">
-          <div className="flex min-w-0 items-start gap-4">
-            <OperativeCrest />
-            <div className="min-w-0">
-              <p className="os-kicker text-[var(--muted)]">
-                OPERATIVE // LVL <span className="tabular">{profile.level}</span>
-              </p>
-              <h1 className="atelier-serif mt-1 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">
-                {profile.rankTitle}
-              </h1>
-              <p className="mt-2 inline-flex items-center gap-2 border border-[var(--hairline)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-                <span className="h-1.5 w-1.5 bg-[var(--cyan)]" aria-hidden />
-                {telemetry}
-              </p>
-            </div>
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4 border-b border-[var(--hairline)] pb-5">
+        <div className="flex min-w-0 items-start gap-4">
+          <OperativeCrest />
+          <div className="min-w-0">
+            <p className="os-kicker text-[var(--muted)]">
+              OPERATIVE // LVL <span className="tabular">{profile.level}</span>
+            </p>
+            <h1 className="atelier-serif mt-1 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">
+              {profile.rankTitle}
+            </h1>
+            <p className="mt-2 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+              <span className="h-1.5 w-1.5 bg-[var(--cyan)]" aria-hidden />
+              {telemetry}
+            </p>
           </div>
-
-          <div>
-            <div className="mb-2 flex items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
-              <span>Experience</span>
-              <span className="tabular text-[var(--ink)]">
-                {profile.xpIntoLevel} / {profile.xpForNextLevel} XP
-              </span>
-            </div>
-            <SegmentedBar pct={profile.levelProgressPct} label="Experience toward next level" />
-          </div>
-
-          <AttributeRadar attributes={profile.attributes} />
-
-          <section aria-label="Mastery badges">
-            <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
-              {profile.badges.map((badge) => (
-                <li key={badge.id} className="min-w-0">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-                    {badge.earned ? "Earned" : "Locked"}
-                  </p>
-                  <p className="truncate text-sm text-[var(--ink)]">{badge.label}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
 
-        <div className="atelier-sheet min-w-0 space-y-6 p-5 sm:p-6">
-          <section aria-label="Mathematical attributes">
-            <h2 className="os-kicker text-[var(--muted)]">Attributes</h2>
-            <ul className="mt-3 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-              {profile.attributes.map((attribute) => (
-                <li key={attribute.id} className="py-2" title={ATTRIBUTE_NOTES[attribute.id]}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm text-[var(--ink)]">{attribute.label}</p>
-                    <p className="tabular font-mono text-sm text-[var(--ink)]">{attribute.value}</p>
-                  </div>
-                  <div className="mt-1.5 h-1 w-full bg-[var(--hairline)]" aria-hidden>
-                    <div
-                      className="h-full bg-[var(--accent)]"
-                      style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+        <div className="w-full min-w-0 sm:w-72 lg:w-80">
+          <div className="mb-2 flex items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            <span>Experience</span>
+            <span className="tabular text-[var(--ink)]">
+              {profile.xpIntoLevel} / {profile.xpForNextLevel} XP
+            </span>
+          </div>
+          <SegmentedBar pct={profile.levelProgressPct} label="Experience toward next level" />
+        </div>
+      </div>
 
+      <div className="grid min-w-0 items-start gap-6 py-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-0">
+        <div className="min-w-0 lg:pr-7">
+          <AttributeRadar attributes={profile.attributes} />
+        </div>
+
+        <section aria-label="Mathematical attributes" className="min-w-0 lg:border-l lg:border-[var(--hairline)] lg:pl-7">
+          <h2 className="os-kicker text-[var(--muted)]">Attributes</h2>
+          <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            {profile.attributes.map((attribute) => (
+              <li key={attribute.id} className="py-2.5" title={ATTRIBUTE_NOTES[attribute.id]}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm text-[var(--ink)]">{attribute.label}</p>
+                  <p className="tabular font-mono text-sm text-[var(--ink)]">{attribute.value}</p>
+                </div>
+                <div className="mt-1.5 h-px w-full bg-[var(--hairline)]" aria-hidden>
+                  <div
+                    className="h-px bg-[var(--accent)]"
+                    style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      <div className="grid min-w-0 items-start gap-6 border-t border-[var(--hairline)] pt-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-0">
+        <section aria-label="Mastery badges" className="min-w-0 lg:pr-7">
+          <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
+          <ul className="mt-3 grid grid-cols-2 gap-x-5">
+            {profile.badges.map((badge) => (
+              <li
+                key={badge.id}
+                className="flex min-w-0 items-baseline justify-between gap-3 border-b border-[var(--hairline)] py-2"
+              >
+                <span className="truncate text-sm text-[var(--ink)]">{badge.label}</span>
+                <span
+                  className={
+                    badge.earned
+                      ? "shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]"
+                      : "shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]"
+                  }
+                >
+                  {badge.earned ? "Earned" : "Locked"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="min-w-0 lg:border-l lg:border-[var(--hairline)] lg:pl-7">
           <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} embedded />
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap gap-2">
         <Link href="/diagnostic" className={ACTION}>
           Calibrate via Diagnostic
         </Link>
@@ -163,7 +176,7 @@ function AttributeRadar({ attributes }: { attributes: OperativeAttribute[] }) {
   return (
     <svg
       viewBox="0 0 360 330"
-      className="h-auto w-full max-w-[360px] overflow-hidden"
+      className="mx-auto h-auto w-full max-w-[320px] overflow-hidden"
       role="img"
       aria-label="Attribute radar"
     >

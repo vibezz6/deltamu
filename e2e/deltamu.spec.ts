@@ -1024,6 +1024,7 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByRole("tab", { name: mode, exact: true })).toHaveAttribute("aria-selected", "true");
     }
 
+    await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
     await page.getByRole("searchbox", { name: "Pin a concept" }).fill("quadratic formula");
     await page.getByRole("button", { name: "PIN Quadratic Formula", exact: true }).click();
     await expect(page.getByText("Pinned: Quadratic Formula & Discriminant")).toBeVisible();
@@ -1061,6 +1062,7 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/mentor");
     await expect(page.getByRole("tab", { name: "Socratic Hint", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
     await expect(page.getByRole("region", { name: "Pin curriculum topic" })).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     await expect(page.locator(".katex-error")).toHaveCount(0);

@@ -200,15 +200,15 @@ export function ScoreboardCard({
           <div
             role="group"
             aria-label="Scoreboard timeframe"
-            className="inline-flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs"
+            className="inline-flex border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs"
           >
             <button
               type="button"
               onClick={() => setRange("week")}
               className={
                 range === "week"
-                  ? "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                  : "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-10 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-10 items-center border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               }
             >
               This Week
@@ -218,8 +218,8 @@ export function ScoreboardCard({
               onClick={() => setRange("all")}
               className={
                 range === "all"
-                  ? "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                  : "inline-flex min-h-10 items-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+                  ? "inline-flex min-h-10 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-10 items-center border border-transparent px-3 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
               }
             >
               All Time
@@ -261,15 +261,15 @@ export function ScoreboardCard({
               return (
                 <li
                   key={entry.entryKey}
-                  className="py-3"
+                  className="py-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span
                         className={
                           isLeader
-                            ? "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--accent)]/40 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-mono text-[11px] font-semibold text-[var(--accent)]"
-                            : "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] text-[var(--muted)]"
+                            ? "inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--accent)]/40 bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-mono text-[11px] font-semibold text-[var(--accent)]"
+                            : "inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] font-mono text-[11px] text-[var(--muted)]"
                         }
                       >
                         #{rank}
@@ -281,7 +281,7 @@ export function ScoreboardCard({
                             {entry.displayName}
                           </span>
                           {entry.isCurrentUser ? (
-                            <span className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                            <span className="border border-[var(--hairline)] bg-[var(--surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--muted)]">
                               you
                             </span>
                           ) : null}
@@ -298,12 +298,12 @@ export function ScoreboardCard({
                     </span>
                   </div>
 
-                  <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                  <div className="mt-2.5 h-px w-full overflow-hidden bg-[var(--hairline)]">
                     <div
                       className={
                         isLeader
-                          ? "h-full rounded-full bg-[var(--accent)] transition-all"
-                          : "h-full rounded-full bg-[var(--muted)]/45 transition-all"
+                          ? "h-full bg-[var(--accent)] transition-all"
+                          : "h-full bg-[var(--muted)]/45 transition-all"
                       }
                       style={{ width: `${barPct}%` }}
                     />
