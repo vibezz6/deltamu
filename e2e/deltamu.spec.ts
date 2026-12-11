@@ -3426,8 +3426,8 @@ test.describe("DeltaMu core UI", () => {
 
       await openPath("/review");
       await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Review Next" })).toHaveCount(1);
-      await expect(page.getByRole("link", { name: "Review Next" })).toHaveAttribute(
+      await expect(page.getByRole("link", { name: "Review Next" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Launch Flight →" })).toHaveAttribute(
         "href",
         "/session/integers-negatives?mode=review",
       );
@@ -6828,7 +6828,7 @@ test.describe("DeltaMu core UI", () => {
 
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/review");
-    const reviewCta = await page.getByRole("link", { name: "Start Interleaved Review" }).boundingBox();
+    const reviewCta = await page.getByRole("link", { name: "Launch Flight →" }).boundingBox();
     const slipsLink = await page.getByRole("link", { name: "Repair slips" }).boundingBox();
     const todayLink = await page.getByRole("link", { name: /Today.s Feed/ }).boundingBox();
     expect(reviewCta?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -8473,6 +8473,131 @@ test.describe("DeltaMu core UI", () => {
     await expect(freshReadout).toContainText("Below 70% floor");
     await expect(page.getByTestId("forecast-summary")).toHaveText("+7d · 0 crossing 70% floor (+0 newly due)");
     await assertQuiet();
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 10 review horizon renders true circles, hairline scrubber, and one launch CTA", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    const now = Date.now();
+    const day = 86_400_000;
+    const mastered = (nodeId: string, stabilityDays: number, elapsedDays: number, dueAt: number) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now - elapsedDays * day,
+      dueAt,
+      avgResponseMs: 4000,
+      updatedAt: now,
+      everMastered: true,
+    });
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": mastered("place-value", 12, 2, now - 60_000),
+        "multi-digit-ops": mastered("multi-digit-ops", 20, 1, now + 5 * day),
+      },
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    for (const theme of ["dark", "light"] as const) {
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+        await page.addInitScript((mode) => {
+          localStorage.setItem("theme", mode);
+        }, theme);
+        await page.goto("/review");
+        await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
+
+        const curve = page.getByRole("img", { name: "FIRe retention and decay horizon" });
+        await expect(curve).toBeVisible();
+        expect(await curve.getAttribute("preserveAspectRatio")).not.toBe("none");
+        const circleShape = await curve.evaluate((svg) => {
+          const circles = [...svg.querySelectorAll("circle")];
+          const rects = circles.map((c) => c.getBoundingClientRect());
+          const maxSkew = rects.reduce((max, r) => Math.max(max, Math.abs(r.width - r.height)), 0);
+          return { count: circles.length, maxSkew };
+        });
+        expect(circleShape.count).toBeGreaterThan(0);
+        expect(circleShape.maxSkew).toBeLessThanOrEqual(1.5);
+
+        await expect(page.getByRole("link", { name: "Start Interleaved Review" })).toHaveCount(0);
+        await expect(page.getByRole("link", { name: "Review Next" })).toHaveCount(0);
+        const launch = page.getByRole("link", { name: "Launch Flight →" });
+        await expect(launch).toBeVisible();
+        expect((await launch.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+        const summary = page.getByTestId("forecast-summary");
+        await expect(summary).toHaveText("Today · 1 due");
+        const slider = page.getByLabel("Forecast horizon days");
+        await expect(slider).toBeVisible();
+        await slider.fill("7");
+        await expect(summary).toHaveText("+7d · 2 crossing 70% floor (+1 newly due)");
+        await page.getByRole("button", { name: "+14d", exact: true }).click();
+        await expect(summary).toHaveText("+14d · 2 crossing 70% floor (+1 newly due)");
+        await page.getByRole("button", { name: "+3d", exact: true }).click();
+        await expect(summary).toContainText("+3d ·");
+        await page.getByRole("button", { name: "Today", exact: true }).click();
+        await expect(summary).toHaveText("Today · 1 due");
+        await assertQuiet();
+      }
+    }
+
+    // Fresh state: baseline readout, no duplicate CTA, still true circles.
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    });
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/review");
+      await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Retention readout" })).toContainText("0/63 charted");
+      await expect(page.getByRole("link", { name: "Start Interleaved Review" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Launch Flight →" })).toHaveAttribute("href", "/session/quiz");
+      const freshCurve = page.getByRole("img", { name: "FIRe retention and decay horizon" });
+      expect(await freshCurve.getAttribute("preserveAspectRatio")).not.toBe("none");
+      await assertQuiet();
+    }
 
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
