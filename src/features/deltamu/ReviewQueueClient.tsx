@@ -41,6 +41,7 @@ export function ReviewQueueClient() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [forecastDays, setForecastDays] = useState(0);
   const [selectedPreset, setSelectedPreset] = useState<FlightPresetId | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const now = ready ? Date.now() : 0;
   if (!ready) return null;
 
@@ -94,25 +95,24 @@ export function ReviewQueueClient() {
     { label: "NEXT DECAY", value: nextDecay, tone: "text-[var(--ink)]" },
   ] as const;
 
-  const flightHref = due.length >= 2 ? "/session/review" : due[0] ? `/session/${due[0].node.id}?mode=review` : null;
-  const flightName = due.length >= 2 ? "Start Interleaved Review" : due.length === 1 ? "Review Next" : null;
-
   const defaultPreset: FlightPresetId = due.length > 0 ? "due" : slips.length > 0 ? "slips" : "mixed";
   const activePreset: FlightPresetId = selectedPreset ?? defaultPreset;
-  const presets: Array<{ id: FlightPresetId; name: string; description: string; href: string }> = [
+  const presets: Array<{ id: FlightPresetId; name: string; description: string; badge: string; href: string }> = [
     {
       id: "due",
       name: "Due Decay Sweep",
       description: "Decaying topics first",
+      badge: `${due.length} due`,
       href: due.length >= 2 ? "/session/review" : due[0] ? `/session/${due[0].node.id}?mode=review` : "/session/quiz",
     },
     {
       id: "slips",
       name: "Slip Repair",
       description: "Open mistake slips",
+      badge: `${slips.length} ${slips.length === 1 ? "slip" : "slips"}`,
       href: slips.length > 0 ? "/session/slips" : "/session/quiz",
     },
-    { id: "mixed", name: "Mixed Mastery Check", description: "Adaptive interleaved flight", href: "/session/quiz" },
+    { id: "mixed", name: "Mixed Mastery Check", description: "Adaptive interleaved flight", badge: "5 Qs", href: "/session/quiz" },
   ];
   const activePresetInfo = presets.find((preset) => preset.id === activePreset) ?? presets[2]!;
   const manifest =
@@ -178,7 +178,9 @@ export function ReviewQueueClient() {
       dueNow: false,
       repair: false,
     }));
-  const allMissionRows = [...missionRows, ...forecastRows].slice(0, 5);
+  const allMissionRows = [...missionRows, ...forecastRows].slice(0, 6);
+  const highlightedId =
+    (hoveredId && points.some((point) => point.id === hoveredId) ? hoveredId : null) ?? activeId;
   const showMissions = due.length > 0 || forecastRows.length > 0;
 
   const checklist = [
@@ -188,7 +190,7 @@ export function ReviewQueueClient() {
   ];
 
   return (
-    <div className="flex min-h-0 w-full min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
+    <div className="w-full min-w-0 space-y-6 pb-10">
       <section aria-label="FIRe retention horizon" className="min-w-0 shrink-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -203,16 +205,13 @@ export function ReviewQueueClient() {
         <div
           role="region"
           aria-label="Mission telemetry"
-          className="mt-3 grid grid-cols-2 border-y border-[var(--hairline)] sm:grid-cols-3 lg:grid-cols-5"
+          className="mt-3 grid grid-cols-2 gap-px border border-[var(--hairline)] sm:grid-cols-3 lg:grid-cols-5"
+          style={{ backgroundColor: "var(--hairline)" }}
         >
           {ribbon.map((item, index) => (
             <div
               key={item.label}
-              className={
-                index === 0
-                  ? "min-w-0 px-3 py-2 first:pl-0"
-                  : "min-w-0 border-l border-[var(--hairline)] px-3 py-2"
-              }
+              className={`min-w-0 bg-[var(--bg)] px-3 py-2 ${index === 4 ? "col-span-2 sm:col-span-1" : ""}`}
             >
               <p className="truncate font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">{item.label}</p>
               <p className={`tabular mt-0.5 truncate font-mono text-base ${item.tone}`}>{item.value}</p>
@@ -231,6 +230,7 @@ export function ReviewQueueClient() {
             onSelect={setSelectedId}
             forecastDays={forecastDays}
             onForecastDaysChange={setForecastDays}
+            onHoverChange={setHoveredId}
           />
         </div>
       </section>
@@ -243,41 +243,15 @@ export function ReviewQueueClient() {
               <h1 id="deltamu-review-heading" className="atelier-serif mt-1 min-w-0 text-2xl tracking-tight text-[var(--ink)]">
                 {`${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`}
               </h1>
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <p className="tabular font-mono text-sm text-[var(--muted)]">
-                  Due now · {formatQueueMinutes(summary.sittingMinutes)}
-                </p>
-                {summary.openSlipCount > 0 ? (
-                  <Link
-                    href="/session/slips"
-                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
-                  >
-                    Repair slips
-                  </Link>
-                ) : null}
-                <Link
-                  href="/today"
-                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--ink)] underline underline-offset-4"
-                >
-                  Today&rsquo;s Feed
-                </Link>
-              </div>
+              <p className="tabular font-mono text-sm text-[var(--muted)]">
+                Due now · {formatQueueMinutes(summary.sittingMinutes)}
+              </p>
             </div>
           ) : (
             <>
               <h1 id="deltamu-review-heading" className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)]">
                 Memory Queue Caught Up
               </h1>
-              {summary.openSlipCount > 0 ? (
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/session/slips"
-                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
-                  >
-                    Repair slips
-                  </Link>
-                </div>
-              ) : null}
               <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
                 Fresh horizon · no reviews are decaying. No mastered math concepts are decaying yet.
               </p>
@@ -285,10 +259,10 @@ export function ReviewQueueClient() {
           )}
         </div>
 
-        <div className="mt-3 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-          <section aria-label="Flight builder" className="min-w-0">
+        <div className="mt-4 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          <section aria-label="Flight builder" className="min-w-0 lg:col-span-5">
             <h2 className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">FLIGHT CONTROL</h2>
-            <div role="radiogroup" aria-label="Flight presets" className="mt-2 grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-3">
+            <div role="radiogroup" aria-label="Flight presets" className="mt-2 flex min-w-0 flex-col gap-1.5">
               {presets.map((preset) => {
                 const active = preset.id === activePreset;
                 return (
@@ -305,7 +279,10 @@ export function ReviewQueueClient() {
                       color: active ? "var(--ink)" : "var(--muted)",
                     }}
                   >
-                    <span className="block break-words text-sm font-medium">{preset.name}</span>
+                    <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="break-words text-sm font-medium">{preset.name}</span>
+                      <span className="tabular shrink-0 font-mono text-[11px]">{preset.badge}</span>
+                    </span>
                     <span className="mt-0.5 block break-words text-[11px]">{preset.description}</span>
                   </button>
                 );
@@ -322,36 +299,47 @@ export function ReviewQueueClient() {
               <span>+{manifest.xp} XP</span>
               <span className="min-w-0 break-words text-[var(--ink)]">{manifest.recovery}</span>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link
-                href={activePresetInfo.href}
-                className="inline-flex min-h-11 items-center justify-center px-5 text-sm font-semibold text-[var(--accent-fg)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                Launch Flight →
-              </Link>
-              {flightHref && flightName ? (
+            <Link
+              href={activePresetInfo.href}
+              className="mt-2 inline-flex min-h-11 w-full items-center justify-center px-5 text-sm font-semibold text-[var(--accent-fg)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Launch Flight →
+            </Link>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {summary.openSlipCount > 0 ? (
                 <Link
-                  href={flightHref}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline underline-offset-4"
+                  href="/session/slips"
+                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
                 >
-                  {flightName}
+                  Repair slips
                 </Link>
               ) : null}
+              <Link
+                href="/today"
+                className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--ink)] underline underline-offset-4"
+              >
+                Today&rsquo;s Feed
+              </Link>
             </div>
           </section>
 
           {showMissions ? (
-            <section aria-label="Mission queue" className="min-w-0">
+            <section aria-label="Mission queue" className="min-w-0 lg:col-span-7">
               <h2 className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">MISSION QUEUE</h2>
-              <ul className="mt-2 min-w-0 divide-y divide-[var(--hairline)] lg:max-h-[198px] lg:overflow-y-auto lg:pr-1">
+              <ul className="mt-2 min-w-0 divide-y divide-[var(--hairline)]">
                 {allMissionRows.map((row) => {
                   const pct = Math.round(row.projectedR * 100);
+                  const highlighted = row.id === highlightedId;
                   return (
-                    <li key={row.id} className="min-w-0">
+                    <li
+                      key={row.id}
+                      className="min-w-0 px-2"
+                      style={highlighted ? { backgroundColor: "var(--surface-2)" } : undefined}
+                    >
                       <Link
                         href={`/session/${row.id}?mode=review`}
-                        className="flex min-h-11 min-w-0 items-start justify-between gap-3 py-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                        className="flex min-h-11 min-w-0 items-start justify-between gap-3 py-3 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -401,7 +389,7 @@ export function ReviewQueueClient() {
               </ul>
             </section>
           ) : (
-            <section aria-label="Day-1 flight checklist" className="min-w-0">
+            <section role="region" aria-label="Day-1 flight checklist" className="min-w-0 lg:col-span-7">
               <h2 className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">DAY-1 FLIGHT CHECKLIST</h2>
               <ul className="mt-2 min-w-0 divide-y divide-[var(--hairline)]">
                 {checklist.map((item) => (
@@ -426,7 +414,7 @@ export function ReviewQueueClient() {
         </div>
 
         {summary.upcomingReviews.length > 0 ? (
-          <div className="mt-3 min-w-0 border-t border-[var(--hairline)] pt-2.5">
+          <div className="mt-6 min-w-0 border-t border-[var(--hairline)] pt-4">
             <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming</h2>
             <ul className="mt-1.5 flex min-w-0 flex-wrap gap-x-6 gap-y-1">
               {summary.upcomingReviews.map((item) => (
@@ -442,7 +430,7 @@ export function ReviewQueueClient() {
           </div>
         ) : null}
 
-        <div className="mt-2.5 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--hairline)] pt-2.5 font-mono text-[11px] text-[var(--muted)]">
+        <div className="mt-6 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--hairline)] pt-4 font-mono text-[11px] text-[var(--muted)]">
           <p className="min-w-0 break-words">
             <span className="tracking-[0.14em]">LAST FLIGHT TELEMETRY</span>
             <span className="tabular text-[var(--ink)]"> · {flightLine}</span>

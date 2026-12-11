@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 export interface RetentionPoint {
@@ -16,33 +16,16 @@ export interface RetentionPoint {
   href: string;
 }
 
-const VB_W = 1100;
-const VB_H = 250;
-const PAD_L = 56;
-const PAD_R = 32;
-const AXIS_T = 20;
-const AXIS_B = 208;
 const FORECAST_PRESETS = [0, 3, 7, 14] as const;
+const SCRUB_TICKS = [0, 3, 7, 14] as const;
+const X_TICKS = [0, 1, 3, 7, 14, 30] as const;
+const PAD_L = 52;
+const PAD_R = 24;
+const AXIS_T = 18;
+const LOG_SPAN = Math.log1p(30);
 
-function xOf(days: number): number {
-  const t = Math.min(30, Math.max(0, days));
-  return PAD_L + (t / 30) * (VB_W - PAD_L - PAD_R);
-}
-
-function yOf(retrievability: number): number {
-  const r = Math.min(1, Math.max(0, retrievability));
-  return AXIS_T + (1 - r) * (AXIS_B - AXIS_T);
-}
-
-function curvePath(stabilityDays: number): string {
-  const stability = Math.max(1, stabilityDays);
-  let path = "";
-  for (let day = 0; day <= 30; day += 1) {
-    const x = xOf(day).toFixed(1);
-    const y = yOf(Math.exp(-day / stability)).toFixed(1);
-    path += `${day === 0 ? "M" : "L"}${x} ${y} `;
-  }
-  return path.trim();
+function heightForWidth(width: number): number {
+  return width >= 640 ? 220 : 190;
 }
 
 /** Projected retrievability after scrubbing the forecast forward. */
@@ -68,8 +51,12 @@ function daysUntilFloor(elapsedDays: number, stabilityDays: number): number {
   return -Math.max(1, stabilityDays) * Math.log(0.7) - elapsedDays;
 }
 
+const MONO = "var(--font-jetbrains-mono), ui-monospace, monospace";
+
 /**
  * Ebbinghaus / FIRe curve R(t) = e^(-t/S) from 0d to 30d.
+ * True 1:1 pixel coordinates measured from the container (no stretched SVG),
+ * with a log-like x-axis so 0d-4d concepts spread across the plot.
  * No static concept labels on the curve: hoverable dots plus a docked
  * readout beneath the SVG carry every concept name. CSS variables only.
  */
@@ -83,6 +70,7 @@ export function FireHorizon({
   compact = false,
   forecastDays: forecastDaysProp,
   onForecastDaysChange,
+  onHoverChange,
 }: {
   points: RetentionPoint[];
   modelStability: number;
@@ -90,10 +78,11 @@ export function FireHorizon({
   totalNodes: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** Short frame so the memory lab fits in one desktop viewport. */
+  /** Kept for caller compatibility; the chart now uses true 1:1 sizing. */
   compact?: boolean;
   forecastDays?: number;
   onForecastDaysChange?: (days: number) => void;
+  onHoverChange?: (id: string | null) => void;
 }) {
   const [internalForecastDays, setInternalForecastDays] = useState(0);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -103,10 +92,51 @@ export function FireHorizon({
     if (forecastDaysProp === undefined) setInternalForecastDays(clamped);
     onForecastDaysChange?.(clamped);
   };
+  const setHovered = (id: string | null) => {
+    setHoveredId(id);
+    onHoverChange?.(id);
+  };
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(960);
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      if (width > 0) setContainerWidth(Math.round(width));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const width = Math.max(280, containerWidth);
+  const height = heightForWidth(width);
+  const axisB = height - 30;
+  const plotW = width - PAD_L - PAD_R;
+
+  const xOf = (days: number): number => {
+    const t = Math.min(30, Math.max(0, days));
+    return PAD_L + (Math.log1p(t) / LOG_SPAN) * plotW;
+  };
+  const yOf = (retrievability: number): number => {
+    const r = Math.min(1, Math.max(0, retrievability));
+    return AXIS_T + (1 - r) * (axisB - AXIS_T);
+  };
+  const curvePath = (stabilityDays: number): string => {
+    const stability = Math.max(1, stabilityDays);
+    let path = "";
+    for (let i = 0; i <= 60; i += 1) {
+      const day = Math.expm1((i / 60) * LOG_SPAN);
+      const x = xOf(day).toFixed(1);
+      const y = yOf(Math.exp(-day / stability)).toFixed(1);
+      path += `${i === 0 ? "M" : "L"}${x} ${y} `;
+    }
+    return path.trim();
+  };
 
   const floorY = yOf(0.7);
-  const ticks = [0, 10, 20, 30];
-  const levels = [1, 0.7, 0.5, 0];
+  const levels = [1, 0.5, 0];
 
   const placed = points.map((point) => {
     const projectedElapsed = point.elapsedDays + forecastDays;
@@ -128,10 +158,10 @@ export function FireHorizon({
       const candidate = { x: placed[i]!.x + ox, y: placed[i]!.y + oy };
       const clashes = placed
         .slice(0, i)
-        .some((other) => Math.hypot(candidate.x - other.x, candidate.y - other.y) < 22);
+        .some((other) => Math.hypot(candidate.x - other.x, candidate.y - other.y) < 16);
       if (!clashes) {
-        placed[i]!.x = Math.min(VB_W - PAD_R - 6, Math.max(PAD_L + 4, candidate.x));
-        placed[i]!.y = Math.min(AXIS_B - 6, Math.max(AXIS_T + 4, candidate.y));
+        placed[i]!.x = Math.min(width - PAD_R - 6, Math.max(PAD_L + 4, candidate.x));
+        placed[i]!.y = Math.min(axisB - 6, Math.max(AXIS_T + 4, candidate.y));
         break;
       }
     }
@@ -162,13 +192,14 @@ export function FireHorizon({
   const freshFloorDays = daysUntilFloor(forecastDays, modelStability);
   const freshMarkerX = xOf(forecastDays);
   const freshMarkerY = yOf(freshR);
+  const thumbPct = (forecastDays / 14) * 100;
 
   return (
-    <div className={compact ? "flex min-h-0 min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-3"}>
+    <div className={compact ? "flex min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-3"}>
       <div
         role="region"
         aria-label="Forecast horizon"
-        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"
+        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
       >
         <label htmlFor="forecast-horizon-range" className="font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
           FORECAST HORIZON
@@ -191,18 +222,38 @@ export function FireHorizon({
             </button>
           ))}
         </div>
-        <input
-          id="forecast-horizon-range"
-          type="range"
-          min={0}
-          max={14}
-          step={1}
-          value={forecastDays}
-          aria-label="Forecast horizon days"
-          onChange={(event) => setForecastDays(Number(event.target.value))}
-          className="h-8 min-w-[140px] flex-1 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          style={{ accentColor: "var(--accent)" }}
-        />
+        <div className="relative h-9 min-w-[140px] flex-1" data-testid="forecast-scrubber">
+          <input
+            id="forecast-horizon-range"
+            type="range"
+            min={0}
+            max={14}
+            step={1}
+            value={forecastDays}
+            aria-label="Forecast horizon days"
+            onChange={(event) => setForecastDays(Number(event.target.value))}
+            className="peer absolute inset-0 h-9 w-full cursor-pointer opacity-0 outline-none"
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2" style={{ backgroundColor: "var(--hairline)" }} />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 top-1/2 h-[2px] -translate-y-1/2"
+            style={{ width: `${thumbPct}%`, backgroundColor: "var(--accent)" }}
+          />
+          {SCRUB_TICKS.map((day) => (
+            <span
+              key={day}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${(day / 14) * 100}%`, backgroundColor: "var(--muted)" }}
+            />
+          ))}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 h-[14px] w-[10px] -translate-x-1/2 -translate-y-1/2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent)]"
+            style={{ left: `${thumbPct}%`, backgroundColor: "var(--accent)", border: "1px solid var(--hairline)" }}
+          />
+        </div>
         <p
           data-testid="forecast-summary"
           className="tabular shrink-0 border border-[var(--hairline)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ink)]"
@@ -211,33 +262,29 @@ export function FireHorizon({
         </p>
       </div>
 
-      <div
-        className={compact ? "relative h-[136px] min-w-0 lg:h-[154px]" : "relative min-w-0"}
-        style={compact ? undefined : { aspectRatio: `${VB_W} / ${VB_H}` }}
-      >
+      <div ref={containerRef} className="relative w-full min-w-0" style={{ height }}>
         <svg
           role="img"
           aria-label="FIRe retention and decay horizon"
-          viewBox={`0 0 ${VB_W} ${VB_H}`}
-          preserveAspectRatio={compact ? "none" : undefined}
-          className="absolute inset-0 h-full w-full"
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+          height={height}
+          className="block"
         >
-          {levels.map((level) =>
-            level === 0.7 ? null : (
-              <line
-                key={level}
-                x1={PAD_L}
-                x2={VB_W - PAD_R}
-                y1={yOf(level)}
-                y2={yOf(level)}
-                stroke="var(--hairline)"
-                strokeWidth="1"
-              />
-            ),
-          )}
+          {levels.map((level) => (
+            <line
+              key={level}
+              x1={PAD_L}
+              x2={width - PAD_R}
+              y1={yOf(level)}
+              y2={yOf(level)}
+              stroke="var(--hairline)"
+              strokeWidth="1"
+            />
+          ))}
           <line
             x1={PAD_L}
-            x2={VB_W - PAD_R}
+            x2={width - PAD_R}
             y1={floorY}
             y2={floorY}
             stroke="var(--muted)"
@@ -245,44 +292,57 @@ export function FireHorizon({
             strokeDasharray="4 4"
           />
           <text
-            x={VB_W - PAD_R}
+            x={width - PAD_R}
             y={floorY - 8}
             textAnchor="end"
             fill="var(--muted)"
-            fontSize="11"
-            fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
+            fontSize="10"
+            fontFamily={MONO}
           >
             70% FLOOR
           </text>
-          <text x={PAD_L - 8} y={yOf(1) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(1) + 4} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily={MONO}>
             100%
           </text>
-          <text x={PAD_L - 8} y={yOf(0.7) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(0.7) + 4} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily={MONO}>
             70%
           </text>
-          <text x={PAD_L - 8} y={yOf(0.5) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(0.5) + 4} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily={MONO}>
             50%
           </text>
-          <text x={PAD_L - 8} y={yOf(0) + 4} textAnchor="end" fill="var(--muted)" fontSize="11" fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace">
+          <text x={PAD_L - 8} y={yOf(0) + 4} textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily={MONO}>
             0%
           </text>
-          {ticks.map((day) => (
-            <text
-              key={`label-${day}`}
-              x={xOf(day)}
-              y={AXIS_B + 22}
-              textAnchor="middle"
-              fill="var(--muted)"
-              fontSize="11"
-              fontFamily="var(--font-jetbrains-mono), ui-monospace, monospace"
-            >
-              {day}d
-            </text>
+          {X_TICKS.map((day) => (
+            <g key={`tick-${day}`}>
+              <line x1={xOf(day)} x2={xOf(day)} y1={AXIS_T} y2={axisB} stroke="var(--hairline)" strokeWidth="1" />
+              <text
+                x={xOf(day)}
+                y={axisB + 18}
+                textAnchor="middle"
+                fill="var(--muted)"
+                fontSize="10"
+                fontFamily={MONO}
+              >
+                {day}d
+              </text>
+            </g>
           ))}
+          {forecastDays > 0 ? (
+            <line
+              x1={xOf(forecastDays)}
+              x2={xOf(forecastDays)}
+              y1={AXIS_T}
+              y2={axisB}
+              stroke="var(--accent)"
+              strokeWidth="1"
+              strokeDasharray="3 3"
+            />
+          ) : null}
           <path d={curvePath(modelStability)} fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
           {effective ? (
             <g aria-hidden="true">
-              <line x1={effective.x} x2={effective.x} y1={effective.y} y2={AXIS_B} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
+              <line x1={effective.x} x2={effective.x} y1={effective.y} y2={axisB} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
               <line x1={PAD_L} x2={effective.x} y1={effective.y} y2={effective.y} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
               <circle cx={effective.x} cy={effective.y} r="11" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
               <circle cx={effective.x} cy={effective.y} r="17" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="2 3" />
@@ -290,7 +350,7 @@ export function FireHorizon({
           ) : null}
           {fresh ? (
             <g aria-hidden="true">
-              <line x1={freshMarkerX} x2={freshMarkerX} y1={freshMarkerY} y2={AXIS_B} stroke="var(--accent)" strokeWidth="1" strokeDasharray="3 3" />
+              <line x1={freshMarkerX} x2={freshMarkerX} y1={freshMarkerY} y2={axisB} stroke="var(--accent)" strokeWidth="1" strokeDasharray="3 3" />
               <circle cx={freshMarkerX} cy={freshMarkerY} r="10" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
               <circle cx={freshMarkerX} cy={freshMarkerY} r="5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
             </g>
@@ -316,15 +376,12 @@ export function FireHorizon({
               aria-pressed={effectiveId === point.id}
               aria-label={`${point.title}, ${pct}% retrievability`}
               onClick={() => onSelect(point.id)}
-              onMouseEnter={() => setHoveredId(point.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              onFocus={() => setHoveredId(point.id)}
-              onBlur={() => setHoveredId(null)}
+              onMouseEnter={() => setHovered(point.id)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(point.id)}
+              onBlur={() => setHovered(null)}
               className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)]"
-              style={{
-                left: `${(x / VB_W) * 100}%`,
-                top: `${(y / VB_H) * 100}%`,
-              }}
+              style={{ left: x, top: y }}
             />
           );
         })}
