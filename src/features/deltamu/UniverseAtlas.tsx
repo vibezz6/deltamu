@@ -68,16 +68,16 @@ const ANCHOR: Record<number, { x: number; y: number }> = {
 };
 
 const LABELS: { tier: number; x: number; y: number; text: string; tone: string }[] = [
-  { tier: 1, x: 450, y: 680, text: "I · FOUNDATIONS", tone: "var(--cyan)" },
-  { tier: 2, x: 430, y: 600, text: "II · FRACTIONS", tone: "var(--cyan)" },
-  { tier: 3, x: 560, y: 490, text: "III · RATIOS", tone: "var(--cyan)" },
-  { tier: 4, x: 500, y: 340, text: "IV · PRE-ALGEBRA", tone: "var(--cyan)" },
+  { tier: 1, x: 450, y: 680, text: "I · FOUNDATIONS", tone: "var(--ok)" },
+  { tier: 2, x: 430, y: 600, text: "II · FRACTIONS", tone: "var(--ok)" },
+  { tier: 3, x: 560, y: 490, text: "III · RATIOS", tone: "var(--muted)" },
+  { tier: 4, x: 500, y: 340, text: "IV · PRE-ALGEBRA", tone: "var(--muted)" },
   { tier: 5, x: 710, y: 250, text: "V · LINEAR SPACE", tone: "var(--accent)" },
-  { tier: 6, x: 740, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--muted)" },
-  { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--violet)" },
+  { tier: 6, x: 740, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--ochre)" },
+  { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--accent)" },
   { tier: 8, x: 770, y: 95, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
-  { tier: 9, x: 500, y: 36, text: "IX · CALCULUS I SINGULARITY", tone: "var(--violet)" },
-  { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--muted)" },
+  { tier: 9, x: 500, y: 36, text: "IX · CALCULUS I SINGULARITY", tone: "var(--accent)" },
+  { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--ochre)" },
 ];
 
 export function layoutAtlas(nodes: readonly KnowledgeNode[]) {
@@ -295,10 +295,10 @@ export function UniverseAtlas({
   return (
     <section
       aria-label="Universe star atlas"
-      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--sunken)] pb-24 md:pb-0 lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden lg:pb-0"
+      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--bg)] pb-24 md:pb-0 lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden lg:pb-0"
       style={{
-        backgroundImage:
-          "radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--cyan) 12%, transparent) 0%, transparent 42%), radial-gradient(circle at 86% 14%, color-mix(in srgb, var(--violet) 14%, transparent) 0%, transparent 46%), radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 55%)",
+        backgroundImage: "radial-gradient(circle, var(--paper-dot) 1px, transparent 1px)",
+        backgroundSize: "20px 20px",
       }}
     >
       <div
@@ -339,9 +339,9 @@ export function UniverseAtlas({
             <line x1={POLAR.x} y1={0} x2={POLAR.x} y2={VB_H} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
             <line x1={0} y1={POLAR.y} x2={VB_W} y2={POLAR.y} stroke="var(--muted)" strokeOpacity={0.14} strokeWidth={1} />
             <line x1={420} y1={700} x2={780} y2={48} stroke="var(--muted)" strokeOpacity={0.12} strokeWidth={1} />
-            <polyline points={spine} fill="none" stroke="var(--cyan)" strokeOpacity={0.7} strokeWidth={1.2} />
-            <polyline points={geometry} fill="none" stroke="var(--cyan)" strokeOpacity={0.45} strokeWidth={1} strokeDasharray="3 3" />
-            <polyline points={ascent} fill="none" stroke="var(--violet)" strokeOpacity={0.55} strokeWidth={1} strokeDasharray="3 3" />
+            <polyline points={spine} fill="none" stroke="var(--ok)" strokeOpacity={0.75} strokeWidth={1.2} />
+            <polyline points={geometry} fill="none" stroke="var(--hairline)" strokeOpacity={0.95} strokeWidth={1} strokeDasharray="3 3" />
+            <polyline points={ascent} fill="none" stroke="var(--accent)" strokeOpacity={0.7} strokeWidth={1.15} strokeDasharray="3 3" />
             {brightIds
               ? nodes.flatMap((node) =>
                   node.prerequisites.map((pid) => {
@@ -373,14 +373,12 @@ export function UniverseAtlas({
               const fill = dim
                 ? "var(--hairline)"
                 : due
-                  ? "var(--warn)"
+                  ? "var(--ochre)"
                   : status === "mastered"
-                    ? "var(--cyan)"
+                    ? "var(--ok)"
                     : status === "locked"
                       ? "var(--muted)"
-                      : node.tier >= 7
-                        ? "var(--violet)"
-                        : "var(--accent)";
+                      : "var(--accent)";
               return (
                 <circle
                   key={node.id}
@@ -389,7 +387,7 @@ export function UniverseAtlas({
                   r={node.id === selectedId ? 5 : due ? 3.6 : 3}
                   fill={fill}
                   fillOpacity={dim ? 0.2 : status === "locked" && !due ? 0.55 : 1}
-                  stroke={node.tier === 9 && status !== "mastered" ? "var(--violet)" : fill}
+                  stroke={node.tier === 9 && status !== "mastered" ? "var(--accent)" : fill}
                   strokeWidth={1}
                 />
               );
@@ -435,7 +433,7 @@ export function UniverseAtlas({
           ))}
           {selected && selectedNode ? (
             <div
-              className={`pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[var(--sunken)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.y > 560 ? "-translate-y-full" : ""}`}
+              className={`pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.y > 560 ? "-translate-y-full" : ""}`}
               style={{
                 left: `${((selected.x - live.x) / live.w) * 100}%`,
                 top: `${((selected.y + (selected.y > 560 ? -26 : 34) - live.y) / live.h) * 100}%`,

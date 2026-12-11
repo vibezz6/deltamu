@@ -9,22 +9,21 @@ import { vaultQueryMatches } from "./vaultFocus";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 
 const W = 960;
-/** One stratum per tier: a 24px header strip, then the node track 24px below it. */
-const ROW = 92;
-const HEADER_H = 24;
-const HEADER_LIFT = 24;
-const NODE_Y0 = HEADER_H + HEADER_LIFT + 8;
-const H = NODE_Y0 + (ALL_TIERS.length - 1) * ROW + 56;
+const GUTTER = 168;
+const ROW = 104;
+const NODE_Y0 = 42;
+const H = NODE_Y0 + (ALL_TIERS.length - 1) * ROW + 52;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 function layoutNodes(nodes: readonly KnowledgeNode[]) {
-  const pos = new Map<string, { x: number; y: number; index: number }>();
+  const pos = new Map<string, { x: number; y: number; index: number; count: number }>();
   for (const tier of ALL_TIERS) {
     const group = nodes.filter((node) => node.tier === tier);
     const y = NODE_Y0 + (tier - 1) * ROW;
+    const span = W - GUTTER - 28;
     group.forEach((node, index) => {
-      const x = 40 + ((index + 0.5) * (W - 80)) / Math.max(1, group.length);
-      pos.set(node.id, { x, y, index });
+      const x = GUTTER + ((index + 0.5) * span) / Math.max(1, group.length);
+      pos.set(node.id, { x, y, index, count: group.length });
     });
   }
   return pos;
@@ -63,6 +62,7 @@ export function SkillTreeCanvas({
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
   const pos = useMemo(() => layoutNodes(nodes), [nodes]);
+  const selectedTier = nodes.find((node) => node.id === selectedId)?.tier;
 
   useEffect(() => {
     if (tierFilter === "all") return;
@@ -71,48 +71,6 @@ export function SkillTreeCanvas({
       block: "center",
     });
   }, [tierFilter]);
-
-  const labeledIds = useMemo(() => {
-    const ids = new Set<string>();
-    const rank = new Map<string, number>();
-    const accept = (id: string | null | undefined, priority: number) => {
-      if (!id || ids.has(id)) return;
-      const spot = pos.get(id);
-      const node = nodes.find((item) => item.id === id);
-      if (!spot || !node) return;
-      const drop: string[] = [];
-      for (const existing of ids) {
-        const other = pos.get(existing);
-        const otherNode = nodes.find((item) => item.id === existing);
-        if (!other || !otherNode || otherNode.tier !== node.tier) continue;
-        if (Math.abs(other.index - spot.index) > 1) continue;
-        if ((rank.get(existing) ?? 0) >= priority) return;
-        drop.push(existing);
-      }
-      for (const existing of drop) {
-        ids.delete(existing);
-        rank.delete(existing);
-      }
-      ids.add(id);
-      rank.set(id, priority);
-    };
-
-    accept(selectedId, 3);
-    accept(hoveredId, 2);
-    accept(focusId, 2);
-
-    const primary = nodes.find((node) => {
-      const status = statusMap.get(node.id) ?? "locked";
-      return status === "available" || status === "learning";
-    });
-    for (const tier of ALL_TIERS) {
-      const group = nodes.filter((node) => node.tier === tier);
-      const repair = group.find((node) => dueSet.has(node.id) || slipSet.has(node.id));
-      const extra = repair ?? (primary?.tier === tier ? primary : undefined);
-      if (extra) accept(extra.id, 1);
-    }
-    return ids;
-  }, [dueSet, focusId, hoveredId, nodes, pos, selectedId, slipSet, statusMap]);
 
   const dimmed = (node: KnowledgeNode) => {
     const status = statusMap.get(node.id) ?? "locked";
@@ -124,25 +82,9 @@ export function SkillTreeCanvas({
     return false;
   };
 
-  const paint = (node: KnowledgeNode) => {
-    const status = statusMap.get(node.id) ?? "locked";
-    const repair = dueSet.has(node.id) || slipSet.has(node.id);
-    if (node.id === selectedId) return { fill: "var(--accent)", stroke: "var(--accent)", hollow: false };
-    if (repair) return { fill: "transparent", stroke: "var(--warn)", hollow: true };
-    if (status === "mastered") return { fill: "var(--cyan)", stroke: "var(--cyan)", hollow: false };
-    if (status === "available" || status === "learning") {
-      return { fill: "transparent", stroke: "var(--violet)", hollow: true };
-    }
-    return { fill: "var(--muted)", stroke: "var(--hairline)", hollow: false };
-  };
-
   return (
-    <div
-      role="region"
-      aria-label="Skill tree"
-      className="relative min-h-[720px] min-w-0 overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)]"
-    >
-      <div className="relative z-20 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] px-3 py-1.5">
+    <div role="region" aria-label="Skill tree" className="relative min-w-0">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
         <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
           Node trajectories
         </p>
@@ -152,8 +94,8 @@ export function SkillTreeCanvas({
           onClick={onTogglePath}
           className={
             pathOn
-              ? "inline-flex min-h-11 items-center border border-[var(--cyan)] bg-[var(--sunken)] px-3 text-xs font-semibold text-[var(--cyan)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-              : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              ? "inline-flex min-h-11 items-center border border-[var(--ok)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           }
         >
           Highlight 0 → Calculus I Path
@@ -171,8 +113,8 @@ export function SkillTreeCanvas({
             return (
               <line
                 key={tier}
-                x1={24}
-                x2={W - 24}
+                x1={8}
+                x2={W - 8}
                 y1={y}
                 y2={y}
                 stroke="var(--hairline)"
@@ -186,44 +128,69 @@ export function SkillTreeCanvas({
               const to = pos.get(node.id);
               const fromNode = getNode(pid);
               if (!from || !to || !fromNode) return null;
+              const fromStatus = statusMap.get(pid) ?? "locked";
+              const toStatus = statusMap.get(node.id) ?? "locked";
               const mid = (from.y + to.y) / 2;
               const d = `M ${from.x} ${from.y} C ${from.x} ${mid}, ${to.x} ${mid}, ${to.x} ${to.y}`;
               const onChain = node.id === selectedId || pid === selectedId;
-              const mastered = statusMap.get(pid) === "mastered";
-              const track = pathOn && fromNode.tier <= 9 && node.tier <= 9 && mastered;
+              const mastered = fromStatus === "mastered" && toStatus === "mastered";
+              const frontier =
+                fromStatus === "mastered" &&
+                (toStatus === "available" || toStatus === "learning" || node.id === selectedId);
+              const track = pathOn && fromNode.tier <= 9 && node.tier <= 9 && fromStatus === "mastered";
               const faded = dimmed(node) && dimmed(fromNode);
-              const stroke = onChain ? "var(--accent)" : track || mastered ? "var(--cyan)" : "var(--hairline)";
+              const stroke = onChain || frontier || track ? "var(--accent)" : mastered ? "var(--ok)" : "var(--hairline)";
+              const dashed = !(onChain || frontier || track || mastered);
               return (
                 <path
                   key={`${pid}->${node.id}`}
                   d={d}
                   fill="none"
                   stroke={stroke}
-                  strokeWidth={onChain || track ? 1.8 : 1}
-                  strokeOpacity={faded ? 0.12 : onChain ? 0.95 : mastered ? 0.75 : 0.45}
+                  strokeWidth={onChain || track ? 1.8 : frontier ? 1.6 : 1.25}
+                  strokeDasharray={dashed ? "4 4" : undefined}
+                  strokeOpacity={faded ? 0.2 : dashed ? 0.85 : 0.95}
                 />
               );
             }),
           )}
+          {pos.get(selectedId) ? (
+            <line
+              x1={pos.get(selectedId)!.x + 14}
+              x2={W - 4}
+              y1={pos.get(selectedId)!.y}
+              y2={pos.get(selectedId)!.y}
+              stroke="var(--accent)"
+              strokeWidth={1.25}
+              strokeDasharray="2 3"
+              strokeOpacity={0.85}
+            />
+          ) : null}
         </svg>
         {ALL_TIERS.map((tier) => {
           const nodeY = NODE_Y0 + (tier - 1) * ROW;
-          const headerTop = nodeY - HEADER_LIFT - HEADER_H;
+          const hot = tier === selectedTier || tier === tierFilter;
+          const label = `${ROMAN[tier]} · ${SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}`;
           return (
             <div
               key={tier}
               id={`skill-tier-${tier}`}
-              className="absolute right-2 left-2 z-30 flex h-6 min-w-0 flex-nowrap items-center justify-between gap-2"
-              style={{ top: `${(headerTop / H) * 100}%` }}
+              className="pointer-events-none absolute right-1 left-1 z-30 flex h-4 min-w-0 items-end justify-between gap-2"
+              style={{ top: `${((nodeY - 34) / H) * 100}%` }}
             >
-              <span className="min-w-0 truncate font-mono text-[10px] uppercase leading-none tracking-[0.14em] text-[var(--muted)]">
-                TIER {ROMAN[tier]} · {SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}
+              <span
+                className={[
+                  "min-w-0 max-w-[17%] truncate font-mono text-[10px] uppercase leading-none tracking-[0.08em] sm:tracking-[0.12em]",
+                  hot ? "text-[var(--accent)]" : "text-[var(--muted)]",
+                ].join(" ")}
+              >
+                {label}
               </span>
               {tier <= 9 ? (
                 <Link
                   href={`/session/quiz?tier=${tier}`}
                   aria-label={`Tier ${tier} Stage Checkpoint`}
-                  className="inline-flex h-6 shrink-0 items-center px-1 text-xs font-medium leading-none text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="pointer-events-auto inline-flex h-4 shrink-0 items-center px-1 text-[11px] font-medium leading-none text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   Stage Checkpoint
                 </Link>
@@ -234,14 +201,18 @@ export function SkillTreeCanvas({
         {nodes.map((node) => {
           const spot = pos.get(node.id);
           if (!spot) return null;
-          const tone = paint(node);
+          const status = statusMap.get(node.id) ?? "locked";
+          const repair = dueSet.has(node.id) || slipSet.has(node.id);
+          const selected = node.id === selectedId;
+          const hotLabel = selected || node.id === hoveredId || node.id === focusId;
           const faded = dimmed(node);
+          const slotPct = ((W - GUTTER - 28) / W) * (100 / Math.max(1, spot.count));
           return (
             <div key={node.id}>
               <button
                 type="button"
                 aria-label={`${node.shortTitle}. ${node.title}`}
-                aria-pressed={node.id === selectedId}
+                aria-pressed={selected}
                 onClick={() => onSelect(node.id)}
                 onMouseEnter={() => onHover(node.id)}
                 onMouseLeave={() => onHover(null)}
@@ -255,29 +226,21 @@ export function SkillTreeCanvas({
                   height: 28,
                 }}
               >
-                <span
-                  aria-hidden
-                  className="block rounded-full"
-                  style={{
-                    width: node.id === selectedId ? 14 : 11,
-                    height: node.id === selectedId ? 14 : 11,
-                    background: tone.hollow ? "transparent" : tone.fill,
-                    border: `1.5px solid ${tone.stroke}`,
-                    opacity: faded ? 0.28 : tone.fill === "var(--muted)" ? 0.7 : 1,
-                  }}
-                />
+                <NodeGlyph status={status} repair={repair} selected={selected} quiet={faded} />
               </button>
-              {labeledIds.has(node.id) ? (
-                <span
-                  className="pointer-events-none absolute z-20 max-w-[9rem] -translate-x-1/2 truncate whitespace-nowrap rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] leading-none text-[var(--ink)]"
-                  style={{
-                    left: `${Math.min(86, Math.max(14, (spot.x / W) * 100))}%`,
-                    top: `${((spot.y + 16) / H) * 100}%`,
-                  }}
-                >
-                  {node.shortTitle}
-                </span>
-              ) : null}
+              <span
+                className={[
+                  "pointer-events-none absolute z-20 -translate-x-1/2 truncate text-center text-[10px] leading-none sm:text-[11px]",
+                  hotLabel ? "font-medium text-[var(--accent)]" : faded ? "text-[var(--muted)]" : "text-[var(--ink)]",
+                ].join(" ")}
+                style={{
+                  left: `${(spot.x / W) * 100}%`,
+                  top: `${((spot.y + 16) / H) * 100}%`,
+                  width: `${slotPct * 0.92}%`,
+                }}
+              >
+                {node.shortTitle}
+              </span>
             </div>
           );
         })}
@@ -312,5 +275,48 @@ export function SkillTreeCanvas({
         </span>
       </div>
     </div>
+  );
+}
+
+function NodeGlyph({
+  status,
+  repair,
+  selected,
+  quiet,
+}: {
+  status: MasteryStatus;
+  repair: boolean;
+  selected: boolean;
+  quiet: boolean;
+}) {
+  const tone = quiet ? "var(--hairline)" : repair ? "var(--ochre)" : status === "mastered" ? "var(--ok)" : status === "locked" ? "var(--muted)" : "var(--accent)";
+  const frontier = status === "available" || status === "learning";
+  return (
+    <span className="relative grid place-items-center" style={{ width: 22, height: 22 }} aria-hidden>
+      {selected ? (
+        <span
+          className="absolute rounded-full border-2 border-[var(--accent)]"
+          style={{ width: 20, height: 20 }}
+        />
+      ) : null}
+      {status === "mastered" && !repair ? (
+        <span className="rounded-full" style={{ width: 10, height: 10, background: tone }} />
+      ) : frontier && !repair ? (
+        <>
+          {selected ? null : (
+            <span
+              className="absolute rounded-full border-[1.5px]"
+              style={{ width: 12, height: 12, borderColor: tone }}
+            />
+          )}
+          <span className="rounded-full" style={{ width: 5, height: 5, background: tone }} />
+        </>
+      ) : (
+        <span
+          className="rounded-full border-[1.5px] bg-transparent"
+          style={{ width: 11, height: 11, borderColor: tone }}
+        />
+      )}
+    </span>
   );
 }
