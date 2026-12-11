@@ -179,9 +179,9 @@ export function SkillTreeCanvas({
   };
 
   return (
-    <div role="region" aria-label="Skill tree" className="relative flex min-h-0 min-w-0 flex-col md:h-full">
+    <div role="region" aria-label="Skill tree" className="relative flex min-h-[420px] min-w-0 flex-col lg:h-full lg:min-h-0">
       <div className="sticky top-0 z-40 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 sm:px-4">
-        <div aria-label="Skill tree mini legend" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+        <div aria-label="Skill tree mini legend" className="hidden min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)] sm:flex">
           <span className="font-mono text-[10px] uppercase tracking-[0.16em]">Node trajectories</span>
           <span className="inline-flex items-center gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
@@ -237,7 +237,7 @@ export function SkillTreeCanvas({
           </button>
         </div>
       </div>
-      <div data-testid="skill-tree-scroll" className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <div data-testid="skill-tree-scroll" className="relative max-h-[72dvh] min-h-[340px] min-w-0 flex-1 overflow-y-auto overflow-x-hidden lg:max-h-none lg:min-h-0">
       <div className="relative" style={{ height: chartH }}>
         <svg
           viewBox={`0 0 ${W} ${chartH}`}

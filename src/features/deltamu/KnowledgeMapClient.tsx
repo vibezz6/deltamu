@@ -713,7 +713,7 @@ export function KnowledgeMapClient() {
   ] as const;
 
   return (
-    <div className="map-flat flex h-[calc(100dvh-94px)] min-w-0 flex-col pb-20 md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:overflow-hidden md:pb-0">
+    <div className="map-flat flex min-h-0 min-w-0 flex-col pb-20 lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden lg:pb-0">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-5 lg:flex-nowrap">
         <div className="min-w-0 basis-full sm:w-44 sm:shrink-0 sm:basis-auto">
           <input
@@ -770,7 +770,7 @@ export function KnowledgeMapClient() {
               Skill Tree
             </button>
           </div>
-          <div role="group" aria-label="Tier filter" className="flex min-w-0 flex-wrap items-center gap-0.5 lg:flex-nowrap">
+          <div role="group" aria-label="Tier filter" className="flex max-w-full basis-full flex-nowrap items-center gap-0.5 overflow-x-auto lg:basis-auto lg:overflow-visible">
             {tierChips.map((chip) => {
               const pressed = tierFilter === chip.id;
               return (
@@ -785,8 +785,8 @@ export function KnowledgeMapClient() {
                 }}
                   className={
                     pressed
-                      ? "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
-                      : "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-transparent px-1.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
+                      ? "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
+                      : "tabular inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center border-b-2 border-transparent px-1.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
                   }
                 >
                   {chip.label}
@@ -1019,7 +1019,7 @@ export function KnowledgeMapClient() {
         </div>
       ) : null}
       {view === "tree" ? (
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-hidden">
           <SkillTreeCanvas
             nodes={KNOWLEDGE_GRAPH}
             statusMap={statusMap}

@@ -96,6 +96,13 @@ const LABELS: { tier: number; x: number; y: number; text: string; tone: string }
   { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--ochre)" },
 ];
 
+/** Sealed badges are wider than cluster titles, so they get their own columns
+ *  with clear vertical separation instead of reusing the title positions. */
+const SEALED_POS: Record<number, { x: number; y: number }> = {
+  8: { x: 880, y: 118 },
+  9: { x: 450, y: 62 },
+};
+
 export function layoutAtlas(nodes: readonly KnowledgeNode[]) {
   const byTier = new Map<number, KnowledgeNode[]>();
   for (const node of nodes) {
@@ -374,7 +381,7 @@ export function UniverseAtlas({
       <div
         ref={chartRef}
         data-testid="universe-chart"
-        className={`relative min-h-0 w-full flex-1 overflow-hidden ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative h-[340px] min-h-[340px] w-full flex-none overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1 ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
         style={{ containerType: "size", touchAction: "none" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -537,16 +544,18 @@ export function UniverseAtlas({
           {LABELS.map((label) => {
             const marker = sealedMarkers.find((item) => item.tier === label.tier);
             if (marker) {
+              const sealPos = SEALED_POS[label.tier] ?? label;
               return (
                 <button
                   key={label.text}
                   type="button"
                   aria-label={marker.label}
+                  data-sealed-tier={label.tier}
                   onClick={() => onIsolate?.(label.tier)}
                   className="absolute z-20 inline-flex max-w-[34%] -translate-x-1/2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-1.5 py-1 text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   style={{
-                    left: `${((label.x - live.x) / live.w) * 100}%`,
-                    top: `${((label.y - live.y) / live.h) * 100}%`,
+                    left: `${((sealPos.x - live.x) / live.w) * 100}%`,
+                    top: `${((sealPos.y - live.y) / live.h) * 100}%`,
                   }}
                 >
                   <span className="truncate font-mono text-[8px] uppercase leading-tight tracking-[0.04em] text-[var(--muted)] sm:text-[10px]">
@@ -586,10 +595,11 @@ export function UniverseAtlas({
           })}
           {selected && selectedNode ? (
             <div
-              className={`pointer-events-none absolute z-[1] max-w-[42%] -translate-x-1/2 truncate border border-[var(--accent)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.y > 560 ? "-translate-y-full" : ""}`}
+              data-active-node-badge={selectedNode.id}
+              className={`pointer-events-none absolute z-[1] max-w-[42%] truncate border border-[var(--accent)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] text-[var(--ink)] ${selected.x < VB_W / 2 ? "translate-x-0" : "-translate-x-full"} -translate-y-1/2`}
               style={{
-                left: `${((selected.x - live.x) / live.w) * 100}%`,
-                top: `${((selected.y + (selected.y > 560 ? -26 : 34) - live.y) / live.h) * 100}%`,
+                left: `${(((selected.x < VB_W / 2 ? selected.x + 18 : selected.x - 18)) - live.x) / live.w * 100}%`,
+                top: `${((selected.y - live.y) / live.h) * 100}%`,
               }}
             >
               {selectedNode.shortTitle}
