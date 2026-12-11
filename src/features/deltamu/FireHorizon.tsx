@@ -21,11 +21,11 @@ const SCRUB_TICKS = [0, 3, 7, 14] as const;
 const X_TICKS = [0, 1, 3, 7, 14, 30] as const;
 const PAD_L = 52;
 const PAD_R = 24;
-const AXIS_T = 18;
+const AXIS_T = 16;
 const LOG_SPAN = Math.log1p(30);
 
 function heightForWidth(width: number): number {
-  return width >= 640 ? 220 : 190;
+  return width >= 640 ? 184 : 190;
 }
 
 /** Projected retrievability after scrubbing the forecast forward. */
@@ -112,7 +112,7 @@ export function FireHorizon({
 
   const width = Math.max(280, containerWidth);
   const height = heightForWidth(width);
-  const axisB = height - 30;
+  const axisB = height - 28;
   const plotW = width - PAD_L - PAD_R;
 
   const xOf = (days: number): number => {
@@ -388,7 +388,7 @@ export function FireHorizon({
       </div>
 
       <div
-        className="min-w-0 border-t border-[var(--hairline)] pt-2.5"
+        className="min-w-0 border-t border-[var(--hairline)] pt-2"
         role="region"
         aria-live="polite"
         aria-label="Retention readout"

@@ -190,7 +190,7 @@ export function ReviewQueueClient() {
   ];
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-10">
+    <div className="w-full min-w-0 space-y-4 pb-10">
       <section aria-label="FIRe retention horizon" className="min-w-0 shrink-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -211,7 +211,7 @@ export function ReviewQueueClient() {
           {ribbon.map((item, index) => (
             <div
               key={item.label}
-              className={`min-w-0 bg-[var(--bg)] px-3 py-2 ${index === 4 ? "col-span-2 sm:col-span-1" : ""}`}
+              className={`min-w-0 bg-[var(--bg)] px-3 py-2 lg:py-1.5 ${index === 4 ? "col-span-2 sm:col-span-1" : ""}`}
             >
               <p className="truncate font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">{item.label}</p>
               <p className={`tabular mt-0.5 truncate font-mono text-base ${item.tone}`}>{item.value}</p>
@@ -235,7 +235,7 @@ export function ReviewQueueClient() {
         </div>
       </section>
 
-      <section aria-labelledby="deltamu-review-heading" className="mt-3 min-w-0 shrink-0 border-t border-[var(--hairline)] pt-3">
+      <section aria-labelledby="deltamu-review-heading" className="mt-3 min-w-0 shrink-0 border-t border-[var(--hairline)] pt-4">
         <div className="min-w-0">
           <p className="os-kicker text-[var(--muted)]">Prioritized ledger</p>
           {due.length > 0 ? (
@@ -259,7 +259,7 @@ export function ReviewQueueClient() {
           )}
         </div>
 
-        <div className="mt-4 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="mt-3 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
           <section aria-label="Flight builder" className="min-w-0 lg:col-span-5">
             <h2 className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">FLIGHT CONTROL</h2>
             <div role="radiogroup" aria-label="Flight presets" className="mt-2 flex min-w-0 flex-col gap-1.5">
