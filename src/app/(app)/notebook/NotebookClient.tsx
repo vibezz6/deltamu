@@ -173,15 +173,26 @@ export function NotebookClient() {
     );
   }
 
+  let chartedCount = 0;
+  let horizonCount = 0;
+  for (const node of KNOWLEDGE_GRAPH) {
+    if (getNodeStatus(node.id, state.mastery) === "locked") horizonCount += 1;
+    else chartedCount += 1;
+  }
+  const repairCount = KNOWLEDGE_GRAPH.filter((node) => repairIds.has(node.id)).length;
+
   return (
     <div className="min-w-0 w-full">
-      <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--ink)]">
+      <h1 className="sr-only">
         Discovery Archive
-        <span className="sr-only"> Mathematical Codex Sitting notes</span>
+        <span> Mathematical Codex Sitting notes</span>
       </h1>
 
-      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2 border border-[var(--hairline)] bg-[var(--sunken)] p-2">
-        <div role="tablist" aria-label="Codex views" className="flex min-w-0 border border-[var(--hairline)]">
+      <div className="grid min-w-0 lg:grid-cols-[270px_minmax(0,1fr)] lg:divide-x lg:divide-[var(--hairline)]">
+        <aside className="min-w-0 space-y-5 pr-0 lg:pr-7">
+          <div className="space-y-3">
+            <p className="os-kicker text-[var(--muted)]">Discovery archive · {KNOWLEDGE_GRAPH.length} theorems</p>
+            <div role="tablist" aria-label="Codex views" className="flex min-w-0 flex-col items-start gap-1">
           <button
             type="button"
             role="tab"
@@ -189,8 +200,8 @@ export function NotebookClient() {
             onClick={() => setTab("theorems")}
             className={
               tab === "theorems"
-                ? "inline-flex min-h-11 items-center bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)]"
-                : "inline-flex min-h-11 items-center px-3 text-xs text-[var(--muted)]"
+                ? "inline-flex min-h-11 items-center text-left text-sm font-medium text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4"
+                : "inline-flex min-h-11 items-center text-left text-sm text-[var(--muted)]"
             }
           >
             Discovery Archive ({KNOWLEDGE_GRAPH.length})
@@ -203,28 +214,17 @@ export function NotebookClient() {
             onClick={() => setTab("notes")}
             className={
               tab === "notes"
-                ? "inline-flex min-h-11 items-center border-l border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--ink)]"
-                : "inline-flex min-h-11 items-center border-l border-[var(--hairline)] px-3 text-xs text-[var(--muted)]"
+                ? "inline-flex min-h-11 items-center text-left text-sm font-medium text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4"
+                : "inline-flex min-h-11 items-center text-left text-sm text-[var(--muted)]"
             }
           >
             Field Journal
             <span className="sr-only"> Personal Study Notes</span>
           </button>
         </div>
+          </div>
 
-        <label htmlFor="notebook-search" className="sr-only">
-          Search notes
-        </label>
-        <input
-          id="notebook-search"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search theorems, formulas, notes..."
-          className="min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] sm:w-56"
-        />
-
-        <div role="group" aria-label="Codex tier" className="flex max-w-full flex-wrap items-center gap-1">
+          <div role="group" aria-label="Codex tier" className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
           <button
             type="button"
             aria-pressed={tier === "all"}
@@ -248,61 +248,77 @@ export function NotebookClient() {
                 aria-pressed={tier === item}
                 aria-label={`Codex tier ${item}`}
                 onClick={() => setTier(item)}
-                className={
-                  tier === item
-                    ? "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-1 text-xs font-semibold text-[var(--ink)] underline decoration-[var(--accent)]"
-                    : "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-1 text-xs text-[var(--muted)]"
-                }
-              >
-                {ROMAN[item]}
-              </button>
+            className={
+              tier === item
+                ? "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-0.5 text-xs font-semibold text-[var(--accent)]"
+                : "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-0.5 text-xs text-[var(--muted)]"
+            }
+          >
+            {tier === item ? `[${ROMAN[item]}]` : ROMAN[item]}
+          </button>
             </span>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-3 gap-2 border-y border-[var(--hairline)] py-3 font-mono text-[11px]">
           <button
             type="button"
             aria-pressed={showCharted}
+            aria-label="Charted"
             onClick={() => setShowCharted((value) => !value)}
-            className="inline-flex min-h-10 items-center gap-1.5 border border-[var(--hairline)] px-2 text-[11px] text-[var(--cyan)]"
+            className="inline-flex min-h-10 items-center text-left text-[var(--ok)]"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--cyan)]" aria-hidden />
-            Charted
+            <span aria-hidden>Charted {String(chartedCount).padStart(2, "0")}</span>
           </button>
+          <p className="inline-flex min-h-10 items-center justify-center text-[var(--ochre)]">
+            Repair {String(repairCount).padStart(2, "0")}
+          </p>
           <button
             type="button"
             aria-pressed={showHorizon}
+            aria-label="Horizon"
             onClick={() => setShowHorizon((value) => !value)}
-            className="inline-flex min-h-10 items-center gap-1.5 border border-[var(--hairline)] px-2 text-[11px] text-[var(--violet)]"
+            className="inline-flex min-h-10 items-center justify-end text-[var(--accent)]"
           >
-            <span className="inline-block h-1.5 w-1.5 rotate-45 bg-[var(--violet)]" aria-hidden />
-            Horizon
+            <span aria-hidden>Horizon {String(horizonCount).padStart(2, "0")}</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div>
+          <label htmlFor="notebook-search" className="sr-only">
+            Search notes
+          </label>
+          <input
+            id="notebook-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search the codex"
+            className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.08em] text-[var(--muted)]">
           <button
             type="button"
             onClick={() => downloadFile(`prep-notes-${exportStamp()}.md`, notesMarkdown(notes), "text/markdown")}
-            className="inline-flex min-h-10 items-center border border-[var(--hairline)] px-2.5 text-xs text-[var(--ink)]"
+            className="inline-flex min-h-10 items-center underline underline-offset-4"
           >
             Export MD
           </button>
+          <span aria-hidden>·</span>
           <button
             type="button"
             onClick={() => downloadFile(`prep-notes-${exportStamp()}.json`, exportNotesJson(), "application/json")}
-            className="inline-flex min-h-10 items-center border border-[var(--hairline)] px-2.5 text-xs text-[var(--ink)]"
+            className="inline-flex min-h-10 items-center underline underline-offset-4"
           >
             Export JSON
           </button>
         </div>
-      </div>
 
-      {tab === "theorems" ? (
-        <div className="mt-3 grid min-w-0 gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)]">
-          <aside className="flex min-w-0 flex-col border border-[var(--hairline)] bg-[var(--sunken)]">
-            <div className="max-h-80 min-w-0 overflow-y-auto lg:max-h-[70vh]">
+        <div className="min-w-0">
+          <p className="os-kicker border-b border-[var(--hairline)] pb-2 text-[var(--muted)]">Field-note index</p>
+          <div className="max-h-80 min-w-0 overflow-y-auto lg:max-h-[46vh]">
               {theorems.length === 0 ? (
                 <p className="p-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
               ) : (
@@ -334,9 +350,12 @@ export function NotebookClient() {
                                 onClick={() => {
                                   setSelectedId(node.id);
                                   setTopicId(node.id);
+                                  setTab("theorems");
                                 }}
-                                className={`flex min-h-11 w-full min-w-0 items-center justify-between gap-2 px-3 py-2 text-left ${
-                                  current ? "bg-[var(--surface)]" : ""
+                                className={`flex min-h-11 w-full min-w-0 items-center gap-2 border-l-2 py-2 pl-3 text-left ${
+                                  current
+                                    ? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
+                                    : "border-transparent"
                                 }`}
                               >
                                 <span className="flex min-w-0 items-center gap-2">
@@ -363,21 +382,21 @@ export function NotebookClient() {
                 ))
               )}
             </div>
-            <div className="border-t border-[var(--hairline)] p-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setTab("notes");
-                  setFocusDraft(true);
-                }}
-                className="inline-flex min-h-11 w-full items-center justify-center border border-[var(--hairline)] text-sm text-[var(--ink)]"
-              >
-                + New Field Note
-              </button>
-            </div>
-          </aside>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("notes");
+                setFocusDraft(true);
+              }}
+              className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4"
+            >
+              + New Field Note
+            </button>
+          </div>
+        </aside>
 
-          <section className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)]" aria-label="Theorem monograph">
+        {tab === "theorems" ? (
+          <section className="min-w-0 space-y-7 pt-8 pl-0 lg:pt-0 lg:pl-10" aria-label="Theorem monograph">
             {selected ? (
               <Monograph
                 node={selected}
@@ -421,9 +440,8 @@ export function NotebookClient() {
               showPrompts={false}
             />
           </section>
-        </div>
-      ) : (
-        <div className="mt-3 min-w-0 border border-[var(--hairline)] bg-[var(--surface)]">
+        ) : (
+          <section className="min-w-0 space-y-7 pt-8 pl-0 lg:pt-0 lg:pl-10" aria-label="Field journal">
           <FieldComposer
             layout="split"
             notes={visibleNotes}
@@ -449,8 +467,9 @@ export function NotebookClient() {
             onTogglePin={togglePin}
             showPrompts
           />
-        </div>
-      )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -469,72 +488,72 @@ function Monograph({
   onPin: () => void;
 }) {
   const locked = status === "locked";
-  const eyebrow = repair
-    ? "REPAIR"
-    : status === "mastered"
-      ? "CHARTED"
-      : status === "learning"
-        ? "LEARNING"
-        : status === "available"
-          ? "AVAILABLE"
-          : "HORIZON";
+  const eyebrow = repair ? "REPAIR" : locked ? "HORIZON" : status === "mastered" ? "CHARTED" : "OPEN";
   const bridge = node.calculusBridge ?? node.idea;
   const example = node.workedExamples[0];
   const prereqs = getPrerequisites(node.id);
+  const peers = KNOWLEDGE_GRAPH.filter((item) => item.tier === node.tier);
+  const index = Math.max(1, peers.findIndex((item) => item.id === node.id) + 1);
+  const tierName = TIER_LABELS[node.tier].title.replace(/^Tier \d+ · /, "");
 
   return (
-    <div className="min-w-0 space-y-4 p-4 sm:p-5">
-      <div>
-        <p className={`font-mono text-[10px] tracking-[0.16em] ${locked ? "text-[var(--violet)]" : "text-[var(--cyan)]"}`}>
-          TIER {ROMAN[node.tier]} · {eyebrow}
-        </p>
-        <h2 className="mt-1 break-words font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
-          {node.title}
-        </h2>
+    <div className="min-w-0 space-y-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+        <span>Theorem</span>
+        <span>
+          § {ROMAN[node.tier]}.{index} · {tierName}
+          {eyebrow === "HORIZON" || eyebrow === "REPAIR" ? ` · ${eyebrow}` : ""}
+        </span>
+      </div>
+      <h2 className="atelier-serif break-words text-4xl leading-[1.06] tracking-tight text-[var(--ink)] sm:text-[3.25rem]">
+        {node.title}
+      </h2>
+
+      <div className="overflow-x-auto border-y border-[var(--hairline)] py-7 text-center text-[var(--ink)]">
+        <div className="atelier-serif text-2xl sm:text-3xl">
+          <MathText text={formulaText(node)} />
+        </div>
       </div>
 
       {locked ? (
-        <div className="border border-[var(--hairline)] bg-[var(--sunken)] p-4">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--violet)]">HORIZON DOSSIER</p>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            This concept stays on the horizon until every prerequisite below is charted.
+        <p className="text-sm text-[var(--muted)]">
+          This concept stays on the horizon until every prerequisite below is charted.
+        </p>
+      ) : null}
+
+      <blockquote className="border-l-2 border-[var(--ochre)] py-1 pl-5">
+        <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--ochre)]">WHY CALCULUS NEEDS THIS</p>
+        <div className="atelier-serif mt-2 max-w-full overflow-x-auto text-lg italic leading-relaxed text-[var(--ink)]">
+          <MathText text={bridge} />
+        </div>
+      </blockquote>
+
+      <div className="grid min-w-0 items-start gap-6 md:grid-cols-2">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED INTUITION</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
+            <MathText text={node.idea} />
           </p>
-          <div className="mt-3 max-w-full overflow-x-auto text-[var(--ink)]">
-            <MathText text={bridge} />
+          <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--muted)]">
+            {example.steps.map((step, stepIndex) => (
+              <li key={`${stepIndex}-${step.slice(0, 24)}`} className="max-w-full overflow-x-auto">
+                <MathText text={step} />
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-4">
+          <p className="text-sm font-medium text-[var(--ink)]">{example.title}</p>
+          <div className="mt-3 max-w-full overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={example.prompt} />
+          </div>
+          <div className="mt-3 max-w-full overflow-x-auto text-sm text-[var(--ink)]">
+            <MathText text={answerMath(example.answer)} />
           </div>
         </div>
-      ) : (
-        <>
-          <div className="overflow-x-auto border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-6 text-center text-[var(--ink)]">
-            <MathText text={formulaText(node)} />
-          </div>
-          <div className="border-l-2 border-[var(--cyan)] pl-3">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--cyan)]">WHY CALCULUS NEEDS THIS</p>
-            <div className="mt-1 max-w-full overflow-x-auto text-sm text-[var(--muted)]">
-              <MathText text={bridge} />
-            </div>
-          </div>
-          <div className="border border-[var(--hairline)] bg-[var(--sunken)] p-4">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED INTUITION</p>
-            <p className="mt-2 text-sm font-medium text-[var(--ink)]">{example.title}</p>
-            <div className="mt-2 max-w-full overflow-x-auto text-sm text-[var(--ink)]">
-              <MathText text={example.prompt} />
-            </div>
-            <ol className="mt-2 space-y-1 text-sm text-[var(--ink)]">
-              {example.steps.map((step, index) => (
-                <li key={`${index}-${step.slice(0, 24)}`} className="max-w-full overflow-x-auto">
-                  <MathText text={step} />
-                </li>
-              ))}
-            </ol>
-            <div className="mt-2 max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]">
-              <MathText text={answerMath(example.answer)} />
-            </div>
-          </div>
-        </>
-      )}
+      </div>
 
-      <div className="flex min-w-0 flex-wrap gap-2">
+      <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
         {prereqs.length === 0 ? (
           <span className="text-xs text-[var(--muted)]">No prerequisites</span>
         ) : locked ? (
@@ -542,9 +561,9 @@ function Monograph({
             <Link
               key={prereq.id}
               href={`/session/${prereq.id}`}
-              className="inline-flex min-h-10 max-w-full items-center border border-[var(--hairline)] px-2.5 text-xs text-[var(--violet)]"
+              className="inline-flex min-h-10 max-w-full items-center text-sm text-[var(--accent)] underline underline-offset-4"
             >
-              <span className="truncate">{prereq.title}</span>
+              <span className="break-words">{prereq.title}</span>
             </Link>
           ))
         ) : (
@@ -553,34 +572,34 @@ function Monograph({
               key={prereq.id}
               type="button"
               onClick={() => onSelect(prereq.id)}
-              className="inline-flex min-h-10 max-w-full items-center border border-[var(--hairline)] px-2.5 text-xs text-[var(--cyan)]"
+              className="inline-flex min-h-10 max-w-full items-center text-sm text-[var(--accent)] underline underline-offset-4"
             >
-              <span className="truncate">{prereq.title}</span>
+              <span className="break-words">{prereq.title}</span>
             </button>
           ))
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Link
-          href={`/mentor?topic=${node.id}`}
-          className="inline-flex min-h-11 items-center border border-[var(--hairline)] px-3 text-sm text-[var(--ink)]"
-        >
-          Ask AI Mentor
-        </Link>
+      <div className="flex flex-wrap items-center gap-6">
         {locked ? null : (
           <Link
             href={`/session/${node.id}`}
-            className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-fg)]"
+            className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)] underline underline-offset-4"
           >
             Launch Study Studio →
           </Link>
         )}
+        <Link
+          href={`/mentor?topic=${node.id}`}
+          className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] underline underline-offset-4"
+        >
+          Ask AI Mentor
+        </Link>
         {locked ? null : (
           <button
             type="button"
             onClick={onPin}
-            className="inline-flex min-h-11 items-center border border-[var(--hairline)] px-3 text-sm font-medium text-[var(--ink)]"
+            className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4"
           >
             Pin to Notes
           </button>
@@ -628,13 +647,13 @@ function FieldComposer({
   showPrompts: boolean;
 }) {
   return (
-    <div className={layout === "strip" ? "border-t border-[var(--hairline)] p-4" : "p-4"}>
-      <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">
-        {layout === "strip" ? "FIELD NOTE ATTACHMENT" : "FIELD JOURNAL"}
+    <div className={layout === "strip" ? "border-t border-[var(--hairline)] pt-7" : "min-w-0"}>
+      <p className="os-kicker text-[var(--muted)]">
+        Field journal · {notes.length} {notes.length === 1 ? "note" : "notes"} · Live KaTeX
       </p>
-      <div className={layout === "split" ? "mt-3 grid min-w-0 gap-3 lg:grid-cols-2" : "mt-3 grid min-w-0 gap-3 sm:grid-cols-2"}>
+      <div className="mt-4 grid min-w-0 gap-6 md:grid-cols-2">
         <div className="min-w-0">
-          <label htmlFor="notebook-draft" className="text-sm font-medium text-[var(--ink)]">
+          <label htmlFor="notebook-draft" className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
             New note
           </label>
           <textarea
@@ -643,12 +662,12 @@ function FieldComposer({
             onChange={(event) => setDraft(event.target.value)}
             rows={layout === "split" ? 6 : 3}
             placeholder="One line from today's sitting…"
-            className="mt-2 w-full min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="mt-2 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           />
         </div>
         <div className="min-w-0" aria-label="Note preview" role="region">
-          <p className="text-sm font-medium text-[var(--muted)]">Preview</p>
-          <div className="mt-2 min-h-11 overflow-x-auto border border-[var(--hairline)] bg-[var(--sunken)] p-3 text-sm text-[var(--ink)]">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Preview</p>
+          <div className="mt-2 min-h-11 overflow-x-auto border border-[var(--hairline)] bg-[var(--surface)] p-4 text-sm text-[var(--ink)]">
             <MathText text={draft.trim() ? draft : "Preview appears as you write."} />
           </div>
         </div>
