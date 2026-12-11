@@ -245,7 +245,7 @@ html[data-theme="light"],
 .os-frame {
   border: 1px solid var(--border);
   background-color: color-mix(in srgb, var(--surface) 92%, transparent);
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .os-frame-focal {
@@ -372,6 +372,14 @@ html[data-theme="light"],
    (:where gives it 0 specificity beyond the pseudo-class), later in-file. */
 [role="dialog"] input[type="text"]:focus,
 [role="dialog"] input[type="text"]:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}
+
+/* Atelier fields: focus reads through the hairline border turning accent
+   (focus:border / focus-within:border on the wrapper), never a native ring. */
+.atelier-field:focus,
+.atelier-field:focus-visible {
   outline: none;
   outline-offset: 0;
 }

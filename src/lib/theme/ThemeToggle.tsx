@@ -46,7 +46,7 @@ export function ThemeToggle() {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="inline-flex w-full max-w-sm rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-1"
+      className="inline-flex w-full max-w-sm border border-[var(--hairline)] bg-[var(--surface)] p-1"
     >
       {THEME_OPTIONS.map((option) => {
         const { label, Icon } = META[option];
@@ -59,10 +59,10 @@ export function ThemeToggle() {
             aria-checked={active}
             onClick={() => choose(option)}
             className={cn(
-              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[calc(var(--radius)-1px)] border px-3 py-2 text-[13px] font-medium outline-none transition-colors",
-              "focus-visible:shadow-[var(--focus-ring)]",
+              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 border px-3 py-2 text-[13px] font-medium outline-none transition-colors",
+              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]",
               active
-                ? "border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)]"
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
                 : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]",
             )}
           >

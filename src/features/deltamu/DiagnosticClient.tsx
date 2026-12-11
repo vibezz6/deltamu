@@ -193,7 +193,7 @@ export function DiagnosticClient() {
           className="os-frame min-w-0 max-w-full p-6 sm:p-8"
         >
           <p className="prep-meta">Placement Complete</p>
-          <h1 className="prep-display mt-2">Your Knowledge Frontier is Ready</h1>
+          <h1 className="atelier-serif prep-display mt-2">Your Knowledge Frontier is Ready</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
             Based on {summary.answeredCount} of {summary.maxQuestions} adaptive questions ({summary.correctCount} answered correctly), DeltaMu mapped what you already know and unlocked your starting topics.
           </p>
@@ -202,7 +202,7 @@ export function DiagnosticClient() {
           </p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+            <div className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] p-4">
               <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
                 <span className="min-w-0">Concepts Credited as Mastered</span>
@@ -212,7 +212,7 @@ export function DiagnosticClient() {
               </p>
             </div>
 
-            <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-4">
+            <div className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] p-4">
               <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
                 <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
                 <span className="min-w-0">Frontier Topics Unlocked Next</span>
@@ -231,7 +231,7 @@ export function DiagnosticClient() {
               {summary.tiers.map((row) => (
                 <li
                   key={row.tier}
-                  className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2"
+                  className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="min-w-0 truncate">
@@ -241,9 +241,9 @@ export function DiagnosticClient() {
                       {row.creditedCount} / {row.totalCount}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-[var(--hairline)]">
                     <div
-                      className="h-full rounded-full bg-[var(--ok)]"
+                      className="h-full bg-[var(--ok)]"
                       style={{
                         width: `${row.totalCount > 0 ? Math.round((row.creditedCount / row.totalCount) * 100) : 0}%`,
                       }}
@@ -264,7 +264,7 @@ export function DiagnosticClient() {
                   <Link
                     key={item.id}
                     href={`/session/${item.id}`}
-                    className="inline-flex min-h-10 min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius)] border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                    className="inline-flex min-h-10 min-w-0 max-w-full items-center gap-1.5 border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
                   >
                     <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">Tier {item.tier}</span>
                     <span className="min-w-0 truncate">{item.title}</span>
@@ -283,21 +283,21 @@ export function DiagnosticClient() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/today"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
             >
               <span>Go to Today&rsquo;s Feed</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
             <Link
               href="/map"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
             >
               <span>Inspect Knowledge Map</span>
             </Link>
             <button
               type="button"
               onClick={restartDiagnostic}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] px-3 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               <span>Retake</span>
@@ -330,13 +330,13 @@ export function DiagnosticClient() {
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="prep-meta">Adaptive Placement Diagnostic</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+              <h1 className="atelier-serif mt-1 text-3xl leading-tight tracking-tight text-[var(--ink)]">
                 Find your starting level
               </h1>
             </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
               <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-              <span className="tabular inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)]">
+              <span className="tabular inline-flex items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--muted)]">
                 <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                 <span>
                   Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
@@ -345,9 +345,9 @@ export function DiagnosticClient() {
             </div>
           </div>
 
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+          <div className="h-1.5 w-full overflow-hidden bg-[var(--hairline)]">
             <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all"
+              className="h-full bg-[var(--accent)] transition-all"
               style={{ width: `${Math.max(6, pct)}%` }}
             />
           </div>
@@ -360,14 +360,14 @@ export function DiagnosticClient() {
             <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
               Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}
             </span>
-            <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
+            <div className="flex border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setAnswerMode("type")}
                 className={
                   answerMode === "type"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 font-medium text-[var(--ink)]"
+                    : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
                 Type
@@ -377,8 +377,8 @@ export function DiagnosticClient() {
                 onClick={() => setAnswerMode("choice")}
                 className={
                   answerMode === "choice"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 font-medium text-[var(--ink)]"
+                    : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
                 Choices
@@ -398,17 +398,19 @@ export function DiagnosticClient() {
               }}
               className="mt-6 min-w-0 space-y-3"
             >
-              <input
-                ref={inputRef}
-                type="text"
-                autoFocus
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder="Type your answer"
-                aria-label="Your answer"
-                aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                className="min-h-11 w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 font-mono text-base text-[var(--ink)] placeholder:text-[var(--muted)]"
-              />
+              <div className="border border-[var(--hairline)] bg-[var(--bg)] focus-within:border-[var(--accent)]">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  autoFocus
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  placeholder="Type your answer"
+                  aria-label="Your answer"
+                  aria-describedby={formatCue ? "answer-format-cue" : undefined}
+                  className="atelier-field min-h-11 w-full border-0 bg-transparent px-4 py-3 font-mono text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+                />
+              </div>
               {formatCue ? (
                 <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
                   {formatCue}
@@ -429,7 +431,7 @@ export function DiagnosticClient() {
                 <button
                   type="button"
                   onClick={() => handleStep({ skipped: true })}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
+                  className="inline-flex min-h-11 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
                 >
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden />
                   <span>I haven&rsquo;t learned this yet</span>
@@ -437,7 +439,11 @@ export function DiagnosticClient() {
                 <button
                   type="submit"
                   disabled={!typed.trim()}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-transparent bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:border-[var(--hairline)] disabled:bg-[var(--bg)] disabled:text-[var(--muted)] disabled:hover:bg-[var(--bg)]"
+                  className={
+                    typed.trim()
+                      ? "inline-flex min-h-11 items-center gap-2 border border-[var(--accent)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                      : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--muted)] disabled:cursor-not-allowed"
+                  }
                 >
                   <span>Submit</span>
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -453,9 +459,9 @@ export function DiagnosticClient() {
                     type="button"
                     aria-label={`Option ${idx + 1}: ${ch}`}
                     onClick={() => handleStep({ overrideValue: ch })}
-                    className="flex min-h-11 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                    className="flex min-h-11 items-center gap-3 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
                   >
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
                       {idx + 1}
                     </span>
                     <span className="min-w-0">
@@ -468,7 +474,7 @@ export function DiagnosticClient() {
                 <button
                   type="button"
                   onClick={() => handleStep({ skipped: true })}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
+                  className="inline-flex min-h-11 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
                 >
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden />
                   <span>I haven&rsquo;t learned this yet</span>

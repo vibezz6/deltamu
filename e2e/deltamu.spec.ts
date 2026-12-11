@@ -9422,4 +9422,107 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
+  test("LV 11 PR2 labs diagnostic settings codex Atelier surfaces light and dark", async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.addInitScript((mode) => {
+        localStorage.setItem("theme", mode);
+        localStorage.removeItem("deltamu_state_v1");
+      }, theme);
+
+      // Concept Labs: sealed cards carry a surface plate over the softened diagram.
+      await page.goto("/labs");
+      await expect(page.getByRole("heading", { name: "Concept Labs" })).toBeVisible();
+      await page.getByRole("button", { name: "Sealed", exact: true }).click();
+      const plates = page.locator('[data-testid="labs-sealed-plate"]');
+      await expect(plates.first()).toBeVisible();
+      expect(await plates.count()).toBeGreaterThan(0);
+      await expect(plates.first()).toContainText(/Reach Tier .* to unlock/);
+      const plateBg = await plates.first().evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(plateBg).not.toBe("rgba(0, 0, 0, 0)");
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("#main").innerText()).not.toContain("$");
+
+      // Diagnostic: serif heading, right-aligned header group, hairline field.
+      await page.goto("/diagnostic");
+      const diagHeading = page.getByRole("heading", { name: "Find your starting level" });
+      await expect(diagHeading).toBeVisible();
+      const diagFont = await diagHeading.evaluate((el) => getComputedStyle(el).fontFamily);
+      expect(diagFont).toContain("Newsreader");
+      const pillBox = await page.getByText(/Question 1 of 10/).boundingBox();
+      const headingBox = await diagHeading.boundingBox();
+      expect(pillBox).not.toBeNull();
+      expect(headingBox).not.toBeNull();
+      // Pill sits on the right side of the header row, beside the heading.
+      expect(pillBox!.x).toBeGreaterThan(headingBox!.x + headingBox!.width);
+      const answer = page.getByRole("textbox", { name: "Your answer" });
+      await expect(answer).toBeVisible();
+      await expect(page.getByTestId("answer-preview")).toBeVisible();
+      const submit = page.getByRole("button", { name: "Submit", exact: true });
+      await expect(submit).toBeDisabled();
+      const emptyBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await answer.fill("2");
+      await expect(submit).toBeEnabled();
+      const filledBg = await submit.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(filledBg).not.toBe(emptyBg);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("#main").innerText()).not.toContain("$");
+
+      // Settings: centered max-w-4xl column, serif heading, sharp segmented theme.
+      await page.goto("/settings");
+      const settingsHeading = page.getByRole("heading", { name: /Preferences & account/ });
+      await expect(settingsHeading).toBeVisible();
+      const settingsFont = await settingsHeading.evaluate((el) => getComputedStyle(el).fontFamily);
+      expect(settingsFont).toContain("Newsreader");
+      for (const name of ["Appearance", "Account", "Data", "Flagged", "Archive", "About"] as const) {
+        await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+      }
+      for (const name of ["Light", "System", "Dark"] as const) {
+        await expect(page.getByRole("radio", { name })).toBeVisible();
+      }
+      const centered = await page.evaluate(() => {
+        const main = document.querySelector("#main")?.getBoundingClientRect();
+        const column = [...document.querySelectorAll("#main div")].find((el) =>
+          (el as HTMLElement).className?.toString?.().includes("max-w-4xl"),
+        );
+        if (!main || !column) return null;
+        const box = column.getBoundingClientRect();
+        return {
+          leftGap: box.left - main.left,
+          rightGap: main.right - box.right,
+          width: box.width,
+        };
+      });
+      expect(centered).not.toBeNull();
+      expect(centered!.width).toBeLessThanOrEqual(897);
+      expect(Math.abs(centered!.leftGap - centered!.rightGap)).toBeLessThanOrEqual(2);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("#main").innerText()).not.toContain("$");
+
+      // Codex Field Journal: hairline textarea/select, cobalt save when text present.
+      await page.goto("/notebook?tab=journal");
+      const draft = page.locator("#notebook-draft");
+      await expect(draft).toBeVisible();
+      await expect(page.locator("#note-topic")).toBeVisible();
+      const saveNote = page.getByRole("button", { name: "Save note", exact: true });
+      await expect(saveNote).toBeDisabled();
+      const saveEmptyBg = await saveNote.evaluate((el) => getComputedStyle(el).backgroundColor);
+      await draft.fill("LV11 PR2 journal line");
+      await expect(saveNote).toBeEnabled();
+      const saveFilledBg = await saveNote.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(saveFilledBg).not.toBe(saveEmptyBg);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("#main").innerText()).not.toContain("$");
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
 });
