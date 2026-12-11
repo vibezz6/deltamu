@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MathText } from "@/features/stem/desk/StemMath";
@@ -233,6 +233,55 @@ function FormulaClauses({ formula, className }: { formula: string; className: st
   );
 }
 
+function CopyFormulaButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  async function copyFormula() {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(area);
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) return;
+    setCopied(true);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1600);
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label="Copy formula"
+      className="inline-flex min-h-11 shrink-0 items-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4 outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+      onClick={() => void copyFormula()}
+    >
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
 function FormulaWell({ formula, label }: { formula: string; label: string }) {
   return (
     <div className="mt-4 min-w-0 overflow-x-auto border-l-2 border-[var(--accent)] py-2 pl-4">
@@ -240,10 +289,28 @@ function FormulaWell({ formula, label }: { formula: string; label: string }) {
         formula={formula}
         className="atelier-serif flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2 text-xl text-[var(--ink)] sm:text-2xl"
       />
-      <span className="mt-2 block font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</span>
+      <span className="mt-2 flex items-center justify-between gap-3">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</span>
+        <CopyFormulaButton text={formula} />
+      </span>
     </div>
   );
 }
+
+const MATH_SYMBOLS: { symbol: string; label: string }[] = [
+  { symbol: "^", label: "Insert exponent" },
+  { symbol: "√", label: "Insert square root" },
+  { symbol: "÷", label: "Insert divide" },
+  { symbol: "π", label: "Insert pi" },
+  { symbol: "≤", label: "Insert less than or equal" },
+  { symbol: "∫", label: "Insert integral" },
+];
+
+const FOLLOW_UPS: { label: string; mode: MentorStyleMode }[] = [
+  { label: "Show a smaller hint", mode: "socratic" },
+  { label: "Walk through next step", mode: "walkthrough" },
+  { label: "Give me a practice problem", mode: "quiz" },
+];
 
 function CodexSave({
   saved,
@@ -297,12 +364,34 @@ export function MentorClient() {
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [topicQueryText, setTopicQueryText] = useState("");
   const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [showLocked, setShowLocked] = useState(false);
+  const [lastFailed, setLastFailed] = useState<{ text: string; mode: MentorStyleMode } | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) setRailOpen(true);
+  }, []);
 
   useEffect(() => {
     setMessages(readThread());
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    const area = textareaRef.current;
+    if (!area) return;
+    area.style.height = "auto";
+    area.style.height = `${Math.min(area.scrollHeight, 120)}px`;
+  }, [question]);
+
+  useEffect(() => {
+    const pane = threadRef.current;
+    if (!pane) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pane.scrollTo({ top: pane.scrollHeight, behavior: reduceMotion ? "auto" : "smooth" });
+  }, [messages, pending]);
 
   useEffect(() => {
     if (!topicQuery) return;
@@ -323,23 +412,52 @@ export function MentorClient() {
   const welcomeSteps = focusNode?.workedExamples[0]?.steps.slice(0, 3) ?? [];
   const repairIds = useMemo(() => new Set(slips.map((slip) => slip.nodeId)), [slips]);
 
-  const filteredTopics = useMemo(() => {
+  const topicGroups = useMemo(() => {
     const needle = topicQueryText.trim().toLowerCase();
-    if (!needle) return KNOWLEDGE_GRAPH;
-    return KNOWLEDGE_GRAPH.filter((node) => {
-      const haystack = `${node.title} ${node.shortTitle} ${node.id}`.toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [topicQueryText]);
+    const matches = needle
+      ? KNOWLEDGE_GRAPH.filter((node) => {
+          const haystack = `${node.title} ${node.shortTitle} ${node.id}`.toLowerCase();
+          return haystack.includes(needle);
+        })
+      : KNOWLEDGE_GRAPH;
+    const isShownUnlocked = (node: KnowledgeNode) =>
+      repairIds.has(node.id) || getNodeStatus(node.id, state.mastery) !== "locked";
+    const unlocked = matches.filter(isShownUnlocked);
+    const locked = needle || showLocked ? matches.filter((node) => !isShownUnlocked(node)) : [];
+    return { unlocked, locked };
+  }, [topicQueryText, showLocked, state.mastery, repairIds]);
 
-  async function transmit(text: string, mode: MentorStyleMode = mentorMode, pinId: string | null = pinnedId) {
+  function insertSymbol(symbol: string) {
+    const area = textareaRef.current;
+    const start = area?.selectionStart ?? question.length;
+    const end = area?.selectionEnd ?? question.length;
+    const next = `${question.slice(0, start)}${symbol}${question.slice(end)}`;
+    setQuestion(next);
+    window.requestAnimationFrame(() => {
+      const node = textareaRef.current;
+      if (!node) return;
+      node.focus();
+      const caret = start + symbol.length;
+      node.setSelectionRange(caret, caret);
+    });
+  }
+
+  async function transmit(
+    text: string,
+    mode: MentorStyleMode = mentorMode,
+    pinId: string | null = pinnedId,
+    isRetry = false,
+  ) {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
     setQuestion("");
     setError("");
+    setLastFailed(null);
     setPending(true);
-    const userId = `user-${Date.now()}`;
-    setMessages((current) => [...current, { id: userId, role: "user", text: toPlainMath(trimmed) }]);
+    if (!isRetry) {
+      const userId = `user-${Date.now()}`;
+      setMessages((current) => [...current, { id: userId, role: "user", text: toPlainMath(trimmed) }]);
+    }
     try {
       const response = await fetch("/api/mentor", {
         method: "POST",
@@ -399,6 +517,7 @@ export function MentorClient() {
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "The mentor link did not answer.";
       setError(toPlainMath(message));
+      setLastFailed({ text: trimmed, mode });
     } finally {
       setPending(false);
     }
@@ -412,7 +531,48 @@ export function MentorClient() {
   const promptChips = chipsFor(mentorMode, focusNode?.title ?? "");
   const referenceNode = focusNode;
   const references = formulaCards(referenceNode);
-  const welcomeFormula = focusNode?.formula && !focusNode.formula.includes("$") ? focusNode.formula : null;
+  const workedExample = focusNode?.workedExamples[0] ?? null;
+  const focusSlip = slips.find((slip) => slip.nodeId === focusNode?.id) ?? slips[0] ?? null;
+
+  const renderTopicItem = (node: KnowledgeNode) => {
+    const status = getNodeStatus(node.id, state.mastery);
+    const repair = repairIds.has(node.id);
+    const tone = repair
+      ? "text-[var(--warn)]"
+      : status === "locked"
+        ? "text-[var(--muted)]"
+        : status === "available" || status === "learning"
+          ? "text-[var(--cyan)]"
+          : "text-[var(--ink)]";
+    const badge = repair ? "REPAIR" : status === "locked" ? "LOCKED" : status === "mastered" ? "CHARTED" : "FRONTIER";
+    const isPinned = pinnedId === node.id;
+    return (
+      <li
+        key={node.id}
+        className={`flex min-w-0 items-center justify-between gap-2 px-2 py-1.5 ${
+          isPinned ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : ""
+        }`}
+      >
+        <span className={`min-w-0 truncate text-sm ${tone}`}>{node.shortTitle}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className={`font-mono text-[10px] ${tone}`}>{badge}</span>
+          <button
+            type="button"
+            aria-pressed={isPinned}
+            aria-label={isPinned ? `PINNED ${node.shortTitle}` : `PIN ${node.shortTitle}`}
+            className={
+              isPinned
+                ? "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                : "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            }
+            onClick={() => setPinnedId(isPinned ? null : node.id)}
+          >
+            {isPinned ? "PINNED" : "PIN"}
+          </button>
+        </span>
+      </li>
+    );
+  };
   const welcomeNote = codexText(
     `${briefing.headline}. ${briefing.body}`,
     welcomeSteps.map((step) => readableMath(step)),
@@ -455,21 +615,22 @@ export function MentorClient() {
             onClick={() => {
               setMessages([]);
               setError("");
+              setLastFailed(null);
             }}
           >
             Clear thread
           </button>
           <button
             type="button"
-            aria-expanded={drawerOpen}
+            aria-expanded={railOpen}
             aria-controls="mentor-formula-drawer"
             aria-label="Formula Sheet"
             className={
-              drawerOpen
+              railOpen
                 ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
                 : "inline-flex min-h-11 items-center border-b-2 border-transparent font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             }
-            onClick={() => setDrawerOpen((open) => !open)}
+            onClick={() => setRailOpen((open) => !open)}
           >
             Formula Sheet
           </button>
@@ -481,8 +642,8 @@ export function MentorClient() {
         className="flex min-h-0 min-w-0 flex-1 flex-col"
         aria-label="Research thread"
       >
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-1 py-5 sm:px-2">
+        <div ref={threadRef} id="mentor-thread" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <p className="os-kicker text-[var(--muted)]">
             Seminar · {focusNode?.shortTitle ?? "Frontier"}
@@ -506,8 +667,6 @@ export function MentorClient() {
                 <MathText text={inlineMathCopy(focusNode.idea)} />
               </p>
             ) : null}
-            {welcomeFormula ? <FormulaWell formula={welcomeFormula} label={focusNode?.shortTitle ?? "Core formula"} /> : null}
-            <DerivationStrip steps={welcomeSteps} />
             {marginalia ? (
               <blockquote className="border-l-2 border-[var(--ochre)] py-1 pl-4">
                 <p className="atelier-serif text-base italic leading-relaxed text-[var(--ink)]">
@@ -521,9 +680,14 @@ export function MentorClient() {
                   {toPlainMath(briefing.ctaLabel)}
                 </Link>
                 {focusNode ? (
-                  <Link href="/map?view=universe" className="text-sm text-[var(--ink)] underline underline-offset-4">
-                    Universe
-                  </Link>
+                  <>
+                    <Link href={`/session/${focusNode.id}`} className="text-sm text-[var(--ink)] underline underline-offset-4">
+                      Open in Study Studio →
+                    </Link>
+                    <Link href="/map?view=universe" className="text-sm text-[var(--ink)] underline underline-offset-4">
+                      Universe
+                    </Link>
+                  </>
                 ) : null}
               </span>
               <CodexSave
@@ -542,7 +706,7 @@ export function MentorClient() {
                 className="ml-auto min-w-0 max-w-[85%] border-l-2 border-[var(--hairline)] py-1 pl-4"
               >
                 <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Operative</p>
-                <p className="mt-2 text-sm break-words text-[var(--ink)]">
+                <p className="atelier-serif mt-2 text-base leading-relaxed break-words text-[var(--ink)]">
                   <MathText text={toPlainMath(message.text)} />
                 </p>
               </article>
@@ -582,6 +746,21 @@ export function MentorClient() {
                     })}
                   </div>
                 ) : null}
+                <div className="flex flex-wrap gap-2" aria-label="Quick follow-up actions">
+                  {FOLLOW_UPS.map((followUp) => (
+                    <button
+                      key={followUp.label}
+                      type="button"
+                      className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]"
+                      onClick={() => {
+                        setMentorMode(followUp.mode);
+                        void transmit(followUp.label, followUp.mode);
+                      }}
+                    >
+                      {followUp.label}
+                    </button>
+                  ))}
+                </div>
                 {message.suggestedActions && message.suggestedActions.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {message.suggestedActions.map((action) => (
@@ -605,15 +784,31 @@ export function MentorClient() {
             ),
           )}
           {pending ? (
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">Transmitting</p>
+            <p role="status" className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent)] motion-reduce:animate-none" />
+              Δμ Mentor · Thinking…
+            </p>
           ) : null}
-          {error ? <p className="text-sm text-[var(--warn)]">{error}</p> : null}
+          {error ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3">
+              <p className="min-w-0 flex-1 text-sm text-[var(--warn)]">{error}</p>
+              {lastFailed ? (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] px-3 text-xs text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]"
+                  onClick={() => void transmit(lastFailed.text, lastFailed.mode, pinnedId, true)}
+                >
+                  Retry
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
           </div>
         </div>
 
         <div className="shrink-0 border-t border-[var(--hairline)] pt-3">
-          <div className="mx-auto w-full max-w-3xl space-y-2 px-1 sm:px-2">
+          <div className="mx-auto w-full max-w-4xl space-y-2 px-4 pb-3 sm:px-6 lg:px-8">
           <p className="os-kicker text-[var(--muted)]">{pinned ? "Pinned topic" : "Ask the seminar"}</p>
           <div className="flex flex-wrap items-center gap-2">
             {pinned ? (
@@ -643,9 +838,26 @@ export function MentorClient() {
               </button>
             ))}
           </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div role="group" aria-label="Math symbols" className="flex flex-wrap items-center gap-1">
+              {MATH_SYMBOLS.map((entry) => (
+                <button
+                  key={entry.symbol}
+                  type="button"
+                  aria-label={entry.label}
+                  title={entry.label}
+                  className="inline-flex h-11 w-11 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] text-base text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:shadow-[var(--focus-ring)]"
+                  onClick={() => insertSymbol(entry.symbol)}
+                >
+                  {entry.symbol}
+                </button>
+              ))}
+            </div>
+            <p className="hidden text-[11px] text-[var(--muted)] sm:block">Enter to send · Shift+Enter for newline</p>
+          </div>
           <form
             aria-label="Ask AI Mentor"
-            className="flex min-w-0 items-center gap-2"
+            className="flex min-w-0 items-start gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               void transmit(question);
@@ -654,49 +866,123 @@ export function MentorClient() {
             <label htmlFor="mentor-question" className="sr-only">
               Ask AI Mentor
             </label>
-            <input
+            <textarea
+              ref={textareaRef}
               id="mentor-question"
               name="question"
+              rows={1}
               value={question}
               onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  void transmit(question);
+                }
+              }}
               placeholder="Ask the mentor…"
-              className="min-h-11 w-full min-w-0 flex-1 border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
+              className="max-h-[120px] min-h-11 w-full min-w-0 flex-1 resize-none overflow-y-auto border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5 text-sm leading-6 text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:shadow-[var(--focus-ring)]"
             />
             <button
               type="submit"
               aria-busy={pending || undefined}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 bg-[var(--accent)] px-4 text-sm font-medium text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
             >
-              Send<span aria-hidden="true"> →</span>
+              Send<span aria-hidden="true">→</span>
             </button>
           </form>
           </div>
         </div>
       </section>
 
-      {drawerOpen ? (
+      {railOpen ? (
       <aside
         id="mentor-formula-drawer"
-        className="flex min-h-0 w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-[var(--hairline)] bg-[var(--surface)] p-4 lg:h-auto lg:w-[320px] lg:border-l lg:border-t-0"
+        className="flex min-h-0 w-full shrink-0 flex-col gap-5 overflow-y-auto border-t border-[var(--hairline)] bg-[var(--surface)] p-4 lg:h-auto lg:w-[356px] lg:border-l lg:border-t-0 lg:p-5"
         aria-label="Pinned formula sheet"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="os-kicker text-[var(--muted)]">Formula sheet</p>
+          <p className="os-kicker text-[var(--muted)]">Context &amp; Reference</p>
           <button
             type="button"
             aria-label="Close formula sheet"
-            className="inline-flex h-11 w-11 items-center justify-center text-lg text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-            onClick={() => setDrawerOpen(false)}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => setRailOpen(false)}
           >
             ×
           </button>
         </div>
-        <section className="space-y-3 border-b border-[var(--hairline)] pb-4" aria-label="Pin curriculum topic">
+
+        {focusSlip ? (
+          <section aria-label="Active slip diagnosis" className="space-y-2 border border-[var(--hairline)] bg-[var(--surface)] p-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--warn)]">Active slip diagnosis</p>
+            <p className="text-sm leading-relaxed text-[var(--ink)]">
+              <MathText text={inlineMathCopy(focusSlip.diagnosis)} />
+            </p>
+            <Link href="/session/slips" className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4">
+              Repair Slip →
+            </Link>
+          </section>
+        ) : null}
+
+        <section className="space-y-3 border-b border-[var(--hairline)] pb-5" aria-label="Pinned formulas">
+          <h2 className="os-kicker text-[var(--muted)]">Key formula</h2>
+          {references.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
+          ) : (
+            <ul className="divide-y divide-[var(--hairline)]">
+              {references.map((card) => (
+                <li key={card.id} className="min-w-0 overflow-x-auto py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
+                    <CopyFormulaButton text={card.formula} />
+                  </div>
+                  <FormulaClauses
+                    formula={card.formula}
+                    className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-base text-[var(--ink)]"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {workedExample ? (
+          <section className="space-y-3 border-b border-[var(--hairline)] pb-5" aria-label="Worked example">
+            <h2 className="os-kicker text-[var(--muted)]">Worked example</h2>
+            <p className="text-sm font-medium leading-relaxed text-[var(--ink)]">
+              <MathText text={inlineMathCopy(workedExample.prompt)} />
+            </p>
+            <ol className="space-y-3">
+              {workedExample.steps.slice(0, 3).map((step, index) => (
+                <li key={`${index}-${step.slice(0, 24)}`} className="flex min-w-0 gap-3">
+                  <span className="shrink-0 font-mono text-[10px] leading-5 tracking-[0.14em] text-[var(--muted)]">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <p className="min-w-0 break-words text-sm leading-6 text-[var(--ink)]">
+                    <MathText text={inlineMathCopy(step)} />
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : null}
+
+        <section className="space-y-3" aria-label="Pin curriculum topic">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="os-kicker text-[var(--muted)]">Topic pins</h2>
-            <span className="font-mono text-[10px] text-[var(--muted)]">{KNOWLEDGE_GRAPH.length} topics</span>
+            <span className="font-mono text-[10px] text-[var(--muted)]">
+              {topicGroups.unlocked.length + topicGroups.locked.length} topics
+            </span>
           </div>
           <p className="sr-only">Pin curriculum topic ({KNOWLEDGE_GRAPH.length})</p>
+          <button
+            type="button"
+            aria-pressed={showLocked}
+            className="inline-flex min-h-11 items-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4 outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            onClick={() => setShowLocked((value) => !value)}
+          >
+            {showLocked ? "Unlocked only" : "Show locked syllabus"}
+          </button>
           <input
             type="search"
             value={topicQueryText}
@@ -705,69 +991,18 @@ export function MentorClient() {
             aria-label="Pin a concept"
             className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
           />
-          <ul className="divide-y divide-[var(--hairline)]">
-            {filteredTopics.length === 0 ? (
-              <li className="px-3 py-2 text-sm text-[var(--muted)]">No concept matches.</li>
-            ) : (
-              filteredTopics.map((node) => {
-                const status = getNodeStatus(node.id, state.mastery);
-                const repair = repairIds.has(node.id);
-                const tone = repair
-                  ? "text-[var(--warn)]"
-                  : status === "locked"
-                    ? "text-[var(--muted)]"
-                    : status === "available" || status === "learning"
-                      ? "text-[var(--cyan)]"
-                      : "text-[var(--ink)]";
-                const badge = repair ? "REPAIR" : status === "locked" ? "LOCKED" : status === "mastered" ? "CHARTED" : "FRONTIER";
-                const isPinned = pinnedId === node.id;
-                return (
-                  <li
-                    key={node.id}
-                    className={`flex min-w-0 items-center justify-between gap-2 px-2 py-1.5 ${
-                      isPinned ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]" : ""
-                    }`}
-                  >
-                    <span className={`min-w-0 truncate text-sm ${tone}`}>{node.shortTitle}</span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className={`font-mono text-[10px] ${tone}`}>{badge}</span>
-                      <button
-                        type="button"
-                        aria-pressed={isPinned}
-                        aria-label={isPinned ? `PINNED ${node.shortTitle}` : `PIN ${node.shortTitle}`}
-                        className={
-                          isPinned
-                            ? "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--cyan)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                            : "inline-flex min-h-11 items-center font-mono text-[10px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
-                        }
-                        onClick={() => setPinnedId(isPinned ? null : node.id)}
-                      >
-                        {isPinned ? "PINNED" : "PIN"}
-                      </button>
-                    </span>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </section>
-
-        <section className="space-y-3" aria-label="Pinned formulas">
-          <h2 className="os-kicker text-[var(--muted)]">Pinned formula</h2>
-          {references.length === 0 ? (
-            <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
+          {topicGroups.unlocked.length + topicGroups.locked.length === 0 ? (
+            <p className="px-3 py-2 text-sm text-[var(--muted)]">No concept matches.</p>
           ) : (
-            <ul className="divide-y divide-[var(--hairline)]">
-              {references.map((card) => (
-                <li key={card.id} className="min-w-0 overflow-x-auto border-l-2 border-[var(--accent)] py-3 pl-3">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{card.label}</p>
-                  <FormulaClauses
-                    formula={card.formula}
-                    className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 text-sm text-[var(--ink)]"
-                  />
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="divide-y divide-[var(--hairline)]">{topicGroups.unlocked.map(renderTopicItem)}</ul>
+              {topicGroups.locked.length > 0 ? (
+                <>
+                  <p className="pt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Locked</p>
+                  <ul className="divide-y divide-[var(--hairline)]">{topicGroups.locked.map(renderTopicItem)}</ul>
+                </>
+              ) : null}
+            </>
           )}
         </section>
       </aside>
