@@ -31,7 +31,7 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/map");
-      await expect(page.getByRole("heading", { name: /personal math vault/i })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/learn/prep-proportions");

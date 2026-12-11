@@ -27,6 +27,20 @@ export function scaleAtlasFrame(frame: AtlasFrame, factor: number): AtlasFrame {
   const cy = frame.y + frame.h / 2;
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
+
+/** Zoom while keeping the atlas point under (fx, fy) fractions fixed on screen. */
+export function scaleAtlasFrameAround(
+  frame: AtlasFrame,
+  factor: number,
+  fx: number,
+  fy: number,
+): AtlasFrame {
+  const w = clamp(frame.w / factor, 280, VB_W * 1.35);
+  const h = w * (VB_H / VB_W);
+  const px = frame.x + fx * frame.w;
+  const py = frame.y + fy * frame.h;
+  return { x: px - fx * w, y: py - fy * h, w, h };
+}
 const POLAR = { x: 710, y: 340 };
 const ROMAN: Record<number, string> = {
   1: "I",
@@ -163,6 +177,8 @@ export function UniverseAtlas({
   visibilityById,
   sealedMarkers = [],
   hintFor,
+  onHover,
+  corridor = null,
   children,
 }: {
   nodes: readonly KnowledgeNode[];
@@ -181,10 +197,16 @@ export function UniverseAtlas({
   visibilityById?: Readonly<Record<string, NodeVisibility>>;
   sealedMarkers?: readonly { tier: number; label: string }[];
   hintFor?: (nodeId: string) => string;
+  onHover?: (id: string | null) => void;
+  /** Signed graph distance from the focused node: negative upstream, positive downstream. */
+  corridor?: ReadonlyMap<string, number> | null;
   children?: ReactNode;
 }) {
   const chartRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ px: number; py: number; frame: AtlasFrame } | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ dist: number; frame: AtlasFrame } | null>(null);
+  const [dragging, setDragging] = useState(false);
   const frameRef = useRef(frame);
   frameRef.current = frame;
   const [live, setLive] = useState<AtlasFrame>(frame);
@@ -237,8 +259,12 @@ export function UniverseAtlas({
     if (!el || !onFrameChange) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const fx = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const fy = clamp((event.clientY - rect.top) / rect.height, 0, 1);
       const factor = Math.exp(-event.deltaY * 0.0011);
-      onFrameChange(scaleAtlasFrame(frameRef.current, factor), false);
+      onFrameChange(scaleAtlasFrameAround(frameRef.current, factor, fx, fy), false);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
@@ -249,10 +275,41 @@ export function UniverseAtlas({
     const target = event.target as HTMLElement | null;
     if (target?.closest("button, a, input, select, label")) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointersRef.current.size === 2) {
+      const [a, b] = [...pointersRef.current.values()];
+      pinchRef.current = {
+        dist: Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y)),
+        frame: frameRef.current,
+      };
+      dragRef.current = null;
+      return;
+    }
     dragRef.current = { px: event.clientX, py: event.clientY, frame: frameRef.current };
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (pointersRef.current.has(event.pointerId)) {
+      pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size === 2 && onFrameChange) {
+      const [a, b] = [...pointersRef.current.values()];
+      const rect = event.currentTarget.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dist = Math.max(1, Math.hypot(a!.x - b!.x, a!.y - b!.y));
+      const mx = ((a!.x + b!.x) / 2 - rect.left) / rect.width;
+      const my = ((a!.y + b!.y) / 2 - rect.top) / rect.height;
+      onFrameChange(
+        scaleAtlasFrameAround(
+          pinchRef.current.frame,
+          dist / pinchRef.current.dist,
+          clamp(mx, 0, 1),
+          clamp(my, 0, 1),
+        ),
+        true,
+      );
+      return;
+    }
     const drag = dragRef.current;
     if (!drag || !onFrameChange) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -260,6 +317,7 @@ export function UniverseAtlas({
     const dx = event.clientX - drag.px;
     const dy = event.clientY - drag.py;
     if (Math.abs(dx) + Math.abs(dy) < 3) return;
+    setDragging(true);
     onFrameChange(
       {
         ...drag.frame,
@@ -270,7 +328,10 @@ export function UniverseAtlas({
     );
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    setDragging(false);
     if (!dragRef.current || !onFrameChange) return;
     dragRef.current = null;
     onFrameChange(frameRef.current, false);
@@ -302,7 +363,8 @@ export function UniverseAtlas({
   return (
     <section
       aria-label="Universe star atlas"
-      className="relative flex min-h-[calc(100vh-2rem)] w-full min-w-0 flex-col overflow-x-hidden bg-[var(--bg)] pb-24 md:pb-0 lg:block lg:h-[calc(100vh-2rem)] lg:overflow-hidden lg:pb-0"
+      data-testid="universe-atlas"
+      className="relative flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-[var(--bg)]"
       style={{
         backgroundImage: "radial-gradient(circle, var(--paper-dot) 1px, transparent 1px)",
         backgroundSize: "20px 20px",
@@ -310,15 +372,17 @@ export function UniverseAtlas({
     >
       <div
         ref={chartRef}
-        className="relative aspect-[1280/748] w-full overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto"
+        data-testid="universe-chart"
+        className={`relative min-h-0 w-full flex-1 overflow-hidden ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
         style={{ containerType: "size", touchAction: "none" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onMouseLeave={() => onHover?.(null)}
       >
         <div
-          className="relative mx-auto origin-center lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2"
+          className="absolute left-1/2 top-1/2 origin-center -translate-x-1/2 -translate-y-1/2"
           style={{
             width: "min(100cqw, calc(100cqh * 1280 / 748))",
             aspectRatio: "1280 / 748",
@@ -349,28 +413,61 @@ export function UniverseAtlas({
             <polyline points={spine} fill="none" stroke="var(--ok)" strokeOpacity={0.75} strokeWidth={1.2} />
             <polyline points={geometry} fill="none" stroke="var(--hairline)" strokeOpacity={0.95} strokeWidth={1} strokeDasharray="3 3" />
             <polyline points={ascent} fill="none" stroke="var(--accent)" strokeOpacity={0.7} strokeWidth={1.15} strokeDasharray="3 3" />
-            {brightIds
-              ? nodes.flatMap((node) =>
-                  node.prerequisites.map((pid) => {
-                    const from = pos.get(pid);
-                    const to = pos.get(node.id);
-                    if (!from || !to) return null;
-                    const hot = brightIds.has(pid) && brightIds.has(node.id);
-                    const midY = (from.y + to.y) / 2;
-                    return (
-                      <path
-                        key={`${pid}->${node.id}`}
-                        d={`M ${from.x} ${from.y} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.y}`}
-                        fill="none"
-                        stroke={hot ? "var(--accent)" : "var(--hairline)"}
-                        strokeOpacity={hot ? 0.95 : 0.16}
-                        strokeWidth={hot ? 1.6 : 1}
-                        data-trajectory={hot && trailKind ? trailKind : undefined}
-                      />
-                    );
-                  }),
-                )
-              : null}
+            {nodes.flatMap((node) =>
+              node.prerequisites.map((pid) => {
+                const from = pos.get(pid);
+                const to = pos.get(node.id);
+                if (!from || !to) return null;
+                const midY = (from.y + to.y) / 2;
+                const d = `M ${from.x} ${from.y} C ${from.x} ${midY}, ${to.x} ${midY}, ${to.x} ${to.y}`;
+                const fromDist = corridor?.get(pid);
+                const toDist = corridor?.get(node.id);
+                const upstream =
+                  corridor != null &&
+                  fromDist !== undefined &&
+                  toDist !== undefined &&
+                  fromDist < 0 &&
+                  toDist <= 0;
+                const downstream =
+                  corridor != null &&
+                  fromDist !== undefined &&
+                  toDist !== undefined &&
+                  fromDist >= 0 &&
+                  toDist > 0;
+                const corridorKind = upstream ? "upstream" : downstream ? "downstream" : "none";
+                const hot = brightIds != null && brightIds.has(pid) && brightIds.has(node.id);
+                if (corridor != null) {
+                  return (
+                    <path
+                      key={`${pid}->${node.id}`}
+                      d={d}
+                      fill="none"
+                      stroke={upstream ? "var(--ok)" : downstream ? "var(--accent)" : "var(--hairline)"}
+                      strokeOpacity={upstream || downstream ? 0.95 : 0.04}
+                      strokeWidth={upstream || downstream ? 1.8 : 1}
+                      data-corridor={corridorKind}
+                      data-from={pid}
+                      data-to={node.id}
+                      data-trajectory={hot && trailKind ? trailKind : undefined}
+                    />
+                  );
+                }
+                return (
+                  <path
+                    key={`${pid}->${node.id}`}
+                    d={d}
+                    fill="none"
+                    stroke={hot ? "var(--accent)" : "var(--hairline)"}
+                    strokeOpacity={hot ? 0.95 : 0.14}
+                    strokeWidth={hot ? 1.6 : 1}
+                    data-corridor="none"
+                    data-from={pid}
+                    data-to={node.id}
+                    data-trajectory={hot && trailKind ? trailKind : undefined}
+                  />
+                );
+              }),
+            )}
             {sealedMarkers.map((marker) => {
               const anchor = ANCHOR[marker.tier];
               if (!anchor) return null;
@@ -395,7 +492,10 @@ export function UniverseAtlas({
               const status = statusMap.get(node.id) ?? "locked";
               const band = visibilityById?.[node.id];
               const due = dueSet.has(node.id);
-              const dim = isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id));
+              const dim =
+                isDimmed(node.id) ||
+                (brightIds != null && !brightIds.has(node.id)) ||
+                (corridor != null && !corridor.has(node.id));
               const mastered = band ? band === "mastered" : status === "mastered";
               const frontier = band ? band === "frontier" : status === "available" || status === "learning";
               const fill = dim
@@ -494,6 +594,29 @@ export function UniverseAtlas({
               {selectedNode.shortTitle}
             </div>
           ) : null}
+          {corridor
+            ? nodes.flatMap((node) => {
+                const dist = corridor.get(node.id);
+                if (dist === undefined || dist === 0 || Math.abs(dist) > 2) return null;
+                const spot = pos.get(node.id);
+                if (!spot) return null;
+                return (
+                  <span
+                    key={`badge-${node.id}`}
+                    data-corridor-badge={node.id}
+                    className="pointer-events-none absolute z-[2] -translate-x-1/2 whitespace-nowrap border bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-1 py-px font-mono text-[8px] uppercase leading-tight"
+                    style={{
+                      left: `${((spot.x - live.x) / live.w) * 100}%`,
+                      top: `${((spot.y + 16 - live.y) / live.h) * 100}%`,
+                      color: dist < 0 ? "var(--ok)" : "var(--accent)",
+                      borderColor: dist < 0 ? "var(--ok)" : "var(--accent)",
+                    }}
+                  >
+                    {dist < 0 ? `PREREQ ${dist}` : `UNLOCKS +${dist}`}
+                  </span>
+                );
+              })
+            : null}
           {nodes.map((node) => {
             const spot = pos.get(node.id);
             if (!spot) return null;
@@ -504,8 +627,19 @@ export function UniverseAtlas({
                 aria-label={`Atlas star ${String(spot.index).padStart(2, "0")}`}
                 title={visibilityById?.[node.id] === "next-wave" ? hintFor?.(node.id) : undefined}
                 aria-pressed={node.id === selectedId}
-                data-star-dim={isDimmed(node.id) || (brightIds != null && !brightIds.has(node.id)) ? "true" : undefined}
+                data-star-dim={
+                  isDimmed(node.id) ||
+                  (brightIds != null && !brightIds.has(node.id)) ||
+                  (corridor != null && !corridor.has(node.id))
+                    ? "true"
+                    : undefined
+                }
+                data-node-id={node.id}
                 onClick={() => onSelect(node.id)}
+                onMouseEnter={() => onHover?.(node.id)}
+                onMouseLeave={() => onHover?.(null)}
+                onFocus={() => onHover?.(node.id)}
+                onBlur={() => onHover?.(null)}
                 className="absolute z-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent bg-transparent opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 style={{
                   left: `${((spot.x - live.x) / live.w) * 100}%`,

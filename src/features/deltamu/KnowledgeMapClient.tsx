@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -9,14 +9,11 @@ import {
   CheckCircle2,
   Clock,
   Lock,
-  RefreshCw,
-  Sparkles,
   X,
 } from "lucide-react";
 import { MathText } from "@/features/stem/desk/StemMath";
 import {
   DOMAIN_LABELS,
-  DOMAIN_ORDER,
   getAncestors,
   getDependents,
   getFrontierNodes,
@@ -28,11 +25,11 @@ import {
   TIER_LABELS,
 } from "./graph";
 import { retrievability } from "./mastery";
-import { calculusTrackStats, formatCalculusReadiness, getDueReviewNodes } from "./taskFeed";
+import { getDueReviewNodes } from "./taskFeed";
 import { activeMistakeSlips } from "./storage";
-import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathDomain, type MathTier } from "./types";
+import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 import { computeOperativeProfile } from "./operative";
-import { SkillTreeCanvas } from "./SkillTreeCanvas";
+import { corridorDistances, SkillTreeCanvas } from "./SkillTreeCanvas";
 import {
   ATLAS_HOME,
   frameAroundTier,
@@ -77,15 +74,6 @@ function sectorSpotlight(tier: number) {
   return ids;
 }
 
-interface EdgeCoord {
-  from: string;
-  to: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
 export function KnowledgeMapClient() {
   const { state, ready } = useDeltaMuState();
   const router = useRouter();
@@ -94,10 +82,8 @@ export function KnowledgeMapClient() {
   const view = searchParams.get("view") === "tree" ? "tree" : "universe";
   const [pathOn, setPathOn] = useState(false);
   const [filter, setFilter] = useState<FilterMode>("all");
-  const [branch, setBranch] = useState<MathDomain | "all">("all");
   const [tierFilter, setTierFilter] = useState<"all" | MathTier>("all");
   const [query, setQuery] = useState("");
-  const [bonusOpen, setBonusOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
@@ -108,19 +94,12 @@ export function KnowledgeMapClient() {
   const [skyFilter, setSkyFilter] = useState<SkyFilter>("all");
   const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const userPicked = useRef(false);
-  const pendingScrollId = useRef<string | null>(null);
-  const [edges, setEdges] = useState<EdgeCoord[]>([]);
-  const [svgSize, setSvgSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
   const now = ready ? Date.now() : 0;
 
-  const focusId = hoveredId ?? selectedId;
 
   const nodesByTier = useMemo(() => getNodesByTier(), []);
-  const tiers = ALL_TIERS;
 
   const statusMap = useMemo(() => {
     const map = new Map<string, MasteryStatus>();
@@ -151,15 +130,6 @@ export function KnowledgeMapClient() {
   const vaultNext = useMemo(() => pickVaultNext(state, now), [state, now]);
   const vaultNextId = vaultNext.kind === "node" ? vaultNext.nodeId : null;
 
-  const focusPrereqIds = useMemo(() => {
-    const node = getNode(focusId);
-    return new Set(node?.prerequisites ?? []);
-  }, [focusId]);
-
-  const focusDependentIds = useMemo(() => {
-    return new Set(getDependents(focusId).map((d) => d.id));
-  }, [focusId]);
-
   const frontier = useMemo(() => getFrontierNodes(state.mastery), [state.mastery]);
   const calculusIds = useMemo(() => {
     const ids = new Set<string>();
@@ -171,39 +141,10 @@ export function KnowledgeMapClient() {
     return ids;
   }, []);
 
-  const vaultStats = useMemo(() => {
-    const mastered = KNOWLEDGE_GRAPH.filter((node) => statusMap.get(node.id) === "mastered");
-    const retention =
-      mastered.length === 0
-        ? null
-        : mastered.reduce((sum, node) => sum + retrievability(state.mastery[node.id], now), 0) /
-          mastered.length;
-    const branches = DOMAIN_ORDER.map((domain) => {
-      const nodes = KNOWLEDGE_GRAPH.filter((node) => node.domain === domain);
-      const masteredNodes = nodes.filter((node) => statusMap.get(node.id) === "mastered");
-      const branchRetention =
-        masteredNodes.length === 0
-          ? null
-          : masteredNodes.reduce(
-              (sum, node) => sum + retrievability(state.mastery[node.id], now),
-              0,
-            ) / masteredNodes.length;
-      return {
-        domain,
-        label: DOMAIN_LABELS[domain],
-        total: nodes.length,
-        mastered: masteredNodes.length,
-        retention: branchRetention,
-      };
-    });
-    return { masteredCount: mastered.length, retention, branches };
-  }, [now, state.mastery, statusMap]);
-
   const matchesFilter = (node: KnowledgeNode): boolean => {
     if (!peekFullSyllabus && fog.byNode[node.id] === "sealed") return false;
     if (tierFilter !== "all" && node.tier !== tierFilter) return false;
     if (!vaultQueryMatches(query, node, DOMAIN_LABELS[node.domain])) return false;
-    if (branch !== "all" && node.domain !== branch) return false;
     const st = statusMap.get(node.id) ?? "locked";
     if (filter === "all") return true;
     if (filter === "ready") return st === "available" || st === "learning";
@@ -212,16 +153,9 @@ export function KnowledgeMapClient() {
     return true;
   };
 
-  const linearAlgebraFocused = branch === "matrices-linear-algebra";
   const nextNode =
     vaultNext.kind === "node" && vaultNext.nodeId ? (getNode(vaultNext.nodeId) ?? null) : null;
-  const tier10SearchHit =
-    query.trim().length > 0 && (nodesByTier[10] ?? []).some((node) => matchesFilter(node));
-  const bonusLockedOpen =
-    linearAlgebraFocused || tierFilter === 10 || tier10SearchHit || nextNode?.tier === 10;
-  const bonusShelfOpen = bonusLockedOpen || bonusOpen;
   const nextHidden = Boolean(nextNode && !matchesFilter(nextNode));
-  const visibleNodeCount = KNOWLEDGE_GRAPH.filter((node) => matchesFilter(node)).length;
 
   const tierChips: { id: "all" | MathTier; label: string; name: string }[] = [
     { id: "all", label: "All", name: "All" },
@@ -231,59 +165,6 @@ export function KnowledgeMapClient() {
         : { id: tier, label: String(tier), name: `Tier ${tier}` },
     ),
   ];
-
-  const recomputeEdges = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const cRect = container.getBoundingClientRect();
-    const nextEdges: EdgeCoord[] = [];
-
-    for (const node of KNOWLEDGE_GRAPH) {
-      const toEl = nodeRefs.current[node.id];
-      if (!toEl) continue;
-      const toRect = toEl.getBoundingClientRect();
-      if (toRect.width === 0 || toRect.height === 0) continue;
-      const x2 = toRect.left - cRect.left + toRect.width / 2;
-      const y2 = toRect.top - cRect.top;
-
-      for (const pid of node.prerequisites) {
-        const fromEl = nodeRefs.current[pid];
-        if (!fromEl) continue;
-        const fromRect = fromEl.getBoundingClientRect();
-        if (fromRect.width === 0 || fromRect.height === 0) continue;
-        const x1 = fromRect.left - cRect.left + fromRect.width / 2;
-        const y1 = fromRect.top - cRect.top + fromRect.height;
-
-        nextEdges.push({ from: pid, to: node.id, x1, y1, x2, y2 });
-      }
-    }
-
-    setSvgSize({ w: cRect.width, h: cRect.height });
-    setEdges(nextEdges);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!ready) return;
-    recomputeEdges();
-  }, [ready, filter, branch, tierFilter, query, selectedId, state.mastery, bonusShelfOpen, view, pathOn, peekFullSyllabus, recomputeEdges]);
-
-  useLayoutEffect(() => {
-    const id = pendingScrollId.current;
-    if (!id) return;
-    const el = nodeRefs.current[id];
-    if (!el) return;
-    pendingScrollId.current = null;
-    el.scrollIntoView({ block: "nearest" });
-  }, [filter, branch, tierFilter, query, bonusShelfOpen, selectedId]);
-
-  useEffect(() => {
-    if (!ready) return;
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
-    const obs = new ResizeObserver(() => recomputeEdges());
-    obs.observe(container);
-    return () => obs.disconnect();
-  }, [ready, recomputeEdges]);
 
   useEffect(() => {
     if (!inspectorOpen) return;
@@ -343,8 +224,6 @@ export function KnowledgeMapClient() {
   };
 
   const selectAtlasNode = (id: string) => {
-    const node = getNode(id);
-    if (node?.tier === 10) setBonusOpen(true);
     selectNode(id, true);
   };
 
@@ -353,11 +232,10 @@ export function KnowledgeMapClient() {
     userPicked.current = true;
     setQuery("");
     setTierFilter("all");
-    setBranch("all");
     setFilter("all");
-    if (nextNode.tier === 10) setBonusOpen(true);
+    setIsolatedTier(null);
     setSelectedId(nextNode.id);
-    pendingScrollId.current = nextNode.id;
+    setInspectorOpen(true);
   };
 
   const selectedFreshness = freshnessLabel(selectedRec, now);
@@ -512,8 +390,7 @@ export function KnowledgeMapClient() {
             href={`/session/${selected.id}`}
             className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <span>Engage Mission</span>
-            <span className="sr-only">Enter Study Studio</span>
+            <span>Enter Study Studio →</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         ) : selectedStatus === "locked" && firstMissingPrereq ? (
@@ -538,10 +415,10 @@ export function KnowledgeMapClient() {
         )}
 
         <Link
-          href={mode === "tree" ? `/session/${selected.id}` : `/notebook?node=${selected.id}`}
+          href={`/notebook?node=${selected.id}`}
           className="flex min-h-11 w-full items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
         >
-          {mode === "tree" ? "Open Concept Lab" : "Open in Codex"}
+          Open in Codex
         </Link>
 
         {mode === "sheet" || (mode === "float" && selectedStatus === "locked") ? (
@@ -638,13 +515,9 @@ export function KnowledgeMapClient() {
     );
   };
 
-  const retentionLabel =
-    vaultStats.retention === null ? "Ready to build" : `${Math.round(vaultStats.retention * 100)}%`;
   const activeSlips = activeMistakeSlips(state);
   const profile = computeOperativeProfile(state, now || Date.now());
   const axisNames = ["FLUENCY", "SPEED", "FIRe", "RIGOR", "DEPTH"] as const;
-  const filterLabel = filter === "ready" ? "Frontier" : filter === "mastered" ? "Mastered" : filter === "due" ? "Repair" : "All";
-  const belowOrder = view === "tree" ? "order-3" : "order-2";
   const repairMission = activeSlips[0] ? getNode(activeSlips[0].nodeId) : null;
   const readyMission = frontier[0];
   const slipIds = new Set(activeSlips.map((slip) => slip.nodeId));
@@ -671,8 +544,40 @@ export function KnowledgeMapClient() {
   const resetAtlas = () => {
     setAtlasImmediate(false);
     setIsolatedTier(null);
+    setHoveredId(null);
     setAtlasFrame(ATLAS_HOME);
   };
+
+  const corridorId = hoveredId ?? (inspectorOpen ? selectedId : null);
+  const corridor = useMemo(
+    () => (corridorId ? corridorDistances(corridorId) : null),
+    [corridorId],
+  );
+
+  useEffect(() => {
+    if (view !== "universe") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        setAtlasImmediate(false);
+        setAtlasFrame((current) => scaleAtlasFrame(current, 1.18));
+      } else if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        setAtlasImmediate(false);
+        setAtlasFrame((current) => scaleAtlasFrame(current, 1 / 1.18));
+      } else if (event.key === "0") {
+        event.preventDefault();
+        resetAtlas();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // resetAtlas is a stable render-local helper over setters.
+  }, [view]);
 
   const renderTreeFolio = () => {
     const roman = REGION_ROMAN[selected.tier - 1] ?? String(selected.tier);
@@ -777,16 +682,15 @@ export function KnowledgeMapClient() {
             href={`/session/${selected.id}`}
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <span>Engage Mission</span>
-            <span className="sr-only">Enter Study Studio</span>
+            <span>Enter Study Studio →</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <div className="flex items-center gap-3">
             <Link
-              href={`/session/${selected.id}`}
+              href={`/notebook?node=${selected.id}`}
               className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[var(--hairline)] px-3 py-2 text-sm font-medium text-[var(--ink)] outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
-              Open Concept Lab
+              Open in Codex
             </Link>
             <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
               § {roman}.{tierIndex}
@@ -809,7 +713,7 @@ export function KnowledgeMapClient() {
   ] as const;
 
   return (
-    <div className="map-flat flex min-w-0 flex-col">
+    <div className="map-flat flex h-[calc(100dvh-94px)] min-w-0 flex-col pb-20 md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:overflow-hidden md:pb-0">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-5 lg:flex-nowrap">
         <div className="min-w-0 basis-full sm:w-44 sm:shrink-0 sm:basis-auto">
           <input
@@ -875,7 +779,10 @@ export function KnowledgeMapClient() {
                   type="button"
                   aria-pressed={pressed}
                   aria-label={chip.name}
-                  onClick={() => setTierFilter(chip.id)}
+                  onClick={() => {
+                  if (chip.id === "all") { setTierFilter("all"); resetAtlas(); }
+                  else { setTierFilter(chip.id); isolateTier(chip.id); }
+                }}
                   className={
                     pressed
                       ? "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
@@ -920,12 +827,15 @@ export function KnowledgeMapClient() {
         ) : null}
       </div>
       {view === "universe" ? (
+        <div className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col">
         <UniverseAtlas
           nodes={atlasNodes}
           statusMap={statusMap}
           dueSet={dueSet}
           selectedId={selectedId}
           onSelect={selectAtlasNode}
+          onHover={setHoveredId}
+          corridor={corridor}
           visibilityById={fog.byNode}
           hintFor={(id) => getUnlockHint(id, state.mastery)}
           sealedMarkers={sealedTiers.map((summary) => ({
@@ -943,9 +853,11 @@ export function KnowledgeMapClient() {
           brightIds={brightIds}
           trailKind={trailKind}
           isDimmed={(id) => {
-            if (filter === "all") return false;
             const node = getNode(id);
             if (!node) return false;
+            if (query.trim() && !vaultQueryMatches(query, node, DOMAIN_LABELS[node.domain])) return true;
+            if (tierFilter !== "all" && node.tier !== tierFilter) return true;
+            if (filter === "all") return false;
             const st = statusMap.get(node.id) ?? "locked";
             if (filter === "ready") return st !== "available" && st !== "learning";
             if (filter === "mastered") return st !== "mastered";
@@ -960,7 +872,7 @@ export function KnowledgeMapClient() {
               onClick={() => setHudHidden(false)}
               className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
             >
-              LVL {profile.level} · {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} · HUD
+              LVL {profile.level} · {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} · Frontier {frontier.length} · Due {dueSet.size}
             </button>
           ) : (
           <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] p-3 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
@@ -1015,6 +927,30 @@ export function KnowledgeMapClient() {
                 <span className="shrink-0 font-mono text-[10px] text-[var(--accent)]">RDY</span>
               </li>
             </ul>
+            {activeSlips.length > 0 ? (
+              <section aria-label="Watch these slips" className="mt-3 border-t border-[var(--hairline)] pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-[var(--ink)]">Watch these slips</h3>
+                  <Link href="/session/slips" className="inline-flex min-h-8 items-center px-1 text-[11px] font-semibold text-[var(--accent)] hover:underline">Repair slips</Link>
+                </div>
+                <ul className="mt-2 space-y-2">
+                  {activeSlips.slice(0, 3).map((slip) => {
+                    const slipNode = getNode(slip.nodeId);
+                    const activeCount = slip.count - (slip.repaired ?? 0);
+                    return (
+                      <li key={`${slip.nodeId}:${slip.patternId}`} className="flex items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--bg)] p-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[var(--ink)]">{slipNode?.shortTitle ?? slip.nodeId}</p>
+                          <p className="font-mono text-[10px] text-[var(--muted)]">Seen {activeCount} {activeCount === 1 ? "time" : "times"}</p>
+                          <p className="text-[11px] text-[var(--muted)]"><MathText text={slip.diagnosis} /></p>
+                        </div>
+                        <Link href={`/session/${slip.nodeId}`} className="inline-flex min-h-9 shrink-0 items-center bg-[var(--accent)] px-2.5 text-[11px] font-semibold text-[var(--accent-fg)]">Practice</Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">REGIONS</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {REGION_ROMAN.map((roman, index) => {
@@ -1040,7 +976,7 @@ export function KnowledgeMapClient() {
             </div>
           </aside>
           )}
-          <div className="relative z-50 mx-2 mb-2 mt-2 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-16 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2">
+          <div className="relative z-50 mx-2 mb-2 mt-2 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2">
             {(
               [
                 ["all", "All", "All constellations"],
@@ -1064,86 +1000,12 @@ export function KnowledgeMapClient() {
                 {label}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={resetAtlas}
-              className="inline-flex min-h-9 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-            >
-              Reset View
-            </button>
           </div>
-          <div className="relative z-50 mx-2 mb-2 mt-2 grid max-w-full grid-cols-[auto_auto_auto] items-center gap-x-1.5 gap-y-0 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_88%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:flex lg:w-max lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2 lg:gap-3 lg:px-4 lg:py-1.5">
-            <label className="inline-flex h-9 items-center gap-1 whitespace-nowrap font-mono text-[10px] text-[var(--ink)] lg:h-11 lg:gap-2 lg:text-[11px]">
-              <span>
-                <span className="sm:hidden">I–IX</span>
-                <span className="hidden sm:inline">Regions I–IX</span>
-              </span>
-              <select
-                aria-label="Jump to region"
-                className="h-9 max-w-[3.25rem] border border-[var(--hairline)] bg-[var(--sunken)] px-1 text-[10px] text-[var(--ink)] lg:h-11 lg:max-w-none lg:px-2 lg:text-[11px]"
-                value={tierFilter === "all" ? "" : String(tierFilter)}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  if (!next) {
-                    setTierFilter("all");
-                    return;
-                  }
-                  const tier = next as MathTier;
-                  setTierFilter(tier);
-                  if (tier === 10) setBonusOpen(true);
-                  const first = KNOWLEDGE_GRAPH.find((node) => node.tier === tier);
-                  if (first) selectNode(first.id, false);
-                }}
-              >
-                <option value="">All</option>
-                {(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const).map((roman, index) => (
-                  <option key={roman} value={index + 1}>
-                    {roman}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="hidden text-[var(--muted)] lg:inline" aria-hidden>|</span>
-            <button
-              type="button"
-              onClick={() =>
-                setFilter((current) =>
-                  current === "all" ? "ready" : current === "ready" ? "mastered" : current === "mastered" ? "due" : "all",
-                )
-              }
-              className="inline-flex h-9 items-center whitespace-nowrap px-1 font-mono text-[10px] text-[var(--violet)] lg:h-11 lg:text-[11px]"
-            >
-              Filter: {filterLabel}
-            </button>
-            <span className="hidden text-[var(--muted)] lg:inline" aria-hidden>|</span>
-            <span className="inline-flex items-center gap-0.5">
-              <button
-                type="button"
-                aria-label="Zoom out"
-                onClick={() => {
-                  setAtlasImmediate(false);
-                  setAtlasFrame((current) => scaleAtlasFrame(current, 1 / 1.18));
-                }}
-                className="inline-flex h-9 w-8 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-11 lg:w-11"
-              >
-                −
-              </button>
-              <span className="whitespace-nowrap px-0.5 font-mono text-[10px] tabular-nums text-[var(--muted)] lg:text-[11px]">
-                <span className="sm:hidden">{zoomPct}%</span>
-                <span className="hidden sm:inline">Zoom {zoomPct}%</span>
-              </span>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                onClick={() => {
-                  setAtlasImmediate(false);
-                  setAtlasFrame((current) => scaleAtlasFrame(current, 1.18));
-                }}
-                className="inline-flex h-9 w-8 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-11 lg:w-11"
-              >
-                +
-              </button>
-            </span>
+          <div className="relative z-50 mx-2 mb-2 mt-2 flex items-center gap-1.5 self-end border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:right-4 lg:mx-0 lg:mb-0 lg:mt-0">
+            <button type="button" aria-label="Zoom out" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1 / 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-10 lg:w-10">−</button>
+            <span className="tabular whitespace-nowrap px-0.5 font-mono text-[10px] text-[var(--muted)]">Zoom {zoomPct}%</span>
+            <button type="button" aria-label="Zoom in" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-10 lg:w-10">+</button>
+            <button type="button" onClick={resetAtlas} className="inline-flex min-h-9 items-center border border-[var(--hairline)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] lg:min-h-10">Reset View</button>
           </div>
           {inspectorOpen ? (
           <aside
@@ -1154,279 +1016,10 @@ export function KnowledgeMapClient() {
           </aside>
           ) : null}
         </UniverseAtlas>
+        </div>
       ) : null}
-      <header className={`flex min-w-0 flex-col gap-2 px-4 pt-6 sm:px-6 ${belowOrder}`}>
-        <div className="min-w-0">
-          <p className="prep-meta">
-            {view === "tree" ? "03 // Skill Tree" : "02 // Universe"} · {KNOWLEDGE_GRAPH.length} topics
-          </p>
-          <h1 className="atelier-serif mt-2 text-2xl text-[var(--ink)] sm:text-3xl">Personal Math Vault</h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
-            Mathematical Universe &amp; 63-Node Skill Tree
-          </p>
-        </div>
-      </header>
-
-      <section
-        aria-label="Vault summary"
-        className={`grid min-w-0 grid-cols-2 gap-2.5 px-4 sm:gap-3 sm:px-6 lg:grid-cols-4 ${belowOrder}`}
-      >
-        <p className="tabular col-span-2 min-w-0 break-words text-sm leading-relaxed text-[var(--muted)] lg:col-span-4">
-          {formatCalculusReadiness(calculusTrackStats(state))}
-        </p>
-        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-            Topics mastered
-          </p>
-          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-            {vaultStats.masteredCount}
-            <span className="text-xs font-normal text-[var(--muted)]"> / {KNOWLEDGE_GRAPH.length}</span>
-          </p>
-        </div>
-        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-            Retention
-          </p>
-          <p className="tabular mt-1 font-mono text-xl font-semibold text-[var(--ink)]">{retentionLabel}</p>
-        </div>
-        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-            Active frontier
-          </p>
-          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-            {frontier.length}
-          </p>
-        </div>
-        <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-            Due reviews
-          </p>
-          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-[var(--ink)]">
-            {dueSet.size}
-          </p>
-        </div>
-      </section>
-
-      <section
-        aria-label="Active mathematical frontier"
-        className={`mx-4 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] border-t-2 border-t-[var(--accent)] bg-[var(--surface)] p-4 sm:mx-6 sm:p-5 ${belowOrder}`}
-      >
-        <h2 className="text-sm font-semibold text-[var(--ink)]">Active mathematical frontier</h2>
-        <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-          Unlocked topics ready to learn or continue.
-        </p>
-        {frontier.length === 0 ? (
-          <p className="mt-3 text-sm text-[var(--muted)]">
-            The frontier is clear. A review keeps the vault strong.
-          </p>
-        ) : (
-          <ul className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2">
-            {frontier.map((node) => {
-              const score = state.mastery[node.id]?.masteryScore ?? 0;
-              const learning = state.mastery[node.id]?.status === "learning";
-              return (
-                <li
-                  key={node.id}
-                  className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-[var(--ink)]">{node.shortTitle}</p>
-                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                      Tier {node.tier} · {DOMAIN_LABELS[node.domain]}
-                    </p>
-                    <p className="mt-1 font-mono text-[11px] tabular-nums text-[var(--ink)]">
-                      {score}% mastery
-                    </p>
-                  </div>
-                  <Link
-                    href={`/session/${node.id}`}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-                  >
-                    <span>{learning ? "Practice" : "Start"}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {activeSlips.length > 0 ? (
-        <section
-          aria-labelledby="watch-slips-heading"
-          className={`mx-4 min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 sm:mx-6 sm:p-5 ${belowOrder}`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="watch-slips-heading" className="text-sm font-semibold text-[var(--ink)]">
-              Watch these slips
-            </h2>
-            <Link
-              href="/session/slips"
-              className="inline-flex min-h-10 items-center px-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
-            >
-              Repair slips
-            </Link>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-            Patterns from recent misses. A short practice locks the fix in.
-          </p>
-          <ul className="mt-3 grid min-w-0 gap-2">
-            {activeSlips.slice(0, 3).map((slip) => {
-              const node = getNode(slip.nodeId);
-              const activeCount = slip.count - (slip.repaired ?? 0);
-              const times = activeCount === 1 ? "time" : "times";
-              return (
-                <li
-                  key={`${slip.nodeId}:${slip.patternId}`}
-                  className="flex min-w-0 flex-col gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[var(--ink)]">
-                      {node?.shortTitle ?? slip.nodeId}
-                    </p>
-                    <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                      Seen {activeCount} {times}
-                    </p>
-                    <p className="mt-1 min-w-0 break-words text-sm leading-relaxed text-[var(--ink)]">
-                      <MathText text={slip.diagnosis} />
-                    </p>
-                  </div>
-                  <Link
-                    href={`/session/${slip.nodeId}`}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-1 self-start rounded-[var(--radius)] bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:self-center"
-                  >
-                    <span>Practice</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      <section aria-label="Branch depth" className={`min-w-0 space-y-3 px-4 sm:px-6 ${belowOrder}`}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[var(--ink)]">Branch depth</h2>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              Mastery and memory strength in each branch. Select one to focus the map.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-pressed={branch === "all"}
-            onClick={() => setBranch("all")}
-            className={
-              branch === "all"
-                ? "inline-flex min-h-11 items-center bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)]"
-                : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-            }
-          >
-            All branches
-          </button>
-        </div>
-        <ul className="grid min-w-0 gap-2">
-          {vaultStats.branches.map((item) => {
-            const depthPct = item.total === 0 ? 0 : Math.round((item.mastered / item.total) * 100);
-            const selected = branch === item.domain;
-            const memory =
-              item.retention === null ? "—" : `${Math.round(item.retention * 100)}%`;
-            return (
-              <li key={item.domain} className="min-w-0">
-                <button
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={`${item.label} branch, ${item.mastered} of ${item.total} mastered`}
-                  onClick={() =>
-                    setBranch((current) => (current === item.domain ? "all" : item.domain))
-                  }
-                  className={[
-                    "flex w-full min-w-0 flex-col gap-2 rounded-[var(--radius)] border px-3 py-3 text-left sm:flex-row sm:items-center sm:gap-4",
-                    selected
-                      ? "border-[var(--accent)] bg-[var(--surface)]"
-                      : "border-[var(--hairline)] bg-[var(--surface)] hover:border-[var(--accent)]",
-                  ].join(" ")}
-                >
-                  <span className="min-w-0 sm:w-52 sm:shrink-0">
-                    <span className="block text-sm font-semibold text-[var(--ink)]">{item.label}</span>
-                    <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-[var(--muted)]">
-                      {item.mastered} / {item.total}
-                    </span>
-                  </span>
-                  <span className="block h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--hairline)]">
-                    <span
-                      className="block h-full rounded-full bg-[var(--ok)]"
-                      style={{ width: `${depthPct}%` }}
-                    />
-                  </span>
-                  <span className="tabular flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--muted)]">
-                    <span>{item.retention === null ? "Unstarted" : "Memory"}</span>
-                    <span className="tabular text-[var(--ink)]">{memory}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {view !== "tree" ? (
-      <div className="contents">
-      <div className="order-2 flex min-w-0 flex-wrap items-center gap-2 px-4 pt-4 sm:px-6">
-          {vaultNext.kind === "diagnostic" ? (
-            <Link
-              href="/diagnostic"
-              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
-            >
-              Placement diagnostic
-            </Link>
-          ) : null}
-          {dueNodes.length >= 2 ? (
-            <Link
-              href="/session/review"
-              className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--accent)] hover:border-[var(--accent)]"
-            >
-              Mix the due topics
-            </Link>
-          ) : null}
-        </div>
-      {/* Compact Status & Edge Legend */}
-      <div
-        aria-label="Map legend"
-        className="order-2 mx-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--muted)] sm:mx-6"
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
-          <span>Mastered</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Ready</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <RefreshCw className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-          <span>Due for Review</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Lock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
-          <span>Locked</span>
-        </span>
-        <span className="hidden items-center gap-1.5 sm:inline-flex">
-          <span className="inline-block h-0.5 w-4 bg-[var(--ok)]" aria-hidden />
-          <span>Prerequisite</span>
-        </span>
-        <span className="hidden items-center gap-1.5 sm:inline-flex">
-          <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[var(--accent)]" aria-hidden />
-          <span>Unlocks</span>
-        </span>
-      </div>
-      </div>
-      ) : null}
-
-      <div className={view === "tree" ? "relative order-1 min-w-0 px-3 py-4 lg:px-6" : "order-3 min-w-0 px-4 pb-8 sm:px-6"}>
-        {view === "tree" ? (
+      {view === "tree" ? (
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden">
           <SkillTreeCanvas
             nodes={KNOWLEDGE_GRAPH}
             statusMap={statusMap}
@@ -1449,270 +1042,8 @@ export function KnowledgeMapClient() {
               tier: summary.tier,
               label: sealedTierLabel(summary.tier, summary.total),
             }))}
+            activeId={corridorId}
           />
-        ) : null}
-        {view === "tree" ? null : (
-        <div
-          ref={containerRef}
-          className="os-frame relative min-w-0 space-y-6 p-4 sm:p-6"
-        >
-          {/* SVG Dependency Edges */}
-          {svgSize.w > 0 && svgSize.h > 0 ? (
-            <svg
-              aria-hidden
-              width={svgSize.w}
-              height={svgSize.h}
-              className="pointer-events-none absolute inset-0 z-0"
-            >
-              {edges.map((e) => {
-                const dy = Math.max(24, (e.y2 - e.y1) * 0.5);
-                const d = `M ${e.x1} ${e.y1} C ${e.x1} ${e.y1 + dy}, ${e.x2} ${e.y2 - dy}, ${e.x2} ${e.y2}`;
-                const isIncomingPrereq = e.to === focusId;
-                const isOutgoingUnlock = e.from === focusId;
-
-                const prereqMastered = statusMap.get(e.from) === "mastered";
-
-                if (isIncomingPrereq) {
-                  return (
-                    <path
-                      key={`${e.from}->${e.to}`}
-                      d={d}
-                      fill="none"
-                      stroke={prereqMastered ? "var(--ok)" : "var(--accent)"}
-                      strokeWidth={2.2}
-                      strokeOpacity={0.95}
-                    />
-                  );
-                }
-
-                if (isOutgoingUnlock) {
-                  return (
-                    <path
-                      key={`${e.from}->${e.to}`}
-                      d={d}
-                      fill="none"
-                      stroke="var(--accent)"
-                      strokeDasharray="5 3"
-                      strokeWidth={1.8}
-                      strokeOpacity={0.85}
-                    />
-                  );
-                }
-
-                return (
-                  <path
-                    key={`${e.from}->${e.to}`}
-                    d={d}
-                    fill="none"
-                    stroke="var(--hairline)"
-                    strokeWidth={1}
-                    strokeOpacity={0.18}
-                  />
-                );
-              })}
-            </svg>
-          ) : null}
-
-          {visibleNodeCount === 0 ? (
-            <p className="relative z-10 text-sm text-[var(--muted)]">No topics match.</p>
-          ) : null}
-
-          {sealedTiers.length > 0 ? (
-            <div role="region" aria-label="Sealed tiers" className="relative z-10 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {sealedTiers.map((summary) => (
-                <div
-                  key={summary.tier}
-                  className="flex min-w-0 items-center justify-between gap-2 border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2"
-                >
-                  <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                    {sealedTierLabel(summary.tier, summary.total)}
-                  </p>
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {tiers.map((tier) => {
-            if (sealedTiers.some((summary) => summary.tier === tier)) return null;
-            const allInTier = nodesByTier[tier];
-            const tierNodes = allInTier.filter(matchesFilter);
-            if (tierNodes.length === 0) return null;
-
-            const tierMastered = allInTier.filter(
-              (n) => statusMap.get(n.id) === "mastered",
-            ).length;
-            const tierPct = Math.round((tierMastered / allInTier.length) * 100);
-
-            const tierSection = (
-              <div key={tier} className="relative z-10 min-w-0 space-y-2.5">
-                <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-2">
-                  <div className="min-w-0">
-                    <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--muted)]">
-                      {TIER_LABELS[tier].title}
-                    </h2>
-                    <p className="text-xs text-[var(--muted)]">
-                      {TIER_LABELS[tier].subtitle}
-                    </p>
-                  </div>
-
-                  <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                    {tier <= 9 ? (
-                      <Link
-                        href={`/session/quiz?tier=${tier}`}
-                        aria-label={`Tier ${tier} Stage Checkpoint`}
-                        className="inline-flex min-h-10 items-center px-1.5 text-xs font-medium text-[var(--accent)] hover:underline"
-                      >
-                        Stage Checkpoint
-                      </Link>
-                    ) : null}
-                    <div className="h-1.5 w-16 overflow-hidden rounded-full bg-[var(--hairline)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--ok)] transition-all"
-                        style={{ width: `${tierPct}%` }}
-                      />
-                    </div>
-                    <span className="rounded-full border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-[var(--muted)]">
-                      {tierMastered} / {allInTier.length}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                  {tierNodes.map((node) => {
-                    const st = statusMap.get(node.id) ?? "locked";
-                    const band = fog.byNode[node.id];
-                    const waveHint = band === "next-wave" ? getUnlockHint(node.id, state.mastery) : null;
-                    const isSelected = selectedId === node.id;
-                    const isPrereqOfFocus = focusPrereqIds.has(node.id);
-                    const isDependentOfFocus = focusDependentIds.has(node.id);
-                    const isDue = dueSet.has(node.id);
-                    const isNext = vaultNext.kind === "node" && vaultNext.nodeId === node.id;
-                    const score = state.mastery[node.id]?.masteryScore ?? 0;
-                    const freshLabel = freshnessLabel(state.mastery[node.id], now);
-
-                    return (
-                      <button
-                        key={node.id}
-                        ref={(el) => {
-                          nodeRefs.current[node.id] = el;
-                        }}
-                        type="button"
-                        aria-label={node.shortTitle}
-                        onClick={() => selectNode(node.id, true)}
-                        onMouseEnter={() => setHoveredId(node.id)}
-                        onMouseLeave={() => setHoveredId(null)}
-                        className={[
-                          "flex flex-col justify-between border p-3 text-left opacity-100",
-                          isSelected
-                            ? "border-2 border-[var(--accent)] bg-[var(--bg)]"
-                            : isDue
-                              ? "border-[var(--warn)] bg-[var(--bg)]"
-                              : isNext
-                                ? "border-[var(--accent)] bg-[var(--bg)]"
-                                : isPrereqOfFocus
-                                  ? "border-[var(--ok)] bg-[var(--bg)]"
-                                  : isDependentOfFocus
-                                    ? "border-[var(--accent)] bg-[var(--bg)]"
-                                    : st === "mastered"
-                                      ? "border-[var(--cyan)] bg-[var(--bg)]"
-                                      : band === "mastered"
-                                ? "border-[var(--ok)] bg-[var(--bg)]"
-                                : band === "frontier"
-                                  ? "border-[var(--accent)] bg-[var(--bg)]"
-                                  : st === "locked"
-                                    ? "border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)]"
-                                    : "border-[var(--hairline)] bg-[var(--bg)]",
-                        ].join(" ")}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={[
-                              "min-w-0 break-words text-sm font-semibold leading-snug",
-                              st === "locked" ? "text-[var(--muted)]" : "text-[var(--ink)]",
-                            ].join(" ")}
-                          >
-                            {node.shortTitle}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1.5">
-                            {isNext ? (
-                              <span className="bg-[var(--accent)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent-fg)]">
-                                Next
-                              </span>
-                            ) : null}
-                            {st === "mastered" ? (
-                            isDue ? (
-                              <RefreshCw className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-label="Due for review" />
-                            ) : (
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-label="Mastered" />
-                            )
-                          ) : band === "next-wave" ? (
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-hidden />
-                          ) : st === "locked" ? (
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" aria-label="Locked" />
-                          ) : (
-                            <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-label="Ready" />
-                          )}
-                          </span>
-                        </div>
-
-                        <div className="tabular mt-2.5 flex min-w-0 items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]">
-                          <span className="min-w-0 truncate">{DOMAIN_LABELS[node.domain]}</span>
-                          <span className="tabular min-w-0 truncate text-right">
-                            {waveHint
-                              ? waveHint
-                              : st === "mastered"
-                                ? isDue
-                                  ? "Review due"
-                                  : "Mastered"
-                                : st === "learning"
-                                  ? `${score}%`
-                                  : st === "available"
-                                    ? "Ready"
-                                    : "Locked"}
-                          </span>
-                        </div>
-                        {freshLabel ? (
-                          <span className="mt-1.5 block font-mono text-[11px] tabular-nums text-[var(--ink)]">
-                            {freshLabel}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-
-            if (tier !== 10) return tierSection;
-            return (
-              <details
-                key={tier}
-                open={bonusShelfOpen}
-                onToggle={(event) => {
-                  if (bonusLockedOpen) return;
-                  setBonusOpen(event.currentTarget.open);
-                }}
-                className="relative z-10 min-w-0"
-              >
-                <summary
-                  className="inline-flex min-h-11 cursor-pointer items-center font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--ink)]"
-                  onClick={(event) => {
-                    if (bonusLockedOpen) event.preventDefault();
-                  }}
-                >
-                  Bonus: Beyond Calculus
-                </summary>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-                  These topics sit past the Calculus track.
-                </p>
-                <div className="mt-3">{tierSection}</div>
-              </details>
-            );
-          })}
-        </div>
-        )}
-
         {view === "tree" && inspectorOpen ? (
           <aside
             aria-label="Selected topic details"
@@ -1722,6 +1053,7 @@ export function KnowledgeMapClient() {
           </aside>
         ) : null}
       </div>
+      ) : null}
 
       {/* Mobile / Tablet Slide-Up Inspector Sheet */}
       {inspectorOpen ? (

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Lock, RefreshCw, Sparkles } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
-import { getNode, TIER_LABELS } from "./graph";
+import { getAncestors, getDependents, getNode, TIER_LABELS } from "./graph";
 import { vaultQueryMatches } from "./vaultFocus";
 import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "./types";
 import type { NodeVisibility } from "./unlocks";
@@ -20,19 +20,54 @@ export interface SealedTierGate {
   label: string;
 }
 
-function layoutNodes(nodes: readonly KnowledgeNode[], shownTiers: readonly MathTier[]) {
-  const tierIndex = new Map(shownTiers.map((tier, index) => [tier, index]));
+const COLLAPSED_ROW = 40;
+
+function layoutNodes(
+  nodes: readonly KnowledgeNode[],
+  shownTiers: readonly MathTier[],
+  collapsedTiers: ReadonlySet<MathTier>,
+) {
   const pos = new Map<string, { x: number; y: number; index: number; count: number }>();
+  const headerY = new Map<MathTier, number>();
+  let cursor = 8;
   for (const tier of shownTiers) {
+    headerY.set(tier, cursor);
+    if (collapsedTiers.has(tier)) {
+      cursor += COLLAPSED_ROW;
+      continue;
+    }
+    const y = cursor + (NODE_Y0 - 8);
     const group = nodes.filter((node) => node.tier === tier);
-    const y = NODE_Y0 + (tierIndex.get(tier) ?? 0) * ROW;
     const span = W - GUTTER - 28;
     group.forEach((node, index) => {
       const x = GUTTER + ((index + 0.5) * span) / Math.max(1, group.length);
       pos.set(node.id, { x, y, index, count: group.length });
     });
+    cursor += ROW;
   }
-  return pos;
+  return { pos, headerY, chartH: Math.max(140, cursor + 44) };
+}
+
+/** Signed BFS distance from a focus node: negative upstream, positive downstream. */
+export function corridorDistances(focusId: string): Map<string, number> {
+  const dist = new Map<string, number>();
+  dist.set(focusId, 0);
+  for (const ancestor of getAncestors(focusId)) {
+    const prev = dist.get(ancestor.nodeId);
+    if (prev === undefined || -ancestor.depth > prev) dist.set(ancestor.nodeId, -ancestor.depth);
+  }
+  const queue: Array<{ id: string; depth: number }> = [{ id: focusId, depth: 0 }];
+  const seen = new Set([focusId]);
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    for (const dependent of getDependents(cur.id)) {
+      if (seen.has(dependent.id)) continue;
+      seen.add(dependent.id);
+      dist.set(dependent.id, cur.depth + 1);
+      queue.push({ id: dependent.id, depth: cur.depth + 1 });
+    }
+  }
+  return dist;
 }
 
 export function SkillTreeCanvas({
@@ -54,6 +89,7 @@ export function SkillTreeCanvas({
   visibilityById,
   unlockHint,
   sealedGates = [],
+  activeId = null,
 }: {
   nodes: readonly KnowledgeNode[];
   statusMap: Map<string, MasteryStatus>;
@@ -73,32 +109,58 @@ export function SkillTreeCanvas({
   visibilityById?: Readonly<Record<string, NodeVisibility>>;
   unlockHint?: (nodeId: string) => string;
   sealedGates?: readonly SealedTierGate[];
+  /** Hovered or inspector-selected node driving dependency isolation; null keeps edges whisper-subtle. */
+  activeId?: string | null;
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
-  const collapsed = useMemo(() => new Set(sealedGates.map((gate) => gate.tier)), [sealedGates]);
+  const [collapsedTiers, setCollapsedTiers] = useState<ReadonlySet<MathTier>>(new Set());
+  const [laneFocusTier, setLaneFocusTier] = useState<MathTier | null>(null);
+  const sealedTierSet = useMemo(() => new Set(sealedGates.map((gate) => gate.tier)), [sealedGates]);
   const shownTiers = useMemo(() => {
     if (!fogActive) return ALL_TIERS;
     return ALL_TIERS.filter((tier) => {
-      if (collapsed.has(tier)) return false;
+      if (sealedTierSet.has(tier)) return false;
       return nodes.some((node) => node.tier === tier && visibilityById?.[node.id] !== "sealed");
     });
-  }, [collapsed, fogActive, nodes, visibilityById]);
+  }, [sealedTierSet, fogActive, nodes, visibilityById]);
   const visibleNodes = useMemo(
     () =>
       nodes.filter((node) => {
         if (!shownTiers.includes(node.tier)) return false;
+        if (collapsedTiers.has(node.tier)) return false;
         if (fogActive && visibilityById?.[node.id] === "sealed") return false;
         return true;
       }),
-    [fogActive, nodes, shownTiers, visibilityById],
+    [collapsedTiers, fogActive, nodes, shownTiers, visibilityById],
   );
-  const pos = useMemo(() => layoutNodes(visibleNodes, shownTiers), [shownTiers, visibleNodes]);
-  const chartH = NODE_Y0 + Math.max(0, shownTiers.length - 1) * ROW + 52;
-  const tierY = (tier: MathTier) => NODE_Y0 + Math.max(0, shownTiers.indexOf(tier)) * ROW;
+  const { pos, headerY, chartH } = useMemo(
+    () => layoutNodes(visibleNodes, shownTiers, collapsedTiers),
+    [collapsedTiers, shownTiers, visibleNodes],
+  );
+  const tierY = (tier: MathTier) => headerY.get(tier) ?? 0;
   const selectedTier = nodes.find((node) => node.id === selectedId)?.tier;
+  const corridorId = hoveredId ?? focusId ?? activeId;
+  const corridor = useMemo(
+    () => (corridorId ? corridorDistances(corridorId) : null),
+    [corridorId],
+  );
+  const toggleTier = (tier: MathTier) => {
+    setCollapsedTiers((current) => {
+      const next = new Set(current);
+      if (next.has(tier)) next.delete(tier);
+      else next.add(tier);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (tierFilter === "all") return;
+    setCollapsedTiers((current) => {
+      if (!current.has(tierFilter)) return current;
+      const next = new Set(current);
+      next.delete(tierFilter);
+      return next;
+    });
     document.getElementById(`skill-tier-${tierFilter}`)?.scrollIntoView({
       behavior: "smooth",
       block: "center",
@@ -107,6 +169,7 @@ export function SkillTreeCanvas({
 
   const dimmed = (node: KnowledgeNode) => {
     const status = statusMap.get(node.id) ?? "locked";
+    if (laneFocusTier !== null && node.tier !== laneFocusTier) return true;
     if (tierFilter !== "all" && node.tier !== tierFilter) return true;
     if (query.trim() && !vaultQueryMatches(query, node, domainLabel(node))) return true;
     if (filter === "ready") return status !== "available" && status !== "learning";
@@ -116,24 +179,65 @@ export function SkillTreeCanvas({
   };
 
   return (
-    <div role="region" aria-label="Skill tree" className="relative min-w-0">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
-        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-          Node trajectories
-        </p>
-        <button
-          type="button"
-          aria-pressed={pathOn}
-          onClick={onTogglePath}
-          className={
-            pathOn
-              ? "inline-flex min-h-11 items-center border border-[var(--ok)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-              : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-          }
-        >
-          Highlight 0 → Calculus I Path
-        </button>
+    <div role="region" aria-label="Skill tree" className="relative flex min-h-0 min-w-0 flex-col md:h-full">
+      <div className="sticky top-0 z-40 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 sm:px-4">
+        <div aria-label="Skill tree mini legend" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)]">
+          <span className="font-mono text-[10px] uppercase tracking-[0.16em]">Node trajectories</span>
+          <span className="inline-flex items-center gap-1.5">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
+            Mastered
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
+            Ready
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <RefreshCw className="h-3.5 w-3.5 text-[var(--ochre)]" aria-hidden />
+            Due
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
+            Locked
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-[var(--ok)]" aria-hidden />
+            Prerequisite
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[var(--accent)]" aria-hidden />
+            Unlocks
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-pressed={pathOn}
+            onClick={onTogglePath}
+            className={
+              pathOn
+                ? "inline-flex min-h-11 items-center border border-[var(--ok)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            }
+          >
+            Highlight 0 → Calculus I Path
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollapsedTiers(new Set())}
+            className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            Expand All
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollapsedTiers(new Set(shownTiers))}
+            className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            Collapse All
+          </button>
+        </div>
       </div>
+      <div data-testid="skill-tree-scroll" className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
       <div className="relative" style={{ height: chartH }}>
         <svg
           viewBox={`0 0 ${W} ${chartH}`}
@@ -162,31 +266,67 @@ export function SkillTreeCanvas({
               const fromNode = getNode(pid);
               if (!from || !to || !fromNode) return null;
               const fromStatus = statusMap.get(pid) ?? "locked";
-              const toStatus = statusMap.get(node.id) ?? "locked";
-              const fromBand = visibilityById?.[pid];
-              const toBand = visibilityById?.[node.id];
               const mid = (from.y + to.y) / 2;
               const d = `M ${from.x} ${from.y} C ${from.x} ${mid}, ${to.x} ${mid}, ${to.x} ${to.y}`;
-              const onChain = node.id === selectedId || pid === selectedId;
-              const mastered =
-                (fromBand ?? (fromStatus === "mastered" ? "mastered" : "sealed")) === "mastered" &&
-                (toBand ?? (toStatus === "mastered" ? "mastered" : "sealed")) === "mastered";
-              const frontier =
-                (fromBand === "mastered" || fromStatus === "mastered") &&
-                (toBand === "frontier" || toStatus === "available" || toStatus === "learning" || node.id === selectedId);
               const track = pathOn && fromNode.tier <= 9 && node.tier <= 9 && fromStatus === "mastered";
-              const faded = dimmed(node) && dimmed(fromNode);
-              const stroke = onChain || frontier || track ? "var(--accent)" : mastered ? "var(--ok)" : "var(--hairline)";
-              const dashed = !(onChain || frontier || track || mastered);
+              const fromDist = corridor?.get(pid);
+              const toDist = corridor?.get(node.id);
+              const upstream =
+                corridor != null &&
+                fromDist !== undefined &&
+                toDist !== undefined &&
+                fromDist < 0 &&
+                toDist <= 0;
+              const downstream =
+                corridor != null &&
+                fromDist !== undefined &&
+                toDist !== undefined &&
+                fromDist >= 0 &&
+                toDist > 0;
+              const corridorKind = upstream ? "upstream" : downstream ? "downstream" : "none";
+              if (corridor != null) {
+                return (
+                  <path
+                    key={`${pid}->${node.id}`}
+                    d={d}
+                    fill="none"
+                    stroke={upstream ? "var(--ok)" : downstream ? "var(--accent)" : "var(--hairline)"}
+                    strokeWidth={upstream || downstream ? 1.9 : 1}
+                    strokeDasharray={downstream ? "5 3" : undefined}
+                    strokeOpacity={upstream || downstream ? 0.95 : 0.04}
+                    data-corridor={corridorKind}
+                    data-from={pid}
+                    data-to={node.id}
+                  />
+                );
+              }
+              if (track) {
+                return (
+                  <path
+                    key={`${pid}->${node.id}`}
+                    d={d}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth={1.8}
+                    strokeOpacity={0.9}
+                    data-corridor="track"
+                    data-from={pid}
+                    data-to={node.id}
+                  />
+                );
+              }
               return (
                 <path
                   key={`${pid}->${node.id}`}
                   d={d}
                   fill="none"
-                  stroke={stroke}
-                  strokeWidth={onChain || track ? 1.8 : frontier ? 1.6 : 1.25}
-                  strokeDasharray={dashed ? "4 4" : undefined}
-                  strokeOpacity={faded ? 0.2 : dashed ? 0.85 : 0.95}
+                  stroke="var(--hairline)"
+                  strokeWidth={1.25}
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.14}
+                  data-corridor="none"
+                  data-from={pid}
+                  data-to={node.id}
                 />
               );
             }),
@@ -207,27 +347,63 @@ export function SkillTreeCanvas({
         {shownTiers.map((tier) => {
           const nodeY = tierY(tier);
           const hot = tier === selectedTier || tier === tierFilter;
+          const isCollapsed = collapsedTiers.has(tier);
+          const tierNodesAll = nodes.filter((node) => node.tier === tier);
+          const masteredCount = tierNodesAll.filter(
+            (node) => statusMap.get(node.id) === "mastered",
+          ).length;
           const label = `${ROMAN[tier]} · ${SECTOR_NAME[tier] ?? TIER_LABELS[tier].title}`;
           return (
             <div
               key={tier}
               id={`skill-tier-${tier}`}
-              className="pointer-events-none absolute right-1 left-1 z-30 flex h-4 min-w-0 items-end justify-between gap-2"
-              style={{ top: `${((nodeY - 34) / chartH) * 100}%` }}
+              className="pointer-events-none absolute right-1 left-1 z-30 flex min-h-8 min-w-0 items-center justify-between gap-2"
+              style={{ top: `${(nodeY / chartH) * 100}%` }}
             >
-              <span
-                className={[
-                  "min-w-0 max-w-[17%] truncate font-mono text-[10px] uppercase leading-none tracking-[0.08em] sm:tracking-[0.12em]",
-                  hot ? "text-[var(--accent)]" : "text-[var(--muted)]",
-                ].join(" ")}
-              >
-                {label}
-              </span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  aria-label={`${isCollapsed ? "Expand" : "Collapse"} Tier ${ROMAN[tier]} ${label}`}
+                  onClick={() => toggleTier(tier)}
+                  className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center gap-1 px-0.5 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                >
+                  {isCollapsed ? (
+                    <ChevronRight className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
+                  )}
+                  <span
+                    className={[
+                      "min-w-0 truncate font-mono text-[10px] uppercase leading-none tracking-[0.08em] sm:tracking-[0.12em]",
+                      hot ? "text-[var(--accent)]" : "text-[var(--muted)]",
+                    ].join(" ")}
+                  >
+                    {label}
+                  </span>
+                </button>
+                <span className="tabular shrink-0 font-mono text-[10px] tabular-nums text-[var(--muted)]">
+                  {masteredCount}/{tierNodesAll.length}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={laneFocusTier === tier}
+                  aria-label={`Focus Tier ${ROMAN[tier]}`}
+                  onClick={() => setLaneFocusTier((current) => (current === tier ? null : tier))}
+                  className={
+                    laneFocusTier === tier
+                      ? "pointer-events-auto inline-flex min-h-8 shrink-0 items-center border border-[var(--accent)] px-1.5 font-mono text-[10px] uppercase text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                      : "pointer-events-auto inline-flex min-h-8 shrink-0 items-center border border-[var(--hairline)] px-1.5 font-mono text-[10px] uppercase text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  }
+                >
+                  Focus
+                </button>
+              </div>
               {tier <= 9 ? (
                 <Link
                   href={`/session/quiz?tier=${tier}`}
                   aria-label={`Tier ${tier} Stage Checkpoint`}
-                  className="pointer-events-auto inline-flex h-4 shrink-0 items-center px-1 text-[11px] font-medium leading-none text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="pointer-events-auto inline-flex min-h-8 shrink-0 items-center px-1 text-[11px] font-medium leading-none text-[var(--accent)] outline-none hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
                   Stage Checkpoint
                 </Link>
@@ -242,9 +418,28 @@ export function SkillTreeCanvas({
           const band = visibilityById?.[node.id];
           const repair = dueSet.has(node.id) || slipSet.has(node.id);
           const selected = node.id === selectedId;
-          const hotLabel = selected || node.id === hoveredId || node.id === focusId;
-          const faded = dimmed(node);
+          const hotLabel =
+            selected || node.id === hoveredId || node.id === focusId || node.id === corridorId;
+          const dist = corridor?.get(node.id);
+          const inCorridor = corridor != null && dist !== undefined;
+          const faded = dimmed(node) || (corridor != null && !inCorridor);
           const hint = fogActive && band === "next-wave" ? unlockHint?.(node.id) : "";
+          const badge =
+            dist !== undefined && dist < 0
+              ? `PREREQ ${dist}`
+              : dist !== undefined && dist > 0
+                ? `UNLOCKS +${dist}`
+                : dist === 0
+                  ? repair
+                    ? "DUE"
+                    : status === "mastered"
+                      ? "MASTERED"
+                      : status === "available" || status === "learning"
+                        ? "READY"
+                        : status === "locked"
+                          ? "LOCKED"
+                          : "FOCUS"
+                  : "";
           const slotPct = ((W - GUTTER - 28) / W) * (100 / Math.max(1, spot.count));
           return (
             <div key={node.id}>
@@ -252,6 +447,7 @@ export function SkillTreeCanvas({
                 type="button"
                 aria-label={`${node.shortTitle}. ${node.title}`}
                 aria-pressed={selected}
+                data-corridor-dist={dist !== undefined ? String(dist) : undefined}
                 onClick={() => onSelect(node.id)}
                 onMouseEnter={() => onHover(node.id)}
                 onMouseLeave={() => onHover(null)}
@@ -292,9 +488,34 @@ export function SkillTreeCanvas({
                   {hint}
                 </span>
               ) : null}
+              {badge ? (
+                <span
+                  data-corridor-badge={node.id}
+                  className="pointer-events-none absolute z-20 -translate-x-1/2 whitespace-nowrap border bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-1 py-px font-mono text-[8px] uppercase leading-tight"
+                  style={{
+                    left: `${(spot.x / W) * 100}%`,
+                    top: `${((spot.y + (hint ? 44 : 30)) / chartH) * 100}%`,
+                    color:
+                      dist !== undefined && dist < 0
+                        ? "var(--ok)"
+                        : dist !== undefined && dist > 0
+                          ? "var(--accent)"
+                          : "var(--ink)",
+                    borderColor:
+                      dist !== undefined && dist < 0
+                        ? "var(--ok)"
+                        : dist !== undefined && dist > 0
+                          ? "var(--accent)"
+                          : "var(--hairline)",
+                  }}
+                >
+                  {badge}
+                </span>
+              ) : null}
             </div>
           );
         })}
+      </div>
       </div>
       {sealedGates.length > 0 ? (
         <div
