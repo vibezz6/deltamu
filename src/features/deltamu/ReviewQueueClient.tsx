@@ -90,25 +90,26 @@ export function ReviewQueueClient() {
     { label: "NEXT DECAY", value: nextDecay, tone: "text-[var(--ink)]" },
   ] as const;
 
-  const ledger = [...due].sort((a, b) => Number(b.needsRepair) - Number(a.needsRepair));
+  const ledger = [...due].sort((a, b) => Number(b.needsRepair) - Number(a.needsRepair)).slice(0, 4);
   const flightHref = due.length >= 2 ? "/session/review" : due[0] ? `/session/${due[0].node.id}?mode=review` : null;
   const flightName = due.length >= 2 ? "Start Interleaved Review" : due.length === 1 ? "Review Next" : null;
 
   return (
-    <div className="mb-8 min-w-0 w-full">
-      <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <section aria-label="FIRe retention horizon" className="atelier-sheet flex min-w-0 flex-col p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex min-h-0 w-full min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
+      <div className="grid min-h-0 flex-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.85fr)]">
+        <section aria-label="FIRe retention horizon" className="atelier-sheet flex min-h-0 min-w-0 flex-col overflow-hidden p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="os-kicker text-[var(--muted)]">Fire memory</p>
-              <h2 className="atelier-serif mt-2 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">Retention Horizon</h2>
+              <h2 className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">Retention Horizon</h2>
             </div>
-            <p className="atelier-serif shrink-0 pt-1 text-right text-lg italic text-[var(--muted)]">
+            <p className="atelier-serif shrink-0 pt-1 text-right text-base italic text-[var(--muted)]">
               <MathText text="$R(t) = e^{-t/S}$" />
             </p>
           </div>
-          <div className="mt-4 min-w-0">
+          <div className="mt-2 min-h-0 min-w-0">
             <FireHorizon
+              compact
               points={points}
               modelStability={modelStability}
               masteredCount={profile.masteredCount}
@@ -120,13 +121,13 @@ export function ReviewQueueClient() {
           <div
             role="region"
             aria-label="Mission telemetry"
-            className="mt-6 flex flex-wrap items-baseline justify-between gap-4 border-t border-[var(--hairline)] pt-5"
+            className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-3"
           >
-            <div className="flex items-baseline gap-3">
-              <span className="atelier-serif tabular text-5xl text-[var(--ink)]">{profile.avgRetentionPct}%</span>
+            <div className="flex items-baseline gap-2">
+              <span className="atelier-serif tabular text-3xl text-[var(--ink)]">{profile.avgRetentionPct}%</span>
               <span className="text-sm text-[var(--muted)]">Stability</span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] tracking-[0.04em]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] tracking-[0.04em]">
               <span className="inline-flex items-center gap-2 text-[var(--ok)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--ok)]" aria-hidden />
                 Due now {due.length}
@@ -140,7 +141,7 @@ export function ReviewQueueClient() {
               {ribbon.map((item) => `${item.label} ${item.value}`).join(" · ")}
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-2">
             <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">LAST FLIGHT TELEMETRY</p>
             <p className="tabular mt-1 break-words font-mono text-xs text-[var(--ink)]">{flightLine}</p>
           </div>
@@ -148,11 +149,11 @@ export function ReviewQueueClient() {
 
         <section
           aria-labelledby="deltamu-review-heading"
-          className="atelier-sheet flex min-w-0 flex-col justify-between gap-6 p-6 sm:p-8"
+          className="atelier-sheet flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-4 sm:p-5"
         >
-          <div className="min-w-0">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
             <p className="os-kicker text-[var(--muted)]">Prioritized ledger</p>
-            <h1 id="deltamu-review-heading" className="atelier-serif mt-3 text-2xl tracking-tight text-[var(--ink)]">
+            <h1 id="deltamu-review-heading" className="atelier-serif mt-2 text-2xl tracking-tight text-[var(--ink)]">
               {due.length > 0
                 ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
                 : "Memory Queue Caught Up"}
@@ -185,7 +186,7 @@ export function ReviewQueueClient() {
             ) : null}
 
             {due.length === 0 ? (
-              <p className="mt-5 text-sm leading-relaxed text-[var(--muted)]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
                 No mastered math concepts are decaying yet. Keep advancing in{" "}
                 <Link href="/today" className="font-medium text-[var(--accent)] underline">
                   Today&rsquo;s Feed
@@ -197,7 +198,7 @@ export function ReviewQueueClient() {
                 .
               </p>
             ) : (
-              <div className="mt-6 min-w-0">
+              <div className="mt-3 min-w-0">
                 <ul className="min-w-0 space-y-3">
                   {ledger.filter((item) => item.needsRepair).map((item) => {
                     const slip = slips.find((entry) => entry.nodeId === item.node.id);
@@ -209,8 +210,7 @@ export function ReviewQueueClient() {
                         >
                           <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--ochre)]">Needs repair</span>
                           <span className="mt-2 block break-words text-lg font-medium text-[var(--ink)]">{item.node.title}</span>
-                          <span className="sr-only">Start Repair → </span>
-                          <span className="mt-1 block text-sm font-medium text-[var(--ochre)]">Enter Repair Studio →</span>
+                          <span className="mt-1 block text-sm font-medium text-[var(--ochre)]">Start Repair →</span>
                           <span className="mt-2 block break-words text-sm text-[var(--ochre)]">
                             Needs Repair · Missed on Quiz
                             {slip ? (
@@ -258,7 +258,7 @@ export function ReviewQueueClient() {
             )}
 
             {summary.upcomingReviews.length > 0 ? (
-              <div className="mt-6 min-w-0">
+              <div className="mt-3 min-w-0">
                 <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming</h2>
                 <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
                   {summary.upcomingReviews.map((item) => (
@@ -279,7 +279,7 @@ export function ReviewQueueClient() {
             ) : null}
           </div>
 
-          <div className="pt-2">
+          <div className="shrink-0 border-t border-[var(--hairline)] pt-3">
             <Link
               href="/session/quiz"
               className="inline-flex min-h-11 w-full items-center justify-center bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
