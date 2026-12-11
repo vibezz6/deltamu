@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { computeOperativeProfile, type OperativeAttribute } from "./operative";
+import {
+  computeOperativeProfile,
+  getAttributeRecommendation,
+  type OperativeAttribute,
+} from "./operative";
 import { ScoreboardCard } from "./ScoreboardCard";
 import { useOptionalDeltaMuContext } from "./DeltaMuContext";
 import { useDeltaMuState } from "./useDeltaMuState";
@@ -27,6 +31,7 @@ export function CharacterClient() {
   const { state, ready, syncMode } = source;
   const now = ready ? Date.now() : 0;
   const [telemetry, setTelemetry] = useState<"cloud" | "local">("local");
+  const [selectedAttributeId, setSelectedAttributeId] = useState<string>("algebraic-fluency");
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +54,7 @@ export function CharacterClient() {
   }
 
   const profile = computeOperativeProfile(state, now);
+  const recommendation = getAttributeRecommendation(state, selectedAttributeId, now);
 
   return (
     <div className="min-w-0">
@@ -82,49 +88,115 @@ export function CharacterClient() {
 
       <div className="grid min-w-0 items-start gap-6 py-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-0">
         <div className="min-w-0 lg:pr-7">
-          <AttributeRadar attributes={profile.attributes} />
+          <AttributeRadar
+            attributes={profile.attributes}
+            selectedId={selectedAttributeId}
+            onSelect={setSelectedAttributeId}
+          />
         </div>
 
         <section aria-label="Mathematical attributes" className="min-w-0 lg:border-l lg:border-[var(--hairline)] lg:pl-7">
           <h2 className="os-kicker text-[var(--muted)]">Attributes</h2>
           <ul className="mt-3 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-            {profile.attributes.map((attribute) => (
-              <li key={attribute.id} className="py-2.5" title={ATTRIBUTE_NOTES[attribute.id]}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-sm text-[var(--ink)]">{attribute.label}</p>
-                  <p className="tabular font-mono text-sm text-[var(--ink)]">{attribute.value}</p>
-                </div>
-                <div className="mt-1.5 h-px w-full bg-[var(--hairline)]" aria-hidden>
-                  <div
-                    className="h-px bg-[var(--accent)]"
-                    style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
-                  />
-                </div>
-              </li>
-            ))}
+            {profile.attributes.map((attribute) => {
+              const selected = attribute.id === selectedAttributeId;
+              return (
+                <li key={attribute.id} title={ATTRIBUTE_NOTES[attribute.id]}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={`${attribute.label}, ${attribute.value}`}
+                    onClick={() => setSelectedAttributeId(attribute.id)}
+                    className={`w-full min-w-0 border-l-2 px-2 py-2.5 text-left outline-none focus-visible:shadow-[var(--focus-ring)] ${
+                      selected
+                        ? "border-[var(--accent)] bg-[var(--surface-2)]"
+                        : "border-transparent hover:bg-[var(--surface-2)]"
+                    }`}
+                  >
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm text-[var(--ink)]">{attribute.label}</span>
+                      <span className="tabular font-mono text-sm text-[var(--ink)]">
+                        {attribute.value}
+                      </span>
+                    </span>
+                    <span className="mt-1.5 block h-px w-full bg-[var(--hairline)]" aria-hidden>
+                      <span
+                        className="block h-px bg-[var(--accent)]"
+                        style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
+                      />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
+
+          {recommendation ? (
+            <div
+              role="region"
+              aria-label="Training recommendation"
+              className="mt-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-2.5"
+            >
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Training recommendation · {recommendation.attributeLabel}
+                </p>
+                <p className="mt-1 min-w-0 break-words text-sm text-[var(--ink)]">
+                  {recommendation.nodeTitle}
+                  <span className="tabular ml-2 font-mono text-[11px] text-[var(--muted)]">
+                    {recommendation.reason}
+                  </span>
+                </p>
+              </div>
+              <Link
+                href={recommendation.href}
+                className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-medium text-[var(--accent)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+              >
+                Train →
+              </Link>
+            </div>
+          ) : null}
         </section>
       </div>
 
       <div className="grid min-w-0 items-start gap-6 border-t border-[var(--hairline)] pt-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-0">
         <section aria-label="Mastery badges" className="min-w-0 lg:pr-7">
           <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
-          <ul className="mt-3 grid grid-cols-2 gap-x-5">
+          <ul className="mt-3 grid grid-cols-1 gap-x-5 sm:grid-cols-2">
             {profile.badges.map((badge) => (
-              <li
-                key={badge.id}
-                className="flex min-w-0 items-baseline justify-between gap-3 border-b border-[var(--hairline)] py-2"
-              >
-                <span className="truncate text-sm text-[var(--ink)]">{badge.label}</span>
-                <span
-                  className={
-                    badge.earned
-                      ? "shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]"
-                      : "shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]"
-                  }
+              <li key={badge.id} className="min-w-0 border-b border-[var(--hairline)] py-2.5">
+                <div className="flex min-w-0 items-baseline justify-between gap-3">
+                  <span className="min-w-0 break-words text-sm text-[var(--ink)]">
+                    {badge.label}
+                  </span>
+                  <span
+                    className={
+                      badge.earned
+                        ? "shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]"
+                        : "tabular shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]"
+                    }
+                  >
+                    {badge.earned ? "Earned" : badge.progressLabel}
+                  </span>
+                </div>
+                <p className="mt-1 min-w-0 break-words text-xs leading-relaxed text-[var(--muted)]">
+                  {badge.detail}
+                </p>
+                <div
+                  className="mt-2 h-px w-full bg-[var(--hairline)]"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.max(0, Math.min(100, badge.progressPct))}
+                  aria-label={`${badge.label} progress`}
                 >
-                  {badge.earned ? "Earned" : "Locked"}
-                </span>
+                  <div
+                    className="h-px bg-[var(--accent)]"
+                    style={{
+                      width: `${Math.max(0, Math.min(100, badge.progressPct))}%`,
+                    }}
+                  />
+                </div>
               </li>
             ))}
           </ul>
@@ -150,7 +222,16 @@ export function CharacterClient() {
   );
 }
 
-function AttributeRadar({ attributes }: { attributes: OperativeAttribute[] }) {
+function AttributeRadar({
+  attributes,
+  selectedId,
+  onSelect,
+}: {
+  attributes: OperativeAttribute[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const cx = 180;
   const cy = 168;
   const radius = 86;
@@ -177,7 +258,7 @@ function AttributeRadar({ attributes }: { attributes: OperativeAttribute[] }) {
     <svg
       viewBox="0 0 360 330"
       className="mx-auto h-auto w-full max-w-[320px] overflow-hidden"
-      role="img"
+      role="group"
       aria-label="Attribute radar"
     >
       {rings.map((scale) => (
@@ -191,24 +272,59 @@ function AttributeRadar({ attributes }: { attributes: OperativeAttribute[] }) {
       <polygon points={valueRing} fill="none" stroke="var(--accent)" strokeWidth="1.5" />
       {attributes.map((attribute, index) => {
         const [x, y] = at(index, radius * (Math.max(0, Math.min(100, attribute.value)) / 100));
-        return <circle key={attribute.id} cx={x} cy={y} r="3" fill="var(--cyan)" />;
-      })}
-      {RADAR_LABELS.map((label, index) => {
-        const [x, y] = at(index, labelRadius);
+        const [hx, hy] = at(index, labelRadius);
+        const [lx, ly] = at(index, labelRadius);
         const anchor = index === 0 ? "middle" : index < 3 ? "start" : "end";
+        const selected = attribute.id === selectedId;
+        const focused = attribute.id === focusedId;
         return (
-          <text
-            key={label}
-            x={x}
-            y={y}
-            textAnchor={anchor}
-            dominantBaseline="middle"
-            fill="var(--muted)"
-            fontSize="11"
-            fontFamily="ui-monospace, monospace"
+          <g
+            key={attribute.id}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selected}
+            aria-label={`${RADAR_LABELS[index]} — ${attribute.label}`}
+            style={{ cursor: "pointer", outline: "none" }}
+            onClick={() => onSelect(attribute.id)}
+            onFocus={() => setFocusedId(attribute.id)}
+            onBlur={() => setFocusedId(null)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onSelect(attribute.id);
+              }
+            }}
           >
-            {label}
-          </text>
+            <circle cx={hx} cy={hy} r="18" fill="transparent" />
+            {selected || focused ? (
+              <circle
+                cx={x}
+                cy={y}
+                r="8"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="1.5"
+              />
+            ) : null}
+            <circle
+              cx={x}
+              cy={y}
+              r={selected ? "4" : "3"}
+              fill={selected ? "var(--accent)" : "var(--cyan)"}
+            />
+            <text
+              x={lx}
+              y={ly}
+              textAnchor={anchor}
+              dominantBaseline="middle"
+              fill={selected ? "var(--accent)" : "var(--muted)"}
+              fontSize="11"
+              fontFamily="ui-monospace, monospace"
+              fontWeight={selected ? "700" : "400"}
+            >
+              {RADAR_LABELS[index]}
+            </text>
+          </g>
         );
       })}
     </svg>

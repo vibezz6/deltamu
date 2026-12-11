@@ -238,41 +238,51 @@ export function ReviewQueueClient() {
       <section aria-labelledby="deltamu-review-heading" className="mt-3 min-w-0 shrink-0 border-t border-[var(--hairline)] pt-3">
         <div className="min-w-0">
           <p className="os-kicker text-[var(--muted)]">Prioritized ledger</p>
-          <h1 id="deltamu-review-heading" className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)]">
-            {due.length > 0
-              ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
-              : "Memory Queue Caught Up"}
-          </h1>
           {due.length > 0 ? (
-            <p className="tabular mt-1 font-mono text-sm text-[var(--muted)]">
-              Due now · {formatQueueMinutes(summary.sittingMinutes)}
-            </p>
-          ) : null}
-          {summary.openSlipCount > 0 || due.length > 0 ? (
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              {summary.openSlipCount > 0 ? (
-                <Link
-                  href="/session/slips"
-                  className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
-                >
-                  Repair slips
-                </Link>
-              ) : null}
-              {due.length > 0 ? (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h1 id="deltamu-review-heading" className="atelier-serif mt-1 min-w-0 text-2xl tracking-tight text-[var(--ink)]">
+                {`${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`}
+              </h1>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="tabular font-mono text-sm text-[var(--muted)]">
+                  Due now · {formatQueueMinutes(summary.sittingMinutes)}
+                </p>
+                {summary.openSlipCount > 0 ? (
+                  <Link
+                    href="/session/slips"
+                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
+                  >
+                    Repair slips
+                  </Link>
+                ) : null}
                 <Link
                   href="/today"
                   className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--ink)] underline underline-offset-4"
                 >
                   Today&rsquo;s Feed
                 </Link>
-              ) : null}
+              </div>
             </div>
-          ) : null}
-          {due.length === 0 ? (
-            <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
-              Fresh horizon · no reviews are decaying. No mastered math concepts are decaying yet.
-            </p>
-          ) : null}
+          ) : (
+            <>
+              <h1 id="deltamu-review-heading" className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)]">
+                Memory Queue Caught Up
+              </h1>
+              {summary.openSlipCount > 0 ? (
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/session/slips"
+                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
+                  >
+                    Repair slips
+                  </Link>
+                </div>
+              ) : null}
+              <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
+                Fresh horizon · no reviews are decaying. No mastered math concepts are decaying yet.
+              </p>
+            </>
+          )}
         </div>
 
         <div className="mt-3 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">

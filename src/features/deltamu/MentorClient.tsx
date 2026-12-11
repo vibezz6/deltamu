@@ -285,7 +285,8 @@ export function MentorClient() {
   const context = useOptionalDeltaMuContext();
   const local = useDeltaMuState();
   const { state, ready } = context ?? local;
-  const topicQuery = useSearchParams().get("topic");
+  const searchParams = useSearchParams();
+  const topicQuery = searchParams.get("topic") ?? searchParams.get("node");
   const now = ready ? Date.now() : 0;
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [hydrated, setHydrated] = useState(false);

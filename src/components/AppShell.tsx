@@ -3,7 +3,8 @@
 import { Suspense, useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Settings } from "lucide-react";
+import { Search, Settings } from "lucide-react";
+import { CommandPalette } from "@/components/CommandPalette";
 import { MobileNav } from "@/components/MobileNav";
 import {
   APP_NAV_LINKS,
@@ -75,6 +76,7 @@ function AppShellInner({
   const pathname = usePathname() ?? "";
   const deltaMu = useOptionalDeltaMuContext();
   const [view, setView] = useState<string | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
   const ready = deltaMu?.ready ?? false;
   const profile = useMemo(
     () =>
@@ -158,6 +160,17 @@ function AppShellInner({
                 {profile.masteredCount}/{profile.totalNodes}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              aria-label="Search ⌘K"
+              title="Search (⌘K)"
+              className="inline-flex h-11 shrink-0 items-center gap-2 border border-[var(--hairline)] px-2.5 text-xs text-[var(--muted)] outline-none hover:border-[var(--ink)] hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            >
+              <Search className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="hidden xl:inline">Search</span>
+              <kbd className="tabular shrink-0 font-mono text-[10px]">⌘K</kbd>
+            </button>
             <QuickThemeButton />
             <Link
               href="/settings"
@@ -186,6 +199,15 @@ function AppShellInner({
           </span>
         </Link>
         <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Search ⌘K"
+            title="Search (⌘K)"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+          >
+            <Search className="h-[18px] w-[18px]" aria-hidden />
+          </button>
           <QuickThemeButton />
           <Link
             href="/settings"
@@ -211,6 +233,8 @@ function AppShellInner({
       <main id="main" className={mainClassName(pathname)}>
         {children}
       </main>
+
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
 
       <nav
         aria-label="Mobile navigation"
