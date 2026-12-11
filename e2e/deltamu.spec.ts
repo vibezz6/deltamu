@@ -8162,7 +8162,7 @@ test.describe("DeltaMu core UI", () => {
     await page.getByRole("searchbox", { name: "Find a topic" }).fill("");
 
     await revealSyllabus(page);
-    const homeFrame = "0.0 0.0 1280.0 748.0";
+    const homeFrame = "0.0 55.0 1280.0 748.0";
     const frame = page.locator("svg[data-atlas-frame]");
     await page.getByRole("button", { name: "Region IX" }).click();
     await expect(page.getByRole("button", { name: "Region IX" })).toHaveAttribute("aria-pressed", "true");
@@ -8974,7 +8974,7 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/map?view=universe");
     const frame = page.locator("svg[data-atlas-frame]");
-    const homeFrame = "0.0 0.0 1280.0 748.0";
+    const homeFrame = "0.0 55.0 1280.0 748.0";
     await expect(frame).toHaveAttribute("data-atlas-frame", homeFrame);
     await page.keyboard.press("+");
     await expect(frame).not.toHaveAttribute("data-atlas-frame", homeFrame);
@@ -9168,6 +9168,188 @@ test.describe("DeltaMu core UI", () => {
     expect(shadowed).toBe(0);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
+  });
+
+  test("LV10 PR3 Command Palette focus ring and Today factors plate with interleaved row", async ({ page }) => {
+    test.setTimeout(180_000);
+    const now = Date.now();
+    const day = 86_400_000;
+    const masteredRecord = (nodeId: string, dueAt: number) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays: 4,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now - day,
+      dueAt,
+      avgResponseMs: 3000,
+      updatedAt: now,
+      everMastered: true,
+    });
+    const seedState = (mastery: Record<string, ReturnType<typeof masteredRecord>>) => ({
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery,
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/today");
+    await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+
+    // Command Palette: no native blue outline; focus shows on the header hairline.
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Command palette" });
+    await expect(dialog).toBeVisible();
+    const input = dialog.getByRole("searchbox", { name: /Search commands and concepts/ });
+    const focusPaint = await input.evaluate((el) => {
+      const header = el.parentElement;
+      return {
+        inputClasses: el.className,
+        headerClasses: header?.className ?? "",
+        outlineStyle: getComputedStyle(el).outlineStyle,
+      };
+    });
+    expect(focusPaint.inputClasses).toContain("focus:outline-none");
+    expect(focusPaint.inputClasses).toContain("focus-visible:outline-none");
+    expect(focusPaint.inputClasses).toContain("focus:ring-0");
+    expect(focusPaint.headerClasses).toContain("focus-within:border-[var(--accent)]");
+    expect(focusPaint.outlineStyle).toBe("none");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Today hero: factors-multiples gets its own plate, never place-value tiles.
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, seedState({
+      "place-value": masteredRecord("place-value", now + 5 * day),
+      "multi-digit-ops": masteredRecord("multi-digit-ops", now + 5 * day),
+      "order-of-ops": masteredRecord("order-of-ops", now + 5 * day),
+    }));
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /Factors, Multiples/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Prime factorization/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Place value columns" })).toHaveCount(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+
+    // Today feed: interleaved row title keeps the full accessible text untruncated.
+    // Seed a quiz-miss repair on order-of-ops so it becomes the featured task
+    // (priority 120); the interleaved task (98) then lands in the Frontier
+    // Queue instead of being consumed as the hero CTA (whose title span is
+    // sr-only). The row locator is scoped to the queue section so it cannot
+    // match the hero link.
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      ...seedState({
+        "place-value": masteredRecord("place-value", now - 60_000),
+        "multi-digit-ops": masteredRecord("multi-digit-ops", now - 60_000),
+        "order-of-ops": masteredRecord("order-of-ops", now - 60_000),
+      }),
+      events: [{
+        id: `quiz-order-of-ops-${now - 1_000}`,
+        nodeId: "order-of-ops",
+        kind: "quiz",
+        correct: false,
+        responseMs: 9000,
+        fluency: "slow",
+        xpEarned: 0,
+        createdAt: now - 1_000,
+      }],
+    });
+    await page.reload();
+    const queue = page.locator('section[aria-label="Frontier queue"]');
+    const task = queue.getByRole("link", { name: /Start Interleaved Review/ });
+    await expect(task).toBeVisible();
+    await expect(task).toHaveAttribute("href", "/session/review");
+    // Visible title span: the block truncate line ("Due Review · Start
+    // Interleaved Review"), not the hero CTA's sr-only title span.
+    const titleSpan = task.locator("span.truncate", { hasText: "Start Interleaved Review" });
+    await expect(titleSpan).toBeVisible();
+    const rowFit = await titleSpan.evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+    }));
+    expect(rowFit.text).toContain("Start Interleaved Review");
+    expect(rowFit.clientWidth).toBeGreaterThan(0);
+    expect(rowFit.scrollWidth).toBeLessThanOrEqual(rowFit.clientWidth + 1);
+    await expect(page.getByText("Interleaved", { exact: true })).toBeVisible();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+  });
+
+  test("LV10 PR3 Codex mobile visibility, Universe clearance, and Character badges", async ({ page }) => {
+    test.setTimeout(180_000);
+
+    // Universe: I · FOUNDATIONS sits above the floating filter bar, zero shadow.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=universe");
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+    const sectorBox = await page.getByRole("button", { name: /^Sector I / }).boundingBox();
+    const filterBox = await page.getByRole("button", { name: "All constellations" }).boundingBox();
+    expect(sectorBox).not.toBeNull();
+    expect(filterBox).not.toBeNull();
+    expect(sectorBox!.y + sectorBox!.height).toBeLessThanOrEqual(filterBox!.y + 1);
+    const shadowed = await page.evaluate(() =>
+      [...document.querySelectorAll("#main *")].filter((el) => {
+        if (el === document.activeElement) return false;
+        const shadow = getComputedStyle(el).boxShadow;
+        return Boolean(shadow && shadow !== "none");
+      }).length,
+    );
+    expect(shadowed).toBe(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+
+    // Character: every mastery badge clears the 800px fold on desktop.
+    await page.goto("/character");
+    await expect(page.getByText("FIRe Steward")).toBeVisible();
+    const badgeBottoms = await page
+      .locator('section[aria-label="Mastery badges"]')
+      .evaluate((el) =>
+        [...el.querySelectorAll("ul li")].map((item) => item.getBoundingClientRect().bottom),
+      );
+    expect(badgeBottoms.length).toBeGreaterThanOrEqual(4);
+    for (const bottom of badgeBottoms) {
+      expect(bottom).toBeLessThanOrEqual(801);
+    }
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+
+    // Codex on mobile: capped topic index, Theorem Plate above the fold.
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/notebook");
+    await expect(page.getByRole("tab", { name: /Theorem Plate/ })).toBeVisible();
+    const codexLayout = await page.evaluate(() => {
+      const list = [...document.querySelectorAll("div")].find((el) =>
+        el.className.includes("max-h-[210px]"),
+      );
+      const plate = [...document.querySelectorAll('[role="tab"]')].find((el) =>
+        (el.textContent ?? "").includes("Theorem Plate"),
+      );
+      return {
+        listClientHeight: list?.clientHeight ?? 0,
+        listScrollHeight: list?.scrollHeight ?? 0,
+        plateTop: plate?.getBoundingClientRect().top ?? -1,
+      };
+    });
+    expect(codexLayout.listClientHeight).toBeGreaterThan(0);
+    expect(codexLayout.listClientHeight).toBeLessThanOrEqual(210);
+    expect(codexLayout.listScrollHeight).toBeGreaterThan(codexLayout.listClientHeight + 50);
+    expect(codexLayout.plateTop).toBeGreaterThanOrEqual(0);
+    expect(codexLayout.plateTop).toBeLessThan(800);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
   });
 
 });

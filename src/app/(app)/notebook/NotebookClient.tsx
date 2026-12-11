@@ -268,7 +268,7 @@ export function NotebookClient() {
             />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="max-h-[210px] min-h-0 flex-1 overflow-y-auto border-b border-[var(--hairline)] lg:max-h-none lg:border-b-0">
             {theorems.length === 0 ? (
               <p className="py-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
             ) : (

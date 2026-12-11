@@ -2,6 +2,10 @@ import type { KnowledgeNode, MathDomain } from "./types";
 
 type PreviewKind =
   | "place"
+  | "factors"
+  | "split"
+  | "order"
+  | "numberline"
   | "fraction"
   | "slope"
   | "triangle"
@@ -12,6 +16,10 @@ type PreviewKind =
 
 const PREVIEW_LABEL: Record<PreviewKind, string> = {
   place: "Place value columns",
+  factors: "Prime factorization 12 equals 2 squared times 3, with GCF and LCM markers",
+  split: "Split multiplication 24 times 15 as 240 plus 120",
+  order: "Order of operations 3 plus 4 times 5 equals 23",
+  numberline: "Number line from minus 8 to 2 with points at minus 8 and minus 2",
   fraction: "Fraction bar",
   slope: "Coordinate plane with a positive slope",
   triangle: "Triangle",
@@ -20,6 +28,15 @@ const PREVIEW_LABEL: Record<PreviewKind, string> = {
   circle: "Circle with a radius",
   grid: "Coordinate grid",
 };
+
+function previewKindForNode(node: KnowledgeNode): PreviewKind {
+  if (node.id === "factors-multiples") return "factors";
+  if (node.id === "multi-digit-ops") return "split";
+  if (node.id === "order-of-ops") return "order";
+  if (node.id === "integers-negatives") return "numberline";
+  if (node.id === "place-value") return "place";
+  return previewKind(node.domain, node.tier);
+}
 
 function previewKind(domain: MathDomain, tier: number): PreviewKind {
   if (domain === "foundations" && tier <= 1) return "place";
@@ -104,7 +121,7 @@ export function TopicPreview({
   node: KnowledgeNode;
   plate?: boolean;
 }) {
-  const kind = previewKind(node.domain, node.tier);
+  const kind = previewKindForNode(node);
   return (
     <svg
       viewBox={plate ? "0 0 640 260" : "0 0 220 140"}
@@ -118,6 +135,10 @@ export function TopicPreview({
       fill="none"
     >
       {plate ? <PlateFigure kind={kind} /> : null}
+      {!plate && kind === "factors" ? <FactorsFigure /> : null}
+      {!plate && kind === "split" ? <SplitFigure /> : null}
+      {!plate && kind === "order" ? <OrderFigure /> : null}
+      {!plate && kind === "numberline" ? <NumberLineFigure /> : null}
       {!plate && kind === "place" ? <PlaceFigure /> : null}
       {!plate && kind === "fraction" ? <FractionFigure /> : null}
       {!plate && kind === "slope" ? <SlopeFigure /> : null}
@@ -132,6 +153,10 @@ export function TopicPreview({
 
 function PlateFigure({ kind }: { kind: PreviewKind }) {
   if (kind === "place") return <PlacePlate />;
+  if (kind === "factors") return <FactorsPlate />;
+  if (kind === "split") return <SplitPlate />;
+  if (kind === "order") return <OrderPlate />;
+  if (kind === "numberline") return <NumberLinePlate />;
   if (kind === "fraction") return <FractionPlate />;
   return (
     <g>
@@ -206,6 +231,136 @@ function PlacePlate() {
       </text>
       <text x={468} y={220} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
         1
+      </text>
+    </g>
+  );
+}
+
+function FactorsPlate() {
+  const divisors = [1, 2, 3, 4, 6, 12];
+  return (
+    <g>
+      <text x={320} y={92} textAnchor="middle" fill="var(--ink)" fontSize="44" fontFamily="var(--font-serif), Georgia, serif">
+        12 = 2<tspan dy="-18" fontSize="26">2</tspan>
+        <tspan dy="18"> × 3</tspan>
+      </text>
+      {divisors.map((value, index) => {
+        const highlighted = value === 2 || value === 3;
+        return (
+          <g key={value}>
+            <rect
+              x={110 + index * 72}
+              y={124}
+              width={56}
+              height={44}
+              fill={highlighted ? "var(--accent)" : "none"}
+              opacity={highlighted ? 0.14 : 1}
+              stroke={highlighted ? "var(--accent)" : "var(--hairline)"}
+            />
+            <text x={138 + index * 72} y={154} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+              {value}
+            </text>
+          </g>
+        );
+      })}
+      <text x={320} y={208} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        prime factors 2 · 3
+      </text>
+      <text x={192} y={240} textAnchor="middle" fill="var(--accent)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+        GCF(12, 18) = 6
+      </text>
+      <text x={448} y={240} textAnchor="middle" fill="var(--ochre)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+        LCM(12, 18) = 36
+      </text>
+    </g>
+  );
+}
+
+function SplitPlate() {
+  return (
+    <g>
+      <text x={320} y={76} textAnchor="middle" fill="var(--ink)" fontSize="34" fontFamily="var(--font-serif), Georgia, serif">
+        24 × 15 = 360
+      </text>
+      <rect x={120} y={104} width={180} height={52} stroke="var(--hairline)" />
+      <rect x={312} y={104} width={208} height={52} fill="var(--accent)" opacity="0.1" stroke="var(--accent)" />
+      <text x={210} y={138} textAnchor="middle" fill="var(--muted)" fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+        24 × 10 = 240
+      </text>
+      <text x={416} y={138} textAnchor="middle" fill="var(--ink)" fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+        24 × 5 = 120
+      </text>
+      <text x={320} y={204} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+        split 15 into tens and ones, then add
+      </text>
+      <text x={320} y={238} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
+        240 + 120 = 360
+      </text>
+    </g>
+  );
+}
+
+function OrderPlate() {
+  const steps = ["P", "E", "MD", "AS"];
+  return (
+    <g>
+      <text x={320} y={76} textAnchor="middle" fill="var(--ink)" fontSize="34" fontFamily="var(--font-serif), Georgia, serif">
+        3 + 4 × 5 = 23
+      </text>
+      {steps.map((step, index) => {
+        const highlighted = step === "MD";
+        return (
+          <g key={step}>
+            <rect
+              x={176 + index * 78}
+              y={104}
+              width={62}
+              height={52}
+              fill={highlighted ? "var(--accent)" : "none"}
+              opacity={highlighted ? 0.14 : 1}
+              stroke={highlighted ? "var(--accent)" : "var(--hairline)"}
+            />
+            <text x={207 + index * 78} y={138} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+              {step}
+            </text>
+          </g>
+        );
+      })}
+      <text x={320} y={206} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+        multiply before adding, left to right
+      </text>
+      <text x={320} y={240} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
+        3 + 20 = 23
+      </text>
+    </g>
+  );
+}
+
+function NumberLinePlate() {
+  const ticks = [-8, -6, -4, -2, 0, 2];
+  const xFor = (value: number) => 96 + ((value + 8) / 10) * 448;
+  return (
+    <g>
+      <line x1={72} x2={568} y1={132} y2={132} stroke="var(--accent)" strokeWidth="1.5" />
+      <polygon points="568,132 556,128 556,136" fill="var(--accent)" />
+      {ticks.map((value) => (
+        <g key={value}>
+          <line x1={xFor(value)} x2={xFor(value)} y1={124} y2={140} stroke="var(--hairline)" strokeWidth="1.5" />
+          <text x={xFor(value)} y={166} textAnchor="middle" fill={value === 0 ? "var(--accent)" : "var(--muted)"} fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+            {value}
+          </text>
+        </g>
+      ))}
+      <circle cx={xFor(-8)} cy={132} r={6} fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
+      <circle cx={xFor(-2)} cy={132} r={6} fill="var(--surface)" stroke="var(--ochre)" strokeWidth="2" />
+      <text x={xFor(-8)} y={104} textAnchor="middle" fill="var(--ink)" fontSize="15" fontFamily="var(--font-mono), ui-monospace, monospace">
+        −8
+      </text>
+      <text x={xFor(-2)} y={104} textAnchor="middle" fill="var(--ink)" fontSize="15" fontFamily="var(--font-mono), ui-monospace, monospace">
+        −2 warmer
+      </text>
+      <text x={320} y={222} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        right is greater · left is smaller
       </text>
     </g>
   );
@@ -320,6 +475,68 @@ function GridPlate() {
       <text x={334} y={116} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
         (x, y)
       </text>
+    </g>
+  );
+}
+
+function FactorsFigure() {
+  return (
+    <g>
+      <text x={110} y={52} textAnchor="middle" fill="var(--ink)" fontSize="20" fontFamily="var(--font-serif), Georgia, serif">
+        12 = 2<tspan dy="-8" fontSize="12">2</tspan>
+        <tspan dy="8"> × 3</tspan>
+      </text>
+      <text x={110} y={88} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="ui-monospace, monospace">
+        GCF = 6
+      </text>
+      <text x={110} y={108} textAnchor="middle" fill="var(--ochre)" fontSize="10" fontFamily="ui-monospace, monospace">
+        LCM = 36
+      </text>
+    </g>
+  );
+}
+
+function SplitFigure() {
+  return (
+    <g>
+      <text x={110} y={58} textAnchor="middle" fill="var(--ink)" fontSize="17" fontFamily="var(--font-serif), Georgia, serif">
+        24 × 15 = 360
+      </text>
+      <text x={110} y={90} textAnchor="middle" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace">
+        240 + 120
+      </text>
+    </g>
+  );
+}
+
+function OrderFigure() {
+  return (
+    <g>
+      <text x={110} y={58} textAnchor="middle" fill="var(--ink)" fontSize="17" fontFamily="var(--font-serif), Georgia, serif">
+        3 + 4 × 5 = 23
+      </text>
+      <text x={110} y={90} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="ui-monospace, monospace">
+        PEMDAS · MD first
+      </text>
+    </g>
+  );
+}
+
+function NumberLineFigure() {
+  const xFor = (value: number) => 24 + ((value + 8) / 10) * 172;
+  return (
+    <g>
+      <line x1={18} x2={204} y1={72} y2={72} stroke="var(--accent)" strokeWidth="1.25" />
+      {[-8, -2, 0, 2].map((value) => (
+        <g key={value}>
+          <line x1={xFor(value)} x2={xFor(value)} y1={66} y2={78} stroke="var(--hairline)" />
+          <text x={xFor(value)} y={96} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="ui-monospace, monospace">
+            {value}
+          </text>
+        </g>
+      ))}
+      <circle cx={xFor(-8)} cy={72} r={3.5} fill="var(--surface)" stroke="var(--accent)" strokeWidth="1.5" />
+      <circle cx={xFor(-2)} cy={72} r={3.5} fill="var(--surface)" stroke="var(--ochre)" strokeWidth="1.5" />
     </g>
   );
 }

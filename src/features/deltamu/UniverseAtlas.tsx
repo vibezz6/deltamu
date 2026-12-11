@@ -14,7 +14,8 @@ export interface AtlasFrame {
   h: number;
 }
 
-export const ATLAS_HOME: AtlasFrame = { x: 0, y: 0, w: VB_W, h: VB_H };
+/** Initial camera sits 55 world units low so Tier I clears the floating filter bar. */
+export const ATLAS_HOME: AtlasFrame = { x: 0, y: 55, w: VB_W, h: VB_H };
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -91,7 +92,7 @@ const LABELS: { tier: number; x: number; y: number; text: string; tone: string }
   { tier: 6, x: 740, y: 575, text: "VI · GEOMETRY & DATA", tone: "var(--ochre)" },
   { tier: 7, x: 540, y: 175, text: "VII · ALGEBRA II", tone: "var(--accent)" },
   { tier: 8, x: 770, y: 95, text: "VIII · TRIG & PRECALC", tone: "var(--muted)" },
-  { tier: 9, x: 500, y: 36, text: "IX · CALCULUS I SINGULARITY", tone: "var(--accent)" },
+  { tier: 9, x: 500, y: 91, text: "IX · CALCULUS I SINGULARITY", tone: "var(--accent)" },
   { tier: 10, x: 900, y: 655, text: "X · LINEAR ALGEBRA", tone: "var(--ochre)" },
 ];
 
