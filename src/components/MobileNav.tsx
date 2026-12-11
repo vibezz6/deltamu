@@ -19,7 +19,7 @@ interface MobileNavProps {
 
 /**
  * Mobile disclosure for all seven OS destinations plus account controls.
- * Hidden at `md` and up, where the left rail is the primary navigation.
+ * Hidden at `md` and up, where the top editorial bar is the primary navigation.
  */
 export function MobileNav({
   links,

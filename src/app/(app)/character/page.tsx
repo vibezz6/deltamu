@@ -6,5 +6,9 @@ export const metadata: Metadata = {
 };
 
 export default function CharacterPage() {
-  return <CharacterClient />;
+  return (
+    <div className="min-w-0">
+      <CharacterClient />
+    </div>
+  );
 }

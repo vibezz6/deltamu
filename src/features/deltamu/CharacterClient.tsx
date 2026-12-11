@@ -53,15 +53,17 @@ export function CharacterClient() {
 
   return (
     <div className="min-w-0">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-16">
-        <div className="min-w-0 space-y-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)]">
+        <div className="atelier-sheet min-w-0 space-y-8 p-6 sm:p-8">
           <div className="flex min-w-0 items-start gap-4">
             <OperativeCrest />
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+              <p className="os-kicker text-[var(--muted)]">
                 OPERATIVE // LVL <span className="tabular">{profile.level}</span>
               </p>
-              <h1 className="mt-1 font-display text-2xl text-[var(--ink)]">{profile.rankTitle}</h1>
+              <h1 className="atelier-serif mt-2 text-3xl tracking-tight text-[var(--ink)] sm:text-4xl">
+                {profile.rankTitle}
+              </h1>
               <p className="mt-3 inline-flex items-center gap-2 border border-[var(--hairline)] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
                 <span className="h-1.5 w-1.5 bg-[var(--cyan)]" aria-hidden />
                 {telemetry}
@@ -82,9 +84,9 @@ export function CharacterClient() {
           <AttributeRadar attributes={profile.attributes} />
         </div>
 
-        <div className="min-w-0 space-y-10">
+        <div className="atelier-sheet min-w-0 space-y-10 p-6 sm:p-8">
           <section aria-label="Mathematical attributes">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">Attributes</h2>
+            <h2 className="os-kicker text-[var(--muted)]">Attributes</h2>
             <ul className="mt-4 divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
               {profile.attributes.map((attribute) => (
                 <li key={attribute.id} className="py-3">
@@ -107,7 +109,7 @@ export function CharacterClient() {
           </section>
 
           <section aria-label="Mastery badges">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">Mastery badges</h2>
+            <h2 className="os-kicker text-[var(--muted)]">Mastery badges</h2>
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
               {profile.badges.map((badge) => (
                 <li key={badge.id} className="min-w-0">
@@ -121,7 +123,7 @@ export function CharacterClient() {
           </section>
 
           <section aria-label="Tier progress">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+            <h2 className="os-kicker text-[var(--muted)]">
               Tier I–IX
             </h2>
             <ol className="mt-5 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-9">

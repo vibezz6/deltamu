@@ -61,9 +61,11 @@ function buildFooterNote(
 export function ScoreboardCard({
   syncMode,
   refreshKey,
+  embedded = false,
 }: {
   syncMode: CloudSyncState;
   refreshKey: number;
+  embedded?: boolean;
 }) {
   const [range, setRange] = useState<ScoreboardRange>("week");
   const [entries, setEntries] = useState<ScoreboardEntry[]>(
@@ -136,14 +138,27 @@ export function ScoreboardCard({
   if (syncMode === "local") {
     return (
       <section aria-labelledby="scoreboard-heading">
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3">
+        <div
+          className={
+            embedded
+              ? "min-w-0"
+              : "flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
+          }
+        >
           <div className="flex min-w-0 items-center gap-3">
-            <StandingsMark />
+            {embedded ? null : <StandingsMark />}
             <div className="min-w-0">
-              <h2 id="scoreboard-heading" className="text-sm font-semibold text-[var(--ink)]">
+              <h2
+                id="scoreboard-heading"
+                className={
+                  embedded
+                    ? "os-kicker text-[var(--muted)]"
+                    : "text-sm font-semibold text-[var(--ink)]"
+                }
+              >
                 Weekly Standings
               </h2>
-              <p className="text-xs text-[var(--muted)]">
+              <p className="mt-2 text-xs text-[var(--muted)]">
                 Sign in to compare weekly XP and streaks with your study partner.
               </p>
             </div>
@@ -151,7 +166,7 @@ export function ScoreboardCard({
 
           <Link
             href="/login"
-            className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            className="mt-3 inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
           >
             Sign in
           </Link>
@@ -171,12 +186,12 @@ export function ScoreboardCard({
   return (
     <section
       aria-labelledby="scoreboard-heading"
-      className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-4"
+      className={embedded ? "min-w-0" : "min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-4"}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <StandingsMark />
-          <h2 id="scoreboard-heading" className="prep-title">
+          {embedded ? null : <StandingsMark />}
+          <h2 id="scoreboard-heading" className={embedded ? "os-kicker text-[var(--muted)]" : "prep-title"}>
             Weekly Standings
           </h2>
         </div>
