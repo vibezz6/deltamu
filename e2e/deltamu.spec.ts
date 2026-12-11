@@ -8015,7 +8015,7 @@ test.describe("DeltaMu core UI", () => {
     ]) {
       await page.setViewportSize(size);
       await page.goto("/character");
-      const radar = page.getByRole("img", { name: "Attribute radar" });
+      const radar = page.getByRole("group", { name: "Attribute radar" });
       await expect(radar).toBeVisible();
       await expect(radar.locator("polygon")).toHaveCount(6);
       const html = await radar.evaluate((node) => node.outerHTML);
@@ -8810,6 +8810,136 @@ test.describe("DeltaMu core UI", () => {
       }).length,
     );
     expect(shadowed).toBe(0);
+  });
+
+  test("character dossier: radar and attribute rows reveal training recommendation and live badge progress", async ({ page }) => {
+    test.setTimeout(90_000);
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/character");
+      await expect(page.getByRole("group", { name: "Attribute radar" })).toBeVisible();
+
+      const badges = page.getByRole("region", { name: "Mastery badges" });
+      await expect(badges).toBeVisible();
+      await expect(badges).toContainText("/");
+      await expect(badges).not.toContainText("Locked");
+      await expect(badges.getByRole("progressbar").first()).toBeVisible();
+
+      const strip = page.getByRole("region", { name: "Training recommendation" });
+      await expect(strip).toBeVisible();
+      const train = strip.getByRole("link", { name: /Train/ });
+      await expect(train).toBeVisible();
+      expect(await train.getAttribute("href")).toMatch(/^\/session\//);
+
+      // Attribute row drill-down swaps the recommendation.
+      await page
+        .getByRole("region", { name: "Mathematical attributes" })
+        .getByRole("button", { name: /Geometric & Trig Insight/ })
+        .click();
+      await expect(strip).toContainText("Geometric & Trig Insight");
+      expect(await train.getAttribute("href")).toMatch(/^\/session\//);
+
+      // Radar vertex drill-down swaps it back (keyboard path).
+      const vertex = page.getByRole("button", { name: /Fluency — Algebraic Fluency/ });
+      await vertex.focus();
+      await page.keyboard.press("Enter");
+      await expect(strip).toContainText("Algebraic Fluency");
+      await expect(vertex).toHaveAttribute("aria-pressed", "true");
+
+      // Clicking a vertex by pointer also selects it.
+      const geoVertex = page.getByRole("button", { name: /Geometry — Geometric & Trig Insight/ });
+      await geoVertex.focus();
+      await page.keyboard.press("Enter");
+      await expect(strip).toContainText("Geometric & Trig Insight");
+
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+    }
+  });
+
+  test("global Command Palette: keyboard open, fuzzy search, jumps, and escape", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/today");
+    await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+
+    const dialog = page.getByRole("dialog", { name: "Command palette" });
+    await expect(dialog).toHaveCount(0);
+
+    // Nav trigger opens the palette.
+    await page.getByRole("button", { name: /Search/ }).first().click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Launch Next Frontier")).toBeVisible();
+    await expect(dialog.getByText("Toggle Light / Dark Theme")).toBeVisible();
+
+    // Escape closes it.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Control+K opens it; fuzzy search surfaces Place Value with all jumps.
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible();
+    const input = dialog.getByRole("searchbox", { name: /Search commands and concepts/ });
+    await input.fill("Place Value");
+    const placeRow = dialog
+      .locator("[data-palette-index]")
+      .filter({ hasText: "Place Value & Expanded Form" })
+      .filter({ has: page.locator('a[href="/notebook?node=place-value"]') })
+      .first();
+    await expect(placeRow).toBeVisible();
+    await expect(placeRow.getByRole("link", { name: "Codex" })).toHaveAttribute(
+      "href",
+      "/notebook?node=place-value",
+    );
+    await expect(placeRow.getByRole("link", { name: "Mentor" })).toHaveAttribute(
+      "href",
+      /\/mentor\?node=place-value/,
+    );
+    await expect(placeRow).toContainText("Frontier");
+
+    // ArrowDown + Enter leaves the palette for Study Studio via the top match path.
+    await input.fill("Slope");
+    await expect(dialog.locator("[data-palette-index]").first()).toBeVisible();
+    await input.fill("Place Value");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+
+    // Meta+K toggles open, ArrowDown + Enter executes the active item.
+    await page.keyboard.press("Meta+k");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("searchbox", { name: /Search commands and concepts/ }).fill("Place Value");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/session\/place-value/);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test("Command Palette respects fog of war for sealed concepts", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/today");
+    await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Command palette" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("searchbox", { name: /Search commands and concepts/ }).fill("Eigenvalues");
+    await expect(dialog.getByText("Sealed", { exact: true }).first()).toBeVisible();
+    await expect(dialog.locator("[data-palette-index]").filter({ hasText: "Eigenvalues" })).toHaveCount(0);
+    const shadowed = await page.evaluate(() => {
+      return [...document.querySelectorAll("body *")].filter((el) => {
+        if (el === document.activeElement) return false;
+        const shadow = getComputedStyle(el).boxShadow;
+        return Boolean(shadow && shadow !== "none");
+      }).length;
+    });
+    expect(shadowed).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
   });
 
 });

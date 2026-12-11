@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { KNOWLEDGE_GRAPH } from "./graph";
 import { createInitialState } from "./mastery";
-import { computeOperativeProfile, levelFromTotalXp } from "./operative";
+import {
+  computeOperativeProfile,
+  getAttributeRecommendation,
+  levelFromTotalXp,
+} from "./operative";
 import type { DeltaMuState, NodeMastery, StudyEvent } from "./types";
 
 const NOW = new Date(2026, 11, 10, 12, 0, 0).getTime();
@@ -198,5 +202,125 @@ describe("computeOperativeProfile", () => {
     expect(profile.tierProgress.find((row) => row.tier === 2)?.state).toBe("locked");
     expect(profile.tierProgress.find((row) => row.tier === 5)?.state).toBe("complete");
     expect(profile.rankTitle).toBe("Algebraic Architect");
+  });
+
+  it("reports live badge progress labels and percentages for a fresh learner", () => {
+    const profile = computeOperativeProfile(createInitialState(NOW), NOW);
+    const byId = Object.fromEntries(profile.badges.map((badge) => [badge.id, badge]));
+    expect(byId["diagnostic-calibrated"]).toMatchObject({
+      earned: false,
+      progressLabel: "0 / 1 diagnostic",
+      progressPct: 0,
+    });
+    expect(byId["foundations-cleared"]?.progressLabel).toMatch(/0 \/ \d+ foundations/);
+    expect(byId["foundations-cleared"]?.progressPct).toBe(0);
+    expect(byId["streak-orbit"]).toMatchObject({
+      progressLabel: "0 / 7d streak",
+      progressPct: 0,
+    });
+    expect(byId["fire-steward"]?.progressLabel).toMatch(/% \/ 85% FIRe/);
+    expect(byId["slip-free"]).toMatchObject({
+      progressLabel: "0 open slips",
+      earned: false,
+    });
+    expect(byId["calculus-singularity"]?.progressLabel).toMatch(/0 \/ \d+ calc track/);
+    for (const badge of profile.badges) {
+      expect(badge.progressPct).toBeGreaterThanOrEqual(0);
+      expect(badge.progressPct).toBeLessThanOrEqual(100);
+      expect(badge.progressLabel.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("fills badge progress to 100 once milestone criteria are met", () => {
+    const state = withTiersThrough(1);
+    state.diagnosticCompletedAt = NOW;
+    state.events = [0, 1, 2, 3, 4, 5, 6].map((offset) => studyEvent(offset, 10));
+    const profile = computeOperativeProfile(state, NOW);
+    const byId = Object.fromEntries(profile.badges.map((badge) => [badge.id, badge]));
+    expect(byId["diagnostic-calibrated"]).toMatchObject({
+      earned: true,
+      progressLabel: "1 / 1 diagnostic",
+      progressPct: 100,
+    });
+    expect(byId["foundations-cleared"]?.progressLabel).toMatch(/\/ \d+ foundations/);
+    expect(byId["foundations-cleared"]?.progressPct).toBe(100);
+    expect(byId["streak-orbit"]).toMatchObject({
+      progressLabel: "7 / 7d streak",
+      progressPct: 100,
+    });
+    expect(byId["calculus-singularity"]?.progressLabel).toMatch(/calc track/);
+    expect(byId["calculus-singularity"]?.earned).toBe(false);
+  });
+});
+
+describe("getAttributeRecommendation", () => {
+  const ATTRIBUTE_IDS = [
+    "algebraic-fluency",
+    "analytical-speed",
+    "retention-stability",
+    "geometric-trig-insight",
+    "calculus-readiness",
+  ] as const;
+
+  it("returns a real graph topic with a Study Studio href for every attribute", () => {
+    const state = createInitialState(NOW);
+    for (const id of ATTRIBUTE_IDS) {
+      const rec = getAttributeRecommendation(state, id, NOW);
+      expect(rec, id).not.toBeNull();
+      const node = KNOWLEDGE_GRAPH.find((candidate) => candidate.id === rec!.nodeId);
+      expect(node, id).toBeDefined();
+      expect(rec!.nodeTitle).toBe(node!.title);
+      expect(rec!.attributeId).toBe(id);
+      expect(rec!.reason).toMatch(/Tier|retention|Slowest|frontier/i);
+      expect(rec!.href).toMatch(/^\/session\/[^/?]+\?mode=review$|^\/session\/[^/?]+$/);
+      if (rec!.mode === "review") expect(rec!.href).toContain("?mode=review");
+    }
+    expect(getAttributeRecommendation(state, "not-an-attribute", NOW)).toBeNull();
+  });
+
+  it("points domain attributes at their first frontier topic on a fresh state", () => {
+    const state = createInitialState(NOW);
+    const algebra = getAttributeRecommendation(state, "algebraic-fluency", NOW);
+    expect(algebra?.reason).toMatch(/Next frontier · Tier/);
+    expect(["pre-algebra", "linear-algebra", "algebra-2"]).toContain(
+      KNOWLEDGE_GRAPH.find((node) => node.id === algebra?.nodeId)?.domain,
+    );
+    const geometry = getAttributeRecommendation(state, "geometric-trig-insight", NOW);
+    expect(geometry?.reason).toMatch(/Next frontier · Tier/);
+    expect(["geometry-data", "trig-precalc"]).toContain(
+      KNOWLEDGE_GRAPH.find((node) => node.id === geometry?.nodeId)?.domain,
+    );
+    const retention = getAttributeRecommendation(state, "retention-stability", NOW);
+    expect(retention?.nodeId).toBe("place-value");
+    expect(retention?.href).toBe("/session/place-value");
+  });
+
+  it("routes retention to the lowest-retrievability due topic and speed to the slowest practiced topic", () => {
+    const state = withTiersThrough(1);
+    const placeValue = state.mastery["place-value"]!;
+    placeValue.lastReviewedAt = NOW - 40 * DAY;
+    placeValue.dueAt = NOW - DAY;
+    const retention = getAttributeRecommendation(state, "retention-stability", NOW);
+    expect(retention?.mode).toBe("review");
+    expect(retention?.href).toContain("?mode=review");
+    expect(retention?.reason).toMatch(/Lowest retention · \d+%/);
+
+    const speedy = createInitialState(NOW);
+    speedy.events = [
+      { ...studyEvent(0, 10), nodeId: "place-value", responseMs: 800 },
+      { ...studyEvent(0, 10), nodeId: "multi-digit-ops", responseMs: 4200 },
+    ];
+    const speed = getAttributeRecommendation(speedy, "analytical-speed", NOW);
+    expect(speed?.nodeId).toBe("multi-digit-ops");
+    expect(speed?.reason).toMatch(/Slowest practiced/);
+  });
+
+  it("advances the calculus recommendation past mastered tiers", () => {
+    const fresh = getAttributeRecommendation(createInitialState(NOW), "calculus-readiness", NOW);
+    expect(fresh?.tier).toBe(1);
+    const started = getAttributeRecommendation(withTiersThrough(1), "calculus-readiness", NOW);
+    expect(started).not.toBeNull();
+    expect(started!.tier).toBeGreaterThan(1);
+    expect(started!.reason).toMatch(/Next frontier · Tier/);
   });
 });
