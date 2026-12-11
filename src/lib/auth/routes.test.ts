@@ -33,6 +33,7 @@ describe("route predicates", () => {
     expect(isPublicRoute("/settings")).toBe(true);
     expect(isPublicRoute("/character")).toBe(true);
     expect(isPublicRoute("/mentor")).toBe(true);
+    expect(isPublicRoute("/labs")).toBe(true);
     expect(isPublicRoute("/api/mentor")).toBe(true);
     expect(isPublicRoute("/api/telemetry")).toBe(true);
     expect(isPublicRoute("/notes")).toBe(false);
