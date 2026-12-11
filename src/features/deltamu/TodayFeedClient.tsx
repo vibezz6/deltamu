@@ -28,8 +28,9 @@ const DAILY_XP_GOALS = [30, 50, 75, 100] as const;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"] as const;
 
 function stageMath(node: KnowledgeNode): string {
-  if (node.formula) return node.formula.includes("$") ? node.formula : `$${node.formula}$`;
-  return node.idea;
+  if (!node.formula) return node.idea;
+  if (node.formula.includes("$")) return node.formula;
+  return `$$${node.formula}$$`;
 }
 
 function taskCta(task: TaskItem, primary: boolean): string {
@@ -81,11 +82,6 @@ export function TodayFeedClient() {
   const diagnosticQueued = tasks.some((task) => task.kind === "diagnostic");
   const featuredNode = featured?.nodeId ? getNode(featured.nodeId) : undefined;
   const stageNode = featuredNode ?? frontier[0];
-  const stageIndex = stageNode ? KNOWLEDGE_GRAPH.findIndex((node) => node.id === stageNode.id) + 1 : 0;
-  const prereqNodes = (stageNode?.prerequisites ?? [])
-    .map((id) => getNode(id))
-    .filter((node): node is KnowledgeNode => Boolean(node))
-    .slice(0, 2);
   const xpFilled = Math.round((profile.levelProgressPct / 100) * 8);
   const activeTier = profile.tierProgress.find((row) => row.state === "active")?.tier;
   const slipLabel = summary.openSlipCount === 1 ? "1 open slip" : `${summary.openSlipCount} open slips`;
@@ -94,12 +90,14 @@ export function TodayFeedClient() {
   const dueTask = tasks.find((task) => task.kind === "review" && task.badge !== "Needs Repair");
   const conceptHref = stageNode ? `/session/${stageNode.id}` : "/diagnostic";
   const primaryHref = repairFirst ? "/session/slips" : featured?.href;
-  const sector = String(stageNode?.tier ?? 1).padStart(2, "0");
-  const missionKicker = stageNode
-    ? diagnosticQueued
-      ? `Sector ${sector} · Node ${stageIndex}/${stats.totalNodes} — Day 1 calibration`
-      : `Sector ${sector} · Node ${stageIndex}/${stats.totalNodes} — Active frontier mission`
-    : "Priority mission";
+  const tierPeers = stageNode ? KNOWLEDGE_GRAPH.filter((node) => node.tier === stageNode.tier) : [];
+  const tierIndex = stageNode ? Math.max(1, tierPeers.findIndex((node) => node.id === stageNode.id) + 1) : 1;
+  const romanTier = (ROMAN as readonly string[])[stageNode?.tier ?? 1] ?? "I";
+  const placement = profile.masteredCount === 0 && !state.diagnosticCompletedAt;
+  const eyebrow = placement
+    ? "Placement Diagnostic"
+    : `Frontier Mission · § ${romanTier}.${tierIndex}`;
+  const headline = stageNode?.title ?? featured?.title ?? "Queue is clear";
 
   const dueLabel =
     dueReviews === 0 ? "No FIRe reviews due" : `FIRe stabilize ${dueReviews} ${dueReviews === 1 ? "topic" : "topics"}`;
@@ -128,95 +126,121 @@ export function TodayFeedClient() {
     },
   ];
 
-  const missionLead = (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="os-kicker text-[var(--violet)]">{missionKicker}</p>
-      <h2 className="break-words font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-[var(--ink)] sm:text-2xl">
-        {featured?.title ?? "Queue is clear"}
-      </h2>
-    </div>
-  );
-
-  const missionStage = (
-    <>
-      <div className="flex min-h-[210px] min-w-0 items-center gap-3 border border-[var(--hairline)] bg-[var(--bg)] px-3 py-6 sm:gap-5 sm:px-5">
-        <div className="min-w-0 flex-1">
-          {stageNode ? (
-            stageNode.formula ? (
-              <div className="min-w-0 overflow-x-auto">
-                <MathText text={stageMath(stageNode)} className="text-lg text-[var(--ink)] sm:text-2xl" />
-              </div>
-            ) : (
-              <div className="max-w-[40ch] text-base leading-relaxed text-[var(--ink)] sm:text-lg">
-                <MathText text={stageMath(stageNode)} />
-              </div>
-            )
-          ) : (
-            <p className="text-sm text-[var(--muted)]">{featured?.subtitle}</p>
-          )}
-          {stageNode ? (
-            <p className="mt-2 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
-              {DOMAIN_LABELS[stageNode.domain]} · Tier {(ROMAN as readonly string[])[stageNode.tier] ?? stageNode.tier}
-            </p>
-          ) : null}
-        </div>
-        {stageNode ? <TopicPreview node={stageNode} /> : null}
-      </div>
-      <div className="flex min-w-0 flex-wrap gap-1.5">
-        {prereqNodes.length > 0 ? (
-          prereqNodes.map((node) => {
-            const met = state.mastery[node.id]?.status === "mastered";
-            return (
-              <span
-                key={node.id}
-                className={
-                  met
-                    ? "border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] text-[var(--cyan)]"
-                    : "border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] text-[var(--muted)]"
-                }
-              >
-                {met ? "✓ " : ""}
-                {node.shortTitle}
-              </span>
-            );
-          })
-        ) : (
-          <span className="border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] text-[var(--cyan)]">
-            {stageNode ? `✓ ${DOMAIN_LABELS[stageNode.domain]}` : "Frontier open"}
-          </span>
-        )}
-        {featured ? (
-          <span className="border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] tabular-nums text-[var(--muted)]">
-            +{featured.xpReward} XP
-          </span>
-        ) : null}
-        {featured ? (
-          <span className="border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] tabular-nums text-[var(--muted)]">
-            ~{featured.estMinutes} min
-          </span>
-        ) : null}
-      </div>
-    </>
-  );
-
   const repairCopy = repairFirst ? (
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="os-kicker w-fit border border-[var(--hairline)] px-2 py-0.5 text-[var(--ink)]">
-            Slip Repair
-          </span>
-          <p className="text-sm font-semibold text-[var(--ink)]">Repair open slips</p>
-          <p className="font-mono text-[11px] text-[var(--muted)]">{formatQueueMinutes(5)}</p>
-        </div>
-      ) : null;
+    <span className="flex max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right">
+      <span className="os-kicker w-fit border border-[var(--hairline)] px-2 py-0.5 text-[var(--ink)]">
+        Slip Repair
+      </span>
+      <span className="text-sm font-semibold text-[var(--ink)]">Repair open slips</span>
+      <span className="font-mono text-[11px] text-[var(--muted)]">{formatQueueMinutes(5)}</span>
+    </span>
+  ) : null;
 
-  const ctaClass =
-    "inline-flex min-h-11 w-fit items-center bg-[var(--accent)] px-5 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]";
+  const statusCode = repairTask || summary.openSlipCount > 0
+    ? "REPAIR"
+    : diagnosticQueued
+      ? "DIAGNOSTIC"
+      : "READY";
+  const statusLabel = repairTask
+    ? repairTask.title.replace(/^Repair:\s*/, "")
+    : summary.openSlipCount > 0
+      ? slipLabel
+      : diagnosticQueued
+        ? "Placement is open"
+        : "Path is clear";
+  const statusTone =
+    statusCode === "REPAIR"
+      ? "border-[color-mix(in_srgb,var(--ochre)_45%,transparent)] text-[var(--ochre)]"
+      : statusCode === "DIAGNOSTIC"
+        ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] text-[var(--accent)]"
+        : "border-[color-mix(in_srgb,var(--ok)_40%,transparent)] text-[var(--ok)]";
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-6">
+      <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+        <section aria-label="Daily math progress" className="atelier-sheet flex min-w-0 flex-col p-6 sm:p-10">
+          <p className="os-kicker text-[var(--muted)]">{eyebrow}</p>
+          <h1 className="atelier-serif mt-3 text-4xl leading-[1.08] tracking-tight text-[var(--ink)] sm:text-[2.75rem]">
+            {headline}
+          </h1>
+          <div className="editorial-rule my-4 flex min-w-0 items-center justify-center overflow-x-auto border-y py-4 sm:my-6 sm:py-6">
+            {stageNode ? (
+              <MathText text={stageMath(stageNode)} className="max-w-full text-[var(--ink)]" />
+            ) : (
+              <p className="text-sm text-[var(--muted)]">{featured?.subtitle ?? "The queue is clear."}</p>
+            )}
+          </div>
+          {stageNode ? (
+            <div className="flex min-w-0 justify-center">
+              <TopicPreview node={stageNode} plate />
+            </div>
+          ) : null}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--hairline)] pt-5">
+            <p className="font-mono text-[11px] tracking-wide text-[var(--muted)]">
+              LVL <span className="tabular">{profile.level}</span>
+              <span> · {profile.rankTitle} · </span>
+              <span className="tabular">
+                {profile.masteredCount}/{profile.totalNodes}
+              </span>{" "}
+              Mastered
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
+              <Link
+                href={conceptHref}
+                className="inline-flex min-h-11 items-center text-sm text-[var(--muted)] hover:text-[var(--ink)]"
+              >
+                Open Concept Lab
+              </Link>
+              {primaryHref ? (
+                <Link href={primaryHref} className="inline-flex min-w-0 flex-col items-end gap-1">
+                  <span className="sr-only">{featured?.title ?? "Queue is clear"}</span>
+                  {featured ? (
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                      {featured.badge}
+                    </span>
+                  ) : null}
+                  {repairCopy}
+                  <span className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)]">
+                    {repairFirst || !featured ? "Start Next →" : primaryLabel(featured)}
+                  </span>
+                </Link>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">Nothing is queued.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <aside className="atelier-sheet flex min-w-0 flex-col justify-between gap-6 p-6">
+          <div className="space-y-6">
+            <div>
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] py-2.5">
+                <span className={`os-kicker shrink-0 border px-2 py-0.5 ${statusTone}`}>[{statusCode}]</span>
+                <span className="min-w-0 truncate text-right text-sm font-medium text-[var(--ink)]">{statusLabel}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--hairline)] py-2.5">
+                <span className="os-kicker shrink-0 border border-[color-mix(in_srgb,var(--ok)_40%,transparent)] px-2 py-0.5 text-[var(--ok)]">
+                  [DUE]
+                </span>
+                <span className="text-sm font-medium text-[var(--ink)]">
+                  {summary.dueReviewCount} FIRe Reviews
+                </span>
+              </div>
+            </div>
+            <blockquote className="border-l-2 border-[var(--ochre)] py-1 pl-4">
+              <p className="atelier-serif text-lg italic leading-relaxed text-[var(--ink)]">
+                <MathText text={briefing.body} />
+              </p>
+            </blockquote>
+            <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} embedded />
+          </div>
+          <StudyRhythm activeTier={activeTier} />
+        </aside>
+      </div>
+
       <section
         aria-label="Operative telemetry"
-        className="os-frame flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2"
+        className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2"
       >
         <div className="flex min-w-0 items-center gap-2">
           <OperativeCrestMark />
@@ -234,7 +258,7 @@ export function TodayFeedClient() {
             {Array.from({ length: 8 }, (_, index) => (
               <span
                 key={index}
-                className={index < xpFilled ? "h-full flex-1 bg-[var(--cyan)]" : "h-full flex-1 bg-[var(--hairline)]"}
+                className={index < xpFilled ? "h-full flex-1 bg-[var(--accent)]" : "h-full flex-1 bg-[var(--hairline)]"}
               />
             ))}
           </div>
@@ -259,84 +283,43 @@ export function TodayFeedClient() {
         </div>
       </section>
 
-      <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <section aria-label="Daily math progress" className="os-frame os-frame-focal flex min-w-0 flex-col gap-3 p-4">
-          {missionLead}
-          {missionStage}
-          <div className="flex flex-wrap items-center gap-3">
-            {primaryHref ? (
-              <Link href={primaryHref} className="inline-flex min-w-0 flex-col items-start gap-3">
-                <span className="sr-only">{featured?.title ?? "Queue is clear"}</span>
-                {featured ? (
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{featured.badge}</p>
-                ) : null}
-                {repairCopy}
-                <span className={ctaClass}>{repairFirst || !featured ? "Start Next →" : primaryLabel(featured)}</span>
-              </Link>
-            ) : (
-              <p className="text-sm text-[var(--muted)]">Nothing is queued.</p>
-            )}
-            <Link
-              href={conceptHref}
-              className="inline-flex min-h-11 w-fit items-center self-end border border-[var(--hairline)] px-4 text-sm text-[var(--muted)] hover:text-[var(--ink)]"
-            >
-              Open Concept Lab
-            </Link>
+      <div className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section aria-label="Immediate directives" className="border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Immediate directives</h2>
+            <span className="font-mono text-[10px] tabular-nums text-[var(--muted)]">
+              {String(directives.length).padStart(2, "0")}
+            </span>
           </div>
+          <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
+            {directives.map((row) => (
+              <li key={row.code}>
+                <Link href={row.href} className="flex min-h-11 items-center gap-2 py-2">
+                  <span className={`os-kicker shrink-0 ${row.tone}`}>[{row.code}]</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]">{row.label}</span>
+                  <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" aria-hidden>
+                    <path d="M4 2l4 4-4 4" fill="none" stroke="var(--muted)" strokeWidth="1.25" />
+                  </svg>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <div className="flex min-w-0 flex-col gap-3">
-          <section aria-label="Immediate directives" className="os-frame p-3.5">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="os-kicker text-[var(--muted)]">Immediate directives</h2>
-              <span className="font-mono text-[10px] tabular-nums text-[var(--muted)]">
-                {String(directives.length).padStart(2, "0")}
-              </span>
-            </div>
-            <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
-              {directives.map((row) => (
-                <li key={row.code}>
-                  <Link href={row.href} className="flex min-h-11 items-center gap-2 py-2">
-                    <span className={`os-kicker shrink-0 ${row.tone}`}>[{row.code}]</span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--ink)]">{row.label}</span>
-                    <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0" aria-hidden>
-                      <path d="M4 2l4 4-4 4" fill="none" stroke="var(--muted)" strokeWidth="1.25" />
-                    </svg>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section aria-label="AI Mentor co-pilot" className="os-frame p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="os-kicker text-[var(--muted)]">AI Mentor // Co-Pilot</h2>
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--cyan)]" aria-hidden />
-            </div>
-            <p className="mt-2 text-sm font-medium text-[var(--ink)]">{briefing.headline}</p>
-            <p className="mt-1 line-clamp-3 text-[13px] leading-5 text-[var(--muted)]">
-              <MathText text={briefing.body} />
-            </p>
-            <Link
-              href="/mentor"
-              className="mt-3 inline-flex min-h-10 items-center text-xs font-medium text-[var(--cyan)]"
-            >
-              Open Mentor →
+        <section aria-label="Mini constellation preview" className="border border-[var(--hairline)] bg-[var(--surface)] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="os-kicker text-[var(--muted)]">Mini constellation</h2>
+            <Link href="/map?view=universe" className="shrink-0 font-mono text-[10px] text-[var(--accent)]">
+              Open Full Universe Map →
             </Link>
-          </section>
-
-          <section aria-label="Mini constellation preview" className="os-frame p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="os-kicker text-[var(--muted)]">Mini constellation</h2>
-              <Link href="/map?view=universe" className="shrink-0 font-mono text-[10px] text-[var(--cyan)]">
-                Open Full Universe Map →
-              </Link>
-            </div>
-            <div className="mt-2 border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1">
-              <ConstellationPreview tones={clusterTones(stageNode?.id, state.mastery)} />
-            </div>
-          </section>
-        </div>
+          </div>
+          <div className="mt-2 border border-[var(--hairline)] bg-[var(--bg)] px-2 py-1">
+            <ConstellationPreview tones={clusterTones(stageNode?.id, state.mastery)} />
+          </div>
+          <Link href="/mentor" className="mt-3 inline-flex min-h-10 items-center text-xs font-medium text-[var(--accent)]">
+            Open Mentor →
+          </Link>
+        </section>
       </div>
 
       <section className="min-w-0 space-y-4 border border-[var(--hairline)] bg-[var(--surface)] p-4">
@@ -554,7 +537,31 @@ export function TodayFeedClient() {
         </section>
       </section>
 
-      <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} />
+    </div>
+  );
+}
+
+function StudyRhythm({ activeTier }: { activeTier?: number }) {
+  const tiers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  return (
+    <div className="border-t border-[var(--hairline)] pt-5">
+      <p className="os-kicker text-[var(--muted)]">
+        Study Rhythm · Tier {(ROMAN as readonly string[])[activeTier ?? 1] ?? "I"}
+      </p>
+      <p className="mt-2.5 flex items-center justify-between gap-0.5 overflow-hidden font-mono text-[10px] tracking-wide text-[var(--muted)] sm:text-[11px]">
+        {tiers.map((tier, index) => (
+          <span key={tier} className="contents">
+            {index > 0 ? (
+              <span aria-hidden className="text-[var(--hairline)]">
+                —
+              </span>
+            ) : null}
+            <span className={tier === activeTier ? "font-medium text-[var(--accent)]" : undefined}>
+              {tier === activeTier ? `[${ROMAN[tier]}]` : ROMAN[tier]}
+            </span>
+          </span>
+        ))}
+      </p>
     </div>
   );
 }

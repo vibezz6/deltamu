@@ -97,25 +97,230 @@ export function TierSingularity({
   );
 }
 
-export function TopicPreview({ node }: { node: KnowledgeNode }) {
+export function TopicPreview({
+  node,
+  plate = false,
+}: {
+  node: KnowledgeNode;
+  plate?: boolean;
+}) {
   const kind = previewKind(node.domain, node.tier);
   return (
     <svg
-      viewBox="0 0 220 140"
-      className="h-24 w-[42%] max-w-[200px] shrink-0"
+      viewBox={plate ? "0 0 640 260" : "0 0 220 140"}
+      className={
+        plate
+          ? "mx-auto h-auto w-full max-w-[440px]"
+          : "h-24 w-[42%] max-w-[200px] shrink-0"
+      }
       role="img"
       aria-label={PREVIEW_LABEL[kind]}
       fill="none"
     >
-      {kind === "place" ? <PlaceFigure /> : null}
-      {kind === "fraction" ? <FractionFigure /> : null}
-      {kind === "slope" ? <SlopeFigure /> : null}
-      {kind === "triangle" ? <TriangleFigure /> : null}
-      {kind === "parabola" ? <ParabolaFigure /> : null}
-      {kind === "curve" ? <CurveFigure /> : null}
-      {kind === "circle" ? <CircleFigure /> : null}
-      {kind === "grid" ? <GridFigure /> : null}
+      {plate ? <PlateFigure kind={kind} /> : null}
+      {!plate && kind === "place" ? <PlaceFigure /> : null}
+      {!plate && kind === "fraction" ? <FractionFigure /> : null}
+      {!plate && kind === "slope" ? <SlopeFigure /> : null}
+      {!plate && kind === "triangle" ? <TriangleFigure /> : null}
+      {!plate && kind === "parabola" ? <ParabolaFigure /> : null}
+      {!plate && kind === "curve" ? <CurveFigure /> : null}
+      {!plate && kind === "circle" ? <CircleFigure /> : null}
+      {!plate && kind === "grid" ? <GridFigure /> : null}
     </svg>
+  );
+}
+
+function PlateFigure({ kind }: { kind: PreviewKind }) {
+  if (kind === "place") return <PlacePlate />;
+  if (kind === "fraction") return <FractionPlate />;
+  return (
+    <g>
+      <PlateAxes />
+      {kind === "slope" ? <SlopePlate /> : null}
+      {kind === "triangle" ? <TrianglePlate /> : null}
+      {kind === "parabola" ? <ParabolaPlate /> : null}
+      {kind === "curve" ? <CurvePlate /> : null}
+      {kind === "circle" ? <CirclePlate /> : null}
+      {kind === "grid" ? <GridPlate /> : null}
+    </g>
+  );
+}
+
+function PlateAxes() {
+  const xs = [80, 160, 240, 320, 400, 480, 560];
+  const ys = [36, 84, 132, 180, 228];
+  return (
+    <g>
+      <g stroke="var(--hairline)" strokeWidth="1">
+        {xs.map((x) => (
+          <line key={`v-${x}`} x1={x} x2={x} y1={20} y2={248} />
+        ))}
+        {ys.map((y) => (
+          <line key={`h-${y}`} x1={48} x2={608} y1={y} y2={y} />
+        ))}
+      </g>
+      <g stroke="var(--accent)" strokeWidth="1.5" fill="var(--accent)">
+        <line x1={36} x2={612} y1={220} y2={220} />
+        <polygon points="612,220 604,216 604,224" stroke="none" />
+        <line x1={92} x2={92} y1={252} y2={12} />
+        <polygon points="92,12 88,20 96,20" stroke="none" />
+      </g>
+      <text x="618" y="224" fill="var(--accent)" fontSize="15" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+        x
+      </text>
+      <text x="86" y="12" fill="var(--accent)" fontSize="15" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+        y
+      </text>
+    </g>
+  );
+}
+
+function PlacePlate() {
+  return (
+    <g>
+      {[0, 1, 2].map((column) => (
+        <rect
+          key={column}
+          x={96 + column * 156}
+          y={36}
+          width={120}
+          height={150}
+          stroke="var(--hairline)"
+        />
+      ))}
+      <rect x={252} y={36} width={120} height={150} fill="var(--accent)" opacity="0.08" stroke="var(--accent)" />
+      <text x={156} y={124} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+        4
+      </text>
+      <text x={312} y={124} textAnchor="middle" fill="var(--ink)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+        7
+      </text>
+      <text x={468} y={124} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+        6
+      </text>
+      <text x={156} y={220} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        100
+      </text>
+      <text x={312} y={220} textAnchor="middle" fill="var(--accent)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        10
+      </text>
+      <text x={468} y={220} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        1
+      </text>
+    </g>
+  );
+}
+
+function FractionPlate() {
+  return (
+    <g>
+      <PlateAxes />
+      {[0, 1, 2, 3, 4].map((part) => (
+        <rect
+          key={part}
+          x={150 + part * 78}
+          y={96}
+          width={68}
+          height={48}
+          fill={part < 3 ? "var(--ochre)" : "none"}
+          opacity={part < 3 ? 0.85 : 1}
+          stroke="var(--hairline)"
+        />
+      ))}
+      <text x={320} y={78} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+        3 / 5
+      </text>
+    </g>
+  );
+}
+
+function SlopePlate() {
+  return (
+    <g>
+      <g fill="none" stroke="var(--muted)" strokeDasharray="5 4" strokeWidth="1.25">
+        <line x1={210} x2={430} y1={176} y2={176} />
+        <line x1={430} x2={430} y1={176} y2={72} />
+      </g>
+      <polyline fill="none" points="418,176 418,164 430,164" stroke="var(--muted)" strokeWidth="1" />
+      <line x1={120} x2={530} y1={214} y2={36} stroke="var(--ochre)" strokeWidth="2.25" />
+      <text x={300} y={108} fill="var(--ochre)" fontSize="18" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+        m
+      </text>
+      <text x={320} y={196} textAnchor="middle" fill="var(--muted)" fontSize="11" fontFamily="var(--font-mono), ui-monospace, monospace">
+        Δx = x − x₁
+      </text>
+      <text x={444} y={128} fill="var(--muted)" fontSize="11" fontFamily="var(--font-mono), ui-monospace, monospace">
+        Δy = y − y₁
+      </text>
+      <circle cx={210} cy={176} r={5} fill="var(--surface)" stroke="var(--accent)" strokeWidth="2.25" />
+      <text x={196} y={162} textAnchor="end" fill="var(--ink)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+        (x₁, y₁)
+      </text>
+      <circle cx={430} cy={72} r={5} fill="var(--accent)" />
+      <text x={444} y={64} fill="var(--ink)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+        (x, y)
+      </text>
+    </g>
+  );
+}
+
+function TrianglePlate() {
+  return (
+    <g>
+      <polygon points="180,200 470,200 325,48" fill="none" stroke="var(--accent)" strokeWidth="1.75" />
+      <line x1={325} x2={325} y1={48} y2={200} stroke="var(--ochre)" strokeDasharray="4 3" />
+      <text x={338} y={130} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+        h
+      </text>
+    </g>
+  );
+}
+
+function ParabolaPlate() {
+  return (
+    <g>
+      <path d="M140 210 Q320 8 500 210" fill="none" stroke="var(--ochre)" strokeWidth="2.25" />
+      <circle cx={320} cy={58} r={4.5} fill="var(--accent)" />
+      <text x={334} y={54} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+        vertex
+      </text>
+    </g>
+  );
+}
+
+function CurvePlate() {
+  return (
+    <g>
+      <path d="M130 196 C210 188 250 64 320 78 S450 168 530 40" fill="none" stroke="var(--ochre)" strokeWidth="2.25" />
+      <line x1={250} x2={430} y1={150} y2={36} stroke="var(--accent)" strokeWidth="1.5" />
+      <text x={360} y={78} fill="var(--accent)" fontSize="14" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+        tangent
+      </text>
+    </g>
+  );
+}
+
+function CirclePlate() {
+  return (
+    <g>
+      <circle cx={330} cy={128} r={78} fill="none" stroke="var(--accent)" strokeWidth="1.75" />
+      <line x1={330} x2={392} y1={128} y2={78} stroke="var(--ochre)" strokeWidth="1.75" />
+      <circle cx={330} cy={128} r={3.5} fill="var(--ink)" />
+      <text x={360} y={96} fill="var(--muted)" fontSize="13" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+        r
+      </text>
+    </g>
+  );
+}
+
+function GridPlate() {
+  return (
+    <g>
+      <circle cx={320} cy={120} r={4.5} fill="var(--accent)" />
+      <text x={334} y={116} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+        (x, y)
+      </text>
+    </g>
   );
 }
 
@@ -183,11 +388,11 @@ function SlopeFigure() {
       {[30, 60, 90, 120].map((y) => (
         <line key={`h-${y}`} x1={18} x2={202} y1={y} y2={y} stroke="var(--hairline)" />
       ))}
-      <line x1={110} x2={110} y1={12} y2={128} stroke="var(--muted)" strokeWidth="1.25" />
-      <line x1={12} x2={208} y1={90} y2={90} stroke="var(--muted)" strokeWidth="1.25" />
-      <line x1={36} x2={184} y1={118} y2={28} stroke="var(--cyan)" strokeWidth="1.75" />
-      <circle cx="72" cy="96" r="3.5" fill="var(--bg)" stroke="var(--cyan)" strokeWidth="1.5" />
-      <circle cx="156" cy="44" r="3.5" fill="var(--cyan)" />
+      <line x1={110} x2={110} y1={12} y2={128} stroke="var(--accent)" strokeWidth="1.25" />
+      <line x1={12} x2={208} y1={90} y2={90} stroke="var(--accent)" strokeWidth="1.25" />
+      <line x1={36} x2={184} y1={118} y2={28} stroke="var(--ochre)" strokeWidth="1.75" />
+      <circle cx="72" cy="96" r="3.5" fill="var(--bg)" stroke="var(--accent)" strokeWidth="1.5" />
+      <circle cx="156" cy="44" r="3.5" fill="var(--accent)" />
     </g>
   );
 }

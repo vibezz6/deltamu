@@ -1,38 +1,40 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
-/* Dark utilities match Obsidian by default (`:root:not(.light)`) and `.dark`. */
+/* Dark utilities match World A unless `.light` or `data-theme="light"` is set. */
 @custom-variant dark {
-  &:where(:root:not(.light), :root:not(.light) *) {
+  &:where(:root:not(.light):not([data-theme="light"]), :root:not(.light):not([data-theme="light"]) *) {
     @slot;
   }
-  &:where(.dark, .dark *) {
+  &:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
     @slot;
   }
 }
 
 /* ============================================================
-   Obsidian — Star Wars × Cyberpunk 2077
-   Dark Obsidian is the default on :root and .dark.
-   .light is Studio Paper & Cobalt Ink (WCAG AA text pairs).
+   Atelier × Monolith
+   Dark (:root, .dark) is World A — Obsidian Editorial Monolith.
+   Light is World D — Warm Atelier Paper & Ink (WCAG AA text pairs).
    ============================================================ */
 :root {
-  --bg: #090b10;
-  --surface: #11151e;
-  --surface-2: #0c0f15;
-  --sunken: #0c0f15;
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --hairline: #1f2636;
-  --border: #1f2636;
+  --bg: #07080b;
+  --surface: #0e1017;
+  --surface-2: #0a0c11;
+  --sunken: #0a0c11;
+  --ink: #f3f1eb;
+  --muted: #989ba3;
+  --hairline: #1e222c;
+  --border: #1e222c;
   --accent: #2563eb;
   --accent-hover: #3b82f6;
   --accent-fg: #ffffff;
-  --cyan: #22d3ee;
+  --cyan: #38bdf8;
   --violet: #a78bfa;
   --ok: #34d399;
-  --warn: #fb7185;
-  --ochre: #fbbf24;
+  --warn: #f87171;
+  --ochre: #f59e0b;
+  --paper-dot: rgba(243, 241, 235, 0.045);
+  --sheet-shadow: none;
   --disabled-bg: #151a25;
   --disabled-fg: #7b8aa1;
   --frame-tick: color-mix(in srgb, var(--muted) 38%, transparent);
@@ -61,51 +63,55 @@
   --space-10: 2.5rem;
 }
 
-/* Explicit dark class matches the :root Obsidian palette. */
+/* Explicit dark class matches the :root Obsidian Editorial Monolith. */
 html[data-theme="dark"],
 .dark {
-  --bg: #090b10;
-  --surface: #11151e;
-  --surface-2: #0c0f15;
-  --sunken: #0c0f15;
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --hairline: #1f2636;
-  --border: #1f2636;
+  --bg: #07080b;
+  --surface: #0e1017;
+  --surface-2: #0a0c11;
+  --sunken: #0a0c11;
+  --ink: #f3f1eb;
+  --muted: #989ba3;
+  --hairline: #1e222c;
+  --border: #1e222c;
   --accent: #2563eb;
   --accent-hover: #3b82f6;
   --accent-fg: #ffffff;
-  --cyan: #22d3ee;
+  --cyan: #38bdf8;
   --violet: #a78bfa;
   --ok: #34d399;
-  --warn: #fb7185;
-  --ochre: #fbbf24;
+  --warn: #f87171;
+  --ochre: #f59e0b;
+  --paper-dot: rgba(243, 241, 235, 0.045);
+  --sheet-shadow: none;
   --disabled-bg: #151a25;
   --disabled-fg: #7b8aa1;
   --frame-tick: color-mix(in srgb, var(--muted) 38%, transparent);
 }
 
-/* Studio Paper & Cobalt Ink. Text pairs are WCAG AA (>= 4.5:1). */
+/* Warm Atelier Paper & Ink. Text pairs are WCAG AA (>= 4.5:1). */
 html[data-theme="light"],
 .light {
-  --bg: #f8f7f4;
+  --bg: #f6f3ec;
   --surface: #ffffff;
-  --surface-2: #f1efe9;
-  --sunken: #f1efe9;
-  --ink: #18181b;
-  --muted: #57534e;
-  --hairline: #e4e2da;
-  --border: #e4e2da;
+  --surface-2: #f9f7f2;
+  --sunken: #efeae0;
+  --ink: #14161a;
+  --muted: #5c5a54;
+  --hairline: #e4dfd5;
+  --border: #e4dfd5;
   --accent: #1d4ed8;
   --accent-hover: #1e40af;
   --accent-fg: #ffffff;
   --cyan: #0e7490;
   --violet: #6d28d9;
-  --ok: #1f6f4a;
+  --ok: #059669;
   --warn: #b91c1c;
   --ochre: #b45309;
-  --disabled-bg: #ebe8e0;
-  --disabled-fg: #57534e;
+  --paper-dot: rgba(20, 22, 26, 0.08);
+  --sheet-shadow: 0 1px 2px rgba(20, 22, 26, 0.04), 0 8px 24px -12px rgba(20, 22, 26, 0.07);
+  --disabled-bg: #efeae0;
+  --disabled-fg: #5c5a54;
   --frame-tick: color-mix(in srgb, var(--muted) 38%, transparent);
 }
 
@@ -129,7 +135,8 @@ html[data-theme="light"],
 
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
-  --font-display: var(--font-space-grotesk);
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
 }
 
 @layer base {
@@ -191,6 +198,29 @@ html[data-theme="light"],
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Atelier × Monolith surfaces. Shadows live only on .atelier-sheet via --sheet-shadow
+   (none in World A). Do not put this class on /map. */
+.atelier-canvas {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, var(--paper-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.atelier-sheet {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 0.75rem;
+  box-shadow: var(--sheet-shadow);
+}
+
+.atelier-serif {
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+.editorial-rule {
+  border-color: var(--hairline);
 }
 
 ::selection {

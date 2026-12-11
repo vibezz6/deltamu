@@ -90,7 +90,7 @@ async function ClassicDeskArchive() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <details className="group rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)]">
+    <details className="atelier-sheet group">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
         <div className="flex flex-wrap items-center gap-2">
           <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
