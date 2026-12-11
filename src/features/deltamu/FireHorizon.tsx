@@ -70,6 +70,7 @@ export function FireHorizon({
   totalNodes,
   selectedId,
   onSelect,
+  compact = false,
 }: {
   points: RetentionPoint[];
   modelStability: number;
@@ -77,6 +78,8 @@ export function FireHorizon({
   totalNodes: number;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Short frame so the memory lab fits in one desktop viewport. */
+  compact?: boolean;
 }) {
   const selected = points.find((point) => point.id === selectedId) ?? null;
   const floorY = yOf(0.7);
@@ -121,8 +124,11 @@ export function FireHorizon({
   });
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="relative min-w-0" style={{ aspectRatio: `${VB_W} / ${VB_H}` }}>
+    <div className={compact ? "flex min-h-0 min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-3"}>
+      <div
+        className={compact ? "relative h-[150px] min-w-0" : "relative min-w-0"}
+        style={compact ? undefined : { aspectRatio: `${VB_W} / ${VB_H}` }}
+      >
         <svg
           role="img"
           aria-label="FIRe retention and decay horizon"

@@ -5,6 +5,11 @@ import { join } from "node:path";
 import { openClassicDesk } from "./classicDesk";
 import { walkDesk } from "./deskWalk";
 import { enableLegacy } from "./legacy";
+import type { Page } from "@playwright/test";
+
+async function openFieldJournal(page: Page) {
+  await page.getByRole("tab", { name: /personal study notes/i }).click();
+}
 
 const TRACK_A_SLUGS = [
   "prep-whole-numbers",
@@ -155,6 +160,7 @@ test.describe("Prep", () => {
 
   test("Backup exports, restores, and rejects corrupt files", async ({ page }) => {
     await page.goto("/notebook");
+    await openFieldJournal(page);
     await page.getByLabel(/new note/i).fill("Round-trip note.");
     await page.getByRole("button", { name: /save note/i }).click();
     await expect(page.getByText(/round-trip note/i)).toBeVisible();
@@ -170,6 +176,7 @@ test.describe("Prep", () => {
     expect(JSON.stringify(blob)).toContain("Round-trip note.");
 
     await page.goto("/notebook");
+    await openFieldJournal(page);
     await page.getByRole("button", { name: /^delete$/i }).click();
     await expect(page.getByText(/round-trip note/i)).toHaveCount(0);
 
@@ -179,6 +186,7 @@ test.describe("Prep", () => {
     await page.locator("#prep-import-file").setInputFiles(path);
     await expect(page.getByText(/backup restored/i)).toBeVisible();
     await page.goto("/notebook");
+    await openFieldJournal(page);
     await expect(page.getByText(/round-trip note/i)).toBeVisible();
 
     const bad = join(mkdtempSync(join(tmpdir(), "prep-")), "bad.json");
@@ -190,6 +198,7 @@ test.describe("Prep", () => {
 
   test("Notebook saves, edits, and keeps a note", async ({ page }) => {
     await page.goto("/notebook");
+    await openFieldJournal(page);
     await page.getByLabel(/new note/i).fill("Place value is digit times place.");
     await page.getByRole("button", { name: /save note/i }).click();
     await expect(page.getByText(/place value is digit times place/i)).toBeVisible();
@@ -253,6 +262,7 @@ test.describe("Prep", () => {
     await page.getByRole("button", { name: /save to notebook/i }).click();
     await expect(page.getByText(/saved to the notebook/i)).toBeVisible();
     await page.goto("/notebook");
+    await openFieldJournal(page);
     await expect(page.getByText(/hardest sentence/i)).toBeVisible();
     await expect(page.getByText(/Write 5 clear sentences/i)).toBeVisible();
   });

@@ -1061,7 +1061,7 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/mentor");
     await expect(page.getByRole("tab", { name: "Socratic Hint", exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Operative context" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Pin curriculum topic" })).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(await page.locator("#main").innerText()).not.toContain("$");
@@ -7959,6 +7959,7 @@ test.describe("DeltaMu core UI", () => {
         await page.getByRole("button", { name: "Save note" }).click();
         await expect(page.getByText(note)).toBeVisible();
         await page.reload();
+        await page.getByRole("tab", { name: "Personal Study Notes" }).click();
         await expect(page.getByText(note)).toBeVisible();
         if (size.width >= 1024) {
           const notebookWidth = await page.locator("#main > div").first().evaluate((node) => node.getBoundingClientRect().width);
@@ -8271,24 +8272,17 @@ test.describe("DeltaMu core UI", () => {
           "aria-selected",
           "true",
         );
-        await expect(page.getByText("Discovery Archive (63)")).toBeVisible();
-        await expect(page.getByLabel("New note")).toBeVisible();
-        await expect(page.getByRole("button", { name: "Charted", exact: true })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Horizon", exact: true })).toBeVisible();
+        await expect(page.getByRole("switch", { name: "Peek Full Syllabus" })).toHaveAttribute("aria-checked", "false");
+        await expect(page.getByText(/\/ 63 Unsealed/)).toBeVisible();
 
-        await page.getByRole("button", { name: "Codex tier 9" }).click();
-        await page.getByRole("button", { name: "Horizon", exact: true }).click();
         await page.getByRole("button", { name: "Power & Chain Rule Derivatives" }).click();
-        const monograph = page.getByRole("region", { name: "Theorem monograph" });
-        await expect(monograph).toContainText("HORIZON");
-        await expect(monograph.getByRole("link", { name: "Limits & Continuity" })).toBeVisible();
-        await expect(monograph.getByRole("link", { name: "Polynomial Operations & Factoring" })).toBeVisible();
-        await expect(monograph.locator(".katex").first()).toBeVisible();
+        const sealed = page.getByRole("region", { name: "Sealed folio plate" });
+        await expect(sealed).toContainText("Master prerequisites to unseal");
+        await expect(sealed.getByRole("button", { name: "Limits & Continuity" })).toBeVisible();
+        await expect(sealed.getByRole("button", { name: "Polynomial Operations & Factoring" })).toBeVisible();
 
-        await page.getByRole("button", { name: "All tiers" }).click();
-        await page.getByRole("button", { name: "Horizon", exact: true }).click();
-        await page.getByRole("button", { name: "Charted", exact: true }).click();
         await page.getByRole("button", { name: "Place Value & Expanded Form" }).click();
+        const monograph = page.getByRole("region", { name: "Theorem monograph" });
         await expect(monograph).toContainText("WHY CALCULUS NEEDS THIS");
         await expect(monograph).toContainText("WORKED INTUITION");
         await expect(monograph.locator(".katex").first()).toBeVisible();
@@ -8319,9 +8313,66 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("button", { name: "Export MD" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Export JSON" })).toBeVisible();
     await page.reload();
+    await page.getByRole("tab", { name: /Personal Study Notes/ }).click();
     await expect(page.getByText("Area scales with $x^2$.")).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
 
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 7 codex seals a folio until peek and switches theorem and journal tabs", async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/notebook");
+
+    const peek = page.getByRole("switch", { name: "Peek Full Syllabus" });
+    await expect(peek).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("tab", { name: "Theorem Plate" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Field Journal" })).toHaveAttribute("aria-selected", "false");
+    await expect(page.getByText(/\/ 63 Unsealed/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Eigenvalues & Linear Transformations" }).click();
+    const sealed = page.getByRole("region", { name: "Sealed folio plate" });
+    await expect(sealed).toContainText(/Master prerequisites to unseal §/);
+    await expect(sealed).toContainText(/to unlock/);
+    await expect(page.getByRole("region", { name: "Theorem monograph" })).toHaveCount(0);
+
+    await peek.click();
+    await expect(peek).toHaveAttribute("aria-checked", "true");
+    const plate = page.getByRole("region", { name: "Theorem monograph" });
+    await expect(plate.getByRole("heading", { name: "Eigenvalues & Linear Transformations" })).toBeVisible();
+    await expect(plate.locator(".katex").first()).toBeVisible();
+    await expect(plate).toContainText("WORKED INTUITION");
+
+    await peek.click();
+    await expect(peek).toHaveAttribute("aria-checked", "false");
+    await expect(sealed).toBeVisible();
+    await expect(page.getByRole("region", { name: "Theorem monograph" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Place Value & Expanded Form" }).click();
+    await expect(plate).toContainText("Place Value & Expanded Form");
+    await expect(plate.locator(".katex").first()).toBeVisible();
+    await expect(plate).toContainText(/Master prerequisites to unseal §/);
+
+    await page.getByRole("tab", { name: "Field Journal" }).click();
+    await expect(page.getByRole("tab", { name: "Field Journal" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("New note")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Export MD" })).toBeVisible();
+    const journalNote = "Codex journal line";
+    await page.getByLabel("New note").fill(journalNote);
+    await page.getByRole("button", { name: "Save note" }).click();
+    await expect(page.getByText(journalNote)).toBeVisible();
+
+    await page.getByRole("tab", { name: "Theorem Plate" }).click();
+    await expect(page.getByLabel("New note")).toHaveCount(0);
+    await expect(plate).toBeVisible();
+
+    const vertical = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    expect(vertical).toBeLessThanOrEqual(1);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 

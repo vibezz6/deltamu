@@ -34,6 +34,9 @@ function mainClassName(pathname: string): string {
   if (pathname === "/labs") {
     return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 pb-24 sm:px-6 md:px-8 md:py-4 md:pb-6";
   }
+  if (pathname === "/notebook" || pathname === "/mentor" || pathname === "/review") {
+    return "mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col px-3 py-3 pb-24 sm:px-5 md:px-6 md:py-3 md:pb-3";
+  }
   return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 sm:py-8 md:px-8 md:pb-10";
 }
 

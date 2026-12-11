@@ -18,11 +18,10 @@ import {
   type StudyPin,
 } from "@/features/prep/study";
 import { PREP_TRACK_A } from "@/features/stem/prep";
-import { getNodeStatus, getPrerequisites, KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
-import { activeMistakeSlips } from "@/features/deltamu/storage";
-import { getRecentQuizMissedNodeIds } from "@/features/deltamu/taskFeed";
+import { KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
 import { MathText } from "@/features/stem/desk/StemMath";
-import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from "@/features/deltamu/types";
+import { ALL_TIERS, type KnowledgeNode } from "@/features/deltamu/types";
+import { getMissingPrereqs, getNodeVisibility, getUnlockHint, type NodeVisibility } from "@/features/deltamu/unlocks";
 import { useDeltaMuState } from "@/features/deltamu/useDeltaMuState";
 
 type CodexTab = "theorems" | "notes";
@@ -64,13 +63,34 @@ function notesMarkdown(notes: StudyNote[]): string {
   return lines.join("\n");
 }
 
-function IndexMarker({ kind }: { kind: "repair" | "horizon" | "charted" | "open" }) {
-  if (kind === "horizon") {
-    return <span className="inline-block h-2 w-2 shrink-0 rotate-45 bg-[var(--violet)]" aria-hidden />;
+function sectionCode(node: KnowledgeNode): string {
+  const peers = KNOWLEDGE_GRAPH.filter((item) => item.tier === node.tier);
+  const index = Math.max(1, peers.findIndex((item) => item.id === node.id) + 1);
+  return `§ ${ROMAN[node.tier]}.${index}`;
+}
+
+function tierStamp(node: KnowledgeNode): string {
+  const tierName = TIER_LABELS[node.tier].title.replace(/^Tier \d+ · /, "");
+  return `${sectionCode(node)} · TIER ${ROMAN[node.tier]} · ${tierName}`;
+}
+
+function LockMark() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden>
+      <rect x="3.25" y="7" width="9.5" height="6.5" rx="1" fill="none" stroke="var(--muted)" strokeWidth="1.25" />
+      <path d="M5.25 7V5.1a2.75 2.75 0 0 1 5.5 0V7" fill="none" stroke="var(--muted)" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+function VisibilityMark({ visibility }: { visibility: NodeVisibility }) {
+  if (visibility === "mastered") {
+    return <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--ok)]" aria-hidden />;
   }
-  const tone =
-    kind === "repair" ? "bg-[var(--warn)]" : kind === "charted" ? "bg-[var(--cyan)]" : "bg-[var(--muted)]";
-  return <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${tone}`} aria-hidden />;
+  if (visibility === "frontier") {
+    return <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" aria-hidden />;
+  }
+  return <LockMark />;
 }
 
 export function NotebookClient() {
@@ -83,9 +103,7 @@ export function NotebookClient() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [tab, setTab] = useState<CodexTab>("theorems");
-  const [tier, setTier] = useState<"all" | MathTier>("all");
-  const [showCharted, setShowCharted] = useState(false);
-  const [showHorizon, setShowHorizon] = useState(false);
+  const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
   const [selectedId, setSelectedId] = useState("place-value");
   const [topicId, setTopicId] = useState("");
   const [focusDraft, setFocusDraft] = useState(false);
@@ -93,6 +111,11 @@ export function NotebookClient() {
   useEffect(() => {
     setNotes(readNotes());
     setPins(readPins());
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "journal" || requested === "notes") {
+      setTab("notes");
+      setFocusDraft(true);
+    }
     setReady(true);
   }, []);
 
@@ -102,25 +125,23 @@ export function NotebookClient() {
     setFocusDraft(false);
   }, [focusDraft, tab]);
 
-  const repairIds = useMemo(() => {
-    const ids = new Set(getRecentQuizMissedNodeIds(state));
-    for (const slip of activeMistakeSlips(state)) ids.add(slip.nodeId);
-    return ids;
-  }, [state]);
+  const visibilityById = useMemo(() => {
+    const map = new Map<string, NodeVisibility>();
+    for (const node of KNOWLEDGE_GRAPH) map.set(node.id, getNodeVisibility(node.id, state.mastery));
+    return map;
+  }, [state.mastery]);
 
   const needle = query.trim().toLowerCase();
   const theorems = KNOWLEDGE_GRAPH.filter((node) => {
-    const status = getNodeStatus(node.id, state.mastery);
-    const charted = status !== "locked";
-    const horizon = status === "locked";
-    if (showCharted && !showHorizon && !charted) return false;
-    if (showHorizon && !showCharted && !horizon) return false;
-    if (tier !== "all" && node.tier !== tier) return false;
     if (!needle) return true;
-    const haystack = `${node.title} ${node.shortTitle} ${node.idea} ${node.formula ?? ""} ${node.calculusBridge ?? ""}`.toLowerCase();
+    const haystack = `${node.title} ${node.shortTitle} ${node.idea} ${node.formula ?? ""} ${sectionCode(node)}`.toLowerCase();
     return haystack.includes(needle);
   });
-  const selected = theorems.find((node) => node.id === selectedId) ?? theorems[0] ?? null;
+  const selected = KNOWLEDGE_GRAPH.find((node) => node.id === selectedId) ?? theorems[0] ?? null;
+  const selectedVisibility = selected ? visibilityById.get(selected.id) ?? "sealed" : "sealed";
+  const plateOpen =
+    Boolean(selected) &&
+    (peekFullSyllabus || selectedVisibility === "mastered" || selectedVisibility === "frontier");
 
   const visibleNotes = tab === "notes" && needle
     ? notes.filter((note) => {
@@ -132,6 +153,23 @@ export function NotebookClient() {
         );
       })
     : notes;
+
+  let masteredCount = 0;
+  let unsealedCount = 0;
+  for (const visibility of visibilityById.values()) {
+    if (visibility === "mastered") {
+      masteredCount += 1;
+      unsealedCount += 1;
+    } else if (visibility === "frontier") {
+      unsealedCount += 1;
+    }
+  }
+
+  function selectNode(id: string) {
+    setSelectedId(id);
+    setTopicId(id);
+    setTab("theorems");
+  }
 
   function save() {
     const text = draft.trim();
@@ -149,6 +187,7 @@ export function NotebookClient() {
     setNotes(readNotes());
     setQuery("");
     setTab("notes");
+    setFocusDraft(true);
   }
 
   function togglePin(note: StudyNote) {
@@ -162,6 +201,19 @@ export function NotebookClient() {
     return new Date().toISOString().slice(0, 10);
   }
 
+  const nextSealed = selected
+    ? (() => {
+        const start = KNOWLEDGE_GRAPH.findIndex((node) => node.id === selected.id);
+        const order = [...KNOWLEDGE_GRAPH.slice(start + 1), ...KNOWLEDGE_GRAPH.slice(0, Math.max(0, start))];
+        return (
+          order.find((node) => {
+            const visibility = visibilityById.get(node.id);
+            return visibility === "next-wave" || visibility === "sealed";
+          }) ?? null
+        );
+      })()
+    : null;
+
   if (!ready) {
     return (
       <div className="w-full min-w-0" aria-busy="true">
@@ -173,437 +225,340 @@ export function NotebookClient() {
     );
   }
 
-  let chartedCount = 0;
-  let horizonCount = 0;
-  for (const node of KNOWLEDGE_GRAPH) {
-    if (getNodeStatus(node.id, state.mastery) === "locked") horizonCount += 1;
-    else chartedCount += 1;
-  }
-  const repairCount = KNOWLEDGE_GRAPH.filter((node) => repairIds.has(node.id)).length;
-
   return (
-    <div className="min-w-0 w-full">
+    <div className="flex min-h-0 w-full min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
       <h1 className="sr-only">
         Discovery Archive
         <span> Mathematical Codex Sitting notes</span>
       </h1>
 
-      <div className="grid min-w-0 lg:grid-cols-[270px_minmax(0,1fr)] lg:divide-x lg:divide-[var(--hairline)]">
-        <aside className="min-w-0 space-y-5 pr-0 lg:pr-7">
-          <div className="space-y-3">
-            <p className="os-kicker text-[var(--muted)]">Discovery archive · {KNOWLEDGE_GRAPH.length} theorems</p>
-            <div role="tablist" aria-label="Codex views" className="flex min-w-0 flex-col items-start gap-1">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "theorems"}
-            onClick={() => setTab("theorems")}
-            className={
-              tab === "theorems"
-                ? "inline-flex min-h-11 items-center text-left text-sm font-medium text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4"
-                : "inline-flex min-h-11 items-center text-left text-sm text-[var(--muted)]"
-            }
-          >
-            Discovery Archive ({KNOWLEDGE_GRAPH.length})
-            <span className="sr-only"> Discovered Theorems &amp; Formulas</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "notes"}
-            onClick={() => setTab("notes")}
-            className={
-              tab === "notes"
-                ? "inline-flex min-h-11 items-center text-left text-sm font-medium text-[var(--ink)] underline decoration-[var(--accent)] underline-offset-4"
-                : "inline-flex min-h-11 items-center text-left text-sm text-[var(--muted)]"
-            }
-          >
-            Field Journal
-            <span className="sr-only"> Personal Study Notes</span>
-          </button>
-        </div>
-          </div>
-
-          <div role="group" aria-label="Codex tier" className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">
-          <button
-            type="button"
-            aria-pressed={tier === "all"}
-            aria-label="All tiers"
-            onClick={() => setTier("all")}
-            className={
-              tier === "all"
-                ? "inline-flex min-h-10 items-center px-1.5 text-xs font-semibold text-[var(--ink)] underline decoration-[var(--accent)]"
-                : "inline-flex min-h-10 items-center px-1.5 text-xs text-[var(--muted)]"
-            }
-          >
-            All
-          </button>
-          {ALL_TIERS.map((item) => (
-            <span key={item} className="inline-flex items-center">
-              <span className="text-[var(--hairline)]" aria-hidden>
-                ·
-              </span>
-              <button
-                type="button"
-                aria-pressed={tier === item}
-                aria-label={`Codex tier ${item}`}
-                onClick={() => setTier(item)}
-            className={
-              tier === item
-                ? "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-0.5 text-xs font-semibold text-[var(--accent)]"
-                : "tabular inline-flex min-h-10 min-w-8 items-center justify-center px-0.5 text-xs text-[var(--muted)]"
-            }
-          >
-            {tier === item ? `[${ROMAN[item]}]` : ROMAN[item]}
-          </button>
-            </span>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-3 gap-2 border-y border-[var(--hairline)] py-3 font-mono text-[11px]">
-          <button
-            type="button"
-            aria-pressed={showCharted}
-            aria-label="Charted"
-            onClick={() => setShowCharted((value) => !value)}
-            className="inline-flex min-h-10 items-center text-left text-[var(--ok)]"
-          >
-            <span aria-hidden>Charted {String(chartedCount).padStart(2, "0")}</span>
-          </button>
-          <p className="inline-flex min-h-10 items-center justify-center text-[var(--ochre)]">
-            Repair {String(repairCount).padStart(2, "0")}
-          </p>
-          <button
-            type="button"
-            aria-pressed={showHorizon}
-            aria-label="Horizon"
-            onClick={() => setShowHorizon((value) => !value)}
-            className="inline-flex min-h-10 items-center justify-end text-[var(--accent)]"
-          >
-            <span aria-hidden>Horizon {String(horizonCount).padStart(2, "0")}</span>
-          </button>
-        </div>
-
-        <div>
-          <label htmlFor="notebook-search" className="sr-only">
-            Search notes
-          </label>
-          <input
-            id="notebook-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search the codex"
-            className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tracking-[0.08em] text-[var(--muted)]">
-          <button
-            type="button"
-            onClick={() => downloadFile(`prep-notes-${exportStamp()}.md`, notesMarkdown(notes), "text/markdown")}
-            className="inline-flex min-h-10 items-center underline underline-offset-4"
-          >
-            Export MD
-          </button>
-          <span aria-hidden>·</span>
-          <button
-            type="button"
-            onClick={() => downloadFile(`prep-notes-${exportStamp()}.json`, exportNotesJson(), "application/json")}
-            className="inline-flex min-h-10 items-center underline underline-offset-4"
-          >
-            Export JSON
-          </button>
-        </div>
-
-        <div className="min-w-0">
-          <p className="os-kicker border-b border-[var(--hairline)] pb-2 text-[var(--muted)]">Field-note index</p>
-          <div className="max-h-80 min-w-0 overflow-y-auto lg:max-h-[46vh]">
-              {theorems.length === 0 ? (
-                <p className="p-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
-              ) : (
-                ALL_TIERS.filter((item) => theorems.some((node) => node.tier === item)).map((item) => (
-                  <div key={item}>
-                    <p className="border-b border-[var(--hairline)] px-3 py-2 font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">
-                      TIER {ROMAN[item]} · {TIER_LABELS[item].title.replace(/^Tier \d+ · /, "")}
-                    </p>
-                    <ul>
-                      {theorems
-                        .filter((node) => node.tier === item)
-                        .map((node) => {
-                          const status = getNodeStatus(node.id, state.mastery);
-                          const repair = repairIds.has(node.id);
-                          const kind = repair
-                            ? "repair"
-                            : status === "locked"
-                              ? "horizon"
-                              : status === "mastered"
-                                ? "charted"
-                                : "open";
-                          const current = selected?.id === node.id;
-                          return (
-                            <li key={node.id} className="border-b border-[var(--hairline)]">
-                              <button
-                                type="button"
-                                aria-label={node.title}
-                                aria-current={current ? "true" : undefined}
-                                onClick={() => {
-                                  setSelectedId(node.id);
-                                  setTopicId(node.id);
-                                  setTab("theorems");
-                                }}
-                                className={`flex min-h-11 w-full min-w-0 items-center gap-2 border-l-2 py-2 pl-3 text-left ${
-                                  current
-                                    ? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]"
-                                    : "border-transparent"
-                                }`}
-                              >
-                                <span className="flex min-w-0 items-center gap-2">
-                                  <IndexMarker kind={kind} />
-                                  <span className="min-w-0 break-words text-sm text-[var(--ink)]">{node.shortTitle}</span>
-                                </span>
-                                <span
-                                  className={`shrink-0 font-mono text-[10px] ${
-                                    repair
-                                      ? "text-[var(--warn)]"
-                                      : status === "locked"
-                                        ? "text-[var(--violet)]"
-                                        : "text-[var(--muted)]"
-                                  }`}
-                                >
-                                  {repair ? "REPAIR" : status === "locked" ? "LOCKED" : ROMAN[item]}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                    </ul>
-                  </div>
-                ))
-              )}
-            </div>
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(260px,0.34fr)_minmax(0,0.66fr)] lg:divide-x lg:divide-[var(--hairline)]">
+        <aside className="flex min-h-0 min-w-0 flex-col pr-0 lg:pr-6">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
             <button
               type="button"
+              role="switch"
+              aria-checked={peekFullSyllabus}
+              onClick={() => setPeekFullSyllabus((value) => !value)}
+              className="inline-flex min-h-11 items-center gap-2 text-left text-sm text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              Peek Full Syllabus
+              <span
+                aria-hidden
+                className={
+                  peekFullSyllabus
+                    ? "inline-block h-3 w-6 border border-[var(--accent)] bg-[var(--accent)]"
+                    : "inline-block h-3 w-6 border border-[var(--hairline)] bg-[var(--sunken)]"
+                }
+              />
+            </button>
+          </div>
+
+          <div className="shrink-0 py-2">
+            <label htmlFor="notebook-search" className="sr-only">
+              Search notes
+            </label>
+            <input
+              id="notebook-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search the codex"
+              className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
+            />
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {theorems.length === 0 ? (
+              <p className="py-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
+            ) : (
+              ALL_TIERS.filter((item) => theorems.some((node) => node.tier === item)).map((item) => (
+                <div key={item}>
+                  <p className="px-1 pb-1 pt-3 font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">
+                    TIER {ROMAN[item]}
+                  </p>
+                  <ul>
+                    {theorems
+                      .filter((node) => node.tier === item)
+                      .map((node) => {
+                        const visibility = visibilityById.get(node.id) ?? "sealed";
+                        const current = selected?.id === node.id;
+                        return (
+                          <li key={node.id}>
+                            <button
+                              type="button"
+                              aria-label={node.title}
+                              aria-current={current ? "true" : undefined}
+                              onClick={() => selectNode(node.id)}
+                              className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left ${
+                                current
+                                  ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
+                                  : ""
+                              }`}
+                            >
+                              <VisibilityMark visibility={visibility} />
+                              <span className="min-w-0 truncate text-sm text-[var(--ink)]">
+                                <span className="font-mono text-[10px] text-[var(--muted)]">{sectionCode(node)} </span>
+                                {node.shortTitle}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="mt-2 flex shrink-0 items-baseline justify-between gap-3 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
+            <span>Folio archive</span>
+            <span className="tabular">
+              {unsealedCount} / {KNOWLEDGE_GRAPH.length} Unsealed
+              <span className="sr-only"> · {masteredCount} mastered</span>
+            </span>
+          </div>
+        </aside>
+
+        <section className="flex min-h-0 min-w-0 flex-col overflow-hidden pt-4 lg:pt-0 lg:pl-8" aria-label="Codex folio">
+          <div role="tablist" aria-label="Codex folio" className="flex shrink-0 items-center gap-6 border-b border-[var(--hairline)]">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "theorems"}
+              onClick={() => setTab("theorems")}
+              className={
+                tab === "theorems"
+                  ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] text-sm font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-[var(--muted)]"
+              }
+            >
+              Theorem Plate
+              <span className="sr-only"> Discovered Theorems &amp; Formulas</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "notes"}
               onClick={() => {
                 setTab("notes");
                 setFocusDraft(true);
               }}
-              className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4"
+              className={
+                tab === "notes"
+                  ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] text-sm font-medium text-[var(--ink)]"
+                  : "inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-[var(--muted)]"
+              }
             >
-              + New Field Note
+              Field Journal
+              <span className="sr-only"> Personal Study Notes</span>
             </button>
           </div>
-        </aside>
 
-        {tab === "theorems" ? (
-          <section className="min-w-0 space-y-7 pt-8 pl-0 lg:pt-0 lg:pl-10" aria-label="Theorem monograph">
-            {selected ? (
-              <Monograph
-                node={selected}
-                status={getNodeStatus(selected.id, state.mastery)}
-                repair={repairIds.has(selected.id)}
-                onSelect={(id) => {
-                  setSelectedId(id);
-                  setTopicId(id);
-                  setTier("all");
-                  setShowCharted(false);
-                  setShowHorizon(false);
-                }}
-                onPin={() => pinFormula(selected.id)}
-              />
+          <div className="min-h-0 flex-1 overflow-y-auto pt-4">
+            {tab === "theorems" ? (
+              selected ? (
+                plateOpen ? (
+                  <TheoremPlate
+                    node={selected}
+                    nextSealed={nextSealed}
+                    onSelect={selectNode}
+                    onPin={() => pinFormula(selected.id)}
+                  />
+                ) : (
+                  <SealedPlate
+                    node={selected}
+                    hint={getUnlockHint(selected.id, state.mastery)}
+                    missing={getMissingPrereqs(selected.id, state.mastery)}
+                    onPeek={() => setPeekFullSyllabus(true)}
+                    onSelect={selectNode}
+                  />
+                )
+              ) : (
+                <p className="text-sm text-[var(--muted)]">No theorems match that filter.</p>
+              )
             ) : (
-              <p className="p-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
+              <div className="min-w-0 space-y-4" aria-label="Field journal">
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tracking-[0.08em] text-[var(--muted)]">
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(`prep-notes-${exportStamp()}.md`, notesMarkdown(notes), "text/markdown")}
+                    className="inline-flex min-h-10 items-center underline underline-offset-4"
+                  >
+                    Export MD
+                  </button>
+                  <span aria-hidden>·</span>
+                  <button
+                    type="button"
+                    onClick={() => downloadFile(`prep-notes-${exportStamp()}.json`, exportNotesJson(), "application/json")}
+                    className="inline-flex min-h-10 items-center underline underline-offset-4"
+                  >
+                    Export JSON
+                  </button>
+                </div>
+                <FieldComposer
+                  layout="split"
+                  notes={visibleNotes}
+                  pins={pins}
+                  draft={draft}
+                  setDraft={setDraft}
+                  topicId={topicId}
+                  setTopicId={setTopicId}
+                  onSave={save}
+                  editingId={editingId}
+                  editDraft={editDraft}
+                  setEditDraft={setEditDraft}
+                  onEdit={(note) => {
+                    setEditDraft(note.text);
+                    setEditingId(note.id);
+                  }}
+                  onCancel={() => setEditingId(null)}
+                  onUpdate={(id) => {
+                    setNotes(updateNote(id, editDraft));
+                    setEditingId(null);
+                  }}
+                  onDelete={(id) => setNotes(deleteNote(id))}
+                  onTogglePin={togglePin}
+                  showPrompts
+                />
+              </div>
             )}
-            <FieldComposer
-              layout="strip"
-              notes={notes}
-              pins={pins}
-              draft={draft}
-              setDraft={setDraft}
-              topicId={topicId}
-              setTopicId={setTopicId}
-              onSave={save}
-              editingId={editingId}
-              editDraft={editDraft}
-              setEditDraft={setEditDraft}
-              onEdit={(note) => {
-                setEditDraft(note.text);
-                setEditingId(note.id);
-              }}
-              onCancel={() => setEditingId(null)}
-              onUpdate={(id) => {
-                setNotes(updateNote(id, editDraft));
-                setEditingId(null);
-              }}
-              onDelete={(id) => setNotes(deleteNote(id))}
-              onTogglePin={togglePin}
-              showPrompts={false}
-            />
-          </section>
-        ) : (
-          <section className="min-w-0 space-y-7 pt-8 pl-0 lg:pt-0 lg:pl-10" aria-label="Field journal">
-          <FieldComposer
-            layout="split"
-            notes={visibleNotes}
-            pins={pins}
-            draft={draft}
-            setDraft={setDraft}
-            topicId={topicId}
-            setTopicId={setTopicId}
-            onSave={save}
-            editingId={editingId}
-            editDraft={editDraft}
-            setEditDraft={setEditDraft}
-            onEdit={(note) => {
-              setEditDraft(note.text);
-              setEditingId(note.id);
-            }}
-            onCancel={() => setEditingId(null)}
-            onUpdate={(id) => {
-              setNotes(updateNote(id, editDraft));
-              setEditingId(null);
-            }}
-            onDelete={(id) => setNotes(deleteNote(id))}
-            onTogglePin={togglePin}
-            showPrompts
-          />
-          </section>
-        )}
+          </div>
+        </section>
       </div>
     </div>
   );
 }
 
-function Monograph({
+function TheoremPlate({
   node,
-  status,
-  repair,
+  nextSealed,
   onSelect,
   onPin,
 }: {
   node: KnowledgeNode;
-  status: MasteryStatus;
-  repair: boolean;
+  nextSealed: KnowledgeNode | null;
   onSelect: (id: string) => void;
   onPin: () => void;
 }) {
-  const locked = status === "locked";
-  const eyebrow = repair ? "REPAIR" : locked ? "HORIZON" : status === "mastered" ? "CHARTED" : "OPEN";
-  const bridge = node.calculusBridge ?? node.idea;
   const example = node.workedExamples[0];
-  const prereqs = getPrerequisites(node.id);
-  const peers = KNOWLEDGE_GRAPH.filter((item) => item.tier === node.tier);
-  const index = Math.max(1, peers.findIndex((item) => item.id === node.id) + 1);
-  const tierName = TIER_LABELS[node.tier].title.replace(/^Tier \d+ · /, "");
+  const bridge = node.calculusBridge ?? node.idea;
 
   return (
-    <div className="min-w-0 space-y-7">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
-        <span>Theorem</span>
-        <span>
-          § {ROMAN[node.tier]}.{index} · {tierName}
-          {eyebrow === "HORIZON" || eyebrow === "REPAIR" ? ` · ${eyebrow}` : ""}
-        </span>
-      </div>
-      <h2 className="atelier-serif break-words text-4xl leading-[1.06] tracking-tight text-[var(--ink)] sm:text-[3.25rem]">
-        {node.title}
-      </h2>
-
-      <div className="overflow-x-auto border-y border-[var(--hairline)] py-7 text-center text-[var(--ink)]">
-        <div className="atelier-serif text-2xl sm:text-3xl">
+    <div className="min-w-0 space-y-5" aria-label="Theorem monograph" role="region">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">{tierStamp(node)}</p>
+      <h2 className="atelier-serif break-words text-4xl leading-[1.05] tracking-tight text-[var(--ink)]">{node.title}</h2>
+      <div className="overflow-x-auto rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-5 text-center">
+        <div className="atelier-serif text-2xl text-[var(--ink)]">
           <MathText text={formulaText(node)} />
         </div>
       </div>
-
-      {locked ? (
-        <p className="text-sm text-[var(--muted)]">
-          This concept stays on the horizon until every prerequisite below is charted.
+      <div>
+        <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED INTUITION</p>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
+          <MathText text={node.idea} />
         </p>
-      ) : null}
-
-      <blockquote className="border-l-2 border-[var(--ochre)] py-1 pl-5">
+      </div>
+      <blockquote className="border-l-2 border-[var(--ochre)] py-1 pl-4">
         <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--ochre)]">WHY CALCULUS NEEDS THIS</p>
-        <div className="atelier-serif mt-2 max-w-full overflow-x-auto text-lg italic leading-relaxed text-[var(--ink)]">
+        <div className="atelier-serif mt-2 text-base italic leading-relaxed text-[var(--ink)]">
           <MathText text={bridge} />
         </div>
       </blockquote>
-
-      <div className="grid min-w-0 items-start gap-6 md:grid-cols-2">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED INTUITION</p>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--ink)]">
-            <MathText text={node.idea} />
-          </p>
-          <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--muted)]">
-            {example.steps.map((step, stepIndex) => (
-              <li key={`${stepIndex}-${step.slice(0, 24)}`} className="max-w-full overflow-x-auto">
-                <MathText text={step} />
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-4">
-          <p className="text-sm font-medium text-[var(--ink)]">{example.title}</p>
-          <div className="mt-3 max-w-full overflow-x-auto text-sm text-[var(--ink)]">
+      {example ? (
+        <div className="min-w-0 border border-[var(--hairline)] p-4">
+          <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED EXAMPLE</p>
+          <p className="mt-2 text-sm font-medium text-[var(--ink)]">{example.title}</p>
+          <div className="mt-2 overflow-x-auto text-sm text-[var(--ink)]">
             <MathText text={example.prompt} />
           </div>
-          <div className="mt-3 max-w-full overflow-x-auto text-sm text-[var(--ink)]">
+          <div className="mt-2 overflow-x-auto text-sm text-[var(--ink)]">
             <MathText text={answerMath(example.answer)} />
           </div>
         </div>
-      </div>
-
-      <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
-        {prereqs.length === 0 ? (
-          <span className="text-xs text-[var(--muted)]">No prerequisites</span>
-        ) : locked ? (
-          prereqs.map((prereq) => (
-            <Link
-              key={prereq.id}
-              href={`/session/${prereq.id}`}
-              className="inline-flex min-h-10 max-w-full items-center text-sm text-[var(--accent)] underline underline-offset-4"
-            >
-              <span className="break-words">{prereq.title}</span>
-            </Link>
-          ))
-        ) : (
-          prereqs.map((prereq) => (
-            <button
-              key={prereq.id}
-              type="button"
-              onClick={() => onSelect(prereq.id)}
-              className="inline-flex min-h-10 max-w-full items-center text-sm text-[var(--accent)] underline underline-offset-4"
-            >
-              <span className="break-words">{prereq.title}</span>
-            </button>
-          ))
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-6">
-        {locked ? null : (
-          <Link
-            href={`/session/${node.id}`}
-            className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)] underline underline-offset-4"
-          >
-            Launch Study Studio →
-          </Link>
-        )}
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link
+          href={`/session/${node.id}`}
+          className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)] underline underline-offset-4"
+        >
+          Launch Study Studio →
+        </Link>
         <Link
           href={`/mentor?topic=${node.id}`}
           className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] underline underline-offset-4"
         >
           Ask AI Mentor
         </Link>
-        {locked ? null : (
+        <button
+          type="button"
+          onClick={onPin}
+          className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4"
+        >
+          Pin to Notes
+        </button>
+      </div>
+      {nextSealed ? (
+        <button
+          type="button"
+          onClick={() => onSelect(nextSealed.id)}
+          className="flex w-full min-w-0 items-center justify-between gap-3 rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 text-left"
+        >
+          <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--ink)]">
+            <LockMark />
+            <span className="min-w-0 break-words">Master prerequisites to unseal {sectionCode(nextSealed)}</span>
+          </span>
+          <span className="shrink-0 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
+            TIER {ROMAN[nextSealed.tier]} · {nextSealed.shortTitle}
+          </span>
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function SealedPlate({
+  node,
+  hint,
+  missing,
+  onPeek,
+  onSelect,
+}: {
+  node: KnowledgeNode;
+  hint: string;
+  missing: KnowledgeNode[];
+  onPeek: () => void;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="min-w-0 space-y-6" role="region" aria-label="Sealed folio plate">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">{tierStamp(node)}</p>
+      <h2 className="atelier-serif break-words text-4xl leading-[1.05] tracking-tight text-[var(--ink)]">{node.title}</h2>
+      <div className="space-y-4 rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-5 py-6">
+        <div className="flex items-center gap-2 text-[var(--muted)]">
+          <LockMark />
+          <p className="text-sm text-[var(--ink)]">Master prerequisites to unseal {sectionCode(node)}</p>
+        </div>
+        <p className="text-sm leading-relaxed text-[var(--muted)]">{hint}</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button
             type="button"
-            onClick={onPin}
-            className="inline-flex min-h-11 items-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline underline-offset-4"
+            onClick={onPeek}
+            className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4"
           >
-            Pin to Notes
+            Peek Full Syllabus
           </button>
-        )}
+          {missing.map((prereq) => (
+            <button
+              key={prereq.id}
+              type="button"
+              onClick={() => onSelect(prereq.id)}
+              className="inline-flex min-h-11 max-w-full items-center text-sm text-[var(--ink)] underline underline-offset-4"
+            >
+              <span className="break-words">{prereq.title}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -660,7 +615,7 @@ function FieldComposer({
             id="notebook-draft"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            rows={layout === "split" ? 6 : 3}
+            rows={layout === "split" ? 4 : 3}
             placeholder="One line from today's sitting…"
             className="mt-2 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           />

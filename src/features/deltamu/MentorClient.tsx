@@ -273,7 +273,7 @@ function CodexSave({
         {saved ? "Saved to Codex" : "★ Save to Codex"}
       </button>
       {saved ? (
-        <Link href="/notebook" className="font-mono text-[11px] text-[var(--accent)] underline underline-offset-2">
+        <Link href="/notebook?tab=journal" className="font-mono text-[11px] text-[var(--accent)] underline underline-offset-2">
           Field Journal
         </Link>
       ) : null}
@@ -406,8 +406,6 @@ export function MentorClient() {
     return <div className="min-h-[50vh]" aria-busy="true" />;
   }
 
-  const latestSlip = slips[0];
-  const slipNode = latestSlip ? getNode(latestSlip.nodeId) : undefined;
   const activeFrontier = frontier[0];
   const promptChips = chipsFor(mentorMode, focusNode?.title ?? "");
   const referenceNode = focusNode;
@@ -423,11 +421,11 @@ export function MentorClient() {
   const marginalia = focusNode?.calculusBridge ?? focusNode?.idea ?? "";
 
   return (
-    <div className="min-w-0">
+    <div className="flex min-h-0 min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
       <div
         role="tablist"
         aria-label="Mentor mode"
-        className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[var(--hairline)] pb-3"
+        className="mb-3 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--hairline)] pb-2"
       >
         {MODES.map((mode) => {
           const selected = mentorMode === mode.id;
@@ -460,12 +458,12 @@ export function MentorClient() {
         </button>
       </div>
 
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(240px,0.72fr)]">
       <section
-        className="atelier-sheet flex min-h-[70vh] min-w-0 flex-col justify-between p-6 sm:p-8"
+        className="atelier-sheet flex min-h-0 min-w-0 flex-col overflow-hidden p-4 sm:p-5"
         aria-label="Research thread"
       >
-        <div className="min-w-0">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <p className="os-kicker text-[var(--muted)]">
             Seminar · {focusNode?.shortTitle ?? "Frontier"}
@@ -594,7 +592,7 @@ export function MentorClient() {
         </div>
         </div>
 
-        <div className="mt-6 shrink-0 space-y-3 border-t border-[var(--hairline)] pt-5">
+        <div className="mt-3 shrink-0 space-y-2 border-t border-[var(--hairline)] pt-3">
           <p className="os-kicker text-[var(--muted)]">{pinned ? "Pinned topic" : "Ask the seminar"}</p>
           <div className="flex flex-wrap items-center gap-2">
             {pinned ? (
@@ -654,42 +652,8 @@ export function MentorClient() {
         </div>
       </section>
 
-      <aside className="atelier-sheet min-w-0 space-y-6 p-6" aria-label="Tactical context">
-        <section className="space-y-3 border-b border-[var(--hairline)] pb-6" aria-label="Operative context">
-          <h2 className="os-kicker text-[var(--muted)]">Operative frontier</h2>
-          <p className="atelier-serif break-words text-xl text-[var(--ink)]">
-            {activeFrontier?.title ?? "The frontier is clear"}
-          </p>
-          <div className="space-y-1.5 border-t border-[var(--hairline)] pt-4">
-            <h3 className="os-kicker text-[var(--muted)]">Open slip</h3>
-            {latestSlip ? (
-              <p className="break-words text-sm text-[var(--ochre)]">
-                <MathText text={inlineMathCopy(latestSlip.diagnosis)} />
-                {slipNode ? ` · ${slipNode.shortTitle}` : ""}
-                <span className="sr-only">Latest slip</span>
-              </p>
-            ) : (
-              <p className="text-sm text-[var(--muted)]">Latest slip · trajectory clean</p>
-            )}
-          </div>
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center text-sm text-[var(--accent)] underline underline-offset-4 outline-none focus-visible:shadow-[var(--focus-ring)]"
-            onClick={() => {
-              const target = slipNode ?? activeFrontier ?? focusNode;
-              setMentorMode("diagnose");
-              if (target) setPinnedId(target.id);
-              const prompt = target
-                ? `Diagnose my slip on ${target.title}`
-                : "Diagnose where a slip would show up on the frontier";
-              void transmit(prompt, "diagnose", target?.id ?? null);
-            }}
-          >
-            Diagnose Slip
-          </button>
-        </section>
-
-        <section className="space-y-3 border-b border-[var(--hairline)] pb-6" aria-label="Pin curriculum topic">
+      <aside className="atelier-sheet flex min-h-0 min-w-0 flex-col gap-4 overflow-hidden p-4" aria-label="Tactical context">
+        <section className="flex min-h-0 flex-1 flex-col space-y-3 border-b border-[var(--hairline)] pb-4" aria-label="Pin curriculum topic">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="os-kicker text-[var(--muted)]">Topic pins</h2>
             <span className="font-mono text-[10px] text-[var(--muted)]">{KNOWLEDGE_GRAPH.length} topics</span>
@@ -703,7 +667,7 @@ export function MentorClient() {
             aria-label="Pin a concept"
             className="min-h-11 w-full min-w-0 border-0 border-b border-[var(--hairline)] bg-transparent px-0 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:border-[var(--accent)]"
           />
-          <ul className="max-h-64 divide-y divide-[var(--hairline)] overflow-y-auto">
+          <ul className="min-h-0 flex-1 divide-y divide-[var(--hairline)] overflow-y-auto">
             {filteredTopics.length === 0 ? (
               <li className="px-3 py-2 text-sm text-[var(--muted)]">No concept matches.</li>
             ) : (
@@ -750,7 +714,7 @@ export function MentorClient() {
           </ul>
         </section>
 
-        <section className="space-y-3" aria-label="Pinned formulas">
+        <section className="max-h-[42%] shrink-0 space-y-3 overflow-y-auto" aria-label="Pinned formulas">
           <h2 className="os-kicker text-[var(--muted)]">Pinned formula</h2>
           {references.length === 0 ? (
             <p className="text-sm text-[var(--muted)]">This topic has no stored formula yet.</p>
