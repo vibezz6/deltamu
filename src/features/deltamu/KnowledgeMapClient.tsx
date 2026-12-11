@@ -810,8 +810,8 @@ export function KnowledgeMapClient() {
 
   return (
     <div className="map-flat flex min-w-0 flex-col">
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-6 lg:flex-nowrap">
-        <div className="min-w-0 basis-full sm:w-52 sm:shrink-0 sm:basis-auto">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-5 lg:flex-nowrap">
+        <div className="min-w-0 basis-full sm:w-44 sm:shrink-0 sm:basis-auto">
           <input
             type="search"
             value={query}
@@ -822,21 +822,21 @@ export function KnowledgeMapClient() {
             className="h-11 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:text-[13px]"
           />
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2 sm:ml-auto lg:flex-nowrap">
           <button
             type="button"
             role="switch"
             aria-checked={peekFullSyllabus}
             onClick={() => setPeekFullSyllabus((value) => !value)}
-            className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
           >
             Peek Full Syllabus
             <span
               aria-hidden
               className={
                 peekFullSyllabus
-                  ? "inline-block h-3 w-6 border border-[var(--accent)] bg-[var(--accent)]"
-                  : "inline-block h-3 w-6 border border-[var(--hairline)] bg-[var(--sunken)]"
+                  ? "inline-block h-3 w-5 border border-[var(--accent)] bg-[var(--accent)]"
+                  : "inline-block h-3 w-5 border border-[var(--hairline)] bg-[var(--sunken)]"
               }
             />
           </button>
@@ -847,8 +847,8 @@ export function KnowledgeMapClient() {
               onClick={() => setViewMode("universe")}
               className={
                 view === "universe"
-                  ? "inline-flex min-h-11 items-center bg-[var(--sunken)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
-                  : "inline-flex min-h-11 items-center bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                  ? "inline-flex min-h-11 items-center whitespace-nowrap bg-[var(--sunken)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                  : "inline-flex min-h-11 items-center whitespace-nowrap bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
               }
             >
               Universe
@@ -859,14 +859,14 @@ export function KnowledgeMapClient() {
               onClick={() => setViewMode("tree")}
               className={
                 view === "tree"
-                  ? "inline-flex min-h-11 items-center border-l border-[var(--hairline)] bg-[var(--sunken)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
-                  : "inline-flex min-h-11 items-center border-l border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                  ? "inline-flex min-h-11 items-center whitespace-nowrap border-l border-[var(--hairline)] bg-[var(--sunken)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                  : "inline-flex min-h-11 items-center whitespace-nowrap border-l border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
               }
             >
               Skill Tree
             </button>
           </div>
-          <div role="group" aria-label="Tier filter" className="flex min-w-0 flex-wrap items-center gap-1">
+          <div role="group" aria-label="Tier filter" className="flex min-w-0 flex-wrap items-center gap-0.5 lg:flex-nowrap">
             {tierChips.map((chip) => {
               const pressed = tierFilter === chip.id;
               return (
@@ -878,8 +878,8 @@ export function KnowledgeMapClient() {
                   onClick={() => setTierFilter(chip.id)}
                   className={
                     pressed
-                      ? "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-8"
-                      : "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-transparent px-1.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-8"
+                      ? "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
+                      : "tabular inline-flex min-h-11 min-w-11 items-center justify-center border-b-2 border-transparent px-1.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9 lg:min-w-6 lg:px-1"
                   }
                 >
                   {chip.label}
@@ -887,7 +887,7 @@ export function KnowledgeMapClient() {
               );
             })}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-0.5 lg:flex-nowrap">
             {filterChips.map(([key, label, name]) => (
               <button
                 key={key}
@@ -897,8 +897,8 @@ export function KnowledgeMapClient() {
                 onClick={() => setFilter(key)}
                 className={
                   filter === key
-                    ? "tabular inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] px-2 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
-                    : "tabular inline-flex min-h-11 items-center border-b-2 border-transparent px-2 text-xs text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                    ? "tabular inline-flex min-h-11 items-center whitespace-nowrap border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
+                    : "tabular inline-flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-1.5 text-xs text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:min-h-9"
                 }
               >
                 {label}
