@@ -830,6 +830,14 @@ async function expectQuietSession(page: Page) {
   }
 }
 
+async function revealSyllabus(page: Page) {
+  const peek = page.getByRole("switch", { name: "Peek Full Syllabus" });
+  if ((await peek.getAttribute("aria-checked")) !== "true") {
+    await peek.click();
+  }
+  await expect(peek).toHaveAttribute("aria-checked", "true");
+}
+
 async function phantomMapEdges(page: Page): Promise<number> {
   return page.locator("svg.pointer-events-none.absolute path").evaluateAll((paths) => {
     return paths.filter((path) => {
@@ -1121,6 +1129,7 @@ test.describe("DeltaMu core UI", () => {
     );
     expect(desktopOverflow).toBeLessThanOrEqual(1);
 
+    await revealSyllabus(page);
     await page.getByRole("button", { name: /Algebra II branch/ }).click();
     await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
     await page.getByRole("button", { name: "All branches" }).click();
@@ -2666,6 +2675,9 @@ test.describe("DeltaMu core UI", () => {
       await expect(summary.getByText("0 / 63")).toBeVisible();
       await expect(summary.getByText("Ready to build")).toBeVisible();
       await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Sealed tiers" }).first()).toBeVisible();
+      await expect(page.getByText(/theorems sealed/).first()).toBeVisible();
+      await revealSyllabus(page);
       for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
         await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
           "href",
@@ -3684,6 +3696,7 @@ test.describe("DeltaMu core UI", () => {
 
     async function assertCleanMap() {
       await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      await revealSyllabus(page);
       for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
         await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
           "href",
@@ -8042,6 +8055,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
     await page.getByRole("searchbox", { name: "Find a topic" }).blur();
 
+    await revealSyllabus(page);
     const homeFrame = "0.0 0.0 1280.0 748.0";
     const frame = page.locator("svg[data-atlas-frame]");
     await page.getByRole("button", { name: "Region IX" }).click();
@@ -8308,6 +8322,113 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByText("Area scales with $x^2$.")).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
 
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 7 fog of war seals future tiers until Peek Full Syllabus", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertMapShadows() {
+      const shadowed = await page.evaluate(() => {
+        return [...document.querySelectorAll("#main *")].filter((el) => {
+          if (el === document.activeElement) return false;
+          const shadow = getComputedStyle(el).boxShadow;
+          return Boolean(shadow && shadow !== "none");
+        }).length;
+      });
+      expect(shadowed).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=universe");
+    const peek = page.getByRole("switch", { name: "Peek Full Syllabus" });
+    await expect(peek).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("region", { name: "Sealed tiers" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /theorems sealed/ }).first()).toBeVisible();
+    const stars = page.getByRole("button", { name: /Atlas star / });
+    const fogCount = await stars.count();
+    expect(fogCount).toBeGreaterThan(0);
+    expect(fogCount).toBeLessThan(63);
+    await expect(page.getByRole("button", { name: "Atlas star 01", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Sector IX / })).toHaveCount(0);
+    await assertMapShadows();
+
+    await peek.click();
+    await expect(peek).toHaveAttribute("aria-checked", "true");
+    await expect(stars).toHaveCount(63);
+    await expect(page.getByRole("button", { name: /^Sector IX / })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sealed tiers" })).toHaveCount(0);
+    await assertMapShadows();
+
+    await peek.click();
+    await expect(peek).toHaveAttribute("aria-checked", "false");
+    await expect(stars).toHaveCount(fogCount);
+    await expect(page.getByRole("button", { name: /theorems sealed/ }).first()).toBeVisible();
+
+    await page.goto("/map?view=tree");
+    await expect(page.getByRole("region", { name: "Sealed tiers" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+    await expect(page.getByText("Master Place Value to unlock").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Limits\. Limits/ })).toHaveCount(0);
+    await page.getByRole("switch", { name: "Peek Full Syllabus" }).click();
+    await expect(page.getByRole("button", { name: /Limits\. Limits & Continuity/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sealed tiers" })).toHaveCount(0);
+    await assertMapShadows();
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 7 concept labs unlock tier I and open an interactive instrument", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackConsoleErrors(page);
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/labs");
+      await expect(page.getByRole("heading", { name: "Concept Labs" })).toBeVisible();
+      await expect(page.getByText("Interactive geometric & algebraic instruments unlocked as you advance Tiers")).toBeVisible();
+      await expect(page.getByText("1 of 12 Labs Unlocked")).toBeVisible();
+      const tierOne = page.getByRole("article", { name: "Negatives" });
+      await expect(tierOne).toBeVisible();
+      await expect(tierOne.getByText("Unlocked", { exact: true })).toBeVisible();
+      await expect(tierOne.getByText(/Tier I/)).toBeVisible();
+      const sealed = page.getByRole("article", { name: "Fractions Meaning" });
+      await expect(sealed).toBeVisible();
+      await expect(sealed.getByText("Sealed", { exact: true })).toBeVisible();
+      await expect(sealed.getByText("Reach Tier II to unlock")).toBeVisible();
+      await expect(sealed.getByRole("button", { name: "Open Lab →" })).toHaveCount(0);
+      const preview = tierOne.locator("svg");
+      const html = await preview.evaluate((node) => node.outerHTML);
+      expect(html).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+      expect(html).not.toContain("currentColor");
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+
+      if (size.width >= 768) {
+        await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Labs" })).toBeVisible();
+      } else {
+        await page.getByRole("button", { name: "Open menu" }).click();
+        await expect(page.getByRole("navigation", { name: "All destinations" }).getByRole("link", { name: "Labs" })).toBeVisible();
+        await page.keyboard.press("Escape");
+      }
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/labs");
+    await page.getByRole("article", { name: "Negatives" }).getByRole("button", { name: "Open Lab →" }).click();
+    const lab = page.getByRole("region", { name: "Interactive lab: Number Line" });
+    await expect(lab).toBeVisible();
+    await expect(lab.getByRole("slider", { name: "Start" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to Gallery" }).click();
+    await expect(page.getByRole("heading", { name: "Concept Labs" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Peek All Labs" })).toHaveAttribute("aria-checked", "false");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 });

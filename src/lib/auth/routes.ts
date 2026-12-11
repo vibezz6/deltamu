@@ -42,7 +42,7 @@ export function isPublicRoute(pathname: string): boolean {
   if (pathname === "/api/health" || pathname.startsWith("/api/deltamu/") || pathname === "/api/mentor" || pathname === "/api/telemetry") return true;
   if (pathname === "/learn" || pathname.startsWith("/learn/")) return true;
   if (pathname === "/review" || pathname === "/notes/review") return true;
-  if (pathname === "/notebook" || pathname === "/pins" || pathname === "/settings" || pathname === "/character" || pathname === "/mentor") return true;
+  if (pathname === "/notebook" || pathname === "/pins" || pathname === "/settings" || pathname === "/character" || pathname === "/mentor" || pathname === "/labs" || pathname.startsWith("/labs/")) return true;
   return false;
 }
 
