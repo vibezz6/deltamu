@@ -365,3 +365,13 @@ html[data-theme="light"],
     --accent-fg: #fff;
   }
 }
+
+/* Command palette search: focus lives on the header hairline
+   (focus-within:border-[var(--accent)] on the search header), not a native
+   outline. Higher specificity than the global :focus-visible rule above
+   (:where gives it 0 specificity beyond the pseudo-class), later in-file. */
+[role="dialog"] input[type="text"]:focus,
+[role="dialog"] input[type="text"]:focus-visible {
+  outline: none;
+  outline-offset: 0;
+}

@@ -402,7 +402,7 @@ export function CommandPalette({
         aria-label="Command palette"
         className="relative w-full min-w-0 max-w-xl border border-[var(--hairline)] bg-[var(--surface)]"
       >
-        <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-3">
+        <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-3 focus-within:border-[var(--accent)]">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
           <input
             ref={inputRef}
@@ -416,7 +416,7 @@ export function CommandPalette({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onInputKeyDown}
             placeholder="Search topics, actions…"
-            className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-[var(--ink)] outline-none ring-0 placeholder:text-[var(--muted)] focus:outline-none focus:ring-0 focus-visible:outline-none"
           />
           <kbd className="shrink-0 border border-[var(--hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
             ESC

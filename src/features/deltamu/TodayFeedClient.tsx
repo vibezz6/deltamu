@@ -159,24 +159,28 @@ export function TodayFeedClient() {
             <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
               {queued.map((task) => (
                 <li key={task.id}>
-                  <Link href={task.href} className="flex min-h-11 items-center gap-2.5 py-1.5">
+                  <Link href={task.href} className="flex min-h-11 items-center gap-2.5 py-2">
                     <span className={`h-2 w-2 shrink-0 rounded-full ${queueDot(task)}`} aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">
-                      <span className={task.badge === "Needs Repair" ? "text-[var(--warn)]" : undefined}>
-                        {queueKind(task)}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-[var(--ink)]">
+                        <span className={task.badge === "Needs Repair" ? "text-[var(--warn)]" : undefined}>
+                          {queueKind(task)}
+                        </span>
+                        <span className="text-[var(--muted)]">
+                          {" "}
+                          · {task.title.replace(/^Repair:\s*/, "")}
+                        </span>
                       </span>
-                      <span className="text-[var(--muted)]">
-                        {" "}
-                        · {task.title.replace(/^Repair:\s*/, "")}
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] leading-tight">
+                        {task.badge === "Interleaved" ? (
+                          <span className="uppercase tracking-[0.08em] text-[var(--accent)]">
+                            Interleaved
+                          </span>
+                        ) : null}
+                        <span className="hidden text-[var(--muted)] sm:inline">
+                          ~{task.estMinutes} min · +{task.xpReward} XP
+                        </span>
                       </span>
-                    </span>
-                    {task.badge === "Interleaved" ? (
-                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--accent)]">
-                        Interleaved
-                      </span>
-                    ) : null}
-                    <span className="hidden shrink-0 font-mono text-[10px] text-[var(--muted)] sm:inline">
-                      ~{task.estMinutes} min · +{task.xpReward} XP
                     </span>
                     <span className="shrink-0 text-xs font-medium text-[var(--ink)]">Open</span>
                   </Link>
