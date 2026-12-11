@@ -100,11 +100,11 @@ export function KnowledgeMapClient() {
   const [bonusOpen, setBonusOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("place-value");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [atlasFrame, setAtlasFrame] = useState<AtlasFrame>(ATLAS_HOME);
   const [atlasImmediate, setAtlasImmediate] = useState(false);
   const [isolatedTier, setIsolatedTier] = useState<number | null>(null);
-  const [hudHidden, setHudHidden] = useState(false);
+  const [hudHidden, setHudHidden] = useState(true);
   const [skyFilter, setSkyFilter] = useState<SkyFilter>("all");
   const [peekFullSyllabus, setPeekFullSyllabus] = useState(false);
 
@@ -286,13 +286,13 @@ export function KnowledgeMapClient() {
   }, [ready, recomputeEdges]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!inspectorOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
+      if (e.key === "Escape") setInspectorOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [mobileOpen]);
+  }, [inspectorOpen]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -330,10 +330,10 @@ export function KnowledgeMapClient() {
     return st === "available" || st === "learning";
   }).length;
 
-  const selectNode = (id: string, openSheetOnMobile = true) => {
+  const selectNode = (id: string, openInspector = true) => {
     userPicked.current = true;
     setSelectedId(id);
-    if (openSheetOnMobile) setMobileOpen(true);
+    if (openInspector) setInspectorOpen(true);
   };
 
   const setViewMode = (next: "universe" | "tree") => {
@@ -404,7 +404,7 @@ export function KnowledgeMapClient() {
           {showCloseButton ? (
             <button
               type="button"
-              onClick={() => setMobileOpen(false)}
+              onClick={() => setInspectorOpen(false)}
               aria-label="Close topic details"
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
@@ -456,7 +456,7 @@ export function KnowledgeMapClient() {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => selectNode(p.id, showCloseButton)}
+                  onClick={() => selectNode(p.id, true)}
                   className={[
                     "inline-flex min-h-10 items-center gap-1 rounded-[var(--radius)] border px-2.5 py-1 text-xs",
                     done
@@ -488,7 +488,7 @@ export function KnowledgeMapClient() {
               <button
                 key={d.id}
                 type="button"
-                onClick={() => selectNode(d.id, showCloseButton)}
+                onClick={() => selectNode(d.id, true)}
                 className="inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 py-1 text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
               >
                 {d.shortTitle}
@@ -699,7 +699,17 @@ export function KnowledgeMapClient() {
           <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
             {roman} · {sector}
           </span>
-          <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${pillTone}`}>{pill}</span>
+          <span className="flex items-center gap-2">
+            <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[11px] ${pillTone}`}>{pill}</span>
+            <button
+              type="button"
+              onClick={() => setInspectorOpen(false)}
+              aria-label="Close topic details"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </span>
         </div>
         <h2 className="atelier-serif mt-3 text-2xl leading-tight text-[var(--ink)] sm:text-3xl">{selected.title}</h2>
         {selected.formula ? (
@@ -725,7 +735,7 @@ export function KnowledgeMapClient() {
                   <li key={prereq.id}>
                     <button
                       type="button"
-                      onClick={() => selectNode(prereq.id, false)}
+                      onClick={() => selectNode(prereq.id, true)}
                       className="inline-flex min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
                       <span
@@ -751,7 +761,7 @@ export function KnowledgeMapClient() {
                 <li key={dependent.id}>
                   <button
                     type="button"
-                    onClick={() => selectNode(dependent.id, false)}
+                    onClick={() => selectNode(dependent.id, true)}
                     className="inline-flex min-h-10 items-center gap-2 text-sm text-[var(--ink)] outline-none hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     <span className="inline-block h-1.5 w-1.5 rounded-full border border-[var(--muted)]" aria-hidden />
@@ -800,8 +810,8 @@ export function KnowledgeMapClient() {
 
   return (
     <div className="map-flat flex min-w-0 flex-col">
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-2 sm:px-6">
-        <div className="min-w-0 basis-full sm:w-64 sm:basis-auto">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-3 py-1.5 sm:px-6 lg:flex-nowrap">
+        <div className="min-w-0 basis-full sm:w-52 sm:shrink-0 sm:basis-auto">
           <input
             type="search"
             value={query}
@@ -809,7 +819,7 @@ export function KnowledgeMapClient() {
             aria-label="Find a topic"
             placeholder="Search 63 nodes..."
             autoComplete="off"
-            className="h-11 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="h-11 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:text-[13px]"
           />
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
@@ -944,25 +954,14 @@ export function KnowledgeMapClient() {
           }}
         >
           {hudHidden ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setHudHidden(false)}
-                className="relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
-              >
-                Show HUD [H]
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setHudHidden(false);
-                  setMobileOpen(true);
-                }}
-                className="relative z-40 mx-3 mt-2 inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:right-4 lg:top-4 lg:mx-0 lg:mt-0"
-              >
-                Inspector
-              </button>
-            </>
+            <button
+              type="button"
+              aria-label="Show HUD"
+              onClick={() => setHudHidden(false)}
+              className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
+            >
+              LVL {profile.level} · {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} · HUD
+            </button>
           ) : (
           <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] p-3 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
             <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
@@ -1146,14 +1145,14 @@ export function KnowledgeMapClient() {
               </button>
             </span>
           </div>
-          {hudHidden ? null : (
+          {inspectorOpen ? (
           <aside
             aria-label="Selected topic details"
-            className="atlas-hud z-40 hidden max-h-[calc(100%-24px)] min-h-0 w-[310px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] p-4 lg:absolute lg:right-4 lg:top-3 lg:flex"
+            className="z-40 hidden min-h-0 w-[340px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-4 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
           >
-            <div className="space-y-3">{renderInspectorBody(false, "float")}</div>
+            <div className="space-y-3">{renderInspectorBody(true, "float")}</div>
           </aside>
-          )}
+          ) : null}
         </UniverseAtlas>
       ) : null}
       <header className={`flex min-w-0 flex-col gap-2 px-4 pt-6 sm:px-6 ${belowOrder}`}>
@@ -1426,7 +1425,7 @@ export function KnowledgeMapClient() {
       </div>
       ) : null}
 
-      <div className={view === "tree" ? "order-1 grid min-w-0 items-start gap-4 px-3 py-4 lg:grid-cols-[minmax(0,2fr)_minmax(280px,34%)] lg:px-6" : "order-3 min-w-0 px-4 pb-8 sm:px-6"}>
+      <div className={view === "tree" ? "relative order-1 min-w-0 px-3 py-4 lg:px-6" : "order-3 min-w-0 px-4 pb-8 sm:px-6"}>
         {view === "tree" ? (
           <SkillTreeCanvas
             nodes={KNOWLEDGE_GRAPH}
@@ -1440,7 +1439,7 @@ export function KnowledgeMapClient() {
             tierFilter={tierFilter}
             pathOn={pathOn}
             onTogglePath={() => setPathOn((current) => !current)}
-            onSelect={(id) => selectNode(id, false)}
+            onSelect={(id) => selectNode(id, true)}
             onHover={setHoveredId}
             domainLabel={(node) => DOMAIN_LABELS[node.domain]}
             fogActive={!peekFullSyllabus}
@@ -1714,10 +1713,10 @@ export function KnowledgeMapClient() {
         </div>
         )}
 
-        {view === "tree" ? (
+        {view === "tree" && inspectorOpen ? (
           <aside
             aria-label="Selected topic details"
-            className="flex min-h-[28rem] min-w-0 flex-col border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto"
+            className="z-40 hidden min-h-0 w-[360px] max-w-[calc(100%-2rem)] flex-col overflow-y-auto border-l border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6 lg:absolute lg:inset-y-0 lg:right-0 lg:flex"
           >
             {renderTreeFolio()}
           </aside>
@@ -1725,11 +1724,11 @@ export function KnowledgeMapClient() {
       </div>
 
       {/* Mobile / Tablet Slide-Up Inspector Sheet */}
-      {mobileOpen && view !== "tree" ? (
+      {inspectorOpen ? (
         <div className="lg:hidden">
           <div
             aria-hidden
-            onClick={() => setMobileOpen(false)}
+            onClick={() => setInspectorOpen(false)}
             className="fixed inset-0 z-40 bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
           />
           <aside
@@ -1738,7 +1737,7 @@ export function KnowledgeMapClient() {
             aria-label={`Details for ${selected.title}`}
             className="fixed inset-x-0 bottom-0 z-50 max-h-[82vh] overflow-x-hidden overflow-y-auto rounded-t-2xl border-x border-t-2 border-x-[var(--hairline)] border-t-[var(--accent)] bg-[var(--surface)] p-5"
           >
-            {renderInspectorBody(true)}
+            {view === "tree" ? renderTreeFolio() : renderInspectorBody(true)}
           </aside>
         </div>
       ) : null}

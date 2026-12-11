@@ -100,17 +100,17 @@ export function TodayFeedClient() {
 
   return (
     <div className="min-w-0">
-      <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-5">
+      <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[minmax(0,16fr)_minmax(0,9fr)] lg:gap-0">
         <section
           aria-label="Daily math progress"
-          className="atelier-sheet flex min-w-0 flex-col p-5 sm:p-6"
+          className="flex min-w-0 flex-col lg:pr-7"
         >
           <p className="os-kicker text-[var(--muted)]">{eyebrow}</p>
-          <h1 className="atelier-serif mt-2 text-3xl leading-[1.05] tracking-tight text-[var(--ink)] sm:text-4xl">
+          <h1 className="atelier-serif mt-2 text-4xl leading-[1.03] tracking-tight text-[var(--ink)] sm:text-5xl">
             {headline}
           </h1>
           {stageNode?.formula ? (
-            <div className="mt-4 w-fit max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2">
+            <div className="mt-5 w-fit max-w-full overflow-x-auto border-l-2 border-[var(--accent)] py-1 pl-4">
               <MathText text={stageMath(stageNode)} className="max-w-full text-sm text-[var(--ink)]" />
             </div>
           ) : (
@@ -151,12 +151,12 @@ export function TodayFeedClient() {
           </div>
         </section>
 
-        <aside className="atelier-sheet flex min-w-0 flex-col p-4 sm:p-5">
+        <aside className="flex min-w-0 flex-col border-t border-[var(--hairline)] pt-5 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
           <section aria-label="Frontier queue">
             <p className="os-kicker text-[var(--muted)]">Frontier Queue</p>
             <h2 className="prep-title mt-1">Today&rsquo;s Feed</h2>
             <h2 className="sr-only">Up Next</h2>
-            <ul className="mt-2 border-t border-[var(--hairline)]">
+            <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
               {queued.map((task) => (
                 <li key={task.id}>
                   <Link href={task.href} className="flex min-h-11 items-center gap-2.5 py-1.5">
@@ -285,16 +285,6 @@ export function TodayFeedClient() {
               <SyncStatus syncMode={syncMode} onRetry={() => void retrySync()} />
             </div>
 
-            <div className="flex min-w-0 flex-wrap gap-1.5">
-              {profile.badges.map((badge) => (
-                <span
-                  key={badge.id}
-                  className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]"
-                >
-                  {badge.label}
-                </span>
-              ))}
-            </div>
           </div>
         </aside>
       </div>

@@ -7857,9 +7857,9 @@ test.describe("DeltaMu core UI", () => {
         await page.getByRole("link", { name: "Command Center" }).first().click();
         await expect(page).toHaveURL(/\/today/);
         await expect(page.getByRole("heading", { name: /Today.s Feed/ })).toBeVisible();
-        await expect(page.getByText("Diagnostic Calibrated")).toBeVisible();
-        await expect(page.getByText("Foundations Cleared")).toBeVisible();
-        await expect(page.getByText("Streak Orbit")).toBeVisible();
+        await expect(page.getByText("Diagnostic Calibrated")).toHaveCount(0);
+        await expect(page.getByText("Foundations Cleared")).toHaveCount(0);
+        await expect(page.getByText("Streak Orbit")).toHaveCount(0);
         await assertQuiet();
 
         await page.goto("/map?view=universe");
@@ -7878,6 +7878,12 @@ test.describe("DeltaMu core UI", () => {
         expect(atlasBox!.y).toBeLessThan(size.height);
         expect(atlasBox!.y).toBeLessThan(frontierBox!.y);
         if (size.width >= 1024) {
+          await expect(
+            page.getByRole("complementary", { name: "Selected topic details" }),
+          ).toHaveCount(0);
+        }
+        await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
+        if (size.width >= 1024) {
           const details = page.getByRole("complementary", { name: "Selected topic details" });
           await expect(details).toBeVisible();
           const detailsBox = await details.boundingBox();
@@ -7885,7 +7891,6 @@ test.describe("DeltaMu core UI", () => {
           expect(Math.abs(detailsBox!.y - atlasBox!.y)).toBeLessThan(32);
           await expect(details).toContainText("Place Value");
         }
-        await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
         if (size.width >= 1024) {
           await expect(page.getByRole("complementary", { name: "Selected topic details" })).toContainText(
             "Place Value",
@@ -7938,6 +7943,9 @@ test.describe("DeltaMu core UI", () => {
         await page.goto("/character");
         expect((await telemetry).ok()).toBe(true);
         await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
+        await expect(page.getByText("Diagnostic Calibrated")).toBeVisible();
+        await expect(page.getByText("Foundations Cleared")).toBeVisible();
+        await expect(page.getByText("Streak Orbit")).toBeVisible();
         await assertQuiet();
 
         await page.goto("/mentor");
@@ -8045,15 +8053,15 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/map?view=universe");
     await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
-    await page.getByRole("button", { name: "Hide HUD" }).click();
     await expect(page.getByRole("button", { name: "Show HUD" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Inspector" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hide HUD" })).toHaveCount(0);
+    await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toHaveCount(0);
     await expect(page.getByRole("complementary", { name: "Selected topic details" })).toHaveCount(0);
     await page.keyboard.press("H");
-    await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
+    await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Find a topic" }).focus();
     await page.keyboard.press("H");
-    await expect(page.getByRole("complementary", { name: "Selected topic details" })).toBeVisible();
+    await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Find a topic" }).blur();
 
     await revealSyllabus(page);
