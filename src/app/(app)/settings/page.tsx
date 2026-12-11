@@ -65,11 +65,11 @@ export default async function SettingsPage() {
   const showLegacy = legacyOpen(jar.get(LEGACY_COOKIE)?.value ?? null);
 
   return (
-    <div className="max-w-2xl">
+    <div className="mx-auto w-full min-w-0 max-w-4xl">
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
         Settings
       </p>
-      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--ink)]">
+      <h1 className="atelier-serif mt-3 text-4xl leading-tight tracking-tight text-[var(--ink)]">
         Preferences &amp; account
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
@@ -80,22 +80,22 @@ export default async function SettingsPage() {
         aria-label="Settings sections"
         className="mt-6 flex flex-wrap gap-1.5 border-b border-[var(--hairline)] pb-2 text-sm text-[var(--muted)]"
       >
-        <a href="#appearance" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#appearance" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Appearance
         </a>
-        <a href="#account" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#account" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Account
         </a>
-        <a href="#data" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#data" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Data
         </a>
-        <a href="#flagged" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#flagged" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Flagged
         </a>
-        <a href="#archive" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#archive" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Archive
         </a>
-        <a href="#about" className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius)] px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]">
+        <a href="#about" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           About
         </a>
       </nav>

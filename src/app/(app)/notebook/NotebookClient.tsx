@@ -617,7 +617,7 @@ function FieldComposer({
             onChange={(event) => setDraft(event.target.value)}
             rows={layout === "split" ? 4 : 3}
             placeholder="One line from today's sitting…"
-            className="mt-2 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="atelier-field mt-2 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)]"
           />
         </div>
         <div className="min-w-0" aria-label="Note preview" role="region">
@@ -637,7 +637,7 @@ function FieldComposer({
             id="note-topic"
             value={topicId}
             onChange={(event) => setTopicId(event.target.value)}
-            className="mt-1 min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] px-2 text-sm text-[var(--ink)]"
+            className="atelier-field mt-1 min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)] px-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--accent)]"
           >
             <option value="">Untagged</option>
             {KNOWLEDGE_GRAPH.map((node) => (
@@ -647,7 +647,12 @@ function FieldComposer({
             ))}
           </select>
         </div>
-        <Button onClick={onSave} disabled={!draft.trim()}>
+        <Button
+          onClick={onSave}
+          disabled={!draft.trim()}
+          variant={draft.trim() ? "primary" : "secondary"}
+          className="rounded-none"
+        >
           Save note
         </Button>
       </div>
@@ -688,7 +693,7 @@ function FieldComposer({
                       onChange={(event) => setEditDraft(event.target.value)}
                       rows={3}
                       aria-label="Edit note"
-                      className="w-full min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-3 text-[15px] text-[var(--ink)] outline-none"
+                      className="atelier-field w-full min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
                     />
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => onUpdate(note.id)}>

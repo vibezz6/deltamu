@@ -213,12 +213,19 @@ export function ConceptLabsGalleryClient() {
                   <LabPreview kind={lab.kind} />
                 ) : (
                   <div className="relative mx-3 mt-2 border border-[var(--hairline)]">
-                    <LabPreview kind={lab.kind} muted />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                      <LockMark />
-                      <p className="bg-[var(--surface)] px-2 py-0.5 text-center font-mono text-[11px] text-[var(--muted)]">
-                        Reach Tier {roman} to unlock
-                      </p>
+                    <div className="opacity-60">
+                      <LabPreview kind={lab.kind} muted />
+                    </div>
+                    <div className="absolute inset-0 flex items-center justify-center p-3">
+                      <div
+                        data-testid="labs-sealed-plate"
+                        className="flex flex-col items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5"
+                      >
+                        <LockMark />
+                        <p className="text-center font-mono text-[11px] text-[var(--muted)]">
+                          Reach Tier {roman} to unlock
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}
