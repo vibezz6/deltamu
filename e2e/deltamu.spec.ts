@@ -1024,7 +1024,15 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.getByRole("tab", { name: mode, exact: true })).toHaveAttribute("aria-selected", "true");
     }
 
+    await expect(page.getByRole("button", { name: "Formula Sheet", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(page.locator("#mentor-formula-drawer")).toBeVisible();
     await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
+    await expect(page.locator("#mentor-formula-drawer")).toHaveCount(0);
+    await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
+    await expect(page.locator("#mentor-formula-drawer")).toBeVisible();
     await page.getByRole("searchbox", { name: "Pin a concept" }).fill("quadratic formula");
     await page.getByRole("button", { name: "PIN Quadratic Formula", exact: true }).click();
     await expect(page.getByText("Pinned: Quadratic Formula & Discriminant")).toBeVisible();
@@ -1062,11 +1070,106 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/mentor");
     await expect(page.getByRole("tab", { name: "Socratic Hint", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Formula Sheet", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
     await expect(page.getByRole("region", { name: "Pin curriculum topic" })).toBeVisible();
     expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 10 Mentor studio rail, symbols, Enter send, and quick follow-ups", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/mentor?topic=place-value");
+
+    await expect(page.getByRole("button", { name: "Formula Sheet", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    const rail = page.locator("#mentor-formula-drawer");
+    await expect(rail).toBeVisible();
+    await expect(page.locator('[aria-label="Pinned formulas"]')).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy formula" }).first()).toBeVisible();
+    const worked = page.locator('[aria-label="Worked example"]');
+    await expect(worked).toBeVisible();
+    await expect(worked).toContainText("value of the digit");
+    await expect(worked).toContainText("Multiply");
+    await expect(page.locator("article").first()).not.toContainText("Multiply: 7");
+    // Starter chips show while the thread is empty.
+    await expect(page.getByRole("button", { name: /Why does Place Value/ })).toBeVisible();
+
+    const questionBox = page.locator("#mentor-question");
+    await questionBox.fill("");
+    await page.getByRole("button", { name: "Insert square root" }).click();
+    await expect(questionBox).toHaveValue("√");
+    await page.getByRole("button", { name: "Insert pi" }).click();
+    await expect(questionBox).toHaveValue("√π");
+
+    await questionBox.fill("Explain place value");
+    const firstResponse = page.waitForResponse(
+      (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
+    );
+    await questionBox.press("Enter");
+    expect((await firstResponse).ok()).toBe(true);
+    await expect(page.getByRole("button", { name: "Show a smaller hint", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Walk through next step", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Give me a practice problem", exact: true }).first()).toBeVisible();
+    // Once the conversation starts, starter chips hide but the pinned badge stays.
+    await expect(page.getByRole("button", { name: /Why does Place Value/ })).toHaveCount(0);
+    await expect(page.getByText("Pinned: Place Value & Expanded Form")).toBeVisible();
+
+    const followUpResponse = page.waitForResponse(
+      (res) => res.url().includes("/api/mentor") && res.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Walk through next step", exact: true }).first().click();
+    expect((await followUpResponse).ok()).toBe(true);
+    await expect(page.getByText(/Δμ Mentor · Step-by-Step Walkthrough/).last()).toBeVisible();
+
+    for (const mode of ["Socratic Hint", "Step-by-Step Walkthrough", "Diagnose My Slip", "Quiz Me"]) {
+      await page.getByRole("tab", { name: mode, exact: true }).click();
+      await expect(page.getByRole("tab", { name: mode, exact: true })).toHaveAttribute("aria-selected", "true");
+    }
+
+    await page.getByRole("searchbox", { name: "Pin a concept" }).fill("quadratic formula");
+    await page.getByRole("button", { name: "PIN Quadratic Formula", exact: true }).click();
+    await expect(page.getByText("Pinned: Quadratic Formula & Discriminant")).toBeVisible();
+    await expect(page.getByText("1 topic", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear thread", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Show a smaller hint", exact: true })).toHaveCount(0);
+    // Clearing the thread returns to the empty state, so starter chips come back.
+    await expect(page.getByRole("button", { name: /Quiz me on Quadratic Formula/ })).toBeVisible();
+
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+    await page.evaluate(() => {
+      document.documentElement.classList.remove("light");
+      document.documentElement.classList.add("dark");
+      document.documentElement.setAttribute("data-theme", "dark");
+    });
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto("/mentor");
+    await expect(page.getByRole("button", { name: "Formula Sheet", exact: true })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await page.getByRole("button", { name: "Formula Sheet", exact: true }).click();
+    await expect(page.locator("#mentor-formula-drawer")).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("#main").innerText()).not.toContain("$");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
