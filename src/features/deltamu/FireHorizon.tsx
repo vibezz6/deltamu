@@ -1,11 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
 export interface RetentionPoint {
   id: string;
   title: string;
-  /** Short label drawn on the curve. The button name stays `title`. */
+  /** Kept for callers; no longer drawn as a static label on the curve. */
   label: string;
   /** Days since last review, unclamped. */
   elapsedDays: number;
@@ -21,6 +22,7 @@ const PAD_L = 56;
 const PAD_R = 32;
 const AXIS_T = 20;
 const AXIS_B = 208;
+const FORECAST_PRESETS = [0, 3, 7, 14] as const;
 
 function xOf(days: number): number {
   const t = Math.min(30, Math.max(0, days));
@@ -43,25 +45,33 @@ function curvePath(stabilityDays: number): string {
   return path.trim();
 }
 
-function dotFill(point: RetentionPoint): string {
-  if (point.kind === "repair" || point.retrievability < 0.7) return "var(--ochre)";
+/** Projected retrievability after scrubbing the forecast forward. */
+export function projectRetention(point: RetentionPoint, forecastDays: number): number {
+  const projectedElapsed = point.elapsedDays + forecastDays;
+  return Math.exp(-projectedElapsed / Math.max(1, point.stabilityDays));
+}
+
+export function retentionStatus(point: RetentionPoint, projectedR: number): "REPAIR" | "DUE" | "AT RISK" | "HELD" {
+  if (point.kind === "repair") return "REPAIR";
+  if (projectedR < 0.7) return point.kind === "due" ? "DUE" : "AT RISK";
+  if (point.kind === "due") return "DUE";
+  return "HELD";
+}
+
+function dotFill(point: RetentionPoint, projectedR: number): string {
+  if (point.kind === "repair") return "var(--warn)";
+  if (projectedR < 0.7 || point.kind === "due") return "var(--ochre)";
   return "var(--ok)";
 }
 
-interface LabelBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-function overlaps(a: LabelBox, b: LabelBox): boolean {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function daysUntilFloor(elapsedDays: number, stabilityDays: number): number {
+  return -Math.max(1, stabilityDays) * Math.log(0.7) - elapsedDays;
 }
 
 /**
  * Ebbinghaus / FIRe curve R(t) = e^(-t/S) from 0d to 30d.
- * Strokes and fills use CSS variables only.
+ * No static concept labels on the curve: hoverable dots plus a docked
+ * readout beneath the SVG carry every concept name. CSS variables only.
  */
 export function FireHorizon({
   points,
@@ -71,6 +81,8 @@ export function FireHorizon({
   selectedId,
   onSelect,
   compact = false,
+  forecastDays: forecastDaysProp,
+  onForecastDaysChange,
 }: {
   points: RetentionPoint[];
   modelStability: number;
@@ -80,53 +92,127 @@ export function FireHorizon({
   onSelect: (id: string) => void;
   /** Short frame so the memory lab fits in one desktop viewport. */
   compact?: boolean;
+  forecastDays?: number;
+  onForecastDaysChange?: (days: number) => void;
 }) {
-  const selected = points.find((point) => point.id === selectedId) ?? null;
+  const [internalForecastDays, setInternalForecastDays] = useState(0);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const forecastDays = Math.min(14, Math.max(0, forecastDaysProp ?? internalForecastDays));
+  const setForecastDays = (days: number) => {
+    const clamped = Math.min(14, Math.max(0, days));
+    if (forecastDaysProp === undefined) setInternalForecastDays(clamped);
+    onForecastDaysChange?.(clamped);
+  };
+
   const floorY = yOf(0.7);
   const ticks = [0, 10, 20, 30];
   const levels = [1, 0.7, 0.5, 0];
-  const placed = points.map((point) => ({
-    point,
-    x: xOf(point.elapsedDays),
-    y: yOf(point.retrievability),
-  }));
+
+  const placed = points.map((point) => {
+    const projectedElapsed = point.elapsedDays + forecastDays;
+    const projectedR = projectRetention(point, forecastDays);
+    return {
+      point,
+      projectedElapsed,
+      projectedR,
+      x: xOf(projectedElapsed),
+      y: yOf(projectedR),
+    };
+  });
+  // Deterministic anti-overlap: nudge near-identical dots onto a fixed spiral.
+  const spiral: Array<[number, number]> = [
+    [0, 0], [16, -12], [-16, -12], [16, 12], [-16, 12], [26, 0], [-26, 0], [0, -18], [0, 18], [24, -16], [-24, -16], [24, 16], [-24, 16],
+  ];
   for (let i = 0; i < placed.length; i += 1) {
-    for (let j = 0; j < i; j += 1) {
-      const dx = placed[i]!.x - placed[j]!.x;
-      const dy = placed[i]!.y - placed[j]!.y;
-      if (Math.hypot(dx, dy) < 16) placed[i]!.y = Math.min(AXIS_B - 8, placed[i]!.y + 16);
+    for (const [ox, oy] of spiral) {
+      const candidate = { x: placed[i]!.x + ox, y: placed[i]!.y + oy };
+      const clashes = placed
+        .slice(0, i)
+        .some((other) => Math.hypot(candidate.x - other.x, candidate.y - other.y) < 22);
+      if (!clashes) {
+        placed[i]!.x = Math.min(VB_W - PAD_R - 6, Math.max(PAD_L + 4, candidate.x));
+        placed[i]!.y = Math.min(AXIS_B - 6, Math.max(AXIS_T + 4, candidate.y));
+        break;
+      }
     }
   }
 
-  const occupied: LabelBox[] = [];
-  const labels = placed.flatMap(({ point, x, y }) => {
-    const text = point.label;
-    const w = Math.min(168, Math.max(36, text.length * 5.6 + 6));
-    const h = 13;
-    const candidates = [
-      { x: x + 10, y: y - 8 },
-      { x: x + 10, y: y + 14 },
-      { x: x - w - 8, y: y - 8 },
-      { x: x - w - 8, y: y + 14 },
-    ];
-    for (const candidate of candidates) {
-      const box = { x: candidate.x, y: candidate.y - 10, w, h };
-      const inside =
-        box.x >= PAD_L - 4 &&
-        box.x + box.w <= VB_W - 4 &&
-        box.y >= 6 &&
-        box.y + box.h <= AXIS_B - 2;
-      if (!inside || occupied.some((other) => overlaps(box, other))) continue;
-      occupied.push(box);
-      return [{ id: point.id, text, ...candidate }];
-    }
-    return [];
-  });
+  const belowNow = points.filter((point) => point.kind !== "held" || point.retrievability < 0.7).length;
+  const crossingPoints = placed.filter(({ point, projectedR }) => point.kind !== "held" || projectedR < 0.7).length;
+  const newlyDue = Math.max(0, crossingPoints - belowNow);
+  const forecastSummary =
+    forecastDays === 0
+      ? `Today · ${belowNow} due`
+      : `+${forecastDays}d · ${crossingPoints} crossing 70% floor (+${newlyDue} newly due)`;
+
+  const effectiveId =
+    (hoveredId && points.some((point) => point.id === hoveredId) ? hoveredId : null) ??
+    (points.some((point) => point.id === selectedId) ? selectedId : null) ??
+    points[0]?.id ??
+    null;
+  const effective = placed.find(({ point }) => point.id === effectiveId) ?? null;
+  const selectedPoint = effective?.point ?? null;
+  const selectedStatus = effective ? retentionStatus(effective.point, effective.projectedR) : null;
+  const selectedFloorDays = effective
+    ? daysUntilFloor(effective.projectedElapsed, effective.point.stabilityDays)
+    : 0;
+
+  const fresh = points.length === 0;
+  const freshR = Math.exp(-forecastDays / Math.max(1, modelStability));
+  const freshFloorDays = daysUntilFloor(forecastDays, modelStability);
+  const freshMarkerX = xOf(forecastDays);
+  const freshMarkerY = yOf(freshR);
 
   return (
     <div className={compact ? "flex min-h-0 min-w-0 flex-col gap-2" : "flex min-w-0 flex-col gap-3"}>
       <div
-        className={compact ? "relative h-[158px] min-w-0 lg:h-[182px]" : "relative min-w-0"}
+        role="region"
+        aria-label="Forecast horizon"
+        className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5"
+      >
+        <label htmlFor="forecast-horizon-range" className="font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
+          FORECAST HORIZON
+        </label>
+        <div className="flex shrink-0 items-center gap-1">
+          {FORECAST_PRESETS.map((days) => (
+            <button
+              key={days}
+              type="button"
+              aria-pressed={forecastDays === days}
+              onClick={() => setForecastDays(days)}
+              className={
+                forecastDays === days
+                  ? "inline-flex min-h-8 items-center px-2.5 font-mono text-[11px] font-semibold text-[var(--accent-fg)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  : "inline-flex min-h-8 items-center px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              }
+              style={forecastDays === days ? { backgroundColor: "var(--accent)" } : { border: "1px solid var(--hairline)" }}
+            >
+              {days === 0 ? "Today" : `+${days}d`}
+            </button>
+          ))}
+        </div>
+        <input
+          id="forecast-horizon-range"
+          type="range"
+          min={0}
+          max={14}
+          step={1}
+          value={forecastDays}
+          aria-label="Forecast horizon days"
+          onChange={(event) => setForecastDays(Number(event.target.value))}
+          className="h-8 min-w-[140px] flex-1 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          style={{ accentColor: "var(--accent)" }}
+        />
+        <p
+          data-testid="forecast-summary"
+          className="tabular shrink-0 border border-[var(--hairline)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--ink)]"
+        >
+          {forecastSummary}
+        </p>
+      </div>
+
+      <div
+        className={compact ? "relative h-[136px] min-w-0 lg:h-[154px]" : "relative min-w-0"}
         style={compact ? undefined : { aspectRatio: `${VB_W} / ${VB_H}` }}
       >
         <svg
@@ -194,40 +280,47 @@ export function FireHorizon({
             </text>
           ))}
           <path d={curvePath(modelStability)} fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
-          {placed.map(({ point, x, y }) => (
+          {effective ? (
+            <g aria-hidden="true">
+              <line x1={effective.x} x2={effective.x} y1={effective.y} y2={AXIS_B} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
+              <line x1={PAD_L} x2={effective.x} y1={effective.y} y2={effective.y} stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
+              <circle cx={effective.x} cy={effective.y} r="11" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
+              <circle cx={effective.x} cy={effective.y} r="17" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="2 3" />
+            </g>
+          ) : null}
+          {fresh ? (
+            <g aria-hidden="true">
+              <line x1={freshMarkerX} x2={freshMarkerX} y1={freshMarkerY} y2={AXIS_B} stroke="var(--accent)" strokeWidth="1" strokeDasharray="3 3" />
+              <circle cx={freshMarkerX} cy={freshMarkerY} r="10" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+              <circle cx={freshMarkerX} cy={freshMarkerY} r="5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />
+            </g>
+          ) : null}
+          {placed.map(({ point, projectedR, x, y }) => (
             <circle
               key={point.id}
               cx={x}
               cy={y}
-              r={selected?.id === point.id ? 5.5 : 4.5}
-              fill={dotFill(point)}
+              r={effectiveId === point.id ? 5.5 : 4.5}
+              fill={dotFill(point, projectedR)}
               stroke="var(--surface)"
               strokeWidth="2"
             />
           ))}
-          {labels.map((label) => (
-            <text
-              key={label.id}
-              x={label.x}
-              y={label.y}
-              fill="var(--ink)"
-              fontSize="12"
-              fontFamily="var(--font-inter), ui-sans-serif, sans-serif"
-            >
-              {label.text}
-            </text>
-          ))}
         </svg>
-        {placed.map(({ point, x, y }) => {
-          const pct = Math.round(point.retrievability * 100);
+        {placed.map(({ point, projectedR, x, y }) => {
+          const pct = Math.round(projectedR * 100);
           return (
             <button
               key={point.id}
               type="button"
-              aria-pressed={selected?.id === point.id}
+              aria-pressed={effectiveId === point.id}
               aria-label={`${point.title}, ${pct}% retrievability`}
               onClick={() => onSelect(point.id)}
-              className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)]"
+              onMouseEnter={() => setHoveredId(point.id)}
+              onMouseLeave={() => setHoveredId(null)}
+              onFocus={() => setHoveredId(point.id)}
+              onBlur={() => setHoveredId(null)}
+              className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ink)]"
               style={{
                 left: `${(x / VB_W) * 100}%`,
                 top: `${(y / VB_H) * 100}%`,
@@ -238,25 +331,56 @@ export function FireHorizon({
       </div>
 
       <div
-        className="min-w-0 border-t border-[var(--hairline)] pt-3"
+        className="min-w-0 border-t border-[var(--hairline)] pt-2.5"
         role="region"
         aria-live="polite"
         aria-label="Retention readout"
       >
-        {selected ? (
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="break-words text-sm font-medium text-[var(--ink)]">{selected.title}</p>
-              <p className="tabular mt-0.5 font-mono text-[11px] text-[var(--muted)]">
-                {Math.round(selected.retrievability * 100)}% retrievability · {Math.round(selected.stabilityDays)}d stability
+        {selectedPoint && effective && selectedStatus ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <p className="break-words text-sm font-medium text-[var(--ink)]">{selectedPoint.title}</p>
+              <span
+                className="shrink-0 border px-1.5 py-0.5 font-mono text-[10px] tracking-[0.1em]"
+                style={{
+                  color:
+                    selectedStatus === "REPAIR"
+                      ? "var(--warn)"
+                      : selectedStatus === "HELD"
+                        ? "var(--ok)"
+                        : "var(--ochre)",
+                  borderColor: "var(--hairline)",
+                }}
+              >
+                {selectedStatus}
+              </span>
+              <p className="tabular font-mono text-[11px] text-[var(--muted)]">
+                {Math.round(effective.projectedR * 100)}% retrievability
+                {forecastDays > 0 ? ` · projected at +${forecastDays}d` : ""} · S ={" "}
+                {selectedPoint.stabilityDays.toFixed(1)}d stability ·{" "}
+                {selectedFloorDays > 0
+                  ? `${selectedFloorDays.toFixed(1)}d until 70% floor`
+                  : "Below 70% floor"}
               </p>
             </div>
             <Link
-              href={selected.href}
-              className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-[var(--accent)]"
+              href={selectedPoint.href}
+              aria-label={`Open topic → ${selectedPoint.title} — Review →`}
+              className="inline-flex min-h-10 shrink-0 items-center text-sm font-medium text-[var(--accent)] underline-offset-4 hover:underline"
             >
-              Open topic →
+              Review →
             </Link>
+          </div>
+        ) : fresh ? (
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <p className="min-w-0 text-sm text-[var(--muted)]">
+              Illustrative baseline. FIRe calibration starts after the first mastered topic. {masteredCount}/
+              {totalNodes} charted.
+            </p>
+            <p className="tabular shrink-0 font-mono text-[11px] text-[var(--ink)]">
+              R(+{forecastDays}d) {Math.round(freshR * 100)}% ·{" "}
+              {freshFloorDays > 0 ? `${freshFloorDays.toFixed(1)}d until 70% floor` : "Below 70% floor"}
+            </p>
           </div>
         ) : (
           <p className="text-sm text-[var(--muted)]">

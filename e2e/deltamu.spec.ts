@@ -8244,6 +8244,239 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
+  test("LV 9 review horizon plots clean dots, docked readout, and flight presets on mid state", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    const now = Date.now();
+    const day = 86_400_000;
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": {
+          nodeId: "place-value",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 12,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now - 2 * day,
+          dueAt: now - 60_000,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+        "multi-digit-ops": {
+          nodeId: "multi-digit-ops",
+          status: "mastered",
+          masteryScore: 100,
+          stabilityDays: 20,
+          reps: 4,
+          lapses: 0,
+          lastReviewedAt: now - day,
+          dueAt: now + 5 * day,
+          avgResponseMs: 4000,
+          updatedAt: now,
+          everMastered: true,
+        },
+      },
+      events: [],
+      mistakeHistory: [
+        {
+          patternId: "tens-ones",
+          nodeId: "place-value",
+          diagnosis: "The tens digit was read as ones.",
+          count: 1,
+          lastSeenAt: now,
+        },
+      ],
+      updatedAt: now,
+    });
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/review");
+      await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
+
+      const curve = page.getByRole("img", { name: "FIRe retention and decay horizon" });
+      await expect(curve).toBeVisible();
+      const curveTexts = (await curve.locator("text").allTextContents()).join(" | ");
+      expect(curveTexts).not.toContain("Place");
+      expect(curveTexts).not.toContain("Multi-Digit");
+      expect(curveTexts).toContain("70% FLOOR");
+
+      const dot = page.getByRole("button", { name: /Multi-Digit Arithmetic, \d+% retrievability/ });
+      await expect(dot).toBeVisible();
+      await dot.click();
+      const readout = page.getByRole("region", { name: "Retention readout" });
+      await expect(readout).toContainText("Multi-Digit Arithmetic");
+      await expect(readout).toContainText(/% retrievability/);
+      await expect(readout).toContainText(/S = 20\.0d stability/);
+      await expect(readout).toContainText(/until 70% floor|Below 70% floor/);
+      await expect(readout.getByRole("link", { name: /Review →/ })).toHaveAttribute(
+        "href",
+        "/session/multi-digit-ops",
+      );
+      await assertQuiet();
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/review");
+    const manifest = page.getByRole("region", { name: "Flight manifest" });
+    const launch = page.getByRole("link", { name: "Launch Flight →" });
+    await expect(manifest).toContainText("Re-anchors 1 decaying topics");
+    await expect(launch).toHaveAttribute("href", "/session/place-value?mode=review");
+
+    await page.getByRole("radio", { name: /Slip Repair/ }).click();
+    await expect(manifest).toContainText("Repairs 1 open slips");
+    await expect(launch).toHaveAttribute("href", "/session/slips");
+
+    await page.getByRole("radio", { name: /Mixed Mastery Check/ }).click();
+    await expect(manifest).toContainText("Calibrates mixed retention");
+    await expect(manifest).toContainText("5 Qs");
+    await expect(manifest).toContainText("+40 XP");
+    await expect(launch).toHaveAttribute("href", "/session/quiz");
+
+    await page.getByRole("radio", { name: /Due Decay Sweep/ }).click();
+    await expect(manifest).toContainText("Re-anchors 1 decaying topics");
+    await expect(launch).toHaveAttribute("href", "/session/place-value?mode=review");
+    await assertQuiet();
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 9 forecast horizon slider projects due crossings on review", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    const now = Date.now();
+    const day = 86_400_000;
+    const mastered = (nodeId: string, stabilityDays: number, elapsedDays: number, dueAt: number) => ({
+      nodeId,
+      status: "mastered",
+      masteryScore: 100,
+      stabilityDays,
+      reps: 4,
+      lapses: 0,
+      lastReviewedAt: now - elapsedDays * day,
+      dueAt,
+      avgResponseMs: 4000,
+      updatedAt: now,
+      everMastered: true,
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: now,
+      mastery: {
+        "place-value": mastered("place-value", 12, 2, now - 60_000),
+        "multi-digit-ops": mastered("multi-digit-ops", 20, 1, now + 5 * day),
+        "factors-multiples": mastered("factors-multiples", 10, 1, now + 6 * day),
+      },
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    });
+    await page.goto("/review");
+    await expect(page.getByRole("heading", { name: "1 concept ready for review" })).toBeVisible();
+
+    const summary = page.getByTestId("forecast-summary");
+    await expect(summary).toHaveText("Today · 1 due");
+
+    const slider = page.getByLabel("Forecast horizon days");
+    await expect(slider).toBeVisible();
+    await slider.fill("7");
+    await expect(summary).toHaveText("+7d · 3 crossing 70% floor (+2 newly due)");
+    await expect(page.getByLabel("Mission queue")).toContainText("AT RISK +7d");
+    const readout = page.getByRole("region", { name: "Retention readout" });
+    await expect(readout).toContainText(/projected at \+7d/);
+
+    await page.getByRole("button", { name: "+14d", exact: true }).click();
+    await expect(summary).toHaveText("+14d · 3 crossing 70% floor (+2 newly due)");
+
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await expect(summary).toHaveText("Today · 1 due");
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain("$");
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
+  test("LV 9 fresh review horizon forecast marker and Day-1 checklist hold the viewport", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackConsoleErrors(page);
+
+    async function assertQuiet() {
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+      await expect(page.locator(".katex-error")).toHaveCount(0);
+      expect(await page.locator("body").innerText()).not.toContain("$");
+    }
+
+    const now = Date.now();
+    await page.goto("/today");
+    await page.evaluate((saved) => {
+      localStorage.setItem("deltamu_state_v1", JSON.stringify(saved));
+    }, {
+      version: 1,
+      dailyGoalXp: 50,
+      diagnosticCompletedAt: null,
+      mastery: {},
+      events: [],
+      mistakeHistory: [],
+      updatedAt: now,
+    });
+
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/review");
+      await expect(page.getByRole("heading", { name: "Memory Queue Caught Up" })).toBeVisible();
+      const checklist = page.getByRole("region", { name: "Day-1 flight checklist" });
+      await expect(checklist.getByRole("link", { name: /Calibrate Baseline/ })).toHaveAttribute("href", "/diagnostic");
+      await expect(checklist.getByRole("link", { name: /Advance Frontier/ })).toHaveAttribute("href", "/today");
+      await expect(checklist.getByRole("link", { name: /Mixed Mastery Check/ })).toHaveAttribute(
+        "href",
+        "/session/quiz",
+      );
+      await expect(page.getByRole("link", { name: "Launch Flight →" })).toHaveAttribute("href", "/session/quiz");
+      const readout = page.getByRole("region", { name: "Retention readout" });
+      await expect(readout).toContainText("0/63 charted");
+      await assertQuiet();
+    }
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/review");
+    await page.getByLabel("Forecast horizon days").fill("7");
+    const freshReadout = page.getByRole("region", { name: "Retention readout" });
+    await expect(freshReadout).toContainText("R(+7d) 61%");
+    await expect(freshReadout).toContainText("Below 70% floor");
+    await expect(page.getByTestId("forecast-summary")).toHaveText("+7d · 0 crossing 70% floor (+0 newly due)");
+    await assertQuiet();
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
   test("LV 5 Codex archive filters, monograph math, and field journal preview", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackConsoleErrors(page);
