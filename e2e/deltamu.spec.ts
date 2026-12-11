@@ -1114,32 +1114,29 @@ test.describe("DeltaMu core UI", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/map");
 
-    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Active mathematical frontier" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Show HUD" })).toContainText(/LVL 1 · 0\/63 · Frontier \d+ · Due 0/);
+    await page.getByRole("button", { name: "Show HUD" }).click();
+    await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
+    await expect(page.getByText(/READY: Place Value/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
-    await expect(page.getByText("Ready to build")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Algebra II branch/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Trigonometry & Precalculus branch/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Calculus branch/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     const desktopOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(desktopOverflow).toBeLessThanOrEqual(1);
+    const desktopScroll = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    expect(desktopScroll).toBeLessThanOrEqual(2);
 
     await revealSyllabus(page);
-    await page.getByRole("button", { name: /Algebra II branch/ }).click();
-    await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
-    await page.getByRole("button", { name: "All branches" }).click();
-    await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Sector IX / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Sector VII / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Sector V / })).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByRole("region", { name: "Branch depth" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Active mathematical frontier" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -1369,7 +1366,7 @@ test.describe("DeltaMu core UI", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/map");
-    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
 
     const now = Date.now();
@@ -1405,6 +1402,7 @@ test.describe("DeltaMu core UI", () => {
     await page.goto("/map");
     await sync;
 
+    await page.getByRole("button", { name: "Show HUD" }).click();
     const slips = page.getByRole("region", { name: "Watch these slips" });
     await expect(slips).toBeVisible();
     await expect(slips.getByText("Place Value")).toBeVisible();
@@ -2237,6 +2235,7 @@ test.describe("DeltaMu core UI", () => {
     );
     await page.goto("/map");
     await sync;
+    await page.getByRole("button", { name: "Show HUD" }).click();
     const slips = page.getByRole("region", { name: "Watch these slips" });
     await expect(slips).toBeVisible();
     await expect(slips.getByText("Seen 1 time")).toBeVisible();
@@ -2282,7 +2281,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
 
     await page.goto("/map");
-    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Watch these slips" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Repair slips" })).toHaveCount(0);
 
@@ -2340,6 +2339,7 @@ test.describe("DeltaMu core UI", () => {
     );
 
     await page.goto("/map");
+    await page.getByRole("button", { name: "Show HUD" }).click();
     const slips = page.getByRole("region", { name: "Watch these slips" });
     await expect(slips).toBeVisible();
     await expect(slips.getByText("Seen 1 time")).toBeVisible();
@@ -2424,6 +2424,7 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator("body")).not.toContainText(/\bGED\b/);
 
     await page.goto("/map");
+    await page.getByRole("button", { name: "Show HUD" }).click();
     const slips = page.getByRole("region", { name: "Watch these slips" });
     await expect(slips).toBeVisible();
     await expect(slips.getByRole("link", { name: "Repair slips" })).toBeVisible();
@@ -2670,15 +2671,18 @@ test.describe("DeltaMu core UI", () => {
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
 
       await page.goto("/map");
-      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
-      const summary = page.getByRole("region", { name: "Vault summary" });
-      await expect(summary.getByText(readiness)).toBeVisible();
-      await expect(summary.getByText("Topics mastered")).toBeVisible();
-      await expect(summary.getByText("0 / 63")).toBeVisible();
-      await expect(summary.getByText("Ready to build")).toBeVisible();
-      await expect(page.getByRole("button", { name: /Linear Algebra branch/ })).toBeVisible();
-      await expect(page.getByRole("region", { name: "Sealed tiers" }).first()).toBeVisible();
-      await expect(page.getByText(/theorems sealed/).first()).toBeVisible();
+      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Show HUD" })).toContainText("0/63");
+      await expect(page.getByRole("button", { name: /theorems sealed/ }).first()).toBeVisible();
+      await revealSyllabus(page);
+      await expect(page.getByRole("button", { name: /^Sector IX / })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Atlas star / })).toHaveCount(63);
+      await expect.poll(() => page.locator("svg.pointer-events-none.absolute path").count()).toBeGreaterThan(0);
+      expect(await phantomMapEdges(page)).toBe(0);
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+
+      await page.goto("/map?view=tree");
+      await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
       await revealSyllabus(page);
       for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
         await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
@@ -2688,27 +2692,15 @@ test.describe("DeltaMu core UI", () => {
       }
       await expect(page.getByRole("link", { name: "Tier 10 Stage Checkpoint" })).toHaveCount(0);
       const matrix = page.getByRole("button", { name: /Matrix Operations/ });
-      await expect(matrix).toBeHidden();
-      await expect(page.getByText("These topics sit past the Calculus track.")).toBeHidden();
-      await expect.poll(() => page.locator("svg.pointer-events-none.absolute path").count()).toBeGreaterThan(0);
-      expect(await phantomMapEdges(page)).toBe(0);
-      expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
-
-      await page.getByRole("button", { name: /Linear Algebra branch/ }).click();
       await expect(matrix).toBeVisible();
-      await expect(page.getByText("These topics sit past the Calculus track.")).toBeVisible();
-      expect(await phantomMapEdges(page)).toBe(0);
-      await page.getByRole("button", { name: "All branches" }).click();
-      await expect(matrix).toBeHidden();
-
-      await page.getByText("Bonus: Beyond Calculus").click();
-      await expect(matrix).toBeVisible();
-      await expect(page.getByText("These topics sit past the Calculus track.")).toBeVisible();
+      await page.getByRole("button", { name: "Bonus" }).click();
+      await expect(page.getByRole("button", { name: "Bonus" })).toHaveAttribute("aria-pressed", "true");
       expect(await phantomMapEdges(page)).toBe(0);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
 
+      await page.getByRole("button", { name: "All", exact: true }).click();
       await page.getByRole("link", { name: "Tier 5 Stage Checkpoint" }).click();
       await expect(page).toHaveURL(/\/session\/quiz\?tier=5$/);
       await expect(page.getByText("Tier 5 Checkpoint · Problem 1 of 5")).toBeVisible();
@@ -3697,16 +3689,10 @@ test.describe("DeltaMu core UI", () => {
     const day = 86_400_000;
 
     async function assertCleanMap() {
-      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
       await revealSyllabus(page);
-      for (const tier of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
-        await expect(page.getByRole("link", { name: `Tier ${tier} Stage Checkpoint` })).toHaveAttribute(
-          "href",
-          `/session/quiz?tier=${tier}`,
-        );
-      }
+      await expect(page.getByRole("button", { name: /Atlas star / })).toHaveCount(63);
       await expect(page.getByRole("link", { name: "Tier 10 Stage Checkpoint" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
@@ -3721,24 +3707,26 @@ test.describe("DeltaMu core UI", () => {
       await assertCleanMap();
 
       const search = page.getByRole("searchbox", { name: "Find a topic" });
+      const quadStar = page.locator('[data-node-id="quadratic-formula"]');
+      const placeStar = page.locator('[data-node-id="place-value"]');
       await search.fill("quadratic");
-      await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Place Value/ })).not.toBeVisible();
-      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+      await expect(quadStar).not.toHaveAttribute("data-star-dim", "true");
+      await expect(placeStar).toHaveAttribute("data-star-dim", "true");
+      await expect(page.locator('[data-node-id="matrix-operations"]')).toHaveAttribute("data-star-dim", "true");
 
       await search.fill("");
-      await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+      await expect(placeStar).not.toHaveAttribute("data-star-dim", "true");
 
       const tier7 = page.getByRole("button", { name: "Tier 7", exact: true });
       await tier7.click();
       await expect(tier7).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("button", { name: /Quadratic Formula/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Place Value/ })).not.toBeVisible();
+      await expect(placeStar).toHaveAttribute("data-star-dim", "true");
+      await expect(quadStar).not.toHaveAttribute("data-star-dim", "true");
 
       const allTiers = page.getByRole("button", { name: "All", exact: true });
       await allTiers.click();
       await expect(allTiers).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("button", { name: /Place Value/ })).toBeVisible();
+      await expect(placeStar).not.toHaveAttribute("data-star-dim", "true");
       await assertCleanMap();
     }
 
@@ -3799,28 +3787,26 @@ test.describe("DeltaMu core UI", () => {
     ]) {
       await page.setViewportSize(size);
       await page.goto("/map");
-      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+      await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+      await expect(page.locator('[data-node-id="matrix-operations"]')).toHaveCount(0);
 
-      const dueCard = page.getByRole("button", { name: /Place Value/ });
-      const freshCard = page.getByRole("button", { name: /Quadratic Formula/ });
-      await expect(dueCard).toContainText(/Due · \d+%/);
-      await expect(freshCard).toContainText(/Fresh · \d+%/);
-      await expect(dueCard.getByText("Next", { exact: true })).toBeVisible();
-      await expect(freshCard.getByText("Next", { exact: true })).toHaveCount(0);
+      await page.locator('[data-node-id="quadratic-formula"]').click();
+      await expect(page.locator("body")).toContainText(/Fresh · \d+%/);
+      await page.keyboard.press("Escape");
+
+      await page.locator('[data-node-id="place-value"]').click();
+      await expect(page.locator("body")).toContainText(/Due · \d+%/);
+      await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: "Tier 7", exact: true }).click();
       await expect(page.getByText("Next is hidden by the current filters")).toBeVisible();
-      await expect(dueCard).not.toBeVisible();
       await page.getByRole("button", { name: "Show next" }).click();
       await expect(page.getByRole("button", { name: "All", exact: true })).toHaveAttribute(
         "aria-pressed",
         "true",
       );
-      await expect(dueCard).toBeVisible();
-      await expect(dueCard.getByText("Next", { exact: true })).toBeVisible();
-      await expect(dueCard).toContainText(/Due · \d+%/);
-      await expect(page.getByRole("button", { name: /Matrix Operations/ })).not.toBeVisible();
+      await expect(page.locator("body")).toContainText(/Due · \d+%/);
+      await expect(page.locator('[data-node-id="matrix-operations"]')).toHaveCount(0);
       expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
       await expect(page.locator(".katex-error")).toHaveCount(0);
       await expect(page.locator("body")).not.toContainText(/\bGED\b/);
@@ -6861,11 +6847,11 @@ test.describe("DeltaMu core UI", () => {
 
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto("/map");
-    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
 
     const searchBox = await page.getByRole("searchbox", { name: "Find a topic" }).boundingBox();
     const tier1Box = await page.getByRole("button", { name: "Tier 1" }).boundingBox();
-    const allBranchesBox = await page.getByRole("button", { name: "All branches" }).boundingBox();
+    const allBranchesBox = await page.getByRole("switch", { name: "Peek Full Syllabus" }).boundingBox();
     expect(searchBox?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(tier1Box?.height ?? 0).toBeGreaterThanOrEqual(40);
     expect(tier1Box?.width ?? 0).toBeGreaterThanOrEqual(40);
@@ -7774,7 +7760,7 @@ test.describe("DeltaMu core UI", () => {
     ]) {
       await page.setViewportSize(size);
       await page.goto("/map?view=universe");
-      await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+      await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
       await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
       await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
       if (size.width >= 1024) {
@@ -7865,7 +7851,7 @@ test.describe("DeltaMu core UI", () => {
         await assertQuiet();
 
         await page.goto("/map?view=universe");
-        await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+        await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
         await expect(page.getByRole("region", { name: "Vault summary" })).toBeVisible();
         const atlas = page.getByRole("region", { name: "Universe star atlas" });
         const frontier = page.getByRole("region", { name: "Active mathematical frontier" });
@@ -8054,7 +8040,7 @@ test.describe("DeltaMu core UI", () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/map?view=universe");
-    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Show HUD" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Hide HUD" })).toHaveCount(0);
     await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toHaveCount(0);
@@ -8065,6 +8051,7 @@ test.describe("DeltaMu core UI", () => {
     await page.keyboard.press("H");
     await expect(page.getByText(/OPERATIVE \/\/ LVL/)).toBeVisible();
     await page.getByRole("searchbox", { name: "Find a topic" }).blur();
+    await page.getByRole("searchbox", { name: "Find a topic" }).fill("");
 
     await revealSyllabus(page);
     const homeFrame = "0.0 0.0 1280.0 748.0";
@@ -8110,11 +8097,11 @@ test.describe("DeltaMu core UI", () => {
     await expect(details).toContainText("Multi-Digit Arithmetic");
     await page.getByRole("button", { name: /Place Value & Expanded Form/ }).click();
     await expect(details).toContainText("Why Calculus Needs This");
-    await expect(details.getByRole("link", { name: /Engage Mission/ })).toHaveAttribute(
+    await expect(details.getByRole("link", { name: /Enter Study Studio/ })).toHaveAttribute(
       "href",
       "/session/place-value",
     );
-    await expect(details.getByRole("link", { name: "Open Concept Lab" })).toBeVisible();
+    await expect(details.getByRole("link", { name: "Open in Codex" })).toHaveAttribute("href", "/notebook?node=place-value");
     await assertMapShadows();
 
     for (const theme of ["dark", "light"] as const) {
@@ -8130,7 +8117,7 @@ test.describe("DeltaMu core UI", () => {
           }, theme);
           await page.reload();
           await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
-          await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toBeVisible();
+          await expect(page.getByRole("region", { name: /Universe star atlas|Skill tree/ })).toBeVisible();
           await assertMapShadows();
         }
       }
@@ -8406,7 +8393,7 @@ test.describe("DeltaMu core UI", () => {
     await page.goto("/map?view=universe");
     const peek = page.getByRole("switch", { name: "Peek Full Syllabus" });
     await expect(peek).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByRole("region", { name: "Sealed tiers" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
     await expect(page.getByRole("button", { name: /theorems sealed/ }).first()).toBeVisible();
     const stars = page.getByRole("button", { name: /Atlas star / });
     const fogCount = await stars.count();
@@ -8492,4 +8479,99 @@ test.describe("DeltaMu core UI", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
+  test("LV9 zero-scroll universe holds the desktop viewport with zero box-shadow", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map");
+    await expect(page.getByRole("region", { name: "Universe star atlas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Personal Math Vault" })).toHaveCount(0);
+    const dims = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(dims.scrollHeight).toBeLessThanOrEqual(dims.innerHeight + 2);
+    expect(dims.scrollWidth).toBeLessThanOrEqual(dims.innerWidth + 1);
+    const shadowed = await page.evaluate(() =>
+      [...document.querySelectorAll("#main *")].filter((el) => {
+        if (el === document.activeElement) return false;
+        const shadow = getComputedStyle(el).boxShadow;
+        return Boolean(shadow && shadow !== "none");
+      }).length,
+    );
+    expect(shadowed).toBe(0);
+    await expect(page.getByRole("button", { name: "Show HUD" })).toContainText(/LVL \d+ · \d+\/63 · Frontier \d+ · Due \d+/);
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+  });
+
+  test("LV9 universe keyboard shortcuts zoom and reset, Escape closes the inspector", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=universe");
+    const frame = page.locator("svg[data-atlas-frame]");
+    const homeFrame = "0.0 0.0 1280.0 748.0";
+    await expect(frame).toHaveAttribute("data-atlas-frame", homeFrame);
+    await page.keyboard.press("+");
+    await expect(frame).not.toHaveAttribute("data-atlas-frame", homeFrame);
+    await page.keyboard.press("-");
+    await page.keyboard.press("0");
+    await expect(frame).toHaveAttribute("data-atlas-frame", homeFrame);
+    // Shortcuts must not fire while typing in search.
+    await page.getByRole("searchbox", { name: "Find a topic" }).fill("+");
+    await expect(frame).toHaveAttribute("data-atlas-frame", homeFrame);
+    await page.getByRole("searchbox", { name: "Find a topic" }).fill("");
+    await page.getByRole("button", { name: "Atlas star 01", exact: true }).click();
+    const details = page.getByRole("complementary", { name: "Selected topic details" });
+    await expect(details).toBeVisible();
+    await expect(details).toContainText("Place Value");
+    await expect(details.getByRole("link", { name: /Enter Study Studio/ })).toHaveAttribute("href", "/session/place-value");
+    await expect(details.getByRole("link", { name: "Open in Codex" })).toHaveAttribute("href", "/notebook?node=place-value");
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+  });
+
+  test("LV9 Skill Tree collapsible lanes isolate dependencies with zero box-shadow", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/map?view=tree");
+    await expect(page.getByRole("region", { name: "Skill tree" })).toBeVisible();
+    const dims = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+    }));
+    expect(dims.scrollHeight).toBeLessThanOrEqual(dims.innerHeight + 2);
+    await expect(page.getByRole("button", { name: "Expand All" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Collapse All" })).toBeVisible();
+    // Default edges are whisper-subtle.
+    const defaultOpacity = await page.locator('path[data-corridor="none"]').first().evaluate((el) => el.getAttribute("stroke-opacity"));
+    expect(defaultOpacity).toBe("0.14");
+    const placeValue = page.getByRole("button", { name: /Place Value/ });
+    await expect(placeValue).toBeVisible();
+    await page.getByRole("button", { name: /Collapse Tier I/ }).click();
+    await expect(placeValue).toHaveCount(0);
+    await page.getByRole("button", { name: "Expand All" }).click();
+    await expect(placeValue).toBeVisible();
+    // Hover isolates the prerequisite corridor.
+    await page.getByRole("button", { name: /Multi-Digit Arithmetic/ }).hover();
+    await expect(page.locator('path[data-corridor="upstream"]').first()).toBeAttached();
+    await expect(page.locator('path[data-corridor="upstream"]').first()).toHaveAttribute("stroke", "var(--ok)");
+    await expect(page.getByText("PREREQ -1").first()).toBeVisible();
+    await page.getByRole("button", { name: /Place Value/ }).hover();
+    await expect(page.getByText("UNLOCKS +1").first()).toBeVisible();
+    // Selection opens the slide-over inspector inside the viewport.
+    await page.getByRole("button", { name: /Multi-Digit Arithmetic/ }).click();
+    const details = page.getByRole("complementary", { name: "Selected topic details" });
+    await expect(details).toBeVisible();
+    await expect(details.getByRole("link", { name: /Enter Study Studio/ })).toHaveAttribute("href", "/session/multi-digit-ops");
+    await expect(details.getByRole("link", { name: "Open in Codex" })).toHaveAttribute("href", "/notebook?node=multi-digit-ops");
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    const shadowed = await page.evaluate(() =>
+      [...document.querySelectorAll("#main *")].filter((el) => {
+        if (el === document.activeElement) return false;
+        const shadow = getComputedStyle(el).boxShadow;
+        return Boolean(shadow && shadow !== "none");
+      }).length,
+    );
+    expect(shadowed).toBe(0);
+  });
+
 });

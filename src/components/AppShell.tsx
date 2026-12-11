@@ -26,7 +26,7 @@ const SKIP =
 
 function mainClassName(pathname: string): string {
   if (pathname === "/map" || pathname.startsWith("/map/")) {
-    return "w-full min-w-0 flex-1 px-0 py-0 pb-24 md:pb-0";
+    return "w-full min-w-0 flex-1 px-0 py-0 pb-24 md:pb-0 md:flex md:h-[calc(100dvh-var(--nav-h))] md:min-h-0 md:flex-col md:overflow-hidden";
   }
   if (pathname === "/today") {
     return "mx-auto w-full min-w-0 max-w-7xl flex-1 px-3 py-3 pb-24 sm:px-6 md:px-8 md:py-6 md:pb-10";
@@ -116,8 +116,8 @@ function AppShellInner({
         <SearchViewProbe onView={setView} />
       </Suspense>
 
-      <header className="sticky top-0 z-30 hidden border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] backdrop-blur-sm dark:bg-[color-mix(in_srgb,var(--bg)_95%,transparent)] md:block">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-1.5 lg:gap-5 lg:px-8">
+      <header className="sticky top-0 z-30 hidden h-[var(--nav-h)] border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] backdrop-blur-sm dark:bg-[color-mix(in_srgb,var(--bg)_95%,transparent)] md:block">
+        <div className="mx-auto flex h-full max-w-7xl items-center gap-3 px-4 lg:gap-5 lg:px-8">
           <Link
             href="/today"
             className="atelier-serif shrink-0 text-xl font-semibold tracking-tight text-[var(--ink)]"
