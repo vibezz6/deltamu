@@ -96,64 +96,55 @@ export function ReviewQueueClient() {
 
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-col lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden">
-      <div className="grid min-h-0 flex-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.85fr)]">
-        <section aria-label="FIRe retention horizon" className="atelier-sheet flex min-h-0 min-w-0 flex-col overflow-hidden p-4 sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="os-kicker text-[var(--muted)]">Fire memory</p>
-              <h2 className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">Retention Horizon</h2>
-            </div>
-            <p className="atelier-serif shrink-0 pt-1 text-right text-base italic text-[var(--muted)]">
-              <MathText text="$R(t) = e^{-t/S}$" />
-            </p>
+      <section aria-label="FIRe retention horizon" className="min-w-0 shrink-0">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="os-kicker text-[var(--muted)]">Fire memory</p>
+            <h2 className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">Retention Horizon</h2>
           </div>
-          <div className="mt-2 min-h-0 min-w-0">
-            <FireHorizon
-              compact
-              points={points}
-              modelStability={modelStability}
-              masteredCount={profile.masteredCount}
-              totalNodes={profile.totalNodes}
-              selectedId={activeId}
-              onSelect={setSelectedId}
-            />
-          </div>
-          <div
-            role="region"
-            aria-label="Mission telemetry"
-            className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-[var(--hairline)] pt-3"
-          >
-            <div className="flex items-baseline gap-2">
-              <span className="atelier-serif tabular text-3xl text-[var(--ink)]">{profile.avgRetentionPct}%</span>
-              <span className="text-sm text-[var(--muted)]">Stability</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] tracking-[0.04em]">
-              <span className="inline-flex items-center gap-2 text-[var(--ok)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--ok)]" aria-hidden />
-                Due now {due.length}
-              </span>
-              <span className="inline-flex items-center gap-2 text-[var(--ochre)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--ochre)]" aria-hidden />
-                Needs repair {needsRepair}
-              </span>
-            </div>
-            <p className="basis-full font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
-              {ribbon.map((item) => `${item.label} ${item.value}`).join(" · ")}
-            </p>
-          </div>
-          <div className="mt-2">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">LAST FLIGHT TELEMETRY</p>
-            <p className="tabular mt-1 break-words font-mono text-xs text-[var(--ink)]">{flightLine}</p>
-          </div>
-        </section>
+          <p className="atelier-serif shrink-0 pt-1 text-right text-base italic text-[var(--muted)]">
+            <MathText text="$R(t) = e^{-t/S}$" />
+          </p>
+        </div>
 
-        <section
-          aria-labelledby="deltamu-review-heading"
-          className="atelier-sheet flex min-h-0 min-w-0 flex-col gap-3 overflow-hidden p-4 sm:p-5"
+        <div
+          role="region"
+          aria-label="Mission telemetry"
+          className="mt-3 grid grid-cols-2 border-y border-[var(--hairline)] sm:grid-cols-3 lg:grid-cols-5"
         >
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          {ribbon.map((item, index) => (
+            <div
+              key={item.label}
+              className={
+                index === 0
+                  ? "min-w-0 px-3 py-2.5 first:pl-0"
+                  : "min-w-0 border-l border-[var(--hairline)] px-3 py-2.5"
+              }
+            >
+              <p className="truncate font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">{item.label}</p>
+              <p className={`tabular mt-1 truncate font-mono text-base ${item.tone}`}>{item.value}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 min-w-0">
+          <FireHorizon
+            compact
+            points={points}
+            modelStability={modelStability}
+            masteredCount={profile.masteredCount}
+            totalNodes={profile.totalNodes}
+            selectedId={activeId}
+            onSelect={setSelectedId}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="deltamu-review-heading" className="mt-4 min-w-0 shrink-0 border-t border-[var(--hairline)] pt-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="os-kicker text-[var(--muted)]">Prioritized ledger</p>
-            <h1 id="deltamu-review-heading" className="atelier-serif mt-2 text-2xl tracking-tight text-[var(--ink)]">
+            <h1 id="deltamu-review-heading" className="atelier-serif mt-1 text-2xl tracking-tight text-[var(--ink)]">
               {due.length > 0
                 ? `${due.length} ${due.length === 1 ? "concept" : "concepts"} ready for review`
                 : "Memory Queue Caught Up"}
@@ -163,13 +154,12 @@ export function ReviewQueueClient() {
                 Due now · {formatQueueMinutes(summary.sittingMinutes)}
               </p>
             ) : null}
-
             {summary.openSlipCount > 0 || due.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 {summary.openSlipCount > 0 ? (
                   <Link
                     href="/session/slips"
-                    className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--accent)] underline underline-offset-4"
                   >
                     Repair slips
                   </Link>
@@ -177,133 +167,110 @@ export function ReviewQueueClient() {
                 {due.length > 0 ? (
                   <Link
                     href="/today"
-                    className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-[var(--ink)] underline underline-offset-4"
+                    className="inline-flex min-h-11 items-center px-1 text-xs font-medium text-[var(--ink)] underline underline-offset-4"
                   >
                     Today&rsquo;s Feed
                   </Link>
                 ) : null}
               </div>
             ) : null}
-
-            {due.length === 0 ? (
-              <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
-                No mastered math concepts are decaying yet. Keep advancing in{" "}
-                <Link href="/today" className="font-medium text-[var(--accent)] underline">
-                  Today&rsquo;s Feed
-                </Link>{" "}
-                or run a{" "}
-                <Link href="/session/quiz" className="font-medium text-[var(--accent)] underline">
-                  Mixed Mastery Quiz
-                </Link>
-                .
-              </p>
-            ) : (
-              <div className="mt-3 min-w-0">
-                <ul className="min-w-0 space-y-3">
-                  {ledger.filter((item) => item.needsRepair).map((item) => {
-                    const slip = slips.find((entry) => entry.nodeId === item.node.id);
-                    return (
-                      <li key={item.node.id}>
-                        <Link
-                          href={`/session/${item.node.id}?mode=review`}
-                          className="block min-w-0 border border-[color-mix(in_srgb,var(--ochre)_35%,transparent)] bg-[color-mix(in_srgb,var(--ochre)_8%,transparent)] p-4"
-                        >
-                          <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--ochre)]">Needs repair</span>
-                          <span className="mt-2 block break-words text-lg font-medium text-[var(--ink)]">{item.node.title}</span>
-                          <span className="mt-1 block text-sm font-medium text-[var(--ochre)]">Start Repair →</span>
-                          <span className="mt-2 block break-words text-sm text-[var(--ochre)]">
-                            Needs Repair · Missed on Quiz
-                            {slip ? (
-                              <span className="mt-1 block italic text-[var(--ink)]">
-                                <MathText text={slip.diagnosis} />
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="tabular mt-2 block font-mono text-xs text-[var(--muted)]">
-                            Due now · {formatQueueMinutes(3)}
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <ul className="mt-2 min-w-0 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-                  {ledger.filter((item) => !item.needsRepair).map((item) => {
-                    const retention = Math.round(item.retrievability * 100);
-                    const dueClock = formatSpan(item.overdueDays * DAY_MS);
-                    return (
-                      <li key={item.node.id}>
-                        <Link
-                          href={`/session/${item.node.id}?mode=review`}
-                          className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-2 py-3"
-                        >
-                          <span className="flex min-w-0 items-center gap-3">
-                            <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--ok)]">Due</span>
-                            <span className="min-w-0 break-words text-sm text-[var(--ink)]">{item.node.title}</span>
-                          </span>
-                          <span className="flex shrink-0 items-center gap-3">
-                            <span className="tabular font-mono text-xs text-[var(--muted)]">{dueClock}</span>
-                            <span className="tabular font-mono text-[11px] text-[var(--muted)]">{retention}%</span>
-                            <span className="tabular font-mono text-xs text-[var(--muted)]">
-                              Due now · {formatQueueMinutes(3)}
-                            </span>
-                            <span className="text-sm text-[var(--muted)]">Review →</span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            {summary.upcomingReviews.length > 0 ? (
-              <div className="mt-3 min-w-0">
-                <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming</h2>
-                <ul className="mt-2 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
-                  {summary.upcomingReviews.map((item) => (
-                    <li key={item.nodeId}>
-                      <Link href={item.href} className="flex min-h-11 min-w-0 items-center justify-between gap-3 py-2.5">
-                        <span className="min-w-0">
-                          <span className="block break-words text-sm text-[var(--ink)]">{item.title}</span>
-                          <span className="tabular mt-0.5 block font-mono text-xs text-[var(--muted)]">
-                            Upcoming · {formatQueueMinutes(3)}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-xs font-medium text-[var(--accent)]">Practice early</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
           </div>
 
-          <div className="shrink-0 border-t border-[var(--hairline)] pt-3">
+          <div className="flex shrink-0 flex-col items-end gap-1">
             <Link
               href="/session/quiz"
-              className="inline-flex min-h-11 w-full items-center justify-center bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              className="inline-flex min-h-11 items-center justify-center bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               Launch Flight →
             </Link>
-            <p className="mt-2.5 text-center text-sm text-[var(--muted)]">
-              Mixed Mastery Check · 5-Question Adaptive Flight
-            </p>
             {flightHref && flightName ? (
-              <div className="mt-4 text-center">
-                <Link
-                  href={flightHref}
-                  className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline underline-offset-4"
-                >
-                  {flightName}
-                </Link>
-              </div>
-            ) : (
-              <p className="mt-4 text-center text-sm text-[var(--muted)]">Fresh horizon · no reviews are decaying</p>
-            )}
+              <Link
+                href={flightHref}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] underline underline-offset-4"
+              >
+                {flightName}
+              </Link>
+            ) : null}
           </div>
-        </section>
-      </div>
+        </div>
+
+        {due.length === 0 ? (
+          <p className="mt-3 border-t border-[var(--hairline)] pt-3 text-sm leading-relaxed text-[var(--muted)]">
+            Fresh horizon · no reviews are decaying. No mastered math concepts are decaying yet. Keep advancing in{" "}
+            <Link href="/today" className="inline-flex min-h-11 items-center font-medium text-[var(--accent)] underline">
+              Today&rsquo;s Feed
+            </Link>{" "}
+            or run a{" "}
+            <Link href="/session/quiz" className="inline-flex min-h-11 items-center font-medium text-[var(--accent)] underline">
+              Mixed Mastery Quiz
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="mt-3 grid min-w-0 grid-cols-1 gap-y-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-y-0 lg:divide-x lg:divide-[var(--hairline)]">
+            {ledger.map((item) => {
+              const retention = Math.round(item.retrievability * 100);
+              const dueClock = formatSpan(item.overdueDays * DAY_MS);
+              const slip = item.needsRepair ? slips.find((entry) => entry.nodeId === item.node.id) : undefined;
+              return (
+                <li key={item.node.id} className="min-w-0 border-t border-[var(--hairline)] pt-3 first:border-t-0 first:pt-0 sm:[&:nth-child(2)]:border-t-0 sm:[&:nth-child(2)]:pt-0 lg:border-t-0 lg:pt-0 lg:first:border-t-0 lg:first:pt-0 lg:px-4 lg:first:pl-0 lg:last:pr-0">
+                  <Link href={`/session/${item.node.id}?mode=review`} className="block min-h-11 min-w-0 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                    <span className={`font-mono text-[10px] tracking-[0.12em] ${item.needsRepair ? "text-[var(--ochre)]" : "text-[var(--ok)]"}`}>
+                      {item.needsRepair ? "Needs repair" : "Due"}
+                    </span>
+                    <span className="mt-1 block break-words text-base font-medium text-[var(--ink)]">{item.node.title}</span>
+                    {item.needsRepair ? (
+                      <span className="mt-1 block break-words text-sm text-[var(--ochre)]">
+                        Needs Repair · Missed on Quiz
+                        {slip ? (
+                          <span className="mt-1 block break-words italic text-[var(--ink)]">
+                            <MathText text={slip.diagnosis} />
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : (
+                      <span className="tabular mt-1 block font-mono text-xs text-[var(--muted)]">
+                        {dueClock} · {retention}%
+                      </span>
+                    )}
+                    <span className="tabular mt-1 block font-mono text-xs text-[var(--muted)]">
+                      Due now · {formatQueueMinutes(3)}
+                    </span>
+                    <span className="mt-1 block text-sm font-medium text-[var(--accent)]">
+                      {item.needsRepair ? "Start Repair →" : "Review →"}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {summary.upcomingReviews.length > 0 ? (
+          <div className="mt-3 min-w-0 border-t border-[var(--hairline)] pt-3">
+            <h2 className="text-sm font-semibold text-[var(--ink)]">Upcoming</h2>
+            <ul className="mt-2 flex min-w-0 flex-wrap gap-x-6 gap-y-2">
+              {summary.upcomingReviews.map((item) => (
+                <li key={item.nodeId} className="min-w-0">
+                  <Link href={item.href} className="inline-flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+                    <span className="min-w-0 break-words text-sm text-[var(--ink)]">{item.title}</span>
+                    <span className="tabular font-mono text-xs text-[var(--muted)]">Upcoming · {formatQueueMinutes(3)}</span>
+                    <span className="text-xs font-medium text-[var(--accent)]">Practice early</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="mt-3 flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--hairline)] pt-3 font-mono text-[11px] text-[var(--muted)]">
+          <p className="min-w-0 break-words">
+            <span className="tracking-[0.14em]">LAST FLIGHT TELEMETRY</span>
+            <span className="tabular text-[var(--ink)]"> · {flightLine}</span>
+          </p>
+          <p className="shrink-0">Mixed Mastery Check · 5-Question Adaptive Flight</p>
+        </div>
+      </section>
     </div>
   );
 }

@@ -87,13 +87,19 @@ export function ConceptLabsGalleryClient() {
   if (openLab) {
     return (
       <div className="min-w-0">
-        <button
-          type="button"
-          onClick={() => setOpenId(null)}
-          className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-        >
-          Back to Gallery
-        </button>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
+          <button
+            type="button"
+            onClick={() => setOpenId(null)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            <span aria-hidden>←</span> Back to Gallery
+          </button>
+          <h2 className="atelier-serif min-w-0 truncate text-2xl tracking-tight text-[var(--ink)]">{openLab.title}</h2>
+          <p className="shrink-0 border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
+            TIER {ROMAN[openLab.tier] ?? openLab.tier} · {openLab.domainLabel.toUpperCase()}
+          </p>
+        </div>
         <ConceptLab nodeId={openLab.nodeId} />
       </div>
     );
@@ -187,7 +193,7 @@ export function ConceptLabsGalleryClient() {
             <li key={lab.nodeId} className="min-w-0">
               <article
                 aria-label={lab.title}
-                className="flex h-full min-w-0 flex-col border border-[var(--hairline)] bg-[var(--surface)]"
+                className="flex h-full min-w-0 flex-col rounded-none border border-[var(--hairline)] bg-[var(--surface)]"
               >
                 <div className="flex items-center justify-between gap-2 px-3 pt-3">
                   <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
@@ -206,11 +212,14 @@ export function ConceptLabsGalleryClient() {
                 {revealed ? (
                   <LabPreview kind={lab.kind} />
                 ) : (
-                  <div className="mx-3 mt-2 flex h-28 flex-col items-center justify-center gap-2 border border-[var(--hairline)] bg-[var(--sunken)]">
-                    <LockMark />
-                    <p className="px-2 text-center font-mono text-[11px] text-[var(--muted)]">
-                      Reach Tier {roman} to unlock
-                    </p>
+                  <div className="relative mx-3 mt-2 border border-[var(--hairline)]">
+                    <LabPreview kind={lab.kind} muted />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
+                      <LockMark />
+                      <p className="bg-[var(--surface)] px-2 py-0.5 text-center font-mono text-[11px] text-[var(--muted)]">
+                        Reach Tier {roman} to unlock
+                      </p>
+                    </div>
                   </div>
                 )}
                 <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--hairline)] px-3 py-2">
@@ -244,75 +253,78 @@ function LockMark() {
   );
 }
 
-function LabPreview({ kind }: { kind: ConceptLabKind }) {
+function LabPreview({ kind, muted = false }: { kind: ConceptLabKind; muted?: boolean }) {
+  const ink = muted ? "var(--muted)" : "var(--ink)";
+  const accent = muted ? "var(--hairline)" : "var(--accent)";
+  const ok = muted ? "var(--muted)" : "var(--ok)";
   return (
-    <svg viewBox="0 0 160 96" className="mx-auto h-28 w-full max-w-full px-3" aria-hidden fill="none">
+    <svg viewBox="0 0 160 96" className="mx-auto h-36 w-full max-w-full px-3" aria-hidden fill="none">
       {kind === "number-line" ? (
         <>
-          <line x1="16" y1="52" x2="144" y2="52" stroke="var(--ink)" strokeWidth="1.5" />
-          <circle cx="46" cy="52" r="3" fill="var(--ink)" />
-          <circle cx="118" cy="52" r="3.5" fill="var(--accent)" />
-          <path d="M46 44 Q82 18 118 44" stroke="var(--accent)" strokeWidth="1.5" />
+          <line x1="16" y1="52" x2="144" y2="52" stroke={ink} strokeWidth="1.5" />
+          <circle cx="46" cy="52" r="3" fill={ink} />
+          <circle cx="118" cy="52" r="3.5" fill={accent} />
+          <path d="M46 44 Q82 18 118 44" stroke={accent} strokeWidth="1.5" />
         </>
       ) : null}
       {kind === "fraction-bars" ? (
         <>
-          <rect x="28" y="24" width="104" height="16" stroke="var(--ink)" />
-          <rect x="28" y="24" width="52" height="16" fill="var(--accent)" />
-          <rect x="28" y="52" width="104" height="16" stroke="var(--ink)" />
-          <rect x="28" y="52" width="26" height="16" fill="var(--ok)" />
-          <rect x="54" y="52" width="26" height="16" fill="var(--ok)" />
+          <rect x="28" y="24" width="104" height="16" stroke={ink} />
+          <rect x="28" y="24" width="52" height="16" fill={accent} />
+          <rect x="28" y="52" width="104" height="16" stroke={ink} />
+          <rect x="28" y="52" width="26" height="16" fill={ok} />
+          <rect x="54" y="52" width="26" height="16" fill={ok} />
         </>
       ) : null}
       {kind === "ratio-tape" ? (
         <>
           <rect x="24" y="30" width="112" height="14" stroke="var(--hairline)" />
-          <rect x="24" y="30" width="40" height="14" fill="var(--accent)" />
+          <rect x="24" y="30" width="40" height="14" fill={accent} />
           <rect x="24" y="54" width="112" height="14" stroke="var(--hairline)" />
-          <rect x="24" y="54" width="70" height="14" fill="var(--ok)" />
+          <rect x="24" y="54" width="70" height="14" fill={ok} />
         </>
       ) : null}
       {kind === "balance-scale" ? (
         <>
-          <line x1="80" y1="22" x2="80" y2="74" stroke="var(--ink)" strokeWidth="1.5" />
-          <line x1="36" y1="36" x2="124" y2="36" stroke="var(--ink)" strokeWidth="1.5" />
-          <path d="M36 36 L24 58 L48 58 Z" stroke="var(--accent)" />
-          <path d="M124 36 L112 52 L136 52 Z" stroke="var(--ok)" />
+          <line x1="80" y1="22" x2="80" y2="74" stroke={ink} strokeWidth="1.5" />
+          <line x1="36" y1="36" x2="124" y2="36" stroke={ink} strokeWidth="1.5" />
+          <path d="M36 36 L24 58 L48 58 Z" stroke={accent} />
+          <path d="M124 36 L112 52 L136 52 Z" stroke={ok} />
         </>
       ) : null}
       {kind === "slope" ? (
         <>
           <line x1="20" y1="78" x2="140" y2="78" stroke="var(--hairline)" />
           <line x1="28" y1="84" x2="28" y2="16" stroke="var(--hairline)" />
-          <path d="M28 70 L120 22" stroke="var(--accent)" strokeWidth="1.75" />
-          <path d="M28 70 L68 70 L68 46" stroke="var(--ok)" strokeDasharray="3 3" />
+          <path d="M28 70 L120 22" stroke={accent} strokeWidth="1.75" />
+          <path d="M28 70 L68 70 L68 46" stroke={ok} strokeDasharray="3 3" />
         </>
       ) : null}
       {kind === "systems-lines" ? (
         <>
           <line x1="20" y1="78" x2="140" y2="78" stroke="var(--hairline)" />
           <line x1="28" y1="84" x2="28" y2="16" stroke="var(--hairline)" />
-          <path d="M28 74 L132 24" stroke="var(--accent)" strokeWidth="1.5" />
-          <path d="M28 28 L132 70" stroke="var(--ok)" strokeWidth="1.5" />
-          <circle cx="78" cy="50" r="3" fill="var(--ink)" />
+          <path d="M28 74 L132 24" stroke={accent} strokeWidth="1.5" />
+          <path d="M28 28 L132 70" stroke={ok} strokeWidth="1.5" />
+          <circle cx="78" cy="50" r="3" fill={ink} />
         </>
       ) : null}
       {kind === "right-triangle" ? (
         <>
-          <path d="M36 74 L36 28 L124 74 Z" stroke="var(--ink)" strokeWidth="1.5" />
-          <path d="M36 62 L48 62 L48 74" stroke="var(--accent)" />
+          <path d="M36 74 L36 28 L124 74 Z" stroke={ink} strokeWidth="1.5" />
+          <path d="M36 62 L48 62 L48 74" stroke={accent} />
         </>
       ) : null}
       {kind === "parabola" ? (
         <>
           <line x1="20" y1="48" x2="140" y2="48" stroke="var(--hairline)" />
           <line x1="80" y1="12" x2="80" y2="86" stroke="var(--hairline)" />
-          <path d="M28 18 Q80 96 132 18" stroke="var(--accent)" strokeWidth="1.75" />
+          <path d="M28 18 Q80 96 132 18" stroke={accent} strokeWidth="1.75" />
         </>
       ) : null}
       {kind === "radical-rational" ? (
         <>
-          <path d="M28 58 L44 58 L58 28 L86 74 L104 46 L132 46" stroke="var(--accent)" strokeWidth="1.5" />
+          <path d="M28 58 L44 58 L58 28 L86 74 L104 46 L132 46" stroke={accent} strokeWidth="1.5" />
           <line x1="24" y1="78" x2="140" y2="78" stroke="var(--hairline)" />
         </>
       ) : null}
@@ -320,27 +332,27 @@ function LabPreview({ kind }: { kind: ConceptLabKind }) {
         <>
           <line x1="20" y1="48" x2="140" y2="48" stroke="var(--hairline)" />
           <line x1="80" y1="12" x2="80" y2="86" stroke="var(--hairline)" />
-          <circle cx="80" cy="48" r="28" stroke="var(--ink)" />
-          <path d="M80 48 L104 30" stroke="var(--accent)" strokeWidth="1.5" />
-          <path d="M80 48 L104 48 L104 30" stroke="var(--ok)" strokeDasharray="2 2" />
+          <circle cx="80" cy="48" r="28" stroke={ink} />
+          <path d="M80 48 L104 30" stroke={accent} strokeWidth="1.5" />
+          <path d="M80 48 L104 48 L104 30" stroke={ok} strokeDasharray="2 2" />
         </>
       ) : null}
       {kind === "composition" ? (
         <>
-          <rect x="22" y="34" width="36" height="28" stroke="var(--ink)" />
-          <rect x="102" y="34" width="36" height="28" stroke="var(--ok)" />
-          <path d="M58 48 H102" stroke="var(--accent)" strokeWidth="1.5" />
-          <path d="M94 42 L102 48 L94 54" stroke="var(--accent)" />
+          <rect x="22" y="34" width="36" height="28" stroke={ink} />
+          <rect x="102" y="34" width="36" height="28" stroke={ok} />
+          <path d="M58 48 H102" stroke={accent} strokeWidth="1.5" />
+          <path d="M94 42 L102 48 L94 54" stroke={accent} />
         </>
       ) : null}
       {kind === "riemann" || kind === "limits" || kind === "secant-tangent" || kind === "extrema" || kind === "exp-log" ? (
         <>
           <line x1="24" y1="78" x2="140" y2="78" stroke="var(--hairline)" />
           <line x1="32" y1="84" x2="32" y2="14" stroke="var(--hairline)" />
-          <path d="M36 70 Q70 68 90 40 T136 22" stroke="var(--ink)" strokeWidth="1.5" />
-          <rect x="48" y="46" width="14" height="32" fill="var(--accent)" fillOpacity="0.35" stroke="var(--accent)" />
-          <rect x="62" y="36" width="14" height="42" fill="var(--accent)" fillOpacity="0.35" stroke="var(--accent)" />
-          <rect x="76" y="28" width="14" height="50" fill="var(--accent)" fillOpacity="0.35" stroke="var(--accent)" />
+          <path d="M36 70 Q70 68 90 40 T136 22" stroke={ink} strokeWidth="1.5" />
+          <rect x="48" y="46" width="14" height="32" fill={accent} fillOpacity="0.35" stroke={accent} />
+          <rect x="62" y="36" width="14" height="42" fill={accent} fillOpacity="0.35" stroke={accent} />
+          <rect x="76" y="28" width="14" height="50" fill={accent} fillOpacity="0.35" stroke={accent} />
         </>
       ) : null}
     </svg>

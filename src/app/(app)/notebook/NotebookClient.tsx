@@ -232,8 +232,8 @@ export function NotebookClient() {
         <span> Mathematical Codex Sitting notes</span>
       </h1>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(260px,0.34fr)_minmax(0,0.66fr)] lg:divide-x lg:divide-[var(--hairline)]">
-        <aside className="flex min-h-0 min-w-0 flex-col pr-0 lg:pr-6">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(260px,0.34fr)_minmax(0,0.66fr)]">
+        <aside className="flex min-h-0 min-w-0 flex-col pr-0 lg:border-r lg:border-[var(--hairline)] lg:pr-6">
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
             <button
               type="button"
@@ -290,7 +290,7 @@ export function NotebookClient() {
                               aria-label={node.title}
                               aria-current={current ? "true" : undefined}
                               onClick={() => selectNode(node.id)}
-                              className={`flex min-h-10 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left ${
+                              className={`flex min-h-10 w-full min-w-0 items-center gap-2 px-2 py-1.5 text-left ${
                                 current
                                   ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
                                   : ""
@@ -448,12 +448,12 @@ function TheoremPlate({
     <div className="min-w-0 space-y-5" aria-label="Theorem monograph" role="region">
       <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]">{tierStamp(node)}</p>
       <h2 className="atelier-serif break-words text-4xl leading-[1.05] tracking-tight text-[var(--ink)]">{node.title}</h2>
-      <div className="overflow-x-auto rounded-md border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-5 text-center">
+      <div className="overflow-x-auto border-y border-[var(--hairline)] px-4 py-6 text-center">
         <div className="atelier-serif text-2xl text-[var(--ink)]">
           <MathText text={formulaText(node)} />
         </div>
       </div>
-      <div>
+      <div className="border-t border-[var(--hairline)] pt-4">
         <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED INTUITION</p>
         <p className="mt-2 text-sm leading-relaxed text-[var(--ink)]">
           <MathText text={node.idea} />
@@ -466,7 +466,7 @@ function TheoremPlate({
         </div>
       </blockquote>
       {example ? (
-        <div className="min-w-0 border border-[var(--hairline)] p-4">
+        <div className="min-w-0 border-t border-[var(--hairline)] pt-4">
           <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--muted)]">WORKED EXAMPLE</p>
           <p className="mt-2 text-sm font-medium text-[var(--ink)]">{example.title}</p>
           <div className="mt-2 overflow-x-auto text-sm text-[var(--ink)]">
@@ -502,7 +502,7 @@ function TheoremPlate({
         <button
           type="button"
           onClick={() => onSelect(nextSealed.id)}
-          className="flex w-full min-w-0 items-center justify-between gap-3 rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3 text-left"
+          className="flex w-full min-w-0 items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3 pb-1 text-left"
         >
           <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--ink)]">
             <LockMark />
@@ -534,7 +534,7 @@ function SealedPlate({
     <div className="min-w-0 space-y-6" role="region" aria-label="Sealed folio plate">
       <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">{tierStamp(node)}</p>
       <h2 className="atelier-serif break-words text-4xl leading-[1.05] tracking-tight text-[var(--ink)]">{node.title}</h2>
-      <div className="space-y-4 rounded-md border border-[var(--hairline)] bg-[var(--surface)] px-5 py-6">
+      <div className="space-y-4 border-y border-[var(--hairline)] px-1 py-6">
         <div className="flex items-center gap-2 text-[var(--muted)]">
           <LockMark />
           <p className="text-sm text-[var(--ink)]">Master prerequisites to unseal {sectionCode(node)}</p>
