@@ -20,7 +20,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
-      <div className="os-frame w-full max-w-sm p-6">
+      <div className="w-full max-w-sm border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8">
         <Link
           href="/"
           className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
@@ -28,7 +28,7 @@ export default async function LoginPage({
           ← DeltaMu
         </Link>
 
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="atelier-serif mt-3 text-3xl tracking-tight text-[var(--ink)]">
           Sign in
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">
@@ -43,7 +43,7 @@ export default async function LoginPage({
             className={
               notice.tone === "error"
                 ? "mt-6 border border-[var(--warn)] bg-[color-mix(in_srgb,var(--warn)_10%,var(--surface))] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--warn)]"
-                : "mt-6 rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)]"
+                : "mt-6 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--ink)]"
             }
           >
             {notice.text}

@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
  */
 export function ConnectSupabaseCard() {
   return (
-    <Card density="roomy" className="space-y-4">
+    <Card density="roomy" className="space-y-4 rounded-none">
       <div className="space-y-2">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
           Optional setup

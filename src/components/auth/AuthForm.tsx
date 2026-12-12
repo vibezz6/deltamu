@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui/Field";
 import {
   signInAction,
@@ -55,7 +54,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const t = copy[mode];
 
   return (
-    <Card className="mt-8 space-y-5">
+    <div className="mt-8 space-y-5">
       <form action={formAction} className="space-y-4" noValidate>
         <Field
           label="Username or email"
@@ -76,6 +75,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               autoCorrect="off"
               required
               disabled={pending}
+              className="atelier-field min-h-11 rounded-none border-[var(--hairline)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] shadow-none outline-none focus:border-[var(--accent)] focus-visible:shadow-none"
             />
           )}
         </Field>
@@ -91,6 +91,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               required
               minLength={mode === "signup" ? 8 : undefined}
               disabled={pending}
+              className="atelier-field min-h-11 rounded-none border-[var(--hairline)] bg-[var(--bg)] px-3 text-sm text-[var(--ink)] shadow-none outline-none focus:border-[var(--accent)] focus-visible:shadow-none"
             />
           )}
         </Field>
@@ -98,7 +99,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {state.error ? (
           <p
             role="alert"
-            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+            className="text-xs leading-relaxed text-[var(--warn)]"
           >
             {state.error}
           </p>
@@ -107,13 +108,17 @@ export function AuthForm({ mode }: { mode: Mode }) {
         {state.message ? (
           <p
             role="status"
-            className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] px-3 py-2 text-xs leading-relaxed text-[var(--ink)]"
+            className="border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] px-3 py-2 text-xs leading-relaxed text-[var(--ink)]"
           >
             {state.message}
           </p>
         ) : null}
 
-        <Button type="submit" className="w-full" loading={pending}>
+        <Button
+          type="submit"
+          className="min-h-11 w-full rounded-none bg-[var(--accent)] font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+          loading={pending}
+        >
           {t.submit}
         </Button>
       </form>
@@ -127,6 +132,6 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {t.switchLabel}
         </Link>
       </p>
-    </Card>
+    </div>
   );
 }

@@ -9541,4 +9541,125 @@ test.describe("DeltaMu core UI", () => {
     expect(unexpectedConsoleErrors(errors)).toEqual([]);
   });
 
+  test("LV 12 auth landing theme switcher and labs deep link light and dark", async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors = trackConsoleErrors(page);
+
+    for (const theme of ["light", "dark"] as const) {
+      await page.addInitScript((mode) => {
+        localStorage.setItem("theme", mode);
+        localStorage.removeItem("deltamu_state_v1");
+      }, theme);
+
+      for (const size of [
+        { width: 1280, height: 800 },
+        { width: 375, height: 800 },
+      ]) {
+        await page.setViewportSize(size);
+
+        // Auth: serif headings inside one sharp hairline frame, no nested card.
+        for (const [path, headingName, submitName] of [
+          ["/login", "Sign in", "Sign in"],
+          ["/signup", "Create your account", "Create account"],
+        ] as const) {
+          await page.goto(path);
+          const heading = page.getByRole("heading", { name: headingName });
+          await expect(heading).toBeVisible();
+          const headingFont = await heading.evaluate((el) => getComputedStyle(el).fontFamily);
+          expect(headingFont).toContain("Newsreader");
+          const frame = await heading.evaluate((el) => {
+            const frameEl = el.parentElement;
+            if (!frameEl) return null;
+            const style = getComputedStyle(frameEl);
+            return { radius: style.borderTopLeftRadius, borderWidth: style.borderTopWidth };
+          });
+          expect(frame?.radius).toBe("0px");
+          expect(frame?.borderWidth).toBe("1px");
+          await expect(page.getByRole("link", { name: /continue as a guest/i })).toBeVisible();
+          const identifier = page.getByLabel(/username or email/i);
+          if ((await identifier.count()) > 0) {
+            await expect(identifier).toBeVisible();
+            const inputBox = await identifier.evaluate((el) => {
+              const style = getComputedStyle(el);
+              return { radius: style.borderTopLeftRadius, height: el.getBoundingClientRect().height };
+            });
+            expect(inputBox.radius).toBe("0px");
+            expect(inputBox.height).toBeGreaterThanOrEqual(43);
+            const submit = page.getByRole("button", { name: submitName, exact: true });
+            await expect(submit).toBeVisible();
+            const submitRadius = await submit.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+            expect(submitRadius).toBe("0px");
+          }
+          expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+          await expect(page.locator(".katex-error")).toHaveCount(0);
+        }
+
+        // Landing: intact copy, working compact theme toggle, clean header rows.
+        await page.goto("/");
+        await expect(
+          page.getByRole("heading", { name: /chart mathematics from foundations to calculus i/i }),
+        ).toBeVisible();
+        await expect(page.getByText(/obsidian mathematical operating system/i)).toBeVisible();
+        await expect(page.getByRole("link", { name: /start free diagnostic/i })).toBeVisible();
+        await expect(page.getByRole("link", { name: /enter command center/i })).toBeVisible();
+        await expect(page.getByRole("link", { name: /explore universe/i })).toBeVisible();
+        const diagnosticCta = page.getByRole("link", { name: "Start Diagnostic", exact: true });
+        await expect(diagnosticCta).toBeVisible();
+        const themeToggle = page.getByRole("button", { name: /switch to .* theme/i });
+        await expect(themeToggle).toBeVisible();
+        if (size.width < 600) {
+          const brand = page.getByRole("link", { name: /deltamu os/i });
+          const brandBox = await brand.boundingBox();
+          const ctaBox = await diagnosticCta.boundingBox();
+          const toggleBox = await themeToggle.boundingBox();
+          const atlasBox = await page.getByRole("link", { name: "Atlas", exact: true }).boundingBox();
+          expect(brandBox).not.toBeNull();
+          expect(ctaBox).not.toBeNull();
+          expect(toggleBox).not.toBeNull();
+          expect(atlasBox).not.toBeNull();
+          // Row 1: brand left, toggle + CTA right on the same baseline.
+          expect(Math.abs(ctaBox!.y - brandBox!.y)).toBeLessThanOrEqual(44);
+          expect(ctaBox!.x).toBeGreaterThan(brandBox!.x + brandBox!.width);
+          expect(toggleBox!.x).toBeLessThan(ctaBox!.x);
+          // Row 2: nav links sit below the brand row.
+          expect(atlasBox!.y).toBeGreaterThan(brandBox!.y + brandBox!.height - 1);
+        }
+        const themeBefore = await page.evaluate(() => document.documentElement.className);
+        await themeToggle.click();
+        await expect
+          .poll(async () =>
+            page.evaluate(() => document.documentElement.className),
+          )
+          .not.toBe(themeBefore);
+        await page.getByRole("button", { name: /switch to .* theme/i }).click();
+        await expect
+          .poll(async () =>
+            page.evaluate(() => document.documentElement.className),
+          )
+          .toBe(themeBefore);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+
+        // Labs deep link: ?lab= opens the unlocked Negatives lab directly.
+        await page.goto("/labs?lab=integers-negatives");
+        const lab = page.getByRole("region", { name: "Interactive lab: Number Line" });
+        await expect(lab).toBeVisible();
+        await expect(lab.getByRole("slider", { name: "Start" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Concept Labs" })).toHaveCount(0);
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+        expect(await page.locator("#main").innerText()).not.toContain("$");
+        await page.getByRole("button", { name: "Back to Gallery" }).click();
+        await expect(page.getByRole("heading", { name: "Concept Labs" })).toBeVisible();
+        await expect
+          .poll(() => new URL(page.url()).searchParams.get("lab"))
+          .toBeNull();
+        expect(await pageOverflow(page)).toBeLessThanOrEqual(1);
+        await expect(page.locator(".katex-error")).toHaveCount(0);
+      }
+    }
+
+    expect(unexpectedConsoleErrors(errors)).toEqual([]);
+  });
+
 });

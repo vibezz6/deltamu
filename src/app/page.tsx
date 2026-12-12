@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/lib/theme/ThemeToggle";
 import { MathText } from "@/features/stem/desk/StemMath";
 import { CALCULUS_TRACK_TIERS, KNOWLEDGE_GRAPH, TIER_LABELS } from "@/features/deltamu/graph";
 
@@ -33,14 +34,26 @@ export default function LandingPage() {
   return (
     <main className="min-w-0 flex-1 bg-[var(--bg)] px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto w-full min-w-0 max-w-6xl">
-        <header className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2">
+        <header className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] pb-4">
+          <Link href="/" className="order-1 inline-flex min-h-11 min-w-0 items-center gap-2">
             <span className="font-mono text-sm font-bold text-[var(--cyan)]">Δμ</span>
-            <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
+            <span className="truncate font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">
               {"// DeltaMu OS"}
             </span>
           </Link>
-          <nav aria-label="Landing" className="flex flex-wrap items-center gap-1">
+          <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
+            <ThemeToggle variant="compact" />
+            <Link
+              href="/diagnostic"
+              className="inline-flex min-h-11 items-center bg-[var(--accent)] px-3 text-[13px] font-semibold whitespace-nowrap text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] sm:px-4 sm:text-sm"
+            >
+              Start Diagnostic
+            </Link>
+          </div>
+          <nav
+            aria-label="Landing"
+            className="order-3 flex w-full flex-wrap items-center gap-1 sm:order-2 sm:w-auto sm:flex-1 sm:justify-center"
+          >
             <Link
               href="/map?view=universe"
               className="inline-flex min-h-11 items-center px-3 text-sm text-[var(--ink)] hover:text-[var(--cyan)]"
@@ -58,12 +71,6 @@ export default function LandingPage() {
               className="inline-flex min-h-11 items-center px-3 text-sm text-[var(--ink)] hover:text-[var(--cyan)]"
             >
               Sign In
-            </Link>
-            <Link
-              href="/diagnostic"
-              className="inline-flex min-h-11 items-center bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-            >
-              Start Diagnostic
             </Link>
           </nav>
         </header>

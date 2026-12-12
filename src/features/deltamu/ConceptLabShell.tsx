@@ -42,7 +42,10 @@ export function ConceptLabShell({
       <div className="min-w-0 space-y-1">
         <div className="flex min-w-0 items-start justify-between gap-2">
           <p className="min-w-0 font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-[var(--muted)]">
-            Interactive Lab · {title}
+            <span>Interactive Lab · </span>
+            <span className="atelier-serif text-sm normal-case tracking-tight text-[var(--ink)]">
+              {title}
+            </span>
           </p>
 
           <button
