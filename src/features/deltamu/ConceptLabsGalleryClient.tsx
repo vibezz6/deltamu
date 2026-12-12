@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { getConceptLabKind, type ConceptLabKind } from "./conceptLabMath";
 import { ConceptLab } from "./ConceptLab";
@@ -54,10 +55,16 @@ type LabFilter = "all" | "unlocked" | "sealed";
 
 export function ConceptLabsGalleryClient() {
   const { state, ready } = useDeltaMuState();
+  const router = useRouter();
+  const pathname = usePathname() ?? "/labs";
+  const searchParams = useSearchParams();
+  const paramId = searchParams.get("lab");
   const [filter, setFilter] = useState<LabFilter>("all");
   const [page, setPage] = useState(0);
   const [peekAll, setPeekAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const closedParamRef = useRef<string | null>(null);
+  const pendingOpenRef = useRef<string | null>(null);
 
   const unlockedIds = useMemo(() => {
     const open = new Set<string>();
@@ -80,6 +87,39 @@ export function ConceptLabsGalleryClient() {
   const visible = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const openLab = LABS.find((lab) => lab.nodeId === openId) ?? null;
 
+  // Deep link: /labs?lab=<nodeId> opens that lab when it is unlocked (or peeked).
+  useEffect(() => {
+    if (!ready) return;
+    if (!paramId) {
+      closedParamRef.current = null;
+      if (openId && openId !== pendingOpenRef.current) setOpenId(null);
+      return;
+    }
+    pendingOpenRef.current = null;
+    if (paramId === closedParamRef.current) return;
+    const lab = LABS.find((entry) => entry.nodeId === paramId);
+    if (!lab) return;
+    if (unlockedIds.has(lab.nodeId) || peekAll) {
+      if (openId !== paramId) setOpenId(paramId);
+    } else if (openId === paramId) {
+      setOpenId(null);
+    }
+  }, [ready, paramId, unlockedIds, peekAll, openId]);
+
+  function openLabById(nodeId: string) {
+    closedParamRef.current = null;
+    pendingOpenRef.current = nodeId;
+    setOpenId(nodeId);
+    router.replace(`${pathname}?lab=${encodeURIComponent(nodeId)}`, { scroll: false });
+  }
+
+  function closeLab() {
+    closedParamRef.current = openId;
+    pendingOpenRef.current = null;
+    setOpenId(null);
+    router.replace(pathname, { scroll: false });
+  }
+
   if (!ready) {
     return <div className="min-h-[70vh] min-w-0" aria-busy="true" />;
   }
@@ -90,7 +130,7 @@ export function ConceptLabsGalleryClient() {
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
           <button
             type="button"
-            onClick={() => setOpenId(null)}
+            onClick={closeLab}
             className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             <span aria-hidden>←</span> Back to Gallery
@@ -234,7 +274,7 @@ export function ConceptLabsGalleryClient() {
                   {revealed ? (
                     <button
                       type="button"
-                      onClick={() => setOpenId(lab.nodeId)}
+                      onClick={() => openLabById(lab.nodeId)}
                       className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                     >
                       Open Lab →

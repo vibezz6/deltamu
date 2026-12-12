@@ -27,7 +27,7 @@ const META: Record<Theme, { label: string; Icon: typeof Sun }> = {
  * Renders no selection until mounted, so the server markup is stable. The
  * stored choice (dark, when nothing is saved) is reconciled on mount.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ variant = "segmented" }: { variant?: "segmented" | "compact" }) {
   const [theme, setTheme] = useState<Theme>("dark");
   const [mounted, setMounted] = useState(false);
 
@@ -40,6 +40,29 @@ export function ThemeToggle() {
     setTheme(next);
     applyThemeClass(next);
     storeTheme(next);
+  }
+
+  if (variant === "compact") {
+    const resolved =
+      theme === "system"
+        ? typeof window !== "undefined" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : theme;
+    const next: Theme = resolved === "light" ? "dark" : "light";
+    const NextIcon = next === "light" ? Sun : Moon;
+    return (
+      <button
+        type="button"
+        aria-label={`Switch to ${next} theme`}
+        title={`Switch to ${next} theme`}
+        onClick={() => choose(next)}
+        className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+      >
+        <NextIcon className="h-4 w-4" aria-hidden />
+      </button>
+    );
   }
 
   return (

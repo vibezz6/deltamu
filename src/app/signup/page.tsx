@@ -13,7 +13,7 @@ export default function SignupPage() {
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-24">
-      <div className="os-frame w-full max-w-sm p-6">
+      <div className="w-full max-w-sm border border-[var(--hairline)] bg-[var(--surface)] p-6 sm:p-8">
         <Link
           href="/"
           className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
@@ -21,7 +21,7 @@ export default function SignupPage() {
           ← DeltaMu
         </Link>
 
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--ink)]">
+        <h1 className="atelier-serif mt-3 text-3xl tracking-tight text-[var(--ink)]">
           Create your account
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-[var(--muted)]">
