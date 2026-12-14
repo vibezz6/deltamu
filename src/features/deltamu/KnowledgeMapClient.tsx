@@ -722,9 +722,9 @@ export function KnowledgeMapClient() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Find a topic"
-              placeholder="Search 63 topics..."
+              placeholder="Search 63 nodes..."
               autoComplete="off"
-              className="h-9 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9"
             />
           </div>
           <div role="group" aria-label="Map view" className="inline-flex shrink-0 overflow-hidden border border-[var(--hairline)]">
@@ -770,8 +770,8 @@ export function KnowledgeMapClient() {
                 }}
                   className={
                     pressed
-                      ? "tabular inline-flex min-h-10 min-w-8 shrink-0 items-center justify-center border-b-2 border-[var(--accent)] px-1 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
-                      : "tabular inline-flex min-h-10 min-w-8 shrink-0 items-center justify-center border-b-2 border-transparent px-1 text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
+                      ? "tabular inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center border-b-2 border-[var(--accent)] px-1 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
+                      : "tabular inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center border-b-2 border-transparent px-1 text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
                   }
                 >
                   {chip.label}
@@ -804,7 +804,7 @@ export function KnowledgeMapClient() {
             role="switch"
             aria-checked={peekFullSyllabus}
             onClick={() => setPeekFullSyllabus((value) => !value)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9"
           >
             Peek Full Syllabus
             <span

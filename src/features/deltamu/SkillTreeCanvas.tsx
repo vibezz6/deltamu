@@ -288,13 +288,13 @@ export function SkillTreeCanvas({
               key={`mobile-tier-${tier}`}
               className="border border-[var(--hairline)] bg-[var(--surface)]"
             >
-              <button
-                type="button"
-                aria-expanded={!isCollapsed}
-                onClick={() => toggleTier(tier)}
-                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left"
-              >
-                <span className="flex min-w-0 items-center gap-2">
+              <div className="flex min-h-12 items-center justify-between gap-2 px-3 py-1.5">
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleTier(tier)}
+                  className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left"
+                >
                   {allMastered ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
                   ) : isCollapsed ? (
@@ -305,8 +305,8 @@ export function SkillTreeCanvas({
                   <span className="atelier-serif truncate text-base text-[var(--ink)]">
                     {ROMAN[tier]} · {title.charAt(0) + title.slice(1).toLowerCase()}
                   </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
+                </button>
+                <div className="flex shrink-0 items-center gap-2">
                   {dueCount > 0 ? (
                     <span className="border border-[var(--ochre)]/40 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--ochre)]">
                       {dueCount} due
@@ -316,8 +316,17 @@ export function SkillTreeCanvas({
                       {masteredCount}/{tierNodesAll.length}
                     </span>
                   )}
-                </span>
-              </button>
+                  {tier <= 9 ? (
+                    <Link
+                      href={`/session/quiz?tier=${tier}`}
+                      aria-label={`Tier ${tier} Stage Checkpoint`}
+                      className="inline-flex min-h-10 shrink-0 items-center px-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
+                    >
+                      Checkpoint
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
               {!isCollapsed ? (
                 <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
                   {filteredTierNodes.map((node) => {
