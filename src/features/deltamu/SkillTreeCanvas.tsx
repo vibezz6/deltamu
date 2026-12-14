@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { SECTOR_NAME } from "./UniverseAtlas";
@@ -10,9 +10,9 @@ import { ALL_TIERS, type KnowledgeNode, type MasteryStatus, type MathTier } from
 import type { NodeVisibility } from "./unlocks";
 
 const W = 960;
-const GUTTER = 168;
-const ROW = 104;
-const NODE_Y0 = 42;
+const GUTTER = 152;
+const ROW = 108;
+const NODE_Y0 = 44;
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 
 export interface SealedTierGate {
@@ -20,7 +20,7 @@ export interface SealedTierGate {
   label: string;
 }
 
-const COLLAPSED_ROW = 40;
+const COLLAPSED_ROW = 42;
 
 function layoutNodes(
   nodes: readonly KnowledgeNode[],
@@ -113,7 +113,7 @@ export function SkillTreeCanvas({
   activeId?: string | null;
 }) {
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [collapsedTiers, setCollapsedTiers] = useState<ReadonlySet<MathTier>>(new Set());
+  const [userCollapsed, setUserCollapsed] = useState<ReadonlySet<MathTier> | null>(null);
   const [laneFocusTier, setLaneFocusTier] = useState<MathTier | null>(null);
   const sealedTierSet = useMemo(() => new Set(sealedGates.map((gate) => gate.tier)), [sealedGates]);
   const shownTiers = useMemo(() => {
@@ -123,6 +123,41 @@ export function SkillTreeCanvas({
       return nodes.some((node) => node.tier === tier && visibilityById?.[node.id] !== "sealed");
     });
   }, [sealedTierSet, fogActive, nodes, visibilityById]);
+
+  const autoCollapsedTiers = useMemo(() => {
+    const collapsed = new Set<MathTier>();
+    const activeFrontierTier = shownTiers.find((tier) => {
+      const tierNodes = nodes.filter((node) => node.tier === tier);
+      return tierNodes.some((node) => statusMap.get(node.id) !== "mastered");
+    });
+    if (activeFrontierTier === undefined) return collapsed;
+    for (const tier of shownTiers) {
+      if (tier >= activeFrontierTier) continue;
+      const tierNodes = nodes.filter((node) => node.tier === tier);
+      if (
+        tierNodes.length > 0 &&
+        tierNodes.every((node) => statusMap.get(node.id) === "mastered")
+      ) {
+        collapsed.add(tier);
+      }
+    }
+    return collapsed;
+  }, [nodes, shownTiers, statusMap]);
+
+  const collapsedTiers = userCollapsed ?? autoCollapsedTiers;
+  const setCollapsedTiers = useCallback(
+    (
+      updater:
+        | ReadonlySet<MathTier>
+        | ((current: ReadonlySet<MathTier>) => ReadonlySet<MathTier>),
+    ) => {
+      setUserCollapsed((prev) => {
+        const current = prev ?? autoCollapsedTiers;
+        return typeof updater === "function" ? updater(current) : updater;
+      });
+    },
+    [autoCollapsedTiers],
+  );
   const visibleNodes = useMemo(
     () =>
       nodes.filter((node) => {
@@ -165,7 +200,7 @@ export function SkillTreeCanvas({
       behavior: "smooth",
       block: "center",
     });
-  }, [tierFilter]);
+  }, [setCollapsedTiers, tierFilter]);
 
   const dimmed = (node: KnowledgeNode) => {
     const status = statusMap.get(node.id) ?? "locked";
@@ -178,34 +213,31 @@ export function SkillTreeCanvas({
     return false;
   };
 
+  const activeFrontierTier = useMemo(
+    () =>
+      shownTiers.find((tier) => {
+        const tierNodes = nodes.filter((node) => node.tier === tier);
+        return tierNodes.some((node) => statusMap.get(node.id) !== "mastered");
+      }) ?? shownTiers[0],
+    [nodes, shownTiers, statusMap],
+  );
+  const totalMastered = useMemo(
+    () => nodes.filter((node) => statusMap.get(node.id) === "mastered").length,
+    [nodes, statusMap],
+  );
+
   return (
     <div role="region" aria-label="Skill tree" className="relative flex min-h-[420px] min-w-0 flex-col lg:h-full lg:min-h-0">
-      <div className="sticky top-0 z-40 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-2 sm:px-4">
-        <div aria-label="Skill tree mini legend" className="hidden min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--muted)] sm:flex">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em]">Node trajectories</span>
-          <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ok)]" aria-hidden />
-            Mastered
+      <div className="sticky top-0 z-40 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <span className="truncate">
+            {activeFrontierTier
+              ? `Active Frontier · Tier ${ROMAN[activeFrontierTier]}`
+              : "Full Skill Tree"}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-            Ready
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <RefreshCw className="h-3.5 w-3.5 text-[var(--ochre)]" aria-hidden />
-            Due
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden />
-            Locked
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-[var(--ok)]" aria-hidden />
-            Prerequisite
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[var(--accent)]" aria-hidden />
-            Unlocks
+          <span aria-hidden="true">·</span>
+          <span className="tabular shrink-0 text-[var(--ink)]">
+            {totalMastered}/{nodes.length} Mastered
           </span>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -215,8 +247,8 @@ export function SkillTreeCanvas({
             onClick={onTogglePath}
             className={
               pathOn
-                ? "inline-flex min-h-11 items-center border border-[var(--ok)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                : "inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                ? "inline-flex min-h-8 items-center border border-[var(--ok)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--ok)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                : "inline-flex min-h-8 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             }
           >
             Highlight 0 → Calculus I Path
@@ -224,21 +256,142 @@ export function SkillTreeCanvas({
           <button
             type="button"
             onClick={() => setCollapsedTiers(new Set())}
-            className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex min-h-8 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Expand All
           </button>
           <button
             type="button"
             onClick={() => setCollapsedTiers(new Set(shownTiers))}
-            className="inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex min-h-8 items-center border border-[var(--hairline)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Collapse All
           </button>
         </div>
       </div>
+
       <div data-testid="skill-tree-scroll" className="relative max-h-[72dvh] min-h-[340px] min-w-0 flex-1 overflow-y-auto overflow-x-hidden lg:max-h-none lg:min-h-0">
-      <div className="relative" style={{ height: chartH }}>
+      {/* Mobile readable accordion list (zero truncated node stubs) */}
+      <div className="space-y-2.5 px-3 py-3 md:hidden">
+        {shownTiers.map((tier) => {
+          const tierNodesAll = nodes.filter(
+            (node) => node.tier === tier && (!fogActive || visibilityById?.[node.id] !== "sealed"),
+          );
+          const filteredTierNodes = tierNodesAll.filter((node) => !dimmed(node));
+          const masteredCount = tierNodesAll.filter((node) => statusMap.get(node.id) === "mastered").length;
+          const dueCount = tierNodesAll.filter((node) => dueSet.has(node.id) || slipSet.has(node.id)).length;
+          const isCollapsed = collapsedTiers.has(tier);
+          const allMastered = tierNodesAll.length > 0 && masteredCount === tierNodesAll.length;
+          const title = SECTOR_NAME[tier] ?? TIER_LABELS[tier].title;
+          return (
+            <section
+              key={`mobile-tier-${tier}`}
+              className="border border-[var(--hairline)] bg-[var(--surface)]"
+            >
+              <div className="flex min-h-12 items-center justify-between gap-2 px-3 py-1.5">
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
+                  onClick={() => toggleTier(tier)}
+                  className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  {allMastered ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
+                  ) : isCollapsed ? (
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" aria-hidden />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
+                  )}
+                  <span className="atelier-serif truncate text-base text-[var(--ink)]">
+                    {ROMAN[tier]} · {title.charAt(0) + title.slice(1).toLowerCase()}
+                  </span>
+                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {dueCount > 0 ? (
+                    <span className="border border-[var(--ochre)]/40 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--ochre)]">
+                      {dueCount} due
+                    </span>
+                  ) : (
+                    <span className="tabular font-mono text-xs text-[var(--ok)]">
+                      {masteredCount}/{tierNodesAll.length}
+                    </span>
+                  )}
+                  {tier <= 9 ? (
+                    <Link
+                      href={`/session/quiz?tier=${tier}`}
+                      aria-label={`Tier ${tier} Stage Checkpoint`}
+                      className="inline-flex min-h-10 shrink-0 items-center px-1 text-[11px] font-medium text-[var(--accent)] hover:underline"
+                    >
+                      Checkpoint
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+              {!isCollapsed ? (
+                <ul className="divide-y divide-[var(--hairline)] border-t border-[var(--hairline)]">
+                  {filteredTierNodes.map((node) => {
+                    const status = statusMap.get(node.id) ?? "locked";
+                    const repair = dueSet.has(node.id) || slipSet.has(node.id);
+                    const isSlip = slipSet.has(node.id);
+                    const isFrontier = status === "available" || status === "learning";
+                    const isMastered = status === "mastered";
+                    return (
+                      <li key={`mobile-node-${node.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => onSelect(node.id)}
+                          className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[var(--bg)]/60"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <NodeGlyph
+                              status={status}
+                              band={visibilityById?.[node.id]}
+                              repair={repair}
+                              selected={node.id === selectedId}
+                              quiet={false}
+                            />
+                            <span className="min-w-0 break-words text-sm font-medium text-[var(--ink)]">
+                              {node.title}
+                            </span>
+                          </span>
+                          <span
+                            className={
+                              isSlip
+                                ? "shrink-0 border border-[var(--warn)]/40 px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--warn)]"
+                                : repair
+                                  ? "shrink-0 border border-[var(--ochre)]/40 px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--ochre)]"
+                                  : isFrontier
+                                    ? "shrink-0 bg-[var(--accent)] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-[var(--accent-fg)]"
+                                    : isMastered
+                                      ? "shrink-0 font-mono text-[10px] uppercase text-[var(--ok)]"
+                                      : "shrink-0 font-mono text-[10px] uppercase text-[var(--muted)]"
+                            }
+                          >
+                            {isSlip
+                              ? "Repair"
+                              : repair
+                                ? "Due"
+                                : isFrontier
+                                  ? "Start →"
+                                  : isMastered
+                                    ? "Mastered"
+                                    : "Locked"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {filteredTierNodes.length === 0 ? (
+                    <li className="px-3 py-2.5 text-xs text-[var(--muted)]">No topics match current filter.</li>
+                  ) : null}
+                </ul>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="relative hidden md:block" style={{ height: chartH }}>
         <svg
           viewBox={`0 0 ${W} ${chartH}`}
           preserveAspectRatio="none"
@@ -384,7 +537,29 @@ export function SkillTreeCanvas({
                 </button>
                 <span className="tabular shrink-0 font-mono text-[10px] tabular-nums text-[var(--muted)]">
                   {masteredCount}/{tierNodesAll.length}
+                  {masteredCount === tierNodesAll.length && tierNodesAll.length > 0 ? " ✓" : ""}
                 </span>
+                {isCollapsed ? (
+                  <span className="hidden items-center gap-1 pl-1 sm:inline-flex" aria-hidden="true">
+                    {tierNodesAll.map((n) => {
+                      const repair = dueSet.has(n.id) || slipSet.has(n.id);
+                      const mastered = statusMap.get(n.id) === "mastered";
+                      return (
+                        <span
+                          key={`dot-${n.id}`}
+                          className="inline-block h-1.5 w-1.5 rounded-full"
+                          style={{
+                            background: repair
+                              ? "var(--ochre)"
+                              : mastered
+                                ? "var(--ok)"
+                                : "var(--hairline)",
+                          }}
+                        />
+                      );
+                    })}
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   aria-pressed={laneFocusTier === tier}
@@ -465,13 +640,13 @@ export function SkillTreeCanvas({
               </button>
               <span
                 className={[
-                  "pointer-events-none absolute z-20 -translate-x-1/2 truncate text-center text-[10px] leading-none sm:text-[11px]",
+                  "pointer-events-none absolute z-20 -translate-x-1/2 line-clamp-2 text-center text-[10px] leading-tight sm:text-[11px]",
                   hotLabel ? "font-medium text-[var(--accent)]" : faded || band === "next-wave" ? "text-[var(--muted)]" : "text-[var(--ink)]",
                 ].join(" ")}
                 style={{
                   left: `${(spot.x / W) * 100}%`,
                   top: `${((spot.y + 16) / chartH) * 100}%`,
-                  width: `${slotPct * 0.92}%`,
+                  width: `${slotPct * 0.94}%`,
                 }}
               >
                 {node.shortTitle}

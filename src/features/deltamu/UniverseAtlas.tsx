@@ -85,7 +85,7 @@ const ANCHOR: Record<number, { x: number; y: number }> = {
 
 const LABELS: { tier: number; x: number; y: number; text: string; tone: string }[] = [
   { tier: 1, x: 450, y: 680, text: "I · FOUNDATIONS", tone: "var(--ok)" },
-  { tier: 2, x: 430, y: 600, text: "II · FRACTIONS", tone: "var(--ok)" },
+  { tier: 2, x: 405, y: 600, text: "II · FRACTIONS", tone: "var(--ok)" },
   { tier: 3, x: 560, y: 490, text: "III · RATIOS", tone: "var(--muted)" },
   { tier: 4, x: 500, y: 340, text: "IV · PRE-ALGEBRA", tone: "var(--muted)" },
   { tier: 5, x: 710, y: 250, text: "V · LINEAR SPACE", tone: "var(--accent)" },
@@ -552,7 +552,7 @@ export function UniverseAtlas({
                   aria-label={marker.label}
                   data-sealed-tier={label.tier}
                   onClick={() => onIsolate?.(label.tier)}
-                  className="absolute z-20 inline-flex max-w-[34%] -translate-x-1/2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-1.5 py-1 text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  className="absolute z-20 inline-flex max-w-[46%] -translate-x-1/2 border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-1 text-center opacity-100 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                   style={{
                     left: `${((sealPos.x - live.x) / live.w) * 100}%`,
                     top: `${((sealPos.y - live.y) / live.h) * 100}%`,
