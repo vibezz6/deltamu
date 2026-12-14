@@ -78,24 +78,24 @@ export default async function SettingsPage() {
 
       <nav
         aria-label="Settings sections"
-        className="mt-6 flex flex-wrap gap-1.5 border-b border-[var(--hairline)] pb-2 text-sm text-[var(--muted)]"
+        className="mt-6 flex flex-wrap gap-x-4 gap-y-1 border-b border-[var(--hairline)] text-sm text-[var(--muted)]"
       >
-        <a href="#appearance" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#appearance" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-[var(--accent)] px-1 text-[var(--ink)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Appearance
         </a>
-        <a href="#account" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#account" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-transparent px-1 outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Account
         </a>
-        <a href="#data" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#data" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-transparent px-1 outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Data
         </a>
-        <a href="#flagged" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#flagged" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-transparent px-1 outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Flagged
         </a>
-        <a href="#archive" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#archive" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-transparent px-1 outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           Archive
         </a>
-        <a href="#about" className="inline-flex min-h-10 min-w-10 items-center justify-center px-2 outline-none transition-colors hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
+        <a href="#about" className="inline-flex min-h-10 min-w-10 items-center justify-center border-b-2 border-transparent px-1 outline-none transition-colors hover:border-[var(--hairline)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]">
           About
         </a>
       </nav>
@@ -198,7 +198,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="os-frame space-y-4 p-4 sm:p-5">
+    <section className="space-y-4 border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6">
       <div>
         <h2 className="prep-title">{title}</h2>
         {description ? (

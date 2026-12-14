@@ -588,7 +588,7 @@ export function MentorClient() {
       <div
         role="tablist"
         aria-label="Mentor mode"
-        className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-[var(--hairline)] pb-2"
+        className="flex shrink-0 flex-nowrap items-center gap-x-4 overflow-x-auto whitespace-nowrap border-b border-[var(--hairline)] pb-1 lg:gap-x-6 lg:pb-2"
       >
         {MODES.map((mode) => {
           const selected = mentorMode === mode.id;
@@ -600,8 +600,8 @@ export function MentorClient() {
               aria-selected={selected}
               className={
                 selected
-                  ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] text-left text-sm text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                  : "inline-flex min-h-11 items-center border-b-2 border-transparent text-left text-sm text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                  ? "inline-flex min-h-11 shrink-0 items-center border-b-2 border-[var(--accent)] text-left text-xs font-medium text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)] sm:text-sm"
+                  : "inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent text-left text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)] sm:text-sm"
               }
               onClick={() => setMentorMode(mode.id)}
             >
@@ -609,10 +609,10 @@ export function MentorClient() {
             </button>
           );
         })}
-        <span className="inline-flex flex-wrap items-center gap-x-5 lg:ml-auto">
+        <span className="ml-auto inline-flex shrink-0 items-center gap-x-4 pl-2 lg:gap-x-5">
           <button
             type="button"
-            className="inline-flex min-h-11 items-center text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+            className="inline-flex min-h-11 shrink-0 items-center text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             onClick={() => {
               setMessages([]);
               setError("");
@@ -628,8 +628,8 @@ export function MentorClient() {
             aria-label="Formula Sheet"
             className={
               railOpen
-                ? "inline-flex min-h-11 items-center border-b-2 border-[var(--accent)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
-                : "inline-flex min-h-11 items-center border-b-2 border-transparent font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
+                ? "inline-flex min-h-11 shrink-0 items-center border-b-2 border-[var(--accent)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:shadow-[var(--focus-ring)]"
+                : "inline-flex min-h-11 shrink-0 items-center border-b-2 border-transparent font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]"
             }
             onClick={() => setRailOpen((open) => !open)}
           >
@@ -644,7 +644,7 @@ export function MentorClient() {
         aria-label="Research thread"
       >
         <div ref={threadRef} id="mentor-thread" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <p className="os-kicker text-[var(--muted)]">
             Seminar · {focusNode?.shortTitle ?? "Frontier"}
