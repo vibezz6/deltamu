@@ -150,9 +150,14 @@ export function TodayFeedClient() {
           )}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="min-w-0">
-              <p className="tabular font-mono text-[11px] text-[var(--muted)]">
-                {featured?.badge ? `${featured.badge} · ` : ""}
-                {heroMeta}
+              <p className="tabular flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-[var(--muted)]">
+                {featured?.badge ? (
+                  <>
+                    <span>{featured.badge}</span>
+                    <span aria-hidden="true">·</span>
+                  </>
+                ) : null}
+                <span>{heroMeta}</span>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
@@ -169,10 +174,12 @@ export function TodayFeedClient() {
                   href={primaryHref}
                   className="inline-flex min-h-11 items-center justify-center bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] transition-opacity hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 >
-                  <span className="sr-only">{featured?.title ?? "Queue is clear"}</span>
+                  <span className="sr-only">
+                    {featured ? `${featured.title} · ${featured.badge} ` : "Queue is clear "}
+                  </span>
                   {repairFirst ? (
                     <span className="sr-only">
-                      Slip Repair Repair open slips {formatQueueMinutes(5)}
+                      Slip Repair Repair open slips {formatQueueMinutes(5)}{" "}
                     </span>
                   ) : null}
                   <span>{ctaLabel}</span>
@@ -220,11 +227,9 @@ export function TodayFeedClient() {
                         </span>
                       </span>
                     </span>
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 font-mono text-xs text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
-                    >
-                      →
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-[var(--muted)] transition-colors group-hover:text-[var(--ink)]">
+                      <span>Open</span>
+                      <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">→</span>
                     </span>
                   </Link>
                 </li>
@@ -272,8 +277,8 @@ export function TodayFeedClient() {
                       }}
                       className={
                         checked
-                          ? "tabular min-h-9 min-w-0 border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--surface))] text-center font-mono text-[11px] font-semibold text-[var(--accent)]"
-                          : "tabular min-h-9 min-w-0 border border-[var(--hairline)] bg-[var(--surface)] text-center font-mono text-[11px] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+                          ? "tabular min-h-11 min-w-0 border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,var(--surface))] text-center font-mono text-[11px] font-semibold text-[var(--accent)]"
+                          : "tabular min-h-11 min-w-0 border border-[var(--hairline)] bg-[var(--surface)] text-center font-mono text-[11px] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
                       }
                     >
                       {goal}
