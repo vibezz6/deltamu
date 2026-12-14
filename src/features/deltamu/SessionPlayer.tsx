@@ -1008,29 +1008,31 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           />
         }
       >
-        <section className="os-frame os-frame-focal min-w-0 max-w-full p-4 sm:p-6">
+        <section className="min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-7">
           <p className="prep-meta">Step 1 · Learn the Concept</p>
-          <h1 className="prep-display mt-2">{node.title}</h1>
+          <h1 className="atelier-serif mt-1.5 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
+            {node.title}
+          </h1>
 
-          <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+          <div className="mt-4 min-w-0 space-y-3 border-t border-[var(--hairline)] pt-4">
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
               Core Idea
             </p>
-            <p className="mt-1.5 text-base leading-relaxed text-[var(--ink)]">
+            <p className="text-[15px] leading-relaxed text-[var(--ink)]">
               <MathText text={node.idea} />
             </p>
             {node.calculusBridge ? (
-              <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3">
-                <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
+              <div className="min-w-0 max-w-full overflow-x-auto pt-1">
+                <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-[var(--ochre)]">
                   Why Calculus needs this
                 </p>
-                <p className="mt-1.5 min-w-0 max-w-full text-sm leading-relaxed text-[var(--ink)]">
+                <p className="mt-1 min-w-0 max-w-full text-sm leading-relaxed text-[var(--muted)]">
                   <MathText text={node.calculusBridge} />
                 </p>
               </div>
             ) : null}
             {node.formula ? (
-              <div className="mt-3 min-w-0 max-w-full overflow-x-auto border-t border-[var(--hairline)] pt-3 text-base text-[var(--ink)]">
+              <div className="min-w-0 max-w-full overflow-x-auto border-y border-[var(--hairline)] py-3 text-center text-base text-[var(--ink)]">
                 <MathText text={`$$${node.formula}$$`} />
               </div>
             ) : null}
@@ -1041,8 +1043,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             ) : null}
           </div>
 
-          <div className="mt-6 space-y-4">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.15em] text-[var(--muted)]">
+          <div className="mt-6 space-y-3.5">
+            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[var(--muted)]">
               Worked Examples
             </h2>
             {node.workedExamples.map((ex, i) => (
@@ -1056,25 +1058,29 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
 
           <QuickCheck key={node.id} nodeId={node.id} />
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            {node.lessonSlug ? (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+            <div className="flex flex-wrap items-center gap-4">
               <Link
-                href={`/learn/${node.lessonSlug}`}
-                className="inline-flex min-h-11 items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                href={`/mentor?topic=${encodeURIComponent(node.id)}`}
+                className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--ink)]"
               >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden />
-                <span>Prefer the paper-first desk sitting?</span>
+                Ask AI Mentor
               </Link>
-            ) : (
-              <span className="tabular text-xs text-[var(--muted)]">
-                Reach 100% mastery with fast, accurate answers.
-              </span>
-            )}
+              {node.lessonSlug ? (
+                <Link
+                  href={`/learn/${node.lessonSlug}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden />
+                  <span>Prefer the paper-first desk sitting?</span>
+                </Link>
+              ) : null}
+            </div>
 
             <button
               type="button"
               onClick={() => setPhase("drill")}
-              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
             >
               <span>Start Mastery Practice</span>
               <ArrowRight className="h-4 w-4" aria-hidden />
@@ -1134,11 +1140,13 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           />
         }
       >
-        <section className="os-frame os-frame-focal min-w-0 max-w-full p-4 sm:p-6">
+        <section className="min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-7">
           {interludeStage === 2 ? (
             <>
               <p className="prep-meta">Knowledge Point 2</p>
-              <h1 className="prep-display mt-2">Worked Example 2</h1>
+              <h1 className="atelier-serif mt-1.5 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
+                Worked Example 2
+              </h1>
               <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
               <div className="mt-5 min-w-0">
                 <WorkedExampleCard example={example} kicker={example.title} />
@@ -1150,7 +1158,9 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           ) : (
             <>
               <p className="prep-meta">Knowledge Point 3</p>
-              <h1 className="prep-display mt-2">Key Takeaway</h1>
+              <h1 className="atelier-serif mt-1.5 text-3xl font-normal tracking-tight text-[var(--ink)] sm:text-[2.125rem]">
+                Key Takeaway
+              </h1>
               <p className="mt-1 text-sm text-[var(--muted)]">{node.title}</p>
               <div className="mt-5 min-w-0 border border-[var(--hairline)] bg-[var(--sunken)] p-4">
                 <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
