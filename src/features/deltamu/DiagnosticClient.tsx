@@ -327,17 +327,17 @@ export function DiagnosticClient() {
         />
       }
       header={
-        <>
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)]">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="min-w-0">
               <p className="prep-meta">Adaptive Placement Diagnostic</p>
-              <h1 className="atelier-serif mt-1 text-3xl leading-tight tracking-tight text-[var(--ink)]">
+              <h1 className="atelier-serif mt-0.5 text-2xl font-normal leading-tight tracking-tight text-[var(--ink)] sm:text-3xl">
                 Find your starting level
               </h1>
             </div>
-            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2.5">
               <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-              <span className="tabular inline-flex items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--muted)]">
+              <span className="tabular inline-flex min-h-10 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 font-mono text-xs text-[var(--muted)]">
                 <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
                 <span>
                   Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
@@ -346,28 +346,28 @@ export function DiagnosticClient() {
             </div>
           </div>
 
-          <div className="h-1.5 w-full overflow-hidden bg-[var(--hairline)]">
+          <div className="h-1 w-full overflow-hidden bg-[var(--hairline)]">
             <div
               className="h-full bg-[var(--accent)] transition-all"
               style={{ width: `${Math.max(6, pct)}%` }}
             />
           </div>
-        </>
+        </div>
       }
     >
       {problem && currentNode ? (
-        <section className="os-frame min-w-0 p-4 sm:p-8">
+        <section className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
               Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}
             </span>
-            <div className="flex border border-[var(--hairline)] bg-[var(--bg)] p-0.5 text-xs">
+            <div className="flex border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setAnswerMode("type")}
                 className={
                   answerMode === "type"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 font-medium text-[var(--ink)]"
+                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
                     : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
@@ -378,7 +378,7 @@ export function DiagnosticClient() {
                 onClick={() => setAnswerMode("choice")}
                 className={
                   answerMode === "choice"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-3 font-medium text-[var(--ink)]"
+                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
                     : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                 }
               >
@@ -387,7 +387,7 @@ export function DiagnosticClient() {
             </div>
           </div>
 
-          <div className="mt-5 text-lg font-medium leading-relaxed text-[var(--ink)]">
+          <div className="mt-5 text-lg font-normal leading-relaxed text-[var(--ink)] sm:text-xl">
             <MathText text={problem.prompt} />
           </div>
 
@@ -399,7 +399,7 @@ export function DiagnosticClient() {
               }}
               className="mt-6 min-w-0 space-y-3"
             >
-              <div className="border border-[var(--hairline)] bg-[var(--bg)] focus-within:border-[var(--accent)]">
+              <div className="border border-[var(--hairline)] bg-[var(--surface-2)] focus-within:border-[var(--accent)]">
                 <input
                   ref={inputRef}
                   type="text"
@@ -428,7 +428,7 @@ export function DiagnosticClient() {
                 onPinnedChange={setFunctionsPinned}
               />
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
                 <button
                   type="button"
                   onClick={() => handleStep({ skipped: true })}

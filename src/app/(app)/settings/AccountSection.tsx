@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
@@ -36,14 +37,18 @@ export function AccountSection({
 
   if (!configured || !signedIn) {
     return (
-      <p className="text-sm leading-relaxed text-[var(--muted)]">
-        Connect a Supabase project and sign in to set your display name and
-        manage your account. The steps live in{" "}
-        <code className="font-mono text-[0.85em] text-[var(--ink)]">
-          SETUP.md
-        </code>
-        .
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-lg text-sm leading-relaxed text-[var(--muted)]">
+          Studying on this device works without an account. Sign in to sync progress across
+          devices, set your display name, and compare weekly standings.
+        </p>
+        <Link
+          href="/login"
+          className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+        >
+          Sign in
+        </Link>
+      </div>
     );
   }
 

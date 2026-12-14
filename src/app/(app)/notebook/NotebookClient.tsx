@@ -268,47 +268,53 @@ export function NotebookClient() {
             />
           </div>
 
-          <div className="max-h-[210px] min-h-0 flex-1 overflow-y-auto border-b border-[var(--hairline)] lg:max-h-none lg:border-b-0">
-            {theorems.length === 0 ? (
-              <p className="py-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
-            ) : (
-              ALL_TIERS.filter((item) => theorems.some((node) => node.tier === item)).map((item) => (
-                <div key={item}>
-                  <p className="px-1 pb-1 pt-3 font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">
-                    TIER {ROMAN[item]}
-                  </p>
-                  <ul>
-                    {theorems
-                      .filter((node) => node.tier === item)
-                      .map((node) => {
-                        const visibility = visibilityById.get(node.id) ?? "sealed";
-                        const current = selected?.id === node.id;
-                        return (
-                          <li key={node.id}>
-                            <button
-                              type="button"
-                              aria-label={node.title}
-                              aria-current={current ? "true" : undefined}
-                              onClick={() => selectNode(node.id)}
-                              className={`flex min-h-10 w-full min-w-0 items-center gap-2 px-2 py-1.5 text-left ${
-                                current
-                                  ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
-                                  : ""
-                              }`}
-                            >
-                              <VisibilityMark visibility={visibility} />
-                              <span className="min-w-0 truncate text-sm text-[var(--ink)]">
-                                <span className="font-mono text-[10px] text-[var(--muted)]">{sectionCode(node)} </span>
-                                {node.shortTitle}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                  </ul>
-                </div>
-              ))
-            )}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="max-h-[210px] min-h-0 flex-1 overflow-y-auto border-b border-[var(--hairline)] pb-6 lg:max-h-none lg:border-b-0">
+              {theorems.length === 0 ? (
+                <p className="py-4 text-sm text-[var(--muted)]">No theorems match that filter.</p>
+              ) : (
+                ALL_TIERS.filter((item) => theorems.some((node) => node.tier === item)).map((item) => (
+                  <div key={item}>
+                    <p className="px-1 pb-1 pt-3 font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">
+                      TIER {ROMAN[item]}
+                    </p>
+                    <ul>
+                      {theorems
+                        .filter((node) => node.tier === item)
+                        .map((node) => {
+                          const visibility = visibilityById.get(node.id) ?? "sealed";
+                          const current = selected?.id === node.id;
+                          return (
+                            <li key={node.id}>
+                              <button
+                                type="button"
+                                aria-label={node.title}
+                                aria-current={current ? "true" : undefined}
+                                onClick={() => selectNode(node.id)}
+                                className={`flex min-h-10 w-full min-w-0 items-center gap-2 px-2 py-1.5 text-left ${
+                                  current
+                                    ? "bg-[color-mix(in_srgb,var(--accent)_12%,transparent)]"
+                                    : ""
+                                }`}
+                              >
+                                <VisibilityMark visibility={visibility} />
+                                <span className="min-w-0 truncate text-sm text-[var(--ink)]">
+                                  <span className="font-mono text-[10px] text-[var(--muted)]">{sectionCode(node)} </span>
+                                  {node.shortTitle}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                    </ul>
+                  </div>
+                ))
+              )}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-6 bg-gradient-to-t from-[var(--bg)] to-transparent lg:block"
+            />
           </div>
 
           <div className="mt-2 flex shrink-0 items-baseline justify-between gap-3 border-t border-[var(--hairline)] pt-2 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">

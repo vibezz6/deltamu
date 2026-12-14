@@ -75,60 +75,125 @@ export default function LandingPage() {
           </nav>
         </header>
 
-        <div className="mt-10 grid min-w-0 items-start gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="mt-10 grid min-w-0 items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <section className="min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--cyan)]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--muted)]">
               0 → Calculus I · {NODE_COUNT} connected nodes
             </p>
-            <h1 className="prep-display mt-4 max-w-xl text-4xl leading-[1.05] text-[var(--ink)] sm:text-5xl">
+            <h1 className="atelier-serif mt-4 max-w-xl text-4xl font-normal leading-[1.08] tracking-tight text-[var(--ink)] sm:text-[3.125rem]">
               Chart mathematics from foundations to Calculus I.
             </h1>
-            <p className="mt-4 max-w-lg text-[16px] leading-relaxed text-[var(--muted)]">
+            <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[var(--muted)]">
               An obsidian mathematical operating system: a 63-node universe, diagnostic placement,
               and a study studio that keeps each idea retrievable.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/diagnostic"
-                className="inline-flex min-h-12 items-center justify-center bg-[var(--accent)] px-6 text-base font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                className="inline-flex min-h-12 items-center justify-center gap-2 bg-[var(--accent)] px-6 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)]"
               >
-                Start Free Diagnostic
+                <span>Start Free Diagnostic</span>
+                <span aria-hidden>→</span>
               </Link>
               <Link
                 href="/today"
-                className="inline-flex min-h-12 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+                className="inline-flex min-h-12 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
               >
                 Enter Command Center
               </Link>
+            </div>
+            <div className="mt-3">
               <Link
                 href="/map?view=universe"
-                className="inline-flex min-h-12 items-center justify-center border border-[var(--hairline)] px-5 text-[15px] font-medium text-[var(--cyan)] hover:border-[var(--cyan)]"
+                className="inline-flex min-h-10 items-center gap-1.5 font-mono text-xs uppercase tracking-[0.14em] text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
               >
-                Explore Universe
+                <span>Explore Universe</span>
+                <span aria-hidden>→</span>
               </Link>
             </div>
           </section>
 
-          <aside aria-label="Live studio preview" className="os-frame os-grid min-w-0 p-5 sm:p-6">
-            <p className="tabular font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--cyan)]">
-              Node {POWER_INDEX} / {NODE_COUNT} · Power Rule &amp; Linearity
-            </p>
-            <p className="mt-2 text-sm text-[var(--muted)]">{POWER?.title}</p>
-            <div className="mt-4 max-w-full overflow-x-auto border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-3">
+          <aside
+            aria-label="Live studio preview"
+            className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-6"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="tabular font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
+                Node {POWER_INDEX} / {NODE_COUNT} · Power Rule &amp; Linearity
+              </p>
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--ok)]">
+                Held
+              </span>
+            </div>
+
+            <div className="mt-3 overflow-hidden border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
+              <svg
+                viewBox="0 0 320 156"
+                className="h-auto w-full"
+                role="img"
+                aria-label="Parabola y equals x squared with tangent line at (1, 1) showing rise 2 over run 1"
+                fill="none"
+              >
+                <line x1="28" y1="132" x2="296" y2="132" stroke="var(--hairline)" strokeWidth="1" />
+                <line x1="76" y1="16" x2="76" y2="142" stroke="var(--hairline)" strokeWidth="1" />
+                <text x="292" y="146" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace" textAnchor="end">
+                  x
+                </text>
+                <text x="66" y="24" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace" textAnchor="end">
+                  y
+                </text>
+                <path
+                  d="M 42 124 Q 76 136 140 104 T 242 20"
+                  stroke="var(--ink)"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="96"
+                  y1="142"
+                  x2="246"
+                  y2="28"
+                  stroke="var(--accent)"
+                  strokeWidth="1.75"
+                />
+                <path
+                  d="M 152 99 H 206 V 58"
+                  stroke="var(--muted)"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
+                <circle cx="152" cy="99" r="4" fill="var(--accent)" stroke="var(--surface)" strokeWidth="1.5" />
+                <text x="142" y="88" fill="var(--accent)" fontSize="10" fontFamily="ui-monospace, monospace" textAnchor="end">
+                  (1, 1)
+                </text>
+                <text x="179" y="113" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace" textAnchor="middle">
+                  Δx = 1
+                </text>
+                <text x="214" y="82" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace" textAnchor="start">
+                  Δy = 2
+                </text>
+              </svg>
+            </div>
+
+            <div className="mt-4 max-w-full overflow-x-auto border-y border-[var(--hairline)] py-3 text-center text-[var(--ink)]">
               <MathText text={"$\\dfrac{d}{dx}x^{n}=nx^{n-1}$"} />
-              <span className="mt-2 block">
+              <span className="mt-1.5 block text-sm text-[var(--muted)]">
                 <MathText text={"$\\dfrac{d}{dx}(af+bg)=af'+bg'$"} />
               </span>
             </div>
-            <ol className="mt-4 space-y-2 font-mono text-[11px] text-[var(--muted)]">
-              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
-                01 · Bring the exponent down
+            <p className="sr-only">{POWER?.title}</p>
+            <ol className="mt-3.5 space-y-2 text-xs text-[var(--muted)]">
+              <li className="flex items-baseline gap-3">
+                <span className="font-mono text-[10px] text-[var(--accent)]">01</span>
+                <span className="text-[var(--ink)]">Bring the exponent down</span>
               </li>
-              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
-                02 · Reduce the power by one
+              <li className="flex items-baseline gap-3">
+                <span className="font-mono text-[10px] text-[var(--accent)]">02</span>
+                <span className="text-[var(--ink)]">Reduce the power by one</span>
               </li>
-              <li className="border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2">
-                03 · Linearity splits sums and constant factors
+              <li className="flex items-baseline gap-3">
+                <span className="font-mono text-[10px] text-[var(--accent)]">03</span>
+                <span className="text-[var(--ink)]">Linearity splits sums and constant factors</span>
               </li>
             </ol>
           </aside>
