@@ -250,15 +250,21 @@ function AppShellInner({
                 href={link.href}
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center border-t-2 px-0.5 text-center font-mono text-[10px] uppercase leading-tight tracking-[0.08em]",
+                  "flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap border-t-2 px-1 text-center font-mono text-[10px] uppercase leading-none tracking-[0.06em]",
                   isCurrent
                     ? "border-[var(--accent)] text-[var(--accent)]"
                     : "border-transparent text-[var(--muted)]",
                 )}
               >
-                <span className="max-w-full truncate">{link.shortLabel}</span>
+                <span className="truncate">{link.shortLabel}</span>
                 {showDue ? (
-                  <span className="tabular text-[var(--ochre)]">{profile.dueReviewCount}</span>
+                  <>
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ochre)]"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{profile.dueReviewCount} due</span>
+                  </>
                 ) : null}
               </Link>
             );
