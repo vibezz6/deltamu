@@ -718,7 +718,7 @@ async function answerPreviewLayout(preview: Locator) {
     const style = getComputedStyle(el);
     return {
       overflowY: style.overflowY,
-      verticalScrollbar: el.offsetWidth - el.clientWidth,
+      verticalScrollbar: (el instanceof HTMLElement ? el.offsetWidth : el.clientWidth) - el.clientWidth,
       unclipped,
     };
   });

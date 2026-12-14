@@ -102,9 +102,11 @@ describe("Prep Sitting 01", () => {
       expect(lesson.tryIt.length, `${slug} tries`).toBeGreaterThanOrEqual(2);
       expect(lesson.tryIt.length, `${slug} tries`).toBeLessThanOrEqual(4);
       for (const attempt of lesson.tryIt) {
+        expect(typeof attempt, `${slug} structured try`).toBe("object");
+        if (typeof attempt === "string") continue;
         expect(attempt.prompt.trim().length, `${slug} try prompt`).toBeGreaterThan(10);
-        expect(attempt.solution.trim().length, `${slug} try solution`).toBeGreaterThan(0);
-        expect(attempt.explanation.trim().length, `${slug} try explanation`).toBeGreaterThan(10);
+        expect((attempt.solution ?? "").trim().length, `${slug} try solution`).toBeGreaterThan(0);
+        expect((attempt.explanation ?? "").trim().length, `${slug} try explanation`).toBeGreaterThan(10);
         for (const word of filler) {
           expect(attempt.prompt.toLowerCase(), `${slug} filler`).not.toContain(word);
         }
