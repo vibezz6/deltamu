@@ -11,7 +11,6 @@ function makeProblem(over: Partial<Problem> & { sort_order: number }): Problem {
     choices: ["A", "B", "C", "D"],
     answer: { correct_index: 1 },
     explanation: "Because.",
-    sort_order: over.sort_order,
     created_at: "2026-01-01T00:00:00Z",
     ...over,
   } as Problem;

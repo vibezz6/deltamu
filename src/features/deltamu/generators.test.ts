@@ -780,10 +780,10 @@ function expectSafeVector(problem: GeneratedProblem) {
 }
 
 function withoutRamp<T extends { id: string; difficulty?: DifficultyLevel }>(problem: T) {
-  const copy = { ...problem };
-  delete copy.id;
-  delete copy.difficulty;
-  return copy;
+  const { id: _id, difficulty: _difficulty, ...rest } = problem;
+  void _id;
+  void _difficulty;
+  return rest;
 }
 
 describe("mastery difficulty ramps", () => {

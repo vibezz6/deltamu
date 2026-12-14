@@ -79,7 +79,7 @@ describe("theme", () => {
     applyThemeClass("system");
     expect(document.documentElement.classList.contains("light")).toBe(true);
     media.matches = true;
-    const notify = listener;
+    const notify = listener as ((event: MediaQueryListEvent) => void) | null;
     if (notify) notify({ matches: true } as MediaQueryListEvent);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.classList.contains("light")).toBe(false);
