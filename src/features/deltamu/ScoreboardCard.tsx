@@ -141,11 +141,11 @@ export function ScoreboardCard({
         <div
           className={
             embedded
-              ? "min-w-0"
+              ? "flex min-w-0 flex-wrap items-center justify-between gap-3"
               : "flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
           }
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {embedded ? null : <StandingsMark />}
             <div className="min-w-0">
               <h2
@@ -158,7 +158,7 @@ export function ScoreboardCard({
               >
                 Weekly Standings
               </h2>
-              <p className="mt-2 text-xs text-[var(--muted)]">
+              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
                 Sign in to compare weekly XP and streaks with your study partner.
               </p>
             </div>
@@ -166,7 +166,7 @@ export function ScoreboardCard({
 
           <Link
             href="/login"
-            className="mt-3 inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+            className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
           >
             Sign in
           </Link>

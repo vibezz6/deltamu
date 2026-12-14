@@ -37,39 +37,43 @@ export function ConceptLabShell({
     <div
       role="region"
       aria-label={`Interactive lab: ${title}`}
-      className="os-frame mt-4 min-w-0 max-w-full p-3 sm:p-4"
+      className="mt-4 min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 sm:p-4"
     >
       <div className="min-w-0 space-y-1">
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <p className="min-w-0 font-mono text-[11px] uppercase leading-snug tracking-[0.12em] text-[var(--muted)]">
-            <span>Interactive Lab · </span>
-            <span className="atelier-serif text-sm normal-case tracking-tight text-[var(--ink)]">
-              {title}
-            </span>
-          </p>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="min-w-0 font-mono text-[10px] uppercase leading-snug tracking-[0.14em] text-[var(--muted)]">
+              <span>Interactive Lab · </span>
+              <span className="atelier-serif text-sm font-normal normal-case tracking-tight text-[var(--ink)]">
+                {title}
+              </span>
+            </p>
+            <p className={`tabular mt-0.5 text-xs font-medium ${TONE_CLASS[statusTone]}`}>
+              {statusText}
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--sunken)] px-3 text-xs font-medium text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden />
             <span>Reset</span>
           </button>
         </div>
-        <p className={`tabular text-xs font-medium ${TONE_CLASS[statusTone]}`}>{statusText}</p>
       </div>
 
-      <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:items-start">
-        <div className="min-w-0 max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--sunken)] p-2">
+      <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
+        <div className="min-w-0 max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--surface)] p-2">
           {visual}
         </div>
 
         <div className="min-w-0 max-w-full space-y-3">
-          <div className="@container min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--sunken)] px-3 py-2.5">
+          <div className="@container min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
             {readout}
           </div>
-          <div className="min-w-0 max-w-full space-y-1.5">{controls}</div>
+          <div className="min-w-0 max-w-full space-y-1">{controls}</div>
         </div>
       </div>
     </div>
@@ -97,30 +101,46 @@ export function LabSlider({
   value,
   onChange,
 }: LabSliderProps) {
+  const span = max - min;
+  const pct = span > 0 ? Math.max(0, Math.min(100, ((value - min) / span) * 100)) : 0;
+
   return (
     <div className="min-w-0 max-w-full">
       <div className="flex items-baseline justify-between gap-2 text-xs">
-        <label htmlFor={id} className="font-medium text-[var(--ink)]">
+        <label htmlFor={id} className="font-mono text-[11px] font-medium text-[var(--ink)]">
           {label}
         </label>
-        <span className="tabular font-mono font-semibold text-[var(--cyan)]">
+        <span className="tabular font-mono text-xs font-semibold text-[var(--accent)]">
           {valueText}
         </span>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-valuetext={valueText}
-        onChange={(event) => {
-          const parsed = Number(event.target.value);
-          if (Number.isFinite(parsed)) onChange(parsed);
-        }}
-        className="block h-11 w-full min-w-0 cursor-pointer accent-[var(--accent)]"
-      />
+      <div className="relative flex h-11 w-full min-w-0 items-center">
+        <div className="pointer-events-none relative h-0.5 w-full bg-[var(--hairline)]">
+          <div
+            className="absolute inset-y-0 left-0 bg-[var(--accent)]"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-valuetext={valueText}
+          onChange={(event) => {
+            const parsed = Number(event.target.value);
+            if (Number.isFinite(parsed)) onChange(parsed);
+          }}
+          className="peer absolute inset-0 h-11 w-full cursor-pointer opacity-0"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] ring-1 ring-[var(--accent)] transition-transform peer-focus-visible:scale-110 peer-focus-visible:shadow-[var(--focus-ring)]"
+          style={{ left: `${pct}%` }}
+        />
+      </div>
     </div>
   );
 }
