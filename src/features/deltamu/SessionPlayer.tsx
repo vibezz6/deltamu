@@ -551,8 +551,12 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     [isSlips, ready],
   );
 
+  const activeSlipTarget =
+    isSlips && slipTargets.length > 0
+      ? slipTargets[questionIndex % slipTargets.length]
+      : undefined;
   const activeNodeId: string | undefined = isSlips
-    ? slipTargets[questionIndex]?.nodeId
+    ? activeSlipTarget?.nodeId
     : isInterleaved
       ? reviewNodes[questionIndex]
       : isQuiz
@@ -585,6 +589,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         (mode === "review" && questionIndex % 3 === 0));
     const patternId =
       pinnedPatternId ??
+      (isSlips ? activeSlipTarget?.problemPatternId : undefined) ??
       (opensForcedPattern ? FORCED_OPENER_PATTERN[activeNodeId] : undefined);
     return generateProblem(
       activeNodeId,
@@ -594,6 +599,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
     );
   }, [
     activeNodeId,
+    activeSlipTarget?.problemPatternId,
     isInterleaved,
     isQuiz,
     isSlips,
@@ -651,7 +657,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
   const goalReached =
     (isQuiz && sessionTotal >= 5) ||
     (isInterleaved && reviewNodes.length > 0 && sessionTotal >= reviewNodes.length) ||
-    (isSlips && slipTargets.length > 0 && sessionTotal >= slipTargets.length) ||
+    (isSlips && slipTargets.length > 0 && sessionCorrect >= slipTargets.length) ||
     (isReview && !isInterleaved && sessionCorrect >= 3) ||
     (!isQuiz &&
       !isReview &&
@@ -682,11 +688,13 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
       const wasMastered = state.mastery[activeNodeId]?.status === "mastered";
       priorScoreRef.current = priorScore;
       const assisted = isQuiz ? false : guideCursor > 0;
+      const isSingleNodeReview = isReview && !isInterleaved;
       const outcome = recordAttempt(state, activeNodeId, {
         correct,
         responseMs,
-        kind: isQuiz ? "quiz" : isReview ? "review" : "lesson",
+        kind: isQuiz ? "quiz" : isReview || isSlips ? "review" : "lesson",
         assisted,
+        reviewWeight: isSingleNodeReview ? 1 / 3 : 1,
       });
 
       let persisted = outcome.state;
@@ -697,9 +705,11 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             patternId: slip.patternId,
             nodeId: activeNodeId,
             diagnosis: slip.diagnosis,
+            problemPatternId: problem.patternId,
           });
         }
-      } else if (isSlips && correct && !assisted) {
+      } else if (correct && !assisted) {
+        // Any clean unassisted solve on a node with an open slip counts toward clearing it.
         persisted = decrementMistakeSlip(persisted, activeNodeId);
       }
 
@@ -749,7 +759,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         ...(isQuiz && !correct && wasMastered ? { scheduledForReview: true } : {}),
       });
     },
-    [activeNodeId, commitState, feedback, guideCursor, isQuiz, isReview, isSlips, problem, state],
+    [activeNodeId, commitState, feedback, guideCursor, isInterleaved, isQuiz, isReview, isSlips, problem, state],
   );
 
   useEffect(() => {
@@ -1044,7 +1054,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
         <div className="mx-auto w-full min-w-0 max-w-xl rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)]">
           <h1 className="text-lg font-semibold text-[var(--ink)]">Topic not found</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            That concept ID doesn&rsquo;t exist in the DeltaMu graph.
+            That concept ID doesn&rsquo;t exist in the curriculum graph.
           </p>
           <Link
             href="/map"
@@ -1619,7 +1629,8 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
           reference={isQuiz ? undefined : activeNode}
-          graphPreset={problem.graphPreset}
+          graphPreset={isQuiz ? undefined : problem.graphPreset}
+          examMode={isQuiz}
         />
       }
       onClose={() => setScratchpadOpen(false)}
@@ -1697,7 +1708,7 @@ export function SessionPlayer({ mode, nodeId, tier }: SessionPlayerProps) {
             </span>
           </div>
 
-          {!feedback ? (
+          {!feedback && !isQuiz ? (
             <div className="flex shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
               <button
                 type="button"

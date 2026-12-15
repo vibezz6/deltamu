@@ -33,20 +33,8 @@ export default function LandingPage() {
   return (
     <main className="atelier-canvas min-h-dvh min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-8">
       <div className="mx-auto w-full min-w-0 max-w-5xl">
-        {/* Minimal single-row top bar */}
-        <header className="flex min-w-0 items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
-          <Link
-            href="/"
-            className="inline-flex min-h-10 min-w-0 items-center gap-2 text-[var(--ink)]"
-          >
-            <span className="atelier-serif text-xl font-semibold tracking-tight text-[var(--accent-text)]">
-              Δμ
-            </span>
-            <span className="truncate text-sm font-medium tracking-tight text-[var(--ink)]">
-              DeltaMu
-            </span>
-          </Link>
-
+        {/* Minimal single-row top bar (no brand logo) */}
+        <header className="flex min-w-0 items-center justify-end gap-3 border-b border-[var(--hairline)] pb-4">
           <nav aria-label="Landing" className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link
               href="/today"

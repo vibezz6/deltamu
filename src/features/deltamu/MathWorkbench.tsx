@@ -493,6 +493,7 @@ export function MathWorkbench({
   onUseAnswer,
   reference = null,
   graphPreset,
+  examMode = false,
 }: {
   paper: ScratchPaper;
   onPaperChange: (paper: ScratchPaper) => void;
@@ -502,14 +503,16 @@ export function MathWorkbench({
   onUseAnswer?: (value: string) => void;
   reference?: KnowledgeNode | null;
   graphPreset?: GeneratedProblem["graphPreset"];
+  /** When true (timed quizzes / diagnostic), keep blank scratch paper open and lock solver/reference tabs. */
+  examMode?: boolean;
 }) {
-  const referenceAvailable = Boolean(reference);
-  const displayedTab = resolveWorkbenchTab(tab, referenceAvailable);
+  const referenceAvailable = Boolean(reference) && !examMode;
+  const displayedTab = examMode ? "draw" : resolveWorkbenchTab(tab, referenceAvailable);
   const tabs: { id: WorkbenchTab; label: string; name: string; disabled: boolean }[] = [
     { id: "draw", label: "Draw", name: "Draw", disabled: false },
-    { id: "tools", label: "Calculator", name: "Tools", disabled: false },
+    { id: "tools", label: "Calculator", name: "Tools", disabled: examMode },
     { id: "reference", label: "Reference", name: "Reference", disabled: !referenceAvailable },
-    { id: "steps", label: "Steps", name: "Steps", disabled: false },
+    { id: "steps", label: "Steps", name: "Steps", disabled: examMode },
   ];
 
   return (

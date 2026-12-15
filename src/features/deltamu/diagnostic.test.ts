@@ -150,4 +150,24 @@ describe("DeltaMu Adaptive Diagnostic", () => {
       });
     }
   });
+
+  it("awards +25 diagnostic XP once and scales initial stability by speed", () => {
+    const fresh = createInitialState(1000);
+    const { state: after } = applyDiagnosticToState(
+      fresh,
+      [
+        { nodeId: "place-value", tier: 1, outcome: "correct-slow", responseMs: 60_000 },
+        { nodeId: "multi-digit-ops", tier: 1, outcome: "correct-fast", responseMs: 5_000 },
+      ],
+      9000,
+    );
+    expect(after.lifetimeXp).toBe(25);
+    expect(after.events[0]).toMatchObject({ kind: "diagnostic", xpEarned: 25 });
+    expect(after.mastery["place-value"]?.stabilityDays).toBe(3);
+    expect(after.mastery["multi-digit-ops"]?.stabilityDays).toBe(7);
+
+    // Retaking diagnostic does not double-award the +25 XP
+    const { state: retake } = applyDiagnosticToState(after, [], 15_000);
+    expect(retake.lifetimeXp).toBe(25);
+  });
 });

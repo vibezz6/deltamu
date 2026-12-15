@@ -118,6 +118,8 @@ export interface NodeMastery {
   updatedAt: number;
   /** Preserved once mastered so dropping below 100 on review cannot re-farm mastery XP. */
   everMastered?: boolean;
+  /** True when a mastered topic lapsed on review or quiz and needs a clean unassisted rep. */
+  needsRepair?: boolean;
 }
 
 export interface StudyEvent {
@@ -140,6 +142,8 @@ export interface MistakeSlip {
   lastSeenAt: number;
   /** Clears paid against this slip. Omitted when 0. Never exceeds `count`. */
   repaired?: number;
+  /** Problem generator pattern family that produced this slip, for targeted repair. */
+  problemPatternId?: string;
 }
 
 export interface TaskItem {
@@ -177,5 +181,9 @@ export interface DeltaMuState {
   events: StudyEvent[];
   /** Known slips. Absent on older backups; readers default it to []. */
   mistakeHistory: MistakeSlip[];
+  /** Monotonic cumulative XP so trimming `events` at 500 never lowers lifetime XP or level. */
+  lifetimeXp?: number;
+  /** Timestamp map of permanently earned badges so earned trophies are never revoked. */
+  earnedBadges?: Record<string, number>;
   updatedAt: number;
 }

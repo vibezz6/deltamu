@@ -10,6 +10,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const MASTERY_THRESHOLD = 100;
 export const DEFAULT_DAILY_GOAL_XP = 50;
+/** Single unified retention floor shared by mastery scheduling, due queues, and FireHorizon. */
+export const REVIEW_RETRIEVABILITY_FLOOR = 0.75;
+
+/** Compute exact `dueAt` timestamp where `R(t) = exp(-t / S)` crosses `REVIEW_RETRIEVABILITY_FLOOR`. */
+export function dueAtFromStability(lastReviewedAt: number, stabilityDays: number): number {
+  const daysUntilDue = -Math.max(1, stabilityDays) * Math.log(REVIEW_RETRIEVABILITY_FLOOR);
+  return Math.round(lastReviewedAt + Math.max(0.25, daysUntilDue) * DAY_MS);
+}
 
 export function createInitialState(now = Date.now()): DeltaMuState {
   return {
@@ -19,6 +27,8 @@ export function createInitialState(now = Date.now()): DeltaMuState {
     mastery: {},
     events: [],
     mistakeHistory: [],
+    lifetimeXp: 0,
+    earnedBadges: {},
     updatedAt: now,
   };
 }
@@ -49,14 +59,18 @@ export function retrievability(
 
 /**
  * FIRe (Fractional Implicit Repetition):
- * Mastering or reviewing a downstream skill gives implicit memory reinforcement
+ * Mastering or reviewing a downstream skill gives fractional memory reinforcement
  * to already-mastered prerequisite ancestors within hop depth 2.
+ * Advances `lastReviewedAt` fractionally so deeply decayed ancestors get genuine lift
+ * without snapping blindly to 100%.
  */
 export function applyFireCredit(
   masteryMap: Record<string, NodeMastery>,
   nodeId: string,
   now = Date.now(),
+  creditWeight = 1,
 ): { mastery: Record<string, NodeMastery>; creditedNodeIds: string[] } {
+  const weight = Math.min(1, Math.max(0.1, creditWeight));
   const ancestors = getAncestors(nodeId, 2);
   const next = { ...masteryMap };
   const creditedNodeIds: string[] = [];
@@ -65,17 +79,23 @@ export function applyFireCredit(
     const rec = next[ancId];
     if (!rec || rec.status !== "mastered") continue;
 
-    const factor = depth === 1 ? 1.4 : 1.2;
+    const baseFactor = depth === 1 ? 1.4 : 1.2;
+    const factor = 1 + (baseFactor - 1) * weight;
     const newStability = Number(Math.min(180, Math.max(1, rec.stabilityDays) * factor).toFixed(2));
+
+    const prevReviewed = rec.lastReviewedAt ?? now;
+    const elapsed = Math.max(0, now - prevReviewed);
+    const refreshFraction = (depth === 1 ? 0.65 : 0.4) * weight;
+    const nextLastReviewedAt =
+      elapsed > 0 ? Math.round(prevReviewed + elapsed * refreshFraction) : now;
+    const computedDue = dueAtFromStability(nextLastReviewedAt, newStability);
     const currentDue = rec.dueAt ?? now;
-    const baseTime = Math.max(now, currentDue);
-    const extraDays = Math.max(1, newStability - rec.stabilityDays);
 
     next[ancId] = {
       ...rec,
       stabilityDays: newStability,
-      lastReviewedAt: now,
-      dueAt: Math.round(baseTime + extraDays * DAY_MS * 0.6),
+      lastReviewedAt: nextLastReviewedAt,
+      dueAt: Math.max(currentDue, computedDue),
       updatedAt: now,
     };
     creditedNodeIds.push(ancId);
@@ -105,10 +125,13 @@ export function recordAttempt(
     now?: number;
     /** Guided walkthrough. A correct assisted solve cannot reach mastery or extend a review. */
     assisted?: boolean;
+    /** Weight for multi-question single-node reviews (e.g. 1/3) so stability doesn't explode 13.8x in 45s. */
+    reviewWeight?: number;
   },
 ): AttemptOutcome {
   const now = params.now ?? Date.now();
   const assisted = params.assisted === true;
+  const reviewWeight = Math.min(1, Math.max(0.2, params.reviewWeight ?? 1));
   const nodeDef = getNode(nodeId);
   const targetSec = nodeDef?.targetSeconds ?? 24;
   const fluency = classifyFluency(params.responseMs, targetSec);
@@ -132,10 +155,14 @@ export function recordAttempt(
   let stabilityDays = prev.stabilityDays;
   let reps = prev.reps;
   let lapses = prev.lapses;
-  // Timed quiz miss on a mastered topic stays mastered and is due immediately.
-  // Lesson, review, and not-yet-mastered misses keep the branches below.
-  const quizMasteredMiss =
-    params.kind === "quiz" && !params.correct && !assisted && wasMastered;
+  let needsRepair = prev.needsRepair ?? false;
+
+  // Mastered lapse during timed quiz OR spaced review stays mastered (so downstream
+  // frontier never re-locks!) while marking needsRepair and pulling it due immediately.
+  const preserveMasteredLapse =
+    (params.kind === "quiz" || params.kind === "review") &&
+    !params.correct &&
+    wasMastered;
 
   if (params.correct) {
     reps += 1;
@@ -145,26 +172,34 @@ export function recordAttempt(
         masteryScore = Math.min(MASTERY_THRESHOLD - 1, masteryScore + 10);
       }
     } else if (wasMastered) {
-      // Review / reinforcement
-      const mult = fluency === "fast" ? 2.4 : fluency === "steady" ? 1.8 : 1.35;
-      stabilityDays = Number(Math.min(180, Math.max(1, stabilityDays) * mult).toFixed(2));
+      // Spacing-aware review reinforcement: prevent 13.8x explosion across multi-Q single-node reviews
+      // and throttle spam reviews when memory is still near 100%.
+      const rBefore = retrievability(prev, now);
+      const baseMult = fluency === "fast" ? 2.4 : fluency === "steady" ? 1.8 : 1.35;
+      const spacingScale = rBefore >= 0.98 && !prev.needsRepair ? 0.15 : 1;
+      const effectiveMult = Math.pow(1 + (baseMult - 1) * spacingScale, reviewWeight);
+      stabilityDays = Number(
+        Math.min(180, Math.max(1, stabilityDays) * effectiveMult).toFixed(2),
+      );
       masteryScore = MASTERY_THRESHOLD;
+      needsRepair = false;
     } else {
       // Learning drill: fast = +25 (4 to master), steady = +20 (5 to master), slow = +15
       const delta = fluency === "fast" ? 25 : fluency === "steady" ? 20 : 15;
       masteryScore = Math.min(MASTERY_THRESHOLD, masteryScore + delta);
       if (masteryScore >= MASTERY_THRESHOLD) {
         stabilityDays = fluency === "fast" ? 3 : fluency === "steady" ? 2 : 1.5;
+        needsRepair = false;
       }
     }
-  } else if (quizMasteredMiss) {
+  } else if (preserveMasteredLapse) {
     lapses += 1;
-    stabilityDays = 1;
+    stabilityDays = Number(Math.max(1, stabilityDays * 0.4).toFixed(2));
     masteryScore = MASTERY_THRESHOLD;
+    needsRepair = true;
   } else {
     lapses += 1;
     if (wasMastered) {
-      // Lapse on review drops mastery slightly and resets stability to 1 day
       stabilityDays = 1;
       masteryScore = 80;
     } else {
@@ -185,12 +220,18 @@ export function recordAttempt(
       ? Math.round(params.responseMs)
       : Math.round(prev.avgResponseMs * 0.7 + params.responseMs * 0.3);
 
+  const lastReviewedAt = freezeSchedule
+    ? prev.lastReviewedAt
+    : preserveMasteredLapse
+      ? now - 2 * DAY_MS
+      : now;
+
   const dueAt = freezeSchedule
     ? prev.dueAt
-    : quizMasteredMiss
+    : preserveMasteredLapse
       ? now
       : nowMastered
-        ? Math.round(now + stabilityDays * DAY_MS)
+        ? dueAtFromStability(now, stabilityDays)
         : Math.round(now + DAY_MS);
 
   const updatedNode: NodeMastery = {
@@ -200,15 +241,12 @@ export function recordAttempt(
     stabilityDays,
     reps,
     lapses,
-    lastReviewedAt: freezeSchedule
-      ? prev.lastReviewedAt
-      : quizMasteredMiss
-        ? now - 2 * DAY_MS
-        : now,
+    lastReviewedAt,
     dueAt,
     avgResponseMs,
     updatedAt: now,
     everMastered,
+    ...(needsRepair ? { needsRepair: true } : {}),
   };
 
   let nextMastery: Record<string, NodeMastery> = {
@@ -218,13 +256,13 @@ export function recordAttempt(
 
   let fireCreditedNodeIds: string[] = [];
   if (params.correct && !assisted && (newlyMastered || wasMastered)) {
-    const fire = applyFireCredit(nextMastery, nodeId, now);
+    const fire = applyFireCredit(nextMastery, nodeId, now, reviewWeight);
     nextMastery = fire.mastery;
     fireCreditedNodeIds = fire.creditedNodeIds;
   }
 
-  // Unassisted lapse: pull fresh direct prerequisites due without unlocking drop.
-  // status, score, reps, lapses, and everMastered stay put so dependents remain open.
+  // Unassisted lapse: pull fresh direct prerequisites due without dropping mastery.
+  // Keep status, score, reps, lapses, and everMastered intact so dependents stay open.
   const rescuedNodeIds: string[] = [];
   if (wasMastered && !params.correct && !assisted) {
     for (const { nodeId: parentId, depth } of getAncestors(nodeId, 1)) {
@@ -232,13 +270,14 @@ export function recordAttempt(
       const rec = nextMastery[parentId];
       if (!rec || rec.status !== "mastered") continue;
       const notAlreadyDue =
-        (rec.dueAt === null || rec.dueAt > now) && retrievability(rec, now) >= 0.78;
+        (rec.dueAt === null || rec.dueAt > now) &&
+        retrievability(rec, now) >= REVIEW_RETRIEVABILITY_FLOOR;
       if (!notAlreadyDue) continue;
       nextMastery = {
         ...nextMastery,
         [parentId]: {
           ...rec,
-          stabilityDays: 1,
+          stabilityDays: Number(Math.max(1, rec.stabilityDays * 0.5).toFixed(2)),
           lastReviewedAt: now - 2 * DAY_MS,
           dueAt: now,
           updatedAt: now,
@@ -272,10 +311,15 @@ export function recordAttempt(
     createdAt: now,
   };
 
+  const eventsXpSum = state.events.reduce((sum, ev) => sum + ev.xpEarned, 0);
+  const lifetimeXp = Math.max(state.lifetimeXp ?? 0, eventsXpSum) + xpEarned;
+
   const nextState: DeltaMuState = {
     ...state,
     mastery: nextMastery,
     events: [event, ...state.events].slice(0, 500),
+    lifetimeXp,
+    earnedBadges: state.earnedBadges ? { ...state.earnedBadges } : {},
     updatedAt: now,
   };
 

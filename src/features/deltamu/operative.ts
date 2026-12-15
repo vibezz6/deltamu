@@ -280,10 +280,14 @@ export function computeOperativeProfile(
   const studied = state.events.length > 0 || stats.masteredCount > 0;
   const calculusComplete = track.total > 0 && track.mastered === track.total;
 
-  const diagnosticDone = state.diagnosticCompletedAt != null;
-  const streakEarned = stats.streakDays >= 7;
-  const slipFreeEarned = studied && openSlipCount === 0;
-  const fireProgressPct = fireSteward
+  const persisted = state.earnedBadges ?? {};
+  const diagnosticDone = state.diagnosticCompletedAt != null || Boolean(persisted["diagnostic-calibrated"]);
+  const streakEarned = stats.streakDays >= 7 || Boolean(persisted["streak-orbit"]);
+  const slipFreeEarned = (studied && openSlipCount === 0) || Boolean(persisted["slip-free"]);
+  const foundationsBadgeEarned = Boolean(foundationsCleared) || Boolean(persisted["foundations-cleared"]);
+  const fireBadgeEarned = fireSteward || Boolean(persisted["fire-steward"]);
+  const calculusBadgeEarned = calculusComplete || Boolean(persisted["calculus-singularity"]);
+  const fireProgressPct = fireBadgeEarned
     ? 100
     : Math.min(99, Math.round((avgRetentionPct / 85) * 100));
   const badges: OperativeBadge[] = [
@@ -303,11 +307,11 @@ export function computeOperativeProfile(
       detail: foundations
         ? `${foundations.mastered} / ${foundations.total} Tier 1 topics mastered.`
         : "Tier 1 is not on this graph.",
-      earned: Boolean(foundationsCleared),
+      earned: foundationsBadgeEarned,
       progressLabel: foundations
         ? `${foundations.mastered} / ${foundations.total} foundations`
         : "0 / 0 foundations",
-      progressPct: foundations?.pct ?? 0,
+      progressPct: foundationsBadgeEarned ? 100 : (foundations?.pct ?? 0),
     },
     {
       id: "streak-orbit",
@@ -320,10 +324,10 @@ export function computeOperativeProfile(
     {
       id: "fire-steward",
       label: "FIRe Steward",
-      detail: fireSteward
+      detail: fireBadgeEarned
         ? "A mastered topic has been reinforced past its first stability."
         : "Review a mastered topic to raise its stability past 3 days.",
-      earned: fireSteward,
+      earned: fireBadgeEarned,
       progressLabel: `${avgRetentionPct}% / 85% FIRe`,
       progressPct: fireProgressPct,
     },
@@ -342,10 +346,13 @@ export function computeOperativeProfile(
       id: "calculus-singularity",
       label: "Calculus Singularity",
       detail: `${track.mastered} / ${track.total} calculus-track topics mastered.`,
-      earned: calculusComplete,
+      earned: calculusBadgeEarned,
       progressLabel: `${track.mastered} / ${track.total} calc track`,
-      progressPct:
-        track.total > 0 ? Math.round((track.mastered / track.total) * 100) : 0,
+      progressPct: calculusBadgeEarned
+        ? 100
+        : track.total > 0
+          ? Math.round((track.mastered / track.total) * 100)
+          : 0,
     },
   ];
 

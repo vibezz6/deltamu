@@ -413,6 +413,7 @@ export function DiagnosticClient() {
           tab={workbenchTab}
           onTabChange={setWorkbenchTab}
           onUseAnswer={applyStepAnswer}
+          examMode
         />
       }
       header={

@@ -771,7 +771,7 @@ export function MentorClient() {
             {/* Initial Briefing Card */}
             <article className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6">
               <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent-text)]">
-                Δμ Mentor · {activeFrontier ? "Frontier briefing" : "Day 1 briefing"}
+                Mentor · {activeFrontier ? "Frontier briefing" : "Day 1 briefing"}
               </p>
               <h1 className="atelier-serif text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
                 {toPlainMath(briefing.headline)}
@@ -846,7 +846,7 @@ export function MentorClient() {
                   className="min-w-0 space-y-4 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-5 shadow-[var(--sheet-shadow)] sm:p-6"
                 >
                   <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--accent-text)]">
-                    Δμ Mentor
+                    Mentor
                     {message.mentorMode ? ` · ${MODE_LABEL[message.mentorMode]}` : ""}
                   </p>
                   <p className="text-sm leading-relaxed break-words text-[var(--ink)]">
@@ -907,7 +907,7 @@ export function MentorClient() {
                   aria-hidden="true"
                   className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent)] motion-reduce:animate-none"
                 />
-                Δμ Mentor · Thinking…
+                Mentor · Thinking…
               </p>
             ) : null}
 

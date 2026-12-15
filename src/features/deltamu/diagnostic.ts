@@ -6,7 +6,11 @@ import {
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
-import { classifyFluency, MASTERY_THRESHOLD } from "./mastery";
+import {
+  classifyFluency,
+  dueAtFromStability,
+  MASTERY_THRESHOLD,
+} from "./mastery";
 import {
   ALL_TIERS,
   MAX_TIER,
@@ -17,7 +21,6 @@ import {
   type NodeMastery,
 } from "./types";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 export const DIAGNOSTIC_MAX_QUESTIONS = 10;
 
 export interface DiagnosticEngineState {
@@ -32,8 +35,8 @@ const TIER_SEED_ORDER: Record<MathTier, string[]> = {
   2: ["fraction-add-sub", "decimal-place-ops", "signed-arithmetic", "fraction-meaning", "fraction-mul-div", "fractions-decimals-conv"],
   3: ["percent-basics", "ratios-rates", "proportions", "percent-change", "word-problem-modeling"],
   4: ["algebra-expressions", "like-terms-distributive", "exponents-roots", "integer-exponents", "scientific-notation"],
-  5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems"],
-  6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem"],
+  5: ["two-step-equations", "one-step-equations", "slope-intercept", "multi-step-equations", "linear-inequalities", "linear-systems", "factoring-quadratics", "graphing-lines", "graphing-systems"],
+  6: ["perimeter-area", "angles-triangles", "stats-probability", "circles", "pythagorean-theorem", "distance-midpoint", "parallel-transversals", "right-triangle-trig", "similar-triangles", "surface-area-volume"],
   7: ["quadratic-formula", "polynomial-operations", "exponentials-logarithms", "rational-radical-expressions", "complex-numbers", "sequences-series"],
   8: ["unit-circle-radians", "trig-identities-equations", "function-composition-inverses", "vectors-polar-intro", "domain-range-asymptotes"],
   9: ["derivatives-power-chain", "product-quotient-rules", "implicit-logarithmic-diff", "lhopital-indeterminate-limits", "limits-continuity", "derivative-applications", "definite-integrals", "u-substitution-integrals", "related-rates-optimization"],
@@ -204,20 +207,23 @@ export function applyDiagnosticToState(
     }
   }
 
+  const recordByNode = new Map(records.map((r) => [r.nodeId, r]));
   const nextMastery: Record<string, NodeMastery> = { ...state.mastery };
   for (const id of credited) {
     const existing = nextMastery[id];
     if (existing?.status === "mastered") continue;
+    const directRecord = recordByNode.get(id);
+    const stabilityDays = directRecord?.outcome === "correct-slow" ? 3 : 7;
     nextMastery[id] = {
       nodeId: id,
       status: "mastered",
       masteryScore: MASTERY_THRESHOLD,
-      stabilityDays: 7,
+      stabilityDays,
       reps: Math.max(1, existing?.reps ?? 1),
       lapses: existing?.lapses ?? 0,
       lastReviewedAt: now,
-      dueAt: now + 7 * DAY_MS,
-      avgResponseMs: existing?.avgResponseMs ?? null,
+      dueAt: dueAtFromStability(now, stabilityDays),
+      avgResponseMs: directRecord?.responseMs ?? existing?.avgResponseMs ?? null,
       updatedAt: now,
       everMastered: true,
     };
@@ -244,10 +250,40 @@ export function applyDiagnosticToState(
     (n) => nextMastery[n.id]?.status === "mastered",
   ).map((n) => n.id);
 
+  const firstAward = state.diagnosticCompletedAt === null;
+  const diagnosticXp = firstAward ? 25 : 0;
+  const diagnosticAnchorNode =
+    records[records.length - 1]?.nodeId ?? frontierNodes[0]?.id ?? "place-value";
+  const diagnosticEvent =
+    diagnosticXp > 0
+      ? {
+          id: `ev-diag-${now.toString(36)}`,
+          nodeId: diagnosticAnchorNode,
+          kind: "diagnostic" as const,
+          correct: true,
+          responseMs: Math.round(
+            records.reduce((sum, r) => sum + r.responseMs, 0) / Math.max(1, records.length),
+          ),
+          fluency: "steady" as const,
+          xpEarned: diagnosticXp,
+          createdAt: now,
+        }
+      : null;
+  const prevEventsXp = state.events.reduce((sum, ev) => sum + ev.xpEarned, 0);
+  const nextLifetimeXp = Math.max(state.lifetimeXp ?? 0, prevEventsXp) + diagnosticXp;
+
   const nextState: DeltaMuState = {
     ...state,
     diagnosticCompletedAt: now,
     mastery: nextMastery,
+    events: diagnosticEvent
+      ? [diagnosticEvent, ...state.events].slice(0, 500)
+      : state.events,
+    lifetimeXp: nextLifetimeXp,
+    earnedBadges: {
+      ...(state.earnedBadges ?? {}),
+      "diagnostic-calibrated": state.earnedBadges?.["diagnostic-calibrated"] ?? now,
+    },
     updatedAt: now,
   };
 

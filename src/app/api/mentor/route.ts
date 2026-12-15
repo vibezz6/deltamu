@@ -44,26 +44,28 @@ function readGatewayText(payload: unknown): string | null {
 function safeEnhancement(text: string): string | null {
   const reply = text.trim();
   if (!reply || reply.length > 2000) return null;
-  if (reply.includes("$")) return null;
+  // Allow balanced inline $...$ math; only reject unbalanced stray $ delimiters.
+  const dollarCount = (reply.match(/\$/g) ?? []).length;
+  if (dollarCount % 2 !== 0) return null;
   return reply;
 }
 
 function gatewaySystemPrompt(mentorMode?: MentorStyleMode): string {
   const guard =
-    "Do not add facts, node ids, or formulas that are not in the source. Do not use dollar signs or TeX. Stay under 120 words.";
+    "Do not add facts, node ids, or formulas that are not in the source. Stay under 120 words.";
   if (mentorMode === "socratic") {
-    return `You are DeltaMu's math mentor in Socratic mode. Rewrite the grounded reply as one calm question that points at the idea without giving the final answer. ${guard}`;
+    return `You are a math mentor in Socratic mode. Rewrite the grounded reply as one calm question that points at the idea without giving the final answer. ${guard}`;
   }
   if (mentorMode === "walkthrough") {
-    return `You are DeltaMu's math mentor in walkthrough mode. Rewrite the grounded reply as a short ordered sequence of moves. ${guard}`;
+    return `You are a math mentor in walkthrough mode. Rewrite the grounded reply as a short ordered sequence of moves. ${guard}`;
   }
   if (mentorMode === "diagnose") {
-    return `You are DeltaMu's math mentor in diagnosis mode. Rewrite the grounded reply so it names the slip and the repair. ${guard}`;
+    return `You are a math mentor in diagnosis mode. Rewrite the grounded reply so it names the slip and the repair. ${guard}`;
   }
   if (mentorMode === "quiz") {
-    return `You are DeltaMu's math mentor in quiz mode. Rewrite the grounded reply as one check question and do not reveal the answer. ${guard}`;
+    return `You are a math mentor in quiz mode. Rewrite the grounded reply as one check question and do not reveal the answer. ${guard}`;
   }
-  return `You are DeltaMu's math mentor. Rewrite the grounded reply in a calm, short voice. ${guard}`;
+  return `You are a math mentor. Rewrite the grounded reply in a calm, short voice. ${guard}`;
 }
 
 async function maybeEnhance(

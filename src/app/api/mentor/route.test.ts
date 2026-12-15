@@ -75,27 +75,27 @@ describe("POST /api/mentor", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it("uses a safe gateway rewrite and ignores TeX-bearing output", async () => {
+  it("accepts balanced TeX gateway rewrites and rejects unbalanced stray dollars", async () => {
     process.env.AI_GATEWAY_API_KEY = "test-key";
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: "Place value is the size a digit gets from its column." } }],
+          choices: [{ message: { content: "Place value scales by $10$ each column." } }],
         }),
       })
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: "Broken $10$" } }],
+          choices: [{ message: { content: "Broken $10 unbalanced" } }],
         }),
       });
     vi.stubGlobal("fetch", fetchMock);
 
     const enhanced = await (await post({ question: "Explain place value" })).json();
     expect(enhanced.mode).toBe("gateway");
-    expect(enhanced.reply).toBe("Place value is the size a digit gets from its column.");
+    expect(enhanced.reply).toBe("Place value scales by $10$ each column.");
     expect(enhanced.citedNodes[0]?.id).toBe("place-value");
 
     const rejected = await (await post({ question: "Explain place value" })).json();

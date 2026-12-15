@@ -7,7 +7,11 @@ import {
   KNOWLEDGE_GRAPH,
   TIER_LABELS,
 } from "./graph";
-import { DEFAULT_DAILY_GOAL_XP, retrievability } from "./mastery";
+import {
+  DEFAULT_DAILY_GOAL_XP,
+  REVIEW_RETRIEVABILITY_FLOOR,
+  retrievability,
+} from "./mastery";
 import { activeMistakeSlips } from "./storage";
 import type {
   DeltaMuState,
@@ -168,30 +172,39 @@ export function getDueReviewNodes(
     if (!rec || rec.status !== "mastered") continue;
     const r = retrievability(rec, now);
     const isDueByTime = rec.dueAt !== null && rec.dueAt <= now;
-    if (isDueByTime || r < 0.78 || repairSet.has(node.id)) {
+    const needsRepair = Boolean(rec.needsRepair || repairSet.has(node.id));
+    if (isDueByTime || r < REVIEW_RETRIEVABILITY_FLOOR || needsRepair) {
       const overdueDays = rec.dueAt ? Math.max(0, (now - rec.dueAt) / DAY_MS) : 0;
       due.push({
         node,
         retrievability: r,
         overdueDays,
-        needsRepair: repairSet.has(node.id),
+        needsRepair,
       });
     }
   }
   return due.sort((a, b) => {
     if (a.needsRepair !== b.needsRepair) return a.needsRepair ? -1 : 1;
     if (a.needsRepair && b.needsRepair) {
-      return repairIds.indexOf(a.node.id) - repairIds.indexOf(b.node.id);
+      const aIdx = repairIds.indexOf(a.node.id);
+      const bIdx = repairIds.indexOf(b.node.id);
+      if (aIdx !== bIdx) {
+        if (aIdx === -1) return 1;
+        if (bIdx === -1) return -1;
+        return aIdx - bIdx;
+      }
     }
     return a.retrievability - b.retrievability;
   });
 }
 
+const INTERLEAVED_REVIEW_CAP = 5;
+
 /**
  * Queue for /session/review.
- * Due mastered nodes come first, weakest retrievability first. Remaining
- * mastered nodes pad the queue to 5. One to four distinct topics repeat
- * round-robin. Six or more due topics are returned in full, weakest first.
+ * Due mastered nodes come first, weakest retrievability first, capped at 5 problems
+ * so returning after several days never traps the learner in an overwhelming backlog wall.
+ * Remaining mastered nodes pad the queue to 5; 1-4 distinct topics repeat round-robin.
  */
 export function pickInterleavedReviewNodeIds(
   state: DeltaMuState,
@@ -203,7 +216,9 @@ export function pickInterleavedReviewNodeIds(
   if (mastered.length === 0) return [];
 
   const due = getDueReviewNodes(state, now);
-  if (due.length >= 6) return due.map((item) => item.node.id);
+  if (due.length >= INTERLEAVED_REVIEW_CAP) {
+    return due.slice(0, INTERLEAVED_REVIEW_CAP).map((item) => item.node.id);
+  }
 
   const dueIds = due.map((item) => item.node.id);
   const dueSet = new Set(dueIds);
@@ -406,6 +421,9 @@ export function getDailyStats(
   const masteredCount = KNOWLEDGE_GRAPH.filter(
     (n) => state.mastery[n.id]?.status === "mastered",
   ).length;
+
+  const eventsTotalXp = totalXp;
+  totalXp = Math.max(state.lifetimeXp ?? 0, eventsTotalXp);
 
   return {
     todayXp,
@@ -636,13 +654,14 @@ export function pickMixedQuizNodeIds(
 
   dueMastered.sort((a, b) => a.r - b.r);
   otherMastered.sort((a, b) => a.r - b.r);
-  const ordered = [
+  // Never sample locked/unlearned nodes when the learner has mastered, learning, or available nodes in this tier.
+  const unlockedOrdered = [
     ...dueMastered.map((item) => item.id),
+    ...otherMastered.map((item) => item.id),
     ...learning,
     ...available,
-    ...otherMastered.map((item) => item.id),
-    ...locked,
   ];
+  const ordered = unlockedOrdered.length > 0 ? unlockedOrdered : locked;
   if (ordered.length === 0) return ordered;
   if (ordered.length >= count) return ordered.slice(0, count);
 

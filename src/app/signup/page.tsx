@@ -16,13 +16,10 @@ export default function SignupPage() {
       <div className="w-full max-w-md rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-7 shadow-[var(--sheet-shadow)]">
         <Link
           href="/"
-          className="inline-flex min-h-9 items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          className="inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
         >
           <span aria-hidden>←</span>
-          <span className="atelier-serif text-sm font-semibold normal-case tracking-normal text-[var(--accent-text)]">
-            Δμ
-          </span>
-          <span>DeltaMu</span>
+          <span>Back</span>
         </Link>
 
         <h1 className="atelier-serif mt-3 text-3xl font-normal tracking-tight text-[var(--ink)]">

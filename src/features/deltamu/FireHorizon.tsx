@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { REVIEW_RETRIEVABILITY_FLOOR } from "./mastery";
 
 export interface RetentionPoint {
   id: string;
@@ -38,7 +39,7 @@ export function retentionStatus(
   projectedR: number,
 ): "REPAIR" | "DUE" | "AT RISK" | "HELD" {
   if (point.kind === "repair") return "REPAIR";
-  if (projectedR < 0.7) return point.kind === "due" ? "DUE" : "AT RISK";
+  if (projectedR < REVIEW_RETRIEVABILITY_FLOOR) return point.kind === "due" ? "DUE" : "AT RISK";
   if (point.kind === "due") return "DUE";
   return "HELD";
 }
@@ -52,7 +53,7 @@ function statusLabel(status: "REPAIR" | "DUE" | "AT RISK" | "HELD"): string {
 
 function dotFill(point: RetentionPoint, projectedR: number): string {
   if (point.kind === "repair") return "var(--warn)";
-  if (projectedR < 0.7 || point.kind === "due") return "var(--ochre)";
+  if (projectedR < REVIEW_RETRIEVABILITY_FLOOR || point.kind === "due") return "var(--ochre)";
   return "var(--ok)";
 }
 
@@ -147,7 +148,7 @@ export function FireHorizon({
     return path.trim();
   };
 
-  const floorY = yOf(0.7);
+  const floorY = yOf(REVIEW_RETRIEVABILITY_FLOOR);
 
   const placed = points.map((point) => {
     const projectedElapsed = point.elapsedDays + forecastDays;
@@ -300,7 +301,7 @@ export function FireHorizon({
             fontSize="10"
             fontFamily={MONO}
           >
-            70%
+            {Math.round(REVIEW_RETRIEVABILITY_FLOOR * 100)}%
           </text>
           <text
             x={PAD_L - 8}

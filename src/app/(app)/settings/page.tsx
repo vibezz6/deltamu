@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
+import { APP_TAGLINE, APP_VERSION } from "@/lib/app/meta";
 import { PalettePicker } from "@/lib/theme/PalettePicker";
 import { ThemeToggle } from "@/lib/theme/ThemeToggle";
 import { FlaggedProblemsSection } from "@/features/deltamu/FlaggedProblemsSection";
@@ -74,7 +74,7 @@ export default async function SettingsPage() {
         Preferences &amp; account
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-        Quiet controls for how DeltaMu looks and how your data is handled.
+        Quiet controls for appearance and how your data is handled.
       </p>
 
       <nav
@@ -196,10 +196,6 @@ export default async function SettingsPage() {
         <div id="about" className="scroll-mt-20">
           <Section title="About">
             <dl className="space-y-2 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[var(--muted)]">App</dt>
-                <dd className="font-medium text-[var(--ink)]">{APP_NAME}</dd>
-              </div>
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-[var(--muted)]">Version</dt>
                 <dd className="tabular font-mono text-[var(--ink)]">

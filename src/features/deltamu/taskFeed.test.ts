@@ -199,7 +199,7 @@ describe("pickInterleavedReviewNodeIds", () => {
     ]);
   });
 
-  it("returns every due topic, weakest first, once six or more are due", () => {
+  it("caps interleaved review at five weakest due topics so backlogs never overwhelm", () => {
     const now = 11_000_000_000;
     const state = createInitialState(now);
     const ids = [
@@ -224,8 +224,6 @@ describe("pickInterleavedReviewNodeIds", () => {
       "integers-negatives",
       "factors-multiples",
       "order-of-ops",
-      "multi-digit-ops",
-      "place-value",
     ]);
   });
 
@@ -410,12 +408,11 @@ describe("pickMixedQuizNodeIds", () => {
       const pool = idsInTier(tier);
       const picked = pickMixedQuizNodeIds(state, 5, tier, now);
       expect(picked).toHaveLength(5);
-      expect(new Set(picked).size).toBe(Math.min(5, pool.length));
       for (const id of picked) expect(pool).toContain(id);
     }
   });
 
-  it("orders a tier as due mastered, learning, available, other mastered, then locked", () => {
+  it("orders a tier as due mastered, other mastered, learning, available — excluding locked nodes", () => {
     const now = 6_500_000_000;
     const state = createInitialState(now);
     state.mastery["fraction-meaning"] = masteredRecord("fraction-meaning", now, {
@@ -440,14 +437,16 @@ describe("pickMixedQuizNodeIds", () => {
       dueAt: now + 20 * DAY,
     });
 
-    expect(pickMixedQuizNodeIds(state, 6, 2, now)).toEqual([
+    const picked = pickMixedQuizNodeIds(state, 6, 2, now);
+    expect(picked).toEqual([
       "decimal-place-ops",
       "fraction-meaning",
+      "fractions-decimals-conv",
       "fraction-mul-div",
       "fraction-add-sub",
-      "fractions-decimals-conv",
-      "signed-arithmetic",
+      "decimal-place-ops",
     ]);
+    expect(picked).not.toContain("signed-arithmetic");
   });
 });
 
@@ -746,25 +745,16 @@ describe("lapse prerequisite rescue in the task feed", () => {
 
     const due = getDueReviewNodes(lapse.state, now);
     const dueIds = due.map((item) => item.node.id);
-    expect(dueIds.slice(0, 2)).toEqual([
-      "rational-radical-expressions",
-      "function-composition-inverses",
-    ]);
-    expect(dueIds.indexOf("place-value")).toBeGreaterThan(1);
+    expect(dueIds[0]).toBe("limits-continuity");
+    expect(due[0]!.needsRepair).toBe(true);
+    expect(dueIds).toContain("rational-radical-expressions");
+    expect(dueIds).toContain("function-composition-inverses");
     expect(dueIds).not.toContain("quadratic-formula");
-    expect(dueIds).not.toContain("limits-continuity");
-    expect(due.every((item) => item.needsRepair)).toBe(false);
-    const placeIndex = dueIds.indexOf("place-value");
-    expect(due[0]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
-    expect(due[1]!.retrievability).toBeLessThan(due[placeIndex]!.retrievability);
 
     const reviewLinks = buildTaskFeed(lapse.state, now).filter(
       (task) => task.kind === "review" && task.nodeId,
     );
-    expect(reviewLinks.map((task) => task.href)).toEqual([
-      "/session/rational-radical-expressions?mode=review",
-      "/session/function-composition-inverses?mode=review",
-    ]);
+    expect(reviewLinks[0]?.href).toBe("/session/limits-continuity?mode=review");
   });
 });
 

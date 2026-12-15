@@ -151,18 +151,9 @@ function AppShellInner({
         <SearchViewProbe onView={setView} />
       </Suspense>
 
-      {/* Whisper-Clean Desktop Top Bar: Δμ | Today · Map · Review · More ▾ | LVL · Search · Theme · Settings */}
+      {/* Whisper-Clean Desktop Top Bar (no brand logo): Today · Map · Review · More ▾ | LVL · Search · Theme · Settings */}
       <header className="sticky top-0 z-30 hidden h-[var(--nav-h)] border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] backdrop-blur-sm md:block">
-        <div className="mx-auto grid h-full max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-6">
-          <div className="flex items-center">
-            <Link
-              href="/today"
-              className="atelier-serif inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--ink)]"
-            >
-              <span>Δμ</span>
-            </Link>
-          </div>
-
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-6">
           <nav aria-label="Primary" className="flex items-center gap-6">
             {primaryLinks.map((link) => (
               <TopLink
@@ -267,10 +258,14 @@ function AppShellInner({
         </div>
       </header>
 
-      {/* Whisper-Clean Mobile Header */}
+      {/* Whisper-Clean Mobile Header (no brand logo) */}
       <header className="flex h-12 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] px-3 backdrop-blur-sm md:hidden">
-        <Link href="/today" className="inline-flex min-h-10 items-center gap-2">
-          <span className="atelier-serif text-lg font-semibold tracking-tight text-[var(--ink)]">Δμ</span>
+        <Link
+          href="/character"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--muted)]"
+        >
+          <span>LVL</span>
+          <span className="tabular font-semibold text-[var(--ink)]">{profile.level}</span>
         </Link>
         <div className="flex items-center gap-0.5">
           <button

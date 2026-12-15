@@ -68,19 +68,28 @@ const READABLE_TOKENS: Record<string, string> = {
   "\\le": "≤",
   "\\ge": "≥",
   "\\sqrt": "√",
+  "\\to": "→",
+  "\\pi": "π",
+  "\\infty": "∞",
 };
 
-/** Turn a worked-example line into journal text with no TeX delimiters. */
+/** Turn a worked-example line into journal text with no TeX delimiters or fraction mangling. */
 export function readableMath(text: string): string {
   const withoutDisplay = text.replace(/\$\$([\s\S]*?)\$\$/g, (_, latex: string) => ` ${latex} `);
   const inlined = withoutDisplay.replace(/\$([^$]+)\$/g, (_, latex: string) => ` ${latex} `);
-  return inlined
+  let formatted = inlined
     .replace(/\\text\{([^}]*)\}/g, "$1")
-    .replace(/\\(?:leq|geq|times|cdot|neq|sqrt|pm|le|ge)(?![a-zA-Z])/g, (token) => READABLE_TOKENS[token] ?? "")
+    .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
+    .replace(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^{}]+)\}/g, "√($1)")
+    .replace(/\\(?:leq|geq|times|cdot|neq|sqrt|pm|le|ge|to|pi|infty)(?![a-zA-Z])/g, (token) => READABLE_TOKENS[token] ?? "")
     .replace(/\\[a-zA-Z]+/g, "")
     .replace(/[{}$]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  // Simplify simple numeric fractions like (1)/(3) -> 1/3 for clean readability
+  formatted = formatted.replace(/\(([a-zA-Z0-9]+)\)\/\(([a-zA-Z0-9]+)\)/g, "$1/$2");
+  return formatted;
 }
 
 export const MENTOR_QUESTION_MAX = 1000;

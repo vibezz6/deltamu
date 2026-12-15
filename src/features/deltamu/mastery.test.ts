@@ -121,7 +121,7 @@ describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
       }
     }
 
-    // Wrong answer awards 0 XP and drops mastered score from 100 to 80
+    // Wrong answer awards 0 XP, keeps mastered status (so downstream stays unlocked), and flags needsRepair
     const miss = recordAttempt(state, "place-value", {
       correct: false,
       responseMs: 5000,
@@ -129,18 +129,20 @@ describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
       now: 50_000,
     });
     expect(miss.xpEarned).toBe(0);
-    expect(miss.updatedNode.masteryScore).toBe(80);
+    expect(miss.updatedNode.status).toBe("mastered");
+    expect(miss.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(miss.updatedNode.needsRepair).toBe(true);
     expect(miss.updatedNode.everMastered).toBe(true);
 
-    // Re-reaching 100 does NOT re-award the +15 first-mastery bonus
-    const remastered = recordAttempt(miss.state, "place-value", {
+    // Clean repair clears needsRepair and does NOT re-award the +15 first-mastery bonus
+    const repaired = recordAttempt(miss.state, "place-value", {
       correct: true,
       responseMs: 6000,
       kind: "review",
       now: 60_000,
     });
-    expect(remastered.newlyMastered).toBe(true);
-    expect(remastered.xpEarned).toBe(7); // 6 review + 1 fast, no +15 bonus
+    expect(repaired.updatedNode.needsRepair).toBeUndefined();
+    expect(repaired.xpEarned).toBe(7); // 6 review + 1 fast, no +15 bonus
   });
 
   it("keeps unassisted learning deltas, XP bands, and review stability", () => {
@@ -435,9 +437,10 @@ describe("DeltaMu FSRS + Fluency + FIRe Mastery", () => {
     });
     expect(assistedLapse.updatedNode).toEqual(plainLapse.updatedNode);
     expect(assistedLapse.xpEarned).toBe(0);
-    expect(assistedLapse.updatedNode.masteryScore).toBe(80);
-    expect(assistedLapse.updatedNode.stabilityDays).toBe(1);
-    expect(assistedLapse.updatedNode.status).toBe("learning");
+    expect(assistedLapse.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(assistedLapse.updatedNode.stabilityDays).toBe(3.2);
+    expect(assistedLapse.updatedNode.status).toBe("mastered");
+    expect(assistedLapse.updatedNode.needsRepair).toBe(true);
     expect(assistedLapse.updatedNode.everMastered).toBe(true);
     expect(assistedLapse.fireCreditedNodeIds).toEqual([]);
   });
@@ -484,8 +487,9 @@ describe("downward FIRe prerequisite rescue", () => {
 
     expect(lapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
     expect(lapse.state.updatedAt).toBe(now);
-    expect(lapse.updatedNode.status).toBe("learning");
-    expect(lapse.updatedNode.masteryScore).toBe(80);
+    expect(lapse.updatedNode.status).toBe("mastered");
+    expect(lapse.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
+    expect(lapse.updatedNode.needsRepair).toBe(true);
     expect(lapse.fireCreditedNodeIds).toEqual([]);
 
     for (const id of LIMIT_PARENTS) {
@@ -497,11 +501,10 @@ describe("downward FIRe prerequisite rescue", () => {
       expect(rec.reps).toBe(before.reps);
       expect(rec.everMastered).toBe(true);
       expect(rec.avgResponseMs).toBe(before.avgResponseMs);
-      expect(rec.stabilityDays).toBe(1);
+      expect(rec.stabilityDays).toBeLessThan(before.stabilityDays);
       expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
       expect(rec.dueAt).toBeLessThanOrEqual(now);
       expect(rec.updatedAt).toBe(now);
-      expect(retrievability(rec, now)).toBeLessThan(0.78);
     }
   });
 
@@ -521,8 +524,8 @@ describe("downward FIRe prerequisite rescue", () => {
     });
 
     expect(assisted.rescuedNodeIds).toEqual([]);
-    expect(assisted.updatedNode.status).toBe("learning");
-    expect(assisted.updatedNode.masteryScore).toBe(80);
+    expect(assisted.updatedNode.status).toBe("mastered");
+    expect(assisted.updatedNode.needsRepair).toBe(true);
     for (const id of LIMIT_PARENTS) {
       expect(assisted.state.mastery[id]).toBe(state.mastery[id]);
     }
@@ -580,8 +583,8 @@ describe("downward FIRe prerequisite rescue", () => {
     });
 
     expect(lapse.rescuedNodeIds).toEqual([]);
-    expect(lapse.updatedNode.status).toBe("learning");
-    expect(lapse.updatedNode.masteryScore).toBe(80);
+    expect(lapse.updatedNode.status).toBe("mastered");
+    expect(lapse.updatedNode.needsRepair).toBe(true);
   });
 
   it("schedules the parents again after a fast remaster and a second unassisted miss", () => {
@@ -600,32 +603,32 @@ describe("downward FIRe prerequisite rescue", () => {
     expect(first.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
 
     const now2 = now + 60_000;
-    const remastered = recordAttempt(first.state, "limits-continuity", {
+    const repaired = recordAttempt(first.state, "limits-continuity", {
       correct: true,
       responseMs: 8_000,
-      kind: "lesson",
+      kind: "review",
       now: now2,
     });
-    expect(remastered.newlyMastered).toBe(true);
-    expect(remastered.rescuedNodeIds).toEqual([]);
-    expect(remastered.updatedNode.status).toBe("mastered");
+    expect(repaired.rescuedNodeIds).toEqual([]);
+    expect(repaired.updatedNode.status).toBe("mastered");
+    expect(repaired.updatedNode.needsRepair).toBeUndefined();
     for (const id of LIMIT_PARENTS) {
-      const parent = remastered.state.mastery[id]!;
+      const parent = repaired.state.mastery[id]!;
       expect(parent.status).toBe("mastered");
       expect(parent.dueAt).toBeGreaterThan(now2);
-      expect(retrievability(parent, now2)).toBeGreaterThanOrEqual(0.78);
+      expect(retrievability(parent, now2)).toBeGreaterThanOrEqual(0.75);
     }
 
     const now3 = now2 + 60_000;
-    const second = recordAttempt(remastered.state, "limits-continuity", {
+    const second = recordAttempt(repaired.state, "limits-continuity", {
       correct: false,
       responseMs: 20_000,
       kind: "review",
       now: now3,
     });
     expect(second.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
-    expect(second.updatedNode.status).toBe("learning");
-    expect(second.updatedNode.masteryScore).toBe(80);
+    expect(second.updatedNode.status).toBe("mastered");
+    expect(second.updatedNode.needsRepair).toBe(true);
     for (const id of LIMIT_PARENTS) {
       const parent = second.state.mastery[id]!;
       const before = state.mastery[id]!;
@@ -633,11 +636,9 @@ describe("downward FIRe prerequisite rescue", () => {
       expect(parent.masteryScore).toBe(100);
       expect(parent.lapses).toBe(before.lapses);
       expect(parent.reps).toBe(before.reps);
-      expect(parent.stabilityDays).toBe(1);
       expect(parent.lastReviewedAt).toBe(now3 - 2 * RESCUE_DAY);
       expect(parent.dueAt).toBe(now3);
       expect(parent.updatedAt).toBe(now3);
-      expect(retrievability(parent, now3)).toBeLessThan(0.78);
     }
   });
 });
@@ -659,12 +660,12 @@ describe("timed quiz miss scheduling", () => {
 
     expect(quiz.updatedNode.status).toBe("mastered");
     expect(quiz.updatedNode.masteryScore).toBe(MASTERY_THRESHOLD);
-    expect(quiz.updatedNode.stabilityDays).toBe(1);
+    expect(quiz.updatedNode.stabilityDays).toBe(12);
+    expect(quiz.updatedNode.needsRepair).toBe(true);
     expect(quiz.updatedNode.lapses).toBe(state.mastery["limits-continuity"]!.lapses + 1);
     expect(quiz.updatedNode.dueAt).toBe(now);
     expect(quiz.updatedNode.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
     expect(quiz.updatedNode.everMastered).toBe(true);
-    expect(retrievability(quiz.updatedNode, now)).toBeLessThan(0.78);
     expect(quiz.newlyMastered).toBe(false);
     expect(quiz.fireCreditedNodeIds).toEqual([]);
     expect(quiz.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
@@ -679,38 +680,77 @@ describe("timed quiz miss scheduling", () => {
       expect(rec.masteryScore).toBe(100);
       expect(rec.lapses).toBe(before.lapses);
       expect(rec.reps).toBe(before.reps);
-      expect(rec.stabilityDays).toBe(1);
+      expect(rec.stabilityDays).toBe(15);
       expect(rec.lastReviewedAt).toBe(now - 2 * RESCUE_DAY);
       expect(rec.dueAt).toBe(now);
-      expect(retrievability(rec, now)).toBeLessThan(0.78);
     }
   });
 
-  it("leaves lesson and review mastered misses on the lapse path", () => {
+  it("keeps review lapses mastered and due while lesson lapses drop to learning", () => {
     const now = 26_000_000_000;
     const state = createInitialState(now);
     for (const id of ["limits-continuity", ...LIMIT_PARENTS]) {
       state.mastery[id] = masteredAt(id, now);
     }
 
-    for (const kind of ["lesson", "review"] as const) {
-      const lapse = recordAttempt(state, "limits-continuity", {
-        correct: false,
-        responseMs: 20_000,
-        kind,
-        now,
-      });
-      expect(lapse.updatedNode.status).toBe("learning");
-      expect(lapse.updatedNode.masteryScore).toBe(80);
-      expect(lapse.updatedNode.stabilityDays).toBe(1);
-      expect(lapse.updatedNode.lapses).toBe(state.mastery["limits-continuity"]!.lapses + 1);
-      expect(lapse.updatedNode.lastReviewedAt).toBe(now);
-      expect(lapse.updatedNode.dueAt).toBe(now + RESCUE_DAY);
-      expect(lapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
-      expect(getDueReviewNodes(lapse.state, now).map((item) => item.node.id)).not.toContain(
-        "limits-continuity",
-      );
+    const reviewLapse = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "review",
+      now,
+    });
+    expect(reviewLapse.updatedNode.status).toBe("mastered");
+    expect(reviewLapse.updatedNode.needsRepair).toBe(true);
+    expect(reviewLapse.updatedNode.dueAt).toBe(now);
+    expect(getDueReviewNodes(reviewLapse.state, now).map((item) => item.node.id)).toContain(
+      "limits-continuity",
+    );
+
+    const lessonLapse = recordAttempt(state, "limits-continuity", {
+      correct: false,
+      responseMs: 20_000,
+      kind: "lesson",
+      now,
+    });
+    expect(lessonLapse.updatedNode.status).toBe("learning");
+    expect(lessonLapse.updatedNode.masteryScore).toBe(80);
+    expect(lessonLapse.updatedNode.stabilityDays).toBe(1);
+    expect(lessonLapse.rescuedNodeIds).toEqual([...LIMIT_PARENTS]);
+  });
+
+  it("preserves monotonic lifetimeXp past 500 events and prevents 13.8x single-review stability explosion", () => {
+    let state = createInitialState(1_000_000);
+    for (let i = 0; i < 510; i++) {
+      state = recordAttempt(state, "place-value", {
+        correct: true,
+        responseMs: 8000,
+        kind: "lesson",
+        now: 1_000_000 + i * 1000,
+      }).state;
     }
+    expect(state.events).toHaveLength(500);
+    const eventsSum = state.events.reduce((s, e) => s + e.xpEarned, 0);
+    expect(state.lifetimeXp).toBeGreaterThan(eventsSum);
+
+    // 3-question single-node review (reviewWeight = 1/3) grows stability ~2.4x total, not 13.82x
+    const now = 50_000_000_000;
+    let rev = createInitialState(now);
+    rev.mastery["place-value"] = masteredAt("place-value", now, {
+      stabilityDays: 5,
+      lastReviewedAt: now - 3 * RESCUE_DAY,
+      dueAt: now - RESCUE_DAY,
+    });
+    for (let q = 0; q < 3; q++) {
+      rev = recordAttempt(rev, "place-value", {
+        correct: true,
+        responseMs: 8000,
+        kind: "review",
+        now: now + q * 15_000,
+        reviewWeight: 1 / 3,
+      }).state;
+    }
+    expect(rev.mastery["place-value"]!.stabilityDays).toBeLessThan(13);
+    expect(rev.mastery["place-value"]!.stabilityDays).toBeGreaterThan(5);
   });
 
   it("leaves an unmastered quiz miss on the learning drop", () => {

@@ -59,6 +59,8 @@ export function readLocalDeltaMuState(): DeltaMuState {
     if (!parsed || parsed.version !== 1 || typeof parsed.mastery !== "object") {
       return createInitialState();
     }
+    const events = Array.isArray(parsed.events) ? (parsed.events as StudyEvent[]) : [];
+    const eventsXp = events.reduce((s, ev) => s + (typeof ev.xpEarned === "number" ? ev.xpEarned : 0), 0);
     return {
       version: 1,
       dailyGoalXp: typeof parsed.dailyGoalXp === "number" ? parsed.dailyGoalXp : 50,
@@ -67,8 +69,13 @@ export function readLocalDeltaMuState(): DeltaMuState {
           ? parsed.diagnosticCompletedAt
           : null,
       mastery: (parsed.mastery ?? {}) as Record<string, NodeMastery>,
-      events: Array.isArray(parsed.events) ? (parsed.events as StudyEvent[]) : [],
+      events,
       mistakeHistory: sanitizeMistakeHistory(parsed.mistakeHistory),
+      lifetimeXp:
+        typeof parsed.lifetimeXp === "number" && Number.isFinite(parsed.lifetimeXp)
+          ? Math.max(Math.round(parsed.lifetimeXp), eventsXp)
+          : eventsXp,
+      earnedBadges: sanitizeEarnedBadges(parsed.earnedBadges),
       updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : Date.now(),
     };
   } catch {
@@ -170,6 +177,7 @@ function sanitizeMasteryRecord(nodeId: string, r: NodeMastery): NodeMastery {
     avgResponseMs,
     updatedAt,
     everMastered: Boolean(r.everMastered || status === "mastered"),
+    ...(r.needsRepair ? { needsRepair: true } : {}),
   };
 }
 
@@ -218,6 +226,28 @@ function clampRepaired(raw: unknown, count: number): number {
   return clamp(Math.round(raw), 0, count);
 }
 
+function sanitizeEarnedBadges(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof k === "string" && k.length > 0 && k.length <= 64 && typeof v === "number" && Number.isFinite(v) && v > 0) {
+      out[k] = Math.round(v);
+    }
+  }
+  return out;
+}
+
+function mergeEarnedBadges(
+  local: Record<string, number> | undefined,
+  remote: Record<string, number> | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = { ...sanitizeEarnedBadges(remote) };
+  for (const [k, v] of Object.entries(sanitizeEarnedBadges(local))) {
+    out[k] = out[k] ? Math.min(out[k]!, v) : v;
+  }
+  return out;
+}
+
 function mistakeSlip(fields: {
   patternId: string;
   nodeId: string;
@@ -225,6 +255,7 @@ function mistakeSlip(fields: {
   count: number;
   lastSeenAt: number;
   repaired: number;
+  problemPatternId?: string;
 }): MistakeSlip {
   const slip: MistakeSlip = {
     patternId: fields.patternId,
@@ -234,6 +265,7 @@ function mistakeSlip(fields: {
     lastSeenAt: fields.lastSeenAt,
   };
   if (fields.repaired > 0) slip.repaired = fields.repaired;
+  if (fields.problemPatternId) slip.problemPatternId = fields.problemPatternId;
   return slip;
 }
 
@@ -291,6 +323,7 @@ export function decrementMistakeSlip(
       count: slip.count,
       lastSeenAt: slip.lastSeenAt,
       repaired,
+      problemPatternId: slip.problemPatternId,
     });
   });
   const stamp =
@@ -329,10 +362,14 @@ export function sanitizeMistakeHistory(raw: unknown): MistakeSlip[] {
     const count = clamp(Math.round(slip.count), 1, 99);
     const repaired = clampRepaired(slip.repaired, count);
     const lastSeenAt = Math.round(slip.lastSeenAt);
+    const problemPatternId =
+      typeof slip.problemPatternId === "string" && slip.problemPatternId.trim().length > 0 && slip.problemPatternId.trim().length <= MAX_PATTERN_ID_LENGTH
+        ? slip.problemPatternId.trim()
+        : undefined;
     const key = `${slip.nodeId}:${patternId}`;
     const prev = byKey.get(key);
     if (!prev) {
-      byKey.set(key, mistakeSlip({ patternId, nodeId: slip.nodeId, diagnosis, count, lastSeenAt, repaired }));
+      byKey.set(key, mistakeSlip({ patternId, nodeId: slip.nodeId, diagnosis, count, lastSeenAt, repaired, problemPatternId }));
       continue;
     }
     const nextCount = Math.max(prev.count, count);
@@ -344,6 +381,7 @@ export function sanitizeMistakeHistory(raw: unknown): MistakeSlip[] {
       count: nextCount,
       lastSeenAt: Math.max(prev.lastSeenAt, lastSeenAt),
       repaired: nextRepaired,
+      problemPatternId: lastSeenAt >= prev.lastSeenAt ? (problemPatternId ?? prev.problemPatternId) : (prev.problemPatternId ?? problemPatternId),
     }));
   }
 
@@ -364,6 +402,7 @@ export function recordMistakeSlip(
     nodeId: string;
     diagnosis: string;
     lastSeenAt?: number;
+    problemPatternId?: string;
   },
 ): DeltaMuState {
   const lastSeenAt =
@@ -389,6 +428,7 @@ export function recordMistakeSlip(
       count: (existing?.count ?? 0) + 1,
       lastSeenAt,
       repaired: existing?.repaired ?? 0,
+      problemPatternId: slip.problemPatternId ?? existing?.problemPatternId,
     }),
   ]);
   const saved = mistakeHistory.some(
@@ -464,6 +504,7 @@ export function composeDeltaMuCloudState(
     }
   }
 
+  const eventsXp = events.reduce((s, ev) => s + ev.xpEarned, 0);
   return {
     version: 1,
     dailyGoalXp: snapshot?.dailyGoalXp ?? 50,
@@ -471,6 +512,8 @@ export function composeDeltaMuCloudState(
     mistakeHistory: snapshot?.mistakeHistory ?? [],
     mastery,
     events,
+    lifetimeXp: Math.max(snapshot?.lifetimeXp ?? 0, eventsXp),
+    earnedBadges: sanitizeEarnedBadges(snapshot?.earnedBadges),
     updatedAt,
   };
 }
@@ -498,6 +541,7 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
   }
 
   const events = sanitizeStudyEvents(candidate.events);
+  const eventsXp = events.reduce((s, ev) => s + ev.xpEarned, 0);
 
   return {
     version: 1,
@@ -516,6 +560,11 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
     mastery,
     events,
     mistakeHistory: sanitizeMistakeHistory(candidate.mistakeHistory),
+    lifetimeXp:
+      typeof candidate.lifetimeXp === "number" && Number.isFinite(candidate.lifetimeXp)
+        ? Math.max(Math.round(candidate.lifetimeXp), eventsXp)
+        : eventsXp,
+    earnedBadges: sanitizeEarnedBadges(candidate.earnedBadges),
     updatedAt:
       typeof candidate.updatedAt === "number" &&
       Number.isFinite(candidate.updatedAt) &&
@@ -556,6 +605,15 @@ export function mergeDeltaMuStates(
     (t): t is number => typeof t === "number",
   );
 
+  const mergedEventsXp = mergedEvents.reduce((s, ev) => s + ev.xpEarned, 0);
+  const lifetimeXp = Math.max(
+    local.lifetimeXp ?? 0,
+    typeof remote.lifetimeXp === "number" && Number.isFinite(remote.lifetimeXp)
+      ? Math.round(remote.lifetimeXp)
+      : 0,
+    mergedEventsXp,
+  );
+
   return {
     version: 1,
     dailyGoalXp: pickDailyGoalXp(local, remote),
@@ -563,6 +621,8 @@ export function mergeDeltaMuStates(
     mastery: mergedMastery,
     events: mergedEvents,
     mistakeHistory: mergeMistakeHistory(local.mistakeHistory, remote.mistakeHistory),
+    lifetimeXp,
+    earnedBadges: mergeEarnedBadges(local.earnedBadges, remote.earnedBadges),
     updatedAt: Math.max(local.updatedAt, remote.updatedAt ?? 0),
   };
 }

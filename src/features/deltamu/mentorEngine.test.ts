@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getNode, KNOWLEDGE_GRAPH } from "./graph";
 import { createInitialState } from "./mastery";
-import { answerMentorQuery, generateMentorBriefing, toPlainMath } from "./mentorEngine";
+import { answerMentorQuery, generateMentorBriefing, readableMath, toPlainMath } from "./mentorEngine";
 import { calculusTrackStats } from "./taskFeed";
 import type { NodeMastery } from "./types";
 
@@ -203,5 +203,10 @@ describe("answerMentorQuery", () => {
     expect(quiz.reply.toLowerCase()).toContain("check");
     expect(quiz.reply).not.toContain("700");
     assertClosed(quiz.reply);
+  });
+
+  it("formats LaTeX fractions cleanly in readableMath without mangling them", () => {
+    expect(readableMath("$\\frac{1}{3} + \\frac{2}{5}$")).toBe("1/3 + 2/5");
+    expect(readableMath("$\\dfrac{x^2-9}{x-3}$")).toBe("(x^2-9)/(x-3)");
   });
 });
