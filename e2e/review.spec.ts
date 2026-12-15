@@ -4,7 +4,7 @@ import { walkDesk } from "./deskWalk";
 
 test("unsigned review is empty until a miss", async ({ page }) => {
   await page.goto("/review");
-  await expect(page.getByRole("heading", { name: /memory queue caught up/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /all caught up|memory queue caught up/i })).toBeVisible();
   await expect(page.getByTestId("desk-stem")).toHaveCount(0);
   await expect(page.getByText(/preview —/i)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /a second look/i })).toHaveCount(0);
@@ -42,6 +42,6 @@ test("unsigned miss lands on review and reschedules", async ({ page }) => {
   await expect(page.getByText(/that.?s the set/i)).toBeVisible();
 
   await page.goto("/review");
-  await expect(page.getByRole("heading", { name: /memory queue caught up/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /all caught up|memory queue caught up/i })).toBeVisible();
   await expect(page.getByTestId("desk-stem")).toHaveCount(0);
 });

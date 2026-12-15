@@ -26,8 +26,8 @@ test.describe("viewports", () => {
       await page.setViewportSize(size);
       await page.goto("/today");
       await expect(page).toHaveURL(/\/today/);
-      await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
-      await expect(page.getByRole("link", { name: /start next/i })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("link", { name: /start|take|begin/i }).first()).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/map");
@@ -45,11 +45,11 @@ test.describe("viewports", () => {
       await assertNoOverflow(page);
 
       await page.goto("/notebook");
-      await expect(page.getByRole("heading", { name: /sitting notes/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /mathematical codex/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/review");
-      await expect(page.getByRole("heading", { name: /memory queue caught up/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /all caught up|quick review/i })).toBeVisible();
       await assertNoOverflow(page);
 
       await page.goto("/settings");

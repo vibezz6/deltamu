@@ -75,6 +75,9 @@ describe("theme", () => {
         listener = null;
       },
     };
+    const triggerChange = (matches: boolean) => {
+      listener?.({ matches } as MediaQueryListEvent);
+    };
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       value: () => media,
@@ -91,8 +94,7 @@ describe("theme", () => {
     applyThemeClass("system");
     expect(document.documentElement.classList.contains("light")).toBe(true);
     media.matches = true;
-    const notify = listener;
-    if (notify) notify({ matches: true } as MediaQueryListEvent);
+    triggerChange(true);
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.classList.contains("light")).toBe(false);
 

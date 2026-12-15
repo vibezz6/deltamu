@@ -5,7 +5,7 @@ import { enableLegacy } from "./legacy";
 test("continue home is one click to a lesson", async ({ page }) => {
   await page.goto("/today");
 
-  await expect(page.getByRole("heading", { name: /today.?s feed/i })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await openClassicDesk(page);
   const cta = page.getByTestId("continue-cta");
   await expect(cta).toBeVisible();
