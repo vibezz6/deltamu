@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Compass,
   HelpCircle,
   RotateCcw,
   Sparkles,
@@ -33,6 +33,10 @@ import type { DiagnosticResult } from "./types";
 import { isTextEntryTarget, type SessionKeyTarget } from "./sessionKeys";
 import { useDeltaMuState } from "./useDeltaMuState";
 import { useWorkbenchPrefs } from "./workbenchPrefs";
+
+function hasMathSyntax(input: string): boolean {
+  return /[\\^/_*+()=<>√π]|sqrt|pi/i.test(input);
+}
 
 function diagnosticKeyTarget(target: EventTarget | null): SessionKeyTarget | null {
   if (!(target instanceof HTMLElement)) return null;
@@ -88,15 +92,18 @@ export function DiagnosticClient() {
   const currentNode = currentNodeId ? getNode(currentNodeId) : undefined;
   const formatCue = problem ? describeExpectedFormat(problem) : null;
 
-  const applyStepAnswer = useCallback((value: string) => {
-    setTyped(value);
-    setAnswerMode("type");
-    if (answerMode === "type") {
-      requestAnimationFrame(() => inputRef.current?.focus());
-      return;
-    }
-    stepAnswerRef.current = value;
-  }, [answerMode]);
+  const applyStepAnswer = useCallback(
+    (value: string) => {
+      setTyped(value);
+      setAnswerMode("type");
+      if (answerMode === "type") {
+        requestAnimationFrame(() => inputRef.current?.focus());
+        return;
+      }
+      stepAnswerRef.current = value;
+    },
+    [answerMode],
+  );
 
   useEffect(() => {
     const carried = stepAnswerRef.current;
@@ -185,125 +192,206 @@ export function DiagnosticClient() {
 
   if (result) {
     const summary = summarizePlacement(result);
+    const firstLesson = summary.frontier[0] ?? null;
+    const startingTier = firstLesson?.tier ?? 1;
+    const startingTierRow =
+      summary.tiers.find((row) => row.tier === startingTier) ?? summary.tiers[0];
+    const reachedTiers = summary.tiers.filter((row) => row.creditedCount > 0);
+    const higherUnreachedCount = summary.tiers.filter(
+      (row) => row.creditedCount === 0 && row.tier > startingTier,
+    ).length;
 
     return (
-      <div className="mx-auto w-full min-w-0 max-w-2xl space-y-6">
-        <section
-          aria-label="Placement result"
-          className="os-frame min-w-0 max-w-full p-6 sm:p-8"
-        >
-          <p className="prep-meta">Placement Complete</p>
-          <h1 className="atelier-serif prep-display mt-2">Your Knowledge Frontier is Ready</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Based on {summary.answeredCount} of {summary.maxQuestions} adaptive questions ({summary.correctCount} answered correctly), DeltaMu mapped what you already know and unlocked your starting topics.
-          </p>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Passed topics and prerequisite foundations below your first miss are credited as mastered; missed or skipped topics stay open for practice.
-          </p>
-
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <div className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] p-4">
-              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
-                <span className="min-w-0">Concepts Credited as Mastered</span>
-              </div>
-              <p className="tabular mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
-                {summary.creditedCount} / {summary.totalNodes}
-              </p>
-            </div>
-
-            <div className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] p-4">
-              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
-                <span className="min-w-0">Frontier Topics Unlocked Next</span>
-              </div>
-              <p className="tabular mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
-                {summary.frontier.length}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 min-w-0">
-            <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-              Tier Breakdown
-            </p>
-            <ol className="mt-2.5 grid gap-2 sm:grid-cols-2">
-              {summary.tiers.map((row) => (
-                <li
-                  key={row.tier}
-                  className="min-w-0 border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2"
-                >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="min-w-0 truncate">
-                      Tier {row.tier} · {row.label}
-                    </span>
-                    <span className="tabular shrink-0 font-mono text-[var(--muted)]">
-                      {row.creditedCount} / {row.totalCount}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-[var(--hairline)]">
-                    <div
-                      className="h-full bg-[var(--ok)]"
-                      style={{
-                        width: `${row.totalCount > 0 ? Math.round((row.creditedCount / row.totalCount) * 100) : 0}%`,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {summary.frontier.length > 0 ? (
-            <div className="mt-6 min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-                Recommended Starting Topics
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {summary.frontier.slice(0, 8).map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/session/${item.id}`}
-                    className="inline-flex min-h-10 min-w-0 max-w-full items-center gap-1.5 border border-[var(--accent)]/40 bg-[var(--bg)] px-3 py-2 text-xs font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-                  >
-                    <span className="shrink-0 font-mono text-[10px] text-[var(--muted)]">Tier {item.tier}</span>
-                    <span className="min-w-0 truncate">{item.title}</span>
-                    <ArrowRight className="h-3 w-3 shrink-0 text-[var(--accent)]" aria-hidden />
-                  </Link>
-                ))}
-              </div>
-              {summary.frontier.length > 8 ? (
-                <p className="mt-2 text-xs text-[var(--muted)]">
-                  +{summary.frontier.length - 8} more on Knowledge Map
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+      <div className="atelier-canvas flex min-h-dvh w-full min-w-0 flex-col">
+        <header className="sticky top-0 z-30 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] backdrop-blur-sm">
+          <div className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
             <Link
               href="/today"
-              className="inline-flex min-h-11 items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
-              <span>Go to Today&rsquo;s Feed</span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              <span>Today</span>
             </Link>
-            <Link
-              href="/map"
-              className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
-            >
-              <span>Inspect Knowledge Map</span>
-            </Link>
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--muted)]">
+              Placement Complete
+            </span>
             <button
               type="button"
               onClick={restartDiagnostic}
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius)] px-2 text-xs text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               <span>Retake</span>
             </button>
           </div>
-        </section>
+        </header>
+
+        <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 items-center px-4 py-8 sm:px-6 sm:py-12">
+          <section
+            aria-label="Placement result"
+            className="w-full min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent-text)]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>Frontier Unlocked</span>
+              </span>
+              <span className="tabular font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                {summary.answeredCount} of {summary.maxQuestions} checked
+              </span>
+            </div>
+
+            <h1 className="atelier-serif prep-display mt-4">
+              Your Knowledge Frontier is Ready
+            </h1>
+
+            <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
+              {summary.creditedCount > 0
+                ? `You're credited with ${summary.creditedCount} mastered ${summary.creditedCount === 1 ? "foundation" : "foundations"} so you can skip the review and begin right at your growing edge.`
+                : "We've set a clear, pressure-free starting point at Tier 1 so every new concept builds smoothly from the ground up."}
+            </p>
+
+            {/* Two encouraging summary tiles */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
+                <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ok)]" aria-hidden />
+                  <span className="min-w-0">Mastered Foundations</span>
+                </div>
+                <p className="tabular mt-1.5 font-mono text-2xl font-semibold text-[var(--ink)]">
+                  {summary.creditedCount > 0
+                    ? `${summary.creditedCount} / ${summary.totalNodes}`
+                    : "Fresh start"}
+                </p>
+                {summary.creditedCount === 0 ? (
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    Every mastery step counts from here
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-4">
+                <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden />
+                  <span className="min-w-0">Starting Frontier Tier</span>
+                </div>
+                <p className="mt-1.5 text-base font-semibold text-[var(--ink)]">
+                  Tier {startingTier}
+                  {startingTierRow ? ` · ${startingTierRow.label}` : ""}
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  {summary.frontier.length}{" "}
+                  {summary.frontier.length === 1 ? "topic" : "topics"} ready to learn
+                </p>
+              </div>
+            </div>
+
+            {/* Highlighted Next Lesson */}
+            {firstLesson ? (
+              <div className="mt-5 rounded-[var(--radius)] border border-[var(--accent)]/35 bg-[var(--accent-soft)]/55 p-4 sm:p-5">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-text)]">
+                  Next Lesson · Tier {firstLesson.tier}
+                </p>
+                <p className="mt-1 text-lg font-semibold text-[var(--ink)]">
+                  {firstLesson.title}
+                </p>
+
+                {summary.frontier.length > 1 ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-xs text-[var(--muted)]">Also unlocked:</span>
+                    {summary.frontier.slice(1, 5).map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/session/${item.id}`}
+                        className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)]"
+                      >
+                        <span className="truncate">{item.title}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Only celebrate reached tiers with credit; collapse unreached future tiers into ONE calm line */}
+            {reachedTiers.length > 0 ? (
+              <div className="mt-5 min-w-0">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                  Credited Foundations
+                </p>
+                <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {reachedTiers.map((row) => (
+                    <li
+                      key={row.tier}
+                      className="min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="min-w-0 truncate text-[var(--ink)]">
+                          Tier {row.tier} · {row.label}
+                        </span>
+                        <span className="tabular shrink-0 font-mono text-[var(--ok)]">
+                          {row.creditedCount} / {row.totalCount}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
+                        <div
+                          className="h-full rounded-full bg-[var(--ok)]"
+                          style={{
+                            width: `${row.totalCount > 0 ? Math.round((row.creditedCount / row.totalCount) * 100) : 0}%`,
+                          }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
+
+            {higherUnreachedCount > 0 ? (
+              <p className="mt-5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs text-[var(--muted)]">
+                {higherUnreachedCount} higher {higherUnreachedCount === 1 ? "tier" : "tiers"}{" "}
+                waiting ahead — unlock as you go.
+              </p>
+            ) : null}
+
+            {/* One clear primary pink CTA + calm secondary links */}
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              {firstLesson ? (
+                <Link
+                  href={`/session/${firstLesson.id}`}
+                  className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  <span>Start First Lesson</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              ) : (
+                <Link
+                  href="/today"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] shadow-[var(--sheet-shadow)] transition-colors hover:bg-[var(--accent-hover)]"
+                >
+                  <span>Go to Today</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              )}
+
+              {firstLesson ? (
+                <Link
+                  href="/today"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+                >
+                  <span>Go to Today</span>
+                </Link>
+              ) : null}
+
+              <Link
+                href="/map"
+                className="inline-flex min-h-10 items-center px-2.5 text-xs font-medium text-[var(--muted)] underline decoration-[var(--hairline)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:decoration-[var(--accent)]"
+              >
+                Explore Map
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
@@ -311,6 +399,7 @@ export function DiagnosticClient() {
   const stepNum = engine.records.length + 1;
   const pct = Math.round(((stepNum - 1) / DIAGNOSTIC_MAX_QUESTIONS) * 100);
   const canSubmit = typed.trim().length > 0;
+  const showPreview = hasMathSyntax(typed);
 
   return (
     <WorkbenchLayout
@@ -327,172 +416,179 @@ export function DiagnosticClient() {
         />
       }
       header={
-        <div className="w-full min-w-0 border border-[var(--hairline)] bg-[var(--surface)]">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-            <div className="min-w-0">
-              <p className="prep-meta">Adaptive Placement Diagnostic</p>
-              <h1 className="atelier-serif mt-0.5 text-2xl font-normal leading-tight tracking-tight text-[var(--ink)] sm:text-3xl">
-                Find your starting level
-              </h1>
+        <div className="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 py-1 sm:gap-5">
+          <Link
+            href="/today"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius)] px-2 text-sm text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            <span>Exit</span>
+          </Link>
+
+          <div
+            className="flex min-w-0 flex-1 items-center gap-3"
+            aria-label={`Question ${stepNum} of ${DIAGNOSTIC_MAX_QUESTIONS}`}
+          >
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--hairline)]">
+              <div
+                className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                style={{ width: `${Math.max(8, pct)}%` }}
+              />
             </div>
-            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2.5">
-              <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
-              <span className="tabular inline-flex min-h-10 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1.5 font-mono text-xs text-[var(--muted)]">
-                <Compass className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden />
-                <span>
-                  Question {stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
-                </span>
-              </span>
-            </div>
+            <span className="tabular shrink-0 font-mono text-xs font-medium text-[var(--muted)]">
+              Q{stepNum} of {DIAGNOSTIC_MAX_QUESTIONS}
+            </span>
           </div>
 
-          <div className="h-1 w-full overflow-hidden bg-[var(--hairline)]">
-            <div
-              className="h-full bg-[var(--accent)] transition-all"
-              style={{ width: `${Math.max(6, pct)}%` }}
-            />
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden text-xs text-[var(--muted)] sm:inline">Skip anytime</span>
+            <ScratchpadToggle pressed={scratchpadOpen} onClick={toggleScratchpad} />
           </div>
         </div>
       }
     >
       {problem && currentNode ? (
-        <section className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] p-5 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-[var(--muted)]">
-              Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} · {currentNode.shortTitle}
-            </span>
-            <div className="flex border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setAnswerMode("type")}
-                className={
-                  answerMode === "type"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
-                }
-              >
-                Type
-              </button>
-              <button
-                type="button"
-                onClick={() => setAnswerMode("choice")}
-                className={
-                  answerMode === "choice"
-                    ? "inline-flex min-h-10 min-w-10 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)]"
-                    : "inline-flex min-h-10 min-w-10 items-center justify-center border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
-                }
-              >
-                Choices
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-5 text-lg font-normal leading-relaxed text-[var(--ink)] sm:text-xl">
-            <MathText text={problem.prompt} />
-          </div>
-
-          {answerMode === "type" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (typed.trim()) handleStep({});
-              }}
-              className="mt-6 min-w-0 space-y-3"
-            >
-              <div className="border border-[var(--hairline)] bg-[var(--surface-2)] focus-within:border-[var(--accent)]">
-                <input
-                  ref={inputRef}
-                  type="text"
-                  autoFocus
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  placeholder="Type your answer"
-                  aria-label="Your answer"
-                  aria-describedby={formatCue ? "answer-format-cue" : undefined}
-                  className="atelier-field min-h-11 w-full border-0 bg-transparent px-4 py-3 font-mono text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
-                />
-              </div>
-              {formatCue ? (
-                <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
-                  {formatCue}
-                </p>
-              ) : null}
-
-              <AnswerPreview value={typed} />
-
-              <MathKeypad
-                onInsert={insertToken}
-                onBackspace={backspaceToken}
-                tier={currentNode?.tier}
-                pinned={functionsPinned}
-                onPinnedChange={setFunctionsPinned}
-              />
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+        <div className="mx-auto w-full min-w-0 max-w-2xl py-2 sm:py-6">
+          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-6 shadow-[var(--sheet-shadow)] sm:p-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                Tier {currentNode.tier} · {DOMAIN_LABELS[currentNode.domain]} ·{" "}
+                {currentNode.shortTitle}
+              </span>
+              <div className="flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5 text-xs">
                 <button
                   type="button"
-                  onClick={() => handleStep({ skipped: true })}
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                  <span>I haven&rsquo;t learned this yet</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={!canSubmit}
-                  data-can-submit={canSubmit ? "true" : "false"}
-                  style={{ transition: "none" }}
+                  onClick={() => setAnswerMode("type")}
                   className={
-                    canSubmit
-                      ? "inline-flex min-h-11 items-center gap-2 border border-[var(--accent)] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
-                      : "inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--muted)] disabled:cursor-not-allowed"
+                    answerMode === "type"
+                      ? "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs"
+                      : "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
                   }
                 >
-                  <span>Submit</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden />
+                  Type
                 </button>
-              </div>
-            </form>
-          ) : (
-            <div className="mt-6 space-y-4">
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {problem.choices.map((ch, idx) => (
-                  <button
-                    key={ch}
-                    type="button"
-                    aria-label={`Option ${idx + 1}: ${ch}`}
-                    onClick={() => handleStep({ overrideValue: ch })}
-                    className="flex min-h-11 items-center gap-3 border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
-                  >
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
-                      {idx + 1}
-                    </span>
-                    <span className="min-w-0">
-                      <MathText text={formatChoiceToMath(ch)} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => handleStep({ skipped: true })}
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]"
+                  onClick={() => setAnswerMode("choice")}
+                  className={
+                    answerMode === "choice"
+                      ? "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-medium text-[var(--ink)] shadow-xs"
+                      : "inline-flex min-h-9 min-w-10 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-transparent px-3 text-[var(--muted)] hover:text-[var(--ink)]"
+                  }
                 >
-                  <HelpCircle className="h-3.5 w-3.5" aria-hidden />
-                  <span>I haven&rsquo;t learned this yet</span>
+                  Choices
                 </button>
-                <span className="font-mono text-[11px] text-[var(--muted)]">
-                  Keys 1–4 to pick
-                </span>
               </div>
             </div>
-          )}
 
-          <p className="mt-5 text-xs text-[var(--muted)]">
-            Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned this yet&rdquo; keeps your placement accurate.
-          </p>
-        </section>
+            <div className="mt-7 text-xl font-normal leading-relaxed text-[var(--ink)] sm:text-2xl">
+              <MathText text={problem.prompt} />
+            </div>
+
+            {answerMode === "type" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (typed.trim()) handleStep({});
+                }}
+                className="mt-7 min-w-0 space-y-3.5"
+              >
+                <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] transition-colors focus-within:border-[var(--accent)] focus-within:bg-[var(--surface)]">
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    autoFocus
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    placeholder="Type your answer"
+                    aria-label="Your answer"
+                    aria-describedby={formatCue ? "answer-format-cue" : undefined}
+                    className="atelier-field min-h-12 w-full border-0 bg-transparent px-4 py-3 font-mono text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)]"
+                  />
+                </div>
+                {formatCue ? (
+                  <p id="answer-format-cue" className="font-mono text-[11px] text-[var(--muted)]">
+                    {formatCue}
+                  </p>
+                ) : null}
+
+                {showPreview ? <AnswerPreview value={typed} /> : null}
+
+                <MathKeypad
+                  onInsert={insertToken}
+                  onBackspace={backspaceToken}
+                  tier={currentNode?.tier}
+                  pinned={functionsPinned}
+                  onPinnedChange={setFunctionsPinned}
+                />
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-5">
+                  <button
+                    type="button"
+                    onClick={() => handleStep({ skipped: true })}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)]"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    <span>I haven&rsquo;t learned this yet</span>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!canSubmit}
+                    data-can-submit={canSubmit ? "true" : "false"}
+                    style={{ transition: "none" }}
+                    className={
+                      canSubmit
+                        ? "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+                        : "inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--disabled-bg)] px-6 py-2.5 text-sm font-medium text-[var(--disabled-fg)] disabled:cursor-not-allowed"
+                    }
+                  >
+                    <span>Submit</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="mt-7 space-y-4">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {problem.choices.map((ch, idx) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      aria-label={`Option ${idx + 1}: ${ch}`}
+                      onClick={() => handleStep({ overrideValue: ch })}
+                      className="flex min-h-12 items-center gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-left text-base font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--surface)]"
+                    >
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[calc(var(--radius)-2px)] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-xs text-[var(--muted)]">
+                        {idx + 1}
+                      </span>
+                      <span className="min-w-0">
+                        <MathText text={formatChoiceToMath(ch)} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => handleStep({ skipped: true })}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--ink)]"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    <span>I haven&rsquo;t learned this yet</span>
+                  </button>
+                  <span className="font-mono text-[11px] text-[var(--muted)]">
+                    Keys 1–4 to pick
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <p className="mt-5 text-xs text-[var(--muted)]">
+              Don&rsquo;t guess if you aren&rsquo;t sure — clicking &ldquo;I haven&rsquo;t learned
+              this yet&rdquo; keeps your placement accurate.
+            </p>
+          </section>
+        </div>
       ) : null}
     </WorkbenchLayout>
   );

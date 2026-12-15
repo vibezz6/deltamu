@@ -74,6 +74,61 @@ function sectorSpotlight(tier: number) {
   return ids;
 }
 
+function buildNodeGuidance({
+  status,
+  missingPrereqs,
+  firstMissingTitle,
+  prereqCount,
+  dependentCount,
+  retentionPct,
+  isDue,
+  masteryScore,
+  reps,
+}: {
+  status: MasteryStatus;
+  missingPrereqs: number;
+  firstMissingTitle: string | null;
+  prereqCount: number;
+  dependentCount: number;
+  retentionPct: number | null;
+  isDue: boolean;
+  masteryScore: number;
+  reps: number;
+}): string {
+  if (status === "locked") {
+    const startHint = firstMissingTitle ? ` (start with ${firstMissingTitle})` : "";
+    return `Locked by ${missingPrereqs} unmastered prerequisite${missingPrereqs === 1 ? "" : "s"}${startHint}.`;
+  }
+  if (status === "mastered") {
+    if (isDue) {
+      const refreshTail =
+        prereqCount > 0 ? ` and refreshes ${prereqCount} foundation${prereqCount === 1 ? "" : "s"}` : "";
+      return `Retrievability is at ${retentionPct ?? 0}% — a quick review restores mastery${refreshTail}.`;
+    }
+    const downstream =
+      dependentCount > 0
+        ? `Supports ${dependentCount} downstream topic${dependentCount === 1 ? "" : "s"}.`
+        : "Capstone topic on this branch.";
+    return `Mastered at ${retentionPct ?? 100}% retrievability. ${downstream}`;
+  }
+  if (status === "learning") {
+    const unlockTail =
+      dependentCount > 0
+        ? `Complete it to unlock ${dependentCount} downstream topic${dependentCount === 1 ? "" : "s"}.`
+        : "Complete it to finish this branch.";
+    return `${masteryScore}% mastery across ${reps} rep${reps === 1 ? "" : "s"}. ${unlockTail}`;
+  }
+  const readyHead =
+    prereqCount === 0
+      ? "Root concept — ready to start now."
+      : `All ${prereqCount} prerequisite${prereqCount === 1 ? "" : "s"} mastered — ready to begin.`;
+  const readyTail =
+    dependentCount > 0
+      ? ` Unlocks ${dependentCount} downstream topic${dependentCount === 1 ? "" : "s"}.`
+      : "";
+  return `${readyHead}${readyTail}`;
+}
+
 export function KnowledgeMapClient() {
   const { state, ready } = useDeltaMuState();
   const router = useRouter();
@@ -156,15 +211,7 @@ export function KnowledgeMapClient() {
   const nextNode =
     vaultNext.kind === "node" && vaultNext.nodeId ? (getNode(vaultNext.nodeId) ?? null) : null;
   const nextHidden = Boolean(nextNode && !matchesFilter(nextNode));
-
-  const tierChips: { id: "all" | MathTier; label: string; name: string }[] = [
-    { id: "all", label: "All", name: "All" },
-    ...ALL_TIERS.map((tier) =>
-      tier === 10
-        ? { id: tier, label: "Bonus", name: "Bonus" }
-        : { id: tier, label: String(tier), name: `Tier ${tier}` },
-    ),
-  ];
+  const frontierTargetId = vaultNextId ?? frontier[0]?.id ?? KNOWLEDGE_GRAPH[0]!.id;
 
   useEffect(() => {
     if (!inspectorOpen) return;
@@ -201,7 +248,8 @@ export function KnowledgeMapClient() {
   const selectedRec = state.mastery[selected.id];
   const prereqs = getPrerequisites(selected.id);
   const dependents = getDependents(selected.id);
-  const firstMissingPrereq = prereqs.find((p) => statusMap.get(p.id) !== "mastered");
+  const missingPrereqs = prereqs.filter((p) => statusMap.get(p.id) !== "mastered");
+  const firstMissingPrereq = missingPrereqs[0];
 
   const masteredCount = KNOWLEDGE_GRAPH.filter(
     (n) => statusMap.get(n.id) === "mastered",
@@ -241,6 +289,17 @@ export function KnowledgeMapClient() {
   const selectedFreshness = freshnessLabel(selectedRec, now);
   const selectedRetention =
     selectedStatus === "mastered" ? Math.round(retrievability(selectedRec, now) * 100) : null;
+  const selectedGuidance = buildNodeGuidance({
+    status: selectedStatus,
+    missingPrereqs: missingPrereqs.length,
+    firstMissingTitle: firstMissingPrereq?.shortTitle ?? null,
+    prereqCount: prereqs.length,
+    dependentCount: dependents.length,
+    retentionPct: selectedRetention,
+    isDue: dueSet.has(selected.id),
+    masteryScore: selectedRec?.masteryScore ?? 0,
+    reps: selectedRec?.reps ?? 0,
+  });
 
   const renderInspectorBody = (showCloseButton: boolean, mode: "float" | "tree" | "sheet" = "sheet") => {
     const tight = mode === "float";
@@ -284,7 +343,7 @@ export function KnowledgeMapClient() {
               type="button"
               onClick={() => setInspectorOpen(false)}
               aria-label="Close topic details"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -297,7 +356,7 @@ export function KnowledgeMapClient() {
       </h2>
 
       {selected.formula ? (
-        <div className={`${tight ? "" : "mt-3"} flex min-h-[68px] shrink-0 items-center justify-center overflow-visible border border-[var(--hairline)] bg-[var(--bg)] px-4 py-3 text-center`}>
+        <div className={`${tight ? "" : "mt-3"} flex min-h-[68px] shrink-0 items-center justify-center overflow-visible rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-3 text-center`}>
           <MathText text={`$${selected.formula}$`} clip={false} />
         </div>
       ) : null}
@@ -388,15 +447,15 @@ export function KnowledgeMapClient() {
         {mode === "tree" ? (
           <Link
             href={`/session/${selected.id}`}
-            className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <span>Enter Study Studio →</span>
+            <span>Enter Study Studio</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         ) : selectedStatus === "locked" && firstMissingPrereq ? (
           <Link
             href={`/session/${firstMissingPrereq.id}`}
-            className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
             <span>Master {firstMissingPrereq.shortTitle} First</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
@@ -408,15 +467,16 @@ export function KnowledgeMapClient() {
                 ? `/session/${selected.id}?mode=review`
                 : `/session/${selected.id}`
             }
-            className="flex min-h-11 w-full items-center justify-center gap-2 bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
           >
-            <span>Enter Study Studio →</span>
+            <span>Enter Study Studio</span>
+            <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         )}
 
         <Link
           href={`/notebook?node=${selected.id}`}
-          className="flex min-h-11 w-full items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
+          className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] hover:border-[var(--accent)]"
         >
           Open in Codex
         </Link>
@@ -424,16 +484,16 @@ export function KnowledgeMapClient() {
         {mode === "sheet" || (mode === "float" && selectedStatus === "locked") ? (
           <Link
             href={`/session/${selected.id}`}
-            className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-[var(--cyan)] hover:underline"
+            className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-[var(--accent-text)] hover:underline"
           >
-            {mode === "float" ? "Enter Study Studio →" : "Start Mastery Practice"}
+            {mode === "float" ? "Start Lesson →" : "Start Mastery Practice"}
           </Link>
         ) : null}
 
-        <div className="border border-[var(--hairline)] bg-[var(--bg)] p-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--violet)]">AI MENTOR</p>
+        <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent-text)]">STUDY NOTE</p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-            Trajectory stable. Completing this node opens the next corridor.
+            {selectedGuidance}
           </p>
         </div>
 
@@ -610,7 +670,7 @@ export function KnowledgeMapClient() {
               type="button"
               onClick={() => setInspectorOpen(false)}
               aria-label="Close topic details"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--hairline)] bg-[var(--sunken)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -678,17 +738,21 @@ export function KnowledgeMapClient() {
           )}
         </div>
         <div className="mt-auto flex flex-col gap-3 pt-5">
+          <div className="rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent-text)]">STUDY NOTE</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{selectedGuidance}</p>
+          </div>
           <Link
             href={`/session/${selected.id}`}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-fg)] outline-none hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <span>Enter Study Studio →</span>
+            <span>Enter Study Studio</span>
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
           <div className="flex items-center gap-3">
             <Link
               href={`/notebook?node=${selected.id}`}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[var(--hairline)] px-3 py-2 text-sm font-medium text-[var(--ink)] outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius)] border border-[var(--hairline)] px-3 py-2 text-sm font-medium text-[var(--ink)] outline-none hover:bg-[var(--surface-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             >
               Open in Codex
             </Link>
@@ -702,21 +766,50 @@ export function KnowledgeMapClient() {
   };
 
   if (!ready) {
-    return <div className="min-h-[85vh] min-w-0" aria-busy="true" />;
+    return (
+      <div className="min-h-[85vh] min-w-0" aria-busy="true">
+        <h1 className="sr-only">Knowledge Map</h1>
+      </div>
+    );
   }
-
-  const filterChips = [
-    ["all", "All", `All (${KNOWLEDGE_GRAPH.length})`],
-    ["ready", "Frontier", `Frontier (${readyCount})`],
-    ["mastered", "Mastered", `Mastered (${masteredCount})`],
-    ["due", "Repair", `Repair (${dueSet.size})`],
-  ] as const;
 
   return (
     <div className="map-flat flex min-h-0 min-w-0 flex-col pb-20 lg:h-[calc(100dvh-6rem)] lg:max-h-[calc(100dvh-6rem)] lg:overflow-hidden lg:pb-0">
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-3 py-1.5 sm:px-5 lg:flex-nowrap">
-        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1">
-          <div className="min-w-0 flex-1 sm:max-w-48">
+      <h1 className="sr-only">Knowledge Map</h1>
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--surface)] px-4 py-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div
+            role="group"
+            aria-label="Map view"
+            className="inline-flex shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5"
+          >
+            <button
+              type="button"
+              aria-pressed={view === "universe"}
+              onClick={() => setViewMode("universe")}
+              className={
+                view === "universe"
+                  ? "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  : "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              }
+            >
+              Universe
+            </button>
+            <button
+              type="button"
+              aria-label="Skill Tree"
+              aria-pressed={view === "tree"}
+              onClick={() => setViewMode("tree")}
+              className={
+                view === "tree"
+                  ? "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  : "inline-flex h-8 items-center whitespace-nowrap rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+              }
+            >
+              Tree
+            </button>
+          </div>
+          <div className="min-w-[140px] max-w-[240px] flex-1">
             <input
               type="search"
               value={query}
@@ -724,112 +817,85 @@ export function KnowledgeMapClient() {
               aria-label="Find a topic"
               placeholder="Search 63 nodes..."
               autoComplete="off"
-              className="min-h-11 w-full min-w-0 border border-[var(--hairline)] bg-transparent px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9"
+              className="h-9 w-full min-w-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--bg)] px-2.5 text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
             />
           </div>
-          <div role="group" aria-label="Map view" className="inline-flex shrink-0 overflow-hidden border border-[var(--hairline)]">
-            <button
-              type="button"
-              aria-pressed={view === "universe"}
-              onClick={() => setViewMode("universe")}
-              className={
-                view === "universe"
-                  ? "inline-flex h-9 items-center whitespace-nowrap bg-[var(--sunken)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex h-9 items-center whitespace-nowrap bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          <select
+            aria-label="Tier filter"
+            value={String(tierFilter)}
+            onChange={(event) => {
+              const raw = event.target.value;
+              if (raw === "all") {
+                setTierFilter("all");
+                resetAtlas();
+              } else {
+                const tier = Number(raw) as MathTier;
+                setTierFilter(tier);
+                isolateTier(tier);
               }
-            >
-              Universe
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === "tree"}
-              onClick={() => setViewMode("tree")}
-              className={
-                view === "tree"
-                  ? "inline-flex h-9 items-center whitespace-nowrap border-l border-[var(--hairline)] bg-[var(--sunken)] px-2.5 font-mono text-[11px] font-medium text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex h-9 items-center whitespace-nowrap border-l border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-              }
-            >
-              Skill Tree
-            </button>
-          </div>
-        </div>
-        <div className="flex w-full min-w-0 items-center gap-x-2.5 overflow-x-auto lg:w-auto lg:shrink-0 lg:overflow-visible">
-          <div role="group" aria-label="Tier filter" className="flex shrink-0 flex-nowrap items-center gap-0.5">
-            {tierChips.map((chip) => {
-              const pressed = tierFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={pressed}
-                  aria-label={chip.name}
-                  onClick={() => {
-                  if (chip.id === "all") { setTierFilter("all"); resetAtlas(); }
-                  else { setTierFilter(chip.id); isolateTier(chip.id); }
-                }}
-                  className={
-                    pressed
-                      ? "tabular inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center border-b-2 border-[var(--accent)] px-1 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
-                      : "tabular inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center border-b-2 border-transparent px-1 text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9 lg:min-w-6"
-                  }
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
-          <span className="h-4 w-px shrink-0 bg-[var(--hairline)]" aria-hidden="true" />
-          <div className="flex shrink-0 flex-nowrap items-center gap-0.5">
-            {filterChips.map(([key, label, name]) => (
-              <button
-                key={key}
-                type="button"
-                aria-label={name}
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-                className={
-                  filter === key
-                    ? "tabular inline-flex h-8 items-center whitespace-nowrap border-b-2 border-[var(--accent)] px-1.5 text-xs font-medium text-[var(--accent)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9"
-                    : "tabular inline-flex h-8 items-center whitespace-nowrap border-b-2 border-transparent px-1.5 text-xs text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9"
-                }
-              >
-                {label}
-              </button>
+            }}
+            className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            <option value="all">All Tiers</option>
+            {ALL_TIERS.map((tier) => (
+              <option key={tier} value={String(tier)}>
+                {tier === 10 ? "Bonus" : `Tier ${REGION_ROMAN[tier - 1] ?? tier}`}
+              </option>
             ))}
-          </div>
-          <span className="h-4 w-px shrink-0 bg-[var(--hairline)]" aria-hidden="true" />
+          </select>
+          <select
+            aria-label="Status filter"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as FilterMode)}
+            className="h-9 shrink-0 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            <option value="all">All ({KNOWLEDGE_GRAPH.length})</option>
+            <option value="ready">Frontier ({readyCount})</option>
+            <option value="mastered">Mastered ({masteredCount})</option>
+            <option value="due">Repair ({dueSet.size})</option>
+          </select>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
             role="switch"
             aria-checked={peekFullSyllabus}
             onClick={() => setPeekFullSyllabus((value) => !value)}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border border-[var(--hairline)] bg-[var(--surface)] px-2 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:h-9 lg:min-h-9"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Peek Full Syllabus
             <span
               aria-hidden
               className={
                 peekFullSyllabus
-                  ? "inline-block h-2.5 w-4 border border-[var(--accent)] bg-[var(--accent)]"
-                  : "inline-block h-2.5 w-4 border border-[var(--hairline)] bg-[var(--sunken)]"
+                  ? "inline-flex h-3.5 w-6 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
+                  : "inline-flex h-3.5 w-6 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
               }
-            />
+            >
+              <span className="h-2 w-2 rounded-full bg-[var(--surface)]" />
+            </span>
+          </button>
+          <Link
+            href={`/session/${frontierTargetId}`}
+            className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius)] bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          >
+            Continue Frontier →
+          </Link>
+        </div>
+      </div>
+      {nextHidden ? (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2">
+          <p className="min-w-0 flex-1 text-xs text-[var(--muted)]">Next frontier topic is hidden by the current filters.</p>
+          <button
+            type="button"
+            onClick={revealNext}
+            className="inline-flex h-8 items-center rounded-[var(--radius)] bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]"
+          >
+            Show next
           </button>
         </div>
-        {nextHidden ? (
-          <div className="flex min-w-0 basis-full flex-wrap items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2">
-            <p className="min-w-0 flex-1 text-sm text-[var(--muted)]">Next is hidden by the current filters</p>
-            <button
-              type="button"
-              onClick={revealNext}
-              className="inline-flex min-h-10 items-center bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-fg)]"
-            >
-              Show next
-            </button>
-          </div>
-        ) : null}
-      </div>
+      ) : null}
       {view === "universe" ? (
         <div className="relative flex min-h-0 w-full min-w-0 flex-1 flex-col">
         <UniverseAtlas
@@ -874,12 +940,12 @@ export function KnowledgeMapClient() {
               type="button"
               aria-label="Show HUD"
               onClick={() => setHudHidden(false)}
-              className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-11 items-center border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
+              className="tabular relative z-40 mx-3 mt-3 inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0"
             >
               LVL {profile.level} · {profile.masteredCount}/{KNOWLEDGE_GRAPH.length} · Frontier {frontier.length} · Due {dueSet.size}
             </button>
           ) : (
-          <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] p-3 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
+          <aside className="atlas-hud relative z-40 mx-3 mt-3 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] p-3.5 lg:absolute lg:left-4 lg:top-4 lg:mx-0 lg:mt-0 lg:max-h-[calc(100%-7.5rem)] lg:w-[260px] lg:overflow-y-auto">
             <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
               <span>OPERATIVE // LVL {profile.level}</span>
               <button
@@ -980,7 +1046,20 @@ export function KnowledgeMapClient() {
             </div>
           </aside>
           )}
-          <div className="relative z-50 mx-2 mb-2 mt-2 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:left-1/2 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)] lg:-translate-x-1/2">
+          <div className="relative z-40 mx-2 mb-2 mt-2 flex items-center gap-1.5 self-start rounded-[var(--radius)] border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_94%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:left-4 lg:mx-0 lg:mb-0 lg:mt-0">
+            <button type="button" aria-label="Zoom out" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1 / 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)]">−</button>
+            <span className="tabular whitespace-nowrap px-1 font-mono text-[10px] text-[var(--muted)]">Zoom {zoomPct}%</span>
+            <button type="button" aria-label="Zoom in" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] font-mono text-sm text-[var(--ink)] hover:border-[var(--accent)]">+</button>
+            <button type="button" onClick={resetAtlas} className="inline-flex min-h-9 items-center rounded-[6px] border border-[var(--hairline)] bg-[var(--surface)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] hover:border-[var(--accent)]">Reset View</button>
+          </div>
+          <div
+            className={[
+              "relative z-40 mx-2 mb-2 mt-2 flex max-w-full flex-wrap gap-1.5 lg:absolute lg:bottom-4 lg:mx-0 lg:mb-0 lg:mt-0 lg:w-max lg:max-w-[calc(100%-2rem)]",
+              inspectorOpen
+                ? "lg:right-[356px] lg:left-auto lg:translate-x-0"
+                : "lg:left-1/2 lg:-translate-x-1/2",
+            ].join(" ")}
+          >
             {(
               [
                 ["all", "All", "All constellations"],
@@ -997,19 +1076,13 @@ export function KnowledgeMapClient() {
                 onClick={() => setSkyFilter(key)}
                 className={
                   skyFilter === key
-                    ? "inline-flex min-h-9 items-center border border-[var(--accent)] bg-[var(--surface)] px-2.5 font-mono text-[10px] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    : "inline-flex min-h-9 items-center border border-[var(--hairline)] bg-[var(--sunken)] px-2.5 font-mono text-[10px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    ? "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--surface)] px-2.5 font-mono text-[10px] font-medium text-[var(--accent-text)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                    : "inline-flex min-h-9 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-2.5 font-mono text-[10px] text-[var(--muted)] outline-none hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 }
               >
                 {label}
               </button>
             ))}
-          </div>
-          <div className="relative z-50 mx-2 mb-2 mt-2 flex items-center gap-1.5 self-end border border-[var(--hairline)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-2 py-1 lg:absolute lg:bottom-4 lg:right-4 lg:mx-0 lg:mb-0 lg:mt-0">
-            <button type="button" aria-label="Zoom out" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1 / 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-10 lg:w-10">−</button>
-            <span className="tabular whitespace-nowrap px-0.5 font-mono text-[10px] text-[var(--muted)]">Zoom {zoomPct}%</span>
-            <button type="button" aria-label="Zoom in" onClick={() => { setAtlasImmediate(false); setAtlasFrame((c) => scaleAtlasFrame(c, 1.18)); }} className="inline-flex h-9 w-9 items-center justify-center border border-[var(--hairline)] font-mono text-sm text-[var(--ink)] lg:h-10 lg:w-10">+</button>
-            <button type="button" onClick={resetAtlas} className="inline-flex min-h-9 items-center border border-[var(--hairline)] px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--ink)] lg:min-h-10">Reset View</button>
           </div>
           {inspectorOpen ? (
           <aside

@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  PALETTE_STORAGE_KEY,
   THEME_INIT_SCRIPT,
   THEME_STORAGE_KEY,
+  applyPalette,
   applyThemeClass,
+  normalizePalette,
   normalizeTheme,
+  readStoredPalette,
   readStoredTheme,
+  storePalette,
   storeTheme,
 } from "./theme";
 
@@ -37,21 +42,28 @@ function installStorage(): void {
 describe("theme", () => {
   afterEach(() => {
     document.documentElement.classList.remove("light", "dark");
+    delete document.documentElement.dataset.theme;
+    delete document.documentElement.dataset.palette;
     vi.unstubAllGlobals();
   });
 
-  it("defaults a missing choice to dark and keeps an explicit system choice", () => {
+  it("defaults a missing choice to light and sakura palette, preserving explicit choices", () => {
     installStorage();
-    expect(normalizeTheme(null)).toBe("dark");
-    expect(normalizeTheme(undefined)).toBe("dark");
-    expect(normalizeTheme("")).toBe("dark");
-    expect(normalizeTheme("nope")).toBe("dark");
+    expect(normalizeTheme(null)).toBe("light");
+    expect(normalizeTheme(undefined)).toBe("light");
+    expect(normalizeTheme("")).toBe("light");
+    expect(normalizeTheme("nope")).toBe("light");
     expect(normalizeTheme("system")).toBe("system");
-    expect(normalizeTheme("light")).toBe("light");
-    expect(readStoredTheme()).toBe("dark");
+    expect(normalizeTheme("dark")).toBe("dark");
+    expect(readStoredTheme()).toBe("light");
+
+    expect(normalizePalette(null)).toBe("sakura");
+    expect(normalizePalette("petal")).toBe("petal");
+    expect(normalizePalette("peony")).toBe("peony");
+    expect(readStoredPalette()).toBe("sakura");
   });
 
-  it("paints light, dark, and the OS preference onto the document element", () => {
+  it("paints light, dark, palette, and OS preference onto the document element", () => {
     installStorage();
     let listener: ((event: MediaQueryListEvent) => void) | null = null;
     const media = {
@@ -84,16 +96,24 @@ describe("theme", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(document.documentElement.classList.contains("light")).toBe(false);
 
+    applyPalette("petal");
+    expect(document.documentElement.dataset.palette).toBe("petal");
+
     expect(THEME_INIT_SCRIPT).toContain("prefers-color-scheme: dark");
-    expect(THEME_INIT_SCRIPT).toContain('t="dark"');
+    expect(THEME_INIT_SCRIPT).toContain('t="light"');
+    expect(THEME_INIT_SCRIPT).toContain('p="sakura"');
   });
 
-  it("persists system instead of clearing storage", () => {
+  it("persists theme and pink palette choices cleanly", () => {
     installStorage();
     storeTheme("system");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("system");
     expect(readStoredTheme()).toBe("system");
     storeTheme("dark");
     expect(readStoredTheme()).toBe("dark");
+
+    storePalette("peony");
+    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("peony");
+    expect(readStoredPalette()).toBe("peony");
   });
 });

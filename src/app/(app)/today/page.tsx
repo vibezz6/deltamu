@@ -90,16 +90,13 @@ async function ClassicDeskArchive() {
   const lastSlug = device?.lastSlug ?? null;
 
   return (
-    <details className="group border-t border-[var(--hairline)] pt-2">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-sm font-medium text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-        <div className="flex flex-wrap items-center gap-2">
-          <span>Classic Paper-First Desk &amp; Track A Sittings (10 lessons)</span>
-          {stats.preview ? <PreviewBadge /> : null}
-        </div>
-        <span className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--accent)] group-open:hidden">
+    <details className="group mx-auto max-w-2xl border-t border-[var(--hairline)] pt-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-2 text-xs text-[var(--muted)] hover:text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        <span>Classic desk archive</span>
+        <span className="font-mono text-[11px] text-[var(--accent-text)] group-open:hidden">
           Show
         </span>
-        <span className="hidden font-mono text-xs uppercase tracking-[0.12em] text-[var(--muted)] group-open:inline">
+        <span className="hidden font-mono text-[11px] text-[var(--muted)] group-open:inline">
           Hide
         </span>
       </summary>
@@ -215,13 +212,6 @@ function TrackMap({
         ) : null}
       </p>
     </section>
-  );
-}
-
-function PreviewBadge() {  return (
-    <span className="tabular shrink-0 rounded-full border border-[var(--hairline)] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--muted)]">
-      Preview
-    </span>
   );
 }
 

@@ -20,7 +20,7 @@ const PREVIEW_LABEL: Record<PreviewKind, string> = {
   split: "Split multiplication 24 times 15 as 240 plus 120",
   order: "Order of operations 3 plus 4 times 5 equals 23",
   numberline: "Number line from minus 8 to 2 with points at minus 8 and minus 2",
-  fraction: "Fraction bar",
+  fraction: "Fraction bar showing 3 of 5 equal parts",
   slope: "Coordinate plane with a positive slope",
   triangle: "Triangle",
   parabola: "Parabola on a coordinate plane",
@@ -55,10 +55,10 @@ export function OperativeCrestMark({ className = "h-4 w-4" }: { className?: stri
       <polygon
         points="8,1 14.5,4.75 14.5,11.25 8,15 1.5,11.25 1.5,4.75"
         fill="none"
-        stroke="var(--cyan)"
+        stroke="var(--accent)"
         strokeWidth="1.25"
       />
-      <circle cx="8" cy="8" r="1.7" fill="var(--cyan)" />
+      <circle cx="8" cy="8" r="1.7" fill="var(--accent)" />
     </svg>
   );
 }
@@ -83,11 +83,13 @@ export function TierSingularity({
         const x = 4 + index * 17;
         const active = tier === activeTier;
         const fill =
-          tier === 9 && state !== "complete"
-            ? "var(--violet)"
-            : state === "locked"
-              ? "var(--hairline)"
-              : "var(--cyan)";
+          state === "complete"
+            ? "var(--ok)"
+            : state === "active"
+              ? "var(--accent)"
+              : tier === 9
+                ? "var(--accent-soft)"
+                : "var(--hairline)";
         return (
           <rect
             key={tier}
@@ -95,6 +97,7 @@ export function TierSingularity({
             y={active ? 12 : 16}
             width={active ? 13 : 11}
             height={active ? 8 : 4}
+            rx={2}
             fill={fill}
           />
         );
@@ -103,9 +106,9 @@ export function TierSingularity({
         <text
           x={4 + (activeTier - 1) * 17}
           y={9}
-          fill="var(--violet)"
+          fill="var(--accent)"
           fontSize="8"
-          fontFamily="ui-monospace, monospace"
+          fontFamily="var(--font-mono), ui-monospace, monospace"
         >
           {roman[activeTier]}
         </text>
@@ -209,27 +212,29 @@ function PlacePlate() {
           x={96 + column * 156}
           y={36}
           width={120}
-          height={150}
-          stroke="var(--hairline)"
+          height={146}
+          rx={8}
+          fill={column === 1 ? "var(--accent-soft)" : "var(--surface)"}
+          stroke={column === 1 ? "var(--accent)" : "var(--hairline)"}
+          strokeWidth={column === 1 ? 1.5 : 1}
         />
       ))}
-      <rect x={252} y={36} width={120} height={150} fill="var(--accent)" opacity="0.08" stroke="var(--accent)" />
-      <text x={156} y={124} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={156} y={122} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
         4
       </text>
-      <text x={312} y={124} textAnchor="middle" fill="var(--ink)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={312} y={122} textAnchor="middle" fill="var(--ink)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
         7
       </text>
-      <text x={468} y={124} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={468} y={122} textAnchor="middle" fill="var(--muted)" fontSize="36" fontFamily="var(--font-mono), ui-monospace, monospace">
         6
       </text>
-      <text x={156} y={220} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={156} y={216} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
         100
       </text>
-      <text x={312} y={220} textAnchor="middle" fill="var(--accent)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={312} y={216} textAnchor="middle" fill="var(--accent)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
         10
       </text>
-      <text x={468} y={220} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={468} y={216} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
         1
       </text>
     </g>
@@ -240,9 +245,9 @@ function FactorsPlate() {
   const divisors = [1, 2, 3, 4, 6, 12];
   return (
     <g>
-      <text x={320} y={92} textAnchor="middle" fill="var(--ink)" fontSize="44" fontFamily="var(--font-serif), Georgia, serif">
-        12 = 2<tspan dy="-18" fontSize="26">2</tspan>
-        <tspan dy="18"> × 3</tspan>
+      <text x={320} y={88} textAnchor="middle" fill="var(--ink)" fontSize="42" fontFamily="var(--font-serif), Georgia, serif">
+        12 = 2<tspan dy="-16" fontSize="24">2</tspan>
+        <tspan dy="16"> × 3</tspan>
       </text>
       {divisors.map((value, index) => {
         const highlighted = value === 2 || value === 3;
@@ -250,26 +255,27 @@ function FactorsPlate() {
           <g key={value}>
             <rect
               x={110 + index * 72}
-              y={124}
+              y={122}
               width={56}
               height={44}
-              fill={highlighted ? "var(--accent)" : "none"}
-              opacity={highlighted ? 0.14 : 1}
+              rx={8}
+              fill={highlighted ? "var(--accent-soft)" : "var(--surface)"}
               stroke={highlighted ? "var(--accent)" : "var(--hairline)"}
+              strokeWidth={highlighted ? 1.5 : 1}
             />
-            <text x={138 + index * 72} y={154} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+            <text x={138 + index * 72} y={151} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
               {value}
             </text>
           </g>
         );
       })}
-      <text x={320} y={208} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={320} y={204} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
         prime factors 2 · 3
       </text>
-      <text x={192} y={240} textAnchor="middle" fill="var(--accent)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={192} y={236} textAnchor="middle" fill="var(--accent)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
         GCF(12, 18) = 6
       </text>
-      <text x={448} y={240} textAnchor="middle" fill="var(--ochre)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={448} y={236} textAnchor="middle" fill="var(--ochre)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
         LCM(12, 18) = 36
       </text>
     </g>
@@ -282,18 +288,18 @@ function SplitPlate() {
       <text x={320} y={76} textAnchor="middle" fill="var(--ink)" fontSize="34" fontFamily="var(--font-serif), Georgia, serif">
         24 × 15 = 360
       </text>
-      <rect x={120} y={104} width={180} height={52} stroke="var(--hairline)" />
-      <rect x={312} y={104} width={208} height={52} fill="var(--accent)" opacity="0.1" stroke="var(--accent)" />
-      <text x={210} y={138} textAnchor="middle" fill="var(--muted)" fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <rect x={116} y={104} width={186} height={52} rx={8} fill="var(--surface)" stroke="var(--hairline)" />
+      <rect x={314} y={104} width={210} height={52} rx={8} fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth={1.5} />
+      <text x={209} y={137} textAnchor="middle" fill="var(--muted)" fontSize="19" fontFamily="var(--font-mono), ui-monospace, monospace">
         24 × 10 = 240
       </text>
-      <text x={416} y={138} textAnchor="middle" fill="var(--ink)" fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={419} y={137} textAnchor="middle" fill="var(--ink)" fontSize="19" fontFamily="var(--font-mono), ui-monospace, monospace">
         24 × 5 = 120
       </text>
-      <text x={320} y={204} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={320} y={202} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
         split 15 into tens and ones, then add
       </text>
-      <text x={320} y={238} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={320} y={236} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
         240 + 120 = 360
       </text>
     </g>
@@ -316,20 +322,21 @@ function OrderPlate() {
               y={104}
               width={62}
               height={52}
-              fill={highlighted ? "var(--accent)" : "none"}
-              opacity={highlighted ? 0.14 : 1}
+              rx={8}
+              fill={highlighted ? "var(--accent-soft)" : "var(--surface)"}
               stroke={highlighted ? "var(--accent)" : "var(--hairline)"}
+              strokeWidth={highlighted ? 1.5 : 1}
             />
-            <text x={207 + index * 78} y={138} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
+            <text x={207 + index * 78} y={137} textAnchor="middle" fill={highlighted ? "var(--ink)" : "var(--muted)"} fontSize="20" fontFamily="var(--font-mono), ui-monospace, monospace">
               {step}
             </text>
           </g>
         );
       })}
-      <text x={320} y={206} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={320} y={204} textAnchor="middle" fill="var(--muted)" fontSize="14" fontFamily="var(--font-mono), ui-monospace, monospace">
         multiply before adding, left to right
       </text>
-      <text x={320} y={240} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text x={320} y={238} textAnchor="middle" fill="var(--accent)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
         3 + 20 = 23
       </text>
     </g>
@@ -351,8 +358,8 @@ function NumberLinePlate() {
           </text>
         </g>
       ))}
-      <circle cx={xFor(-8)} cy={132} r={6} fill="var(--surface)" stroke="var(--accent)" strokeWidth="2" />
-      <circle cx={xFor(-2)} cy={132} r={6} fill="var(--surface)" stroke="var(--ochre)" strokeWidth="2" />
+      <circle cx={xFor(-8)} cy={132} r={6} fill="var(--surface)" stroke="var(--accent)" strokeWidth="2.25" />
+      <circle cx={xFor(-2)} cy={132} r={6} fill="var(--surface)" stroke="var(--ok)" strokeWidth="2.25" />
       <text x={xFor(-8)} y={104} textAnchor="middle" fill="var(--ink)" fontSize="15" fontFamily="var(--font-mono), ui-monospace, monospace">
         −8
       </text>
@@ -369,21 +376,52 @@ function NumberLinePlate() {
 function FractionPlate() {
   return (
     <g>
-      <PlateAxes />
-      {[0, 1, 2, 3, 4].map((part) => (
-        <rect
-          key={part}
-          x={150 + part * 78}
-          y={96}
-          width={68}
-          height={48}
-          fill={part < 3 ? "var(--ochre)" : "none"}
-          opacity={part < 3 ? 0.85 : 1}
-          stroke="var(--hairline)"
-        />
-      ))}
-      <text x={320} y={78} textAnchor="middle" fill="var(--muted)" fontSize="13" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <text
+        x={320}
+        y={68}
+        textAnchor="middle"
+        fill="var(--ink)"
+        fontSize="30"
+        fontFamily="var(--font-serif), Georgia, serif"
+      >
         3 / 5
+      </text>
+      <rect
+        x={96}
+        y={94}
+        width={448}
+        height={80}
+        rx={12}
+        fill="var(--accent-soft)"
+        stroke="var(--hairline)"
+        strokeWidth="1"
+      />
+      {[0, 1, 2, 3, 4].map((part) => {
+        const filled = part < 3;
+        return (
+          <rect
+            key={part}
+            x={108 + part * 86}
+            y={106}
+            width={78}
+            height={56}
+            rx={8}
+            fill={filled ? "var(--accent)" : "var(--surface)"}
+            opacity={filled ? 0.9 : 1}
+            stroke={filled ? "var(--accent)" : "var(--hairline)"}
+            strokeWidth="1.25"
+          />
+        );
+      })}
+      <text
+        x={320}
+        y={214}
+        textAnchor="middle"
+        fill="var(--muted)"
+        fontSize="13"
+        fontFamily="var(--font-mono), ui-monospace, monospace"
+      >
+        3 of 5 equal parts
       </text>
     </g>
   );
@@ -397,8 +435,8 @@ function SlopePlate() {
         <line x1={430} x2={430} y1={176} y2={72} />
       </g>
       <polyline fill="none" points="418,176 418,164 430,164" stroke="var(--muted)" strokeWidth="1" />
-      <line x1={120} x2={530} y1={214} y2={36} stroke="var(--ochre)" strokeWidth="2.25" />
-      <text x={300} y={108} fill="var(--ochre)" fontSize="18" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+      <line x1={120} x2={530} y1={214} y2={36} stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
+      <text x={300} y={108} fill="var(--accent)" fontSize="18" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
         m
       </text>
       <text x={320} y={196} textAnchor="middle" fill="var(--muted)" fontSize="11" fontFamily="var(--font-mono), ui-monospace, monospace">
@@ -422,8 +460,14 @@ function SlopePlate() {
 function TrianglePlate() {
   return (
     <g>
-      <polygon points="180,200 470,200 325,48" fill="none" stroke="var(--accent)" strokeWidth="1.75" />
-      <line x1={325} x2={325} y1={48} y2={200} stroke="var(--ochre)" strokeDasharray="4 3" />
+      <polygon
+        points="180,200 470,200 325,48"
+        fill="var(--accent-soft)"
+        fillOpacity="0.45"
+        stroke="var(--accent)"
+        strokeWidth="1.75"
+      />
+      <line x1={325} x2={325} y1={48} y2={200} stroke="var(--ochre)" strokeDasharray="4 3" strokeWidth="1.5" />
       <text x={338} y={130} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
         h
       </text>
@@ -434,9 +478,9 @@ function TrianglePlate() {
 function ParabolaPlate() {
   return (
     <g>
-      <path d="M140 210 Q320 8 500 210" fill="none" stroke="var(--ochre)" strokeWidth="2.25" />
-      <circle cx={320} cy={58} r={4.5} fill="var(--accent)" />
-      <text x={334} y={54} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
+      <path d="M140 210 Q320 8 500 210" fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
+      <circle cx={320} cy={109} r={5} fill="var(--surface)" stroke="var(--accent)" strokeWidth="2.25" />
+      <text x={336} y={104} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
         vertex
       </text>
     </g>
@@ -446,9 +490,9 @@ function ParabolaPlate() {
 function CurvePlate() {
   return (
     <g>
-      <path d="M130 196 C210 188 250 64 320 78 S450 168 530 40" fill="none" stroke="var(--ochre)" strokeWidth="2.25" />
-      <line x1={250} x2={430} y1={150} y2={36} stroke="var(--accent)" strokeWidth="1.5" />
-      <text x={360} y={78} fill="var(--accent)" fontSize="14" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
+      <path d="M130 196 C210 188 250 64 320 78 S450 168 530 40" fill="none" stroke="var(--accent)" strokeWidth="2.25" strokeLinecap="round" />
+      <line x1={250} x2={430} y1={150} y2={36} stroke="var(--ok)" strokeWidth="1.75" strokeLinecap="round" />
+      <text x={360} y={78} fill="var(--ok)" fontSize="14" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
         tangent
       </text>
     </g>
@@ -458,8 +502,16 @@ function CurvePlate() {
 function CirclePlate() {
   return (
     <g>
-      <circle cx={330} cy={128} r={78} fill="none" stroke="var(--accent)" strokeWidth="1.75" />
-      <line x1={330} x2={392} y1={128} y2={78} stroke="var(--ochre)" strokeWidth="1.75" />
+      <circle
+        cx={330}
+        cy={128}
+        r={78}
+        fill="var(--accent-soft)"
+        fillOpacity="0.35"
+        stroke="var(--accent)"
+        strokeWidth="1.75"
+      />
+      <line x1={330} x2={392} y1={128} y2={78} stroke="var(--ochre)" strokeWidth="1.75" strokeLinecap="round" />
       <circle cx={330} cy={128} r={3.5} fill="var(--ink)" />
       <text x={360} y={96} fill="var(--muted)" fontSize="13" fontStyle="italic" fontFamily="var(--font-serif), Georgia, serif">
         r
@@ -471,7 +523,7 @@ function CirclePlate() {
 function GridPlate() {
   return (
     <g>
-      <circle cx={320} cy={120} r={4.5} fill="var(--accent)" />
+      <circle cx={320} cy={120} r={5} fill="var(--accent)" />
       <text x={334} y={116} fill="var(--muted)" fontSize="12" fontFamily="var(--font-mono), ui-monospace, monospace">
         (x, y)
       </text>
@@ -486,10 +538,10 @@ function FactorsFigure() {
         12 = 2<tspan dy="-8" fontSize="12">2</tspan>
         <tspan dy="8"> × 3</tspan>
       </text>
-      <text x={110} y={88} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="ui-monospace, monospace">
+      <text x={110} y={88} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="var(--font-mono), ui-monospace, monospace">
         GCF = 6
       </text>
-      <text x={110} y={108} textAnchor="middle" fill="var(--ochre)" fontSize="10" fontFamily="ui-monospace, monospace">
+      <text x={110} y={108} textAnchor="middle" fill="var(--ochre)" fontSize="10" fontFamily="var(--font-mono), ui-monospace, monospace">
         LCM = 36
       </text>
     </g>
@@ -502,7 +554,7 @@ function SplitFigure() {
       <text x={110} y={58} textAnchor="middle" fill="var(--ink)" fontSize="17" fontFamily="var(--font-serif), Georgia, serif">
         24 × 15 = 360
       </text>
-      <text x={110} y={90} textAnchor="middle" fill="var(--muted)" fontSize="10" fontFamily="ui-monospace, monospace">
+      <text x={110} y={90} textAnchor="middle" fill="var(--muted)" fontSize="10" fontFamily="var(--font-mono), ui-monospace, monospace">
         240 + 120
       </text>
     </g>
@@ -515,7 +567,7 @@ function OrderFigure() {
       <text x={110} y={58} textAnchor="middle" fill="var(--ink)" fontSize="17" fontFamily="var(--font-serif), Georgia, serif">
         3 + 4 × 5 = 23
       </text>
-      <text x={110} y={90} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="ui-monospace, monospace">
+      <text x={110} y={90} textAnchor="middle" fill="var(--accent)" fontSize="10" fontFamily="var(--font-mono), ui-monospace, monospace">
         PEMDAS · MD first
       </text>
     </g>
@@ -530,13 +582,13 @@ function NumberLineFigure() {
       {[-8, -2, 0, 2].map((value) => (
         <g key={value}>
           <line x1={xFor(value)} x2={xFor(value)} y1={66} y2={78} stroke="var(--hairline)" />
-          <text x={xFor(value)} y={96} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="ui-monospace, monospace">
+          <text x={xFor(value)} y={96} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="var(--font-mono), ui-monospace, monospace">
             {value}
           </text>
         </g>
       ))}
       <circle cx={xFor(-8)} cy={72} r={3.5} fill="var(--surface)" stroke="var(--accent)" strokeWidth="1.5" />
-      <circle cx={xFor(-2)} cy={72} r={3.5} fill="var(--surface)" stroke="var(--ochre)" strokeWidth="1.5" />
+      <circle cx={xFor(-2)} cy={72} r={3.5} fill="var(--surface)" stroke="var(--ok)" strokeWidth="1.5" />
     </g>
   );
 }
@@ -551,26 +603,27 @@ function PlaceFigure() {
           y={24}
           width={48}
           height={78}
-          stroke="var(--hairline)"
+          rx={6}
+          fill={column === 1 ? "var(--accent-soft)" : "var(--surface)"}
+          stroke={column === 1 ? "var(--accent)" : "var(--hairline)"}
         />
       ))}
-      <rect x={86} y={24} width={48} height={78} fill="var(--cyan)" opacity="0.16" stroke="var(--cyan)" />
-      <text x={46} y={70} textAnchor="middle" fill="var(--muted)" fontSize="16" fontFamily="ui-monospace, monospace">
+      <text x={46} y={70} textAnchor="middle" fill="var(--muted)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
         4
       </text>
-      <text x={110} y={70} textAnchor="middle" fill="var(--ink)" fontSize="16" fontFamily="ui-monospace, monospace">
+      <text x={110} y={70} textAnchor="middle" fill="var(--ink)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
         7
       </text>
-      <text x={174} y={70} textAnchor="middle" fill="var(--muted)" fontSize="16" fontFamily="ui-monospace, monospace">
+      <text x={174} y={70} textAnchor="middle" fill="var(--muted)" fontSize="16" fontFamily="var(--font-mono), ui-monospace, monospace">
         6
       </text>
-      <text x={46} y={122} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="ui-monospace, monospace">
+      <text x={46} y={122} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="var(--font-mono), ui-monospace, monospace">
         100
       </text>
-      <text x={110} y={122} textAnchor="middle" fill="var(--cyan)" fontSize="9" fontFamily="ui-monospace, monospace">
+      <text x={110} y={122} textAnchor="middle" fill="var(--accent)" fontSize="9" fontFamily="var(--font-mono), ui-monospace, monospace">
         10
       </text>
-      <text x={174} y={122} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="ui-monospace, monospace">
+      <text x={174} y={122} textAnchor="middle" fill="var(--muted)" fontSize="9" fontFamily="var(--font-mono), ui-monospace, monospace">
         1
       </text>
     </g>
@@ -580,18 +633,31 @@ function PlaceFigure() {
 function FractionFigure() {
   return (
     <g>
-      {[0, 1, 2, 3, 4].map((part) => (
-        <rect
-          key={part}
-          x={24 + part * 36}
-          y={48}
-          width={32}
-          height={36}
-          fill={part < 3 ? "var(--cyan)" : "none"}
-          opacity={part < 3 ? 0.85 : 1}
-          stroke="var(--hairline)"
-        />
-      ))}
+      <rect
+        x={18}
+        y={42}
+        width={184}
+        height={48}
+        rx={8}
+        fill="var(--accent-soft)"
+        stroke="var(--hairline)"
+      />
+      {[0, 1, 2, 3, 4].map((part) => {
+        const filled = part < 3;
+        return (
+          <rect
+            key={part}
+            x={24 + part * 35}
+            y={48}
+            width={31}
+            height={36}
+            rx={5}
+            fill={filled ? "var(--accent)" : "var(--surface)"}
+            opacity={filled ? 0.9 : 1}
+            stroke={filled ? "var(--accent)" : "var(--hairline)"}
+          />
+        );
+      })}
     </g>
   );
 }
@@ -605,10 +671,10 @@ function SlopeFigure() {
       {[30, 60, 90, 120].map((y) => (
         <line key={`h-${y}`} x1={18} x2={202} y1={y} y2={y} stroke="var(--hairline)" />
       ))}
-      <line x1={110} x2={110} y1={12} y2={128} stroke="var(--accent)" strokeWidth="1.25" />
-      <line x1={12} x2={208} y1={90} y2={90} stroke="var(--accent)" strokeWidth="1.25" />
-      <line x1={36} x2={184} y1={118} y2={28} stroke="var(--ochre)" strokeWidth="1.75" />
-      <circle cx="72" cy="96" r="3.5" fill="var(--bg)" stroke="var(--accent)" strokeWidth="1.5" />
+      <line x1={110} x2={110} y1={12} y2={128} stroke="var(--hairline)" strokeWidth="1.25" />
+      <line x1={12} x2={208} y1={90} y2={90} stroke="var(--hairline)" strokeWidth="1.25" />
+      <line x1={36} x2={184} y1={118} y2={28} stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="round" />
+      <circle cx="72" cy="96" r="3.5" fill="var(--surface)" stroke="var(--accent)" strokeWidth="1.5" />
       <circle cx="156" cy="44" r="3.5" fill="var(--accent)" />
     </g>
   );
@@ -617,8 +683,14 @@ function SlopeFigure() {
 function TriangleFigure() {
   return (
     <g>
-      <polygon points="36,112 184,112 110,28" stroke="var(--cyan)" strokeWidth="1.5" />
-      <line x1="110" x2="110" y1="28" y2="112" stroke="var(--muted)" strokeDasharray="3 3" />
+      <polygon
+        points="36,112 184,112 110,28"
+        fill="var(--accent-soft)"
+        fillOpacity="0.45"
+        stroke="var(--accent)"
+        strokeWidth="1.5"
+      />
+      <line x1="110" x2="110" y1="28" y2="112" stroke="var(--ochre)" strokeDasharray="3 3" />
     </g>
   );
 }
@@ -626,9 +698,9 @@ function TriangleFigure() {
 function ParabolaFigure() {
   return (
     <g>
-      <line x1="110" x2="110" y1="14" y2="126" stroke="var(--muted)" />
-      <line x1="16" x2="204" y1="108" y2="108" stroke="var(--muted)" />
-      <path d="M28 108 Q110 8 192 108" stroke="var(--cyan)" strokeWidth="1.75" />
+      <line x1="110" x2="110" y1="14" y2="126" stroke="var(--hairline)" />
+      <line x1="16" x2="204" y1="108" y2="108" stroke="var(--hairline)" />
+      <path d="M28 108 Q110 8 192 108" stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="round" />
     </g>
   );
 }
@@ -636,10 +708,10 @@ function ParabolaFigure() {
 function CurveFigure() {
   return (
     <g>
-      <line x1="28" x2="28" y1="16" y2="124" stroke="var(--muted)" />
-      <line x1="28" x2="204" y1="112" y2="112" stroke="var(--muted)" />
-      <path d="M36 104 C70 100 90 40 120 48 S170 96 196 36" stroke="var(--cyan)" strokeWidth="1.75" />
-      <line x1="78" x2="168" y1="92" y2="28" stroke="var(--accent)" strokeWidth="1.25" />
+      <line x1="28" x2="28" y1="16" y2="124" stroke="var(--hairline)" />
+      <line x1="28" x2="204" y1="112" y2="112" stroke="var(--hairline)" />
+      <path d="M36 104 C70 100 90 40 120 48 S170 96 196 36" stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="round" />
+      <line x1="78" x2="168" y1="92" y2="28" stroke="var(--ok)" strokeWidth="1.25" strokeLinecap="round" />
     </g>
   );
 }
@@ -647,8 +719,16 @@ function CurveFigure() {
 function CircleFigure() {
   return (
     <g>
-      <circle cx="110" cy="72" r="46" stroke="var(--cyan)" strokeWidth="1.5" />
-      <line x1="110" x2="148" y1="72" y2="46" stroke="var(--accent)" />
+      <circle
+        cx="110"
+        cy="72"
+        r="46"
+        fill="var(--accent-soft)"
+        fillOpacity="0.35"
+        stroke="var(--accent)"
+        strokeWidth="1.5"
+      />
+      <line x1="110" x2="148" y1="72" y2="46" stroke="var(--ochre)" strokeWidth="1.5" strokeLinecap="round" />
       <circle cx="110" cy="72" r="2.5" fill="var(--ink)" />
     </g>
   );
@@ -663,7 +743,7 @@ function GridFigure() {
           <line x1="30" x2="190" y1={22 + index * 24} y2={22 + index * 24} stroke="var(--hairline)" />
         </g>
       ))}
-      <circle cx="110" cy="70" r="3" fill="var(--cyan)" />
+      <circle cx="110" cy="70" r="3.5" fill="var(--accent)" />
     </g>
   );
 }
@@ -698,8 +778,8 @@ export function ConstellationPreview({
       aria-label="Mini constellation preview"
       fill="none"
     >
-      <path d={pathOf(left)} stroke="var(--cyan)" strokeWidth="1.25" />
-      <path d={pathOf(right)} stroke="var(--violet)" strokeWidth="1.25" strokeDasharray="3 3" />
+      <path d={pathOf(left)} stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" />
+      <path d={pathOf(right)} stroke="var(--hairline)" strokeWidth="1.5" strokeDasharray="3 3" strokeLinecap="round" />
       {marks.map((mark) =>
         mark.tone === "upcoming" ? (
           <circle
@@ -707,8 +787,8 @@ export function ConstellationPreview({
             cx={mark.x}
             cy={mark.y}
             r="4"
-            fill="var(--bg)"
-            stroke="var(--violet)"
+            fill="var(--surface)"
+            stroke="var(--hairline)"
             strokeWidth="1.5"
           />
         ) : mark.tone === "active" ? (
@@ -717,12 +797,12 @@ export function ConstellationPreview({
             cx={mark.x}
             cy={mark.y}
             r="4.5"
-            fill="var(--bg)"
-            stroke="var(--cyan)"
-            strokeWidth="1.5"
+            fill="var(--accent-soft)"
+            stroke="var(--accent)"
+            strokeWidth="1.75"
           />
         ) : (
-          <circle key={`${mark.x}-${mark.y}`} cx={mark.x} cy={mark.y} r="4" fill="var(--cyan)" />
+          <circle key={`${mark.x}-${mark.y}`} cx={mark.x} cy={mark.y} r="4" fill="var(--ok)" />
         ),
       )}
     </svg>

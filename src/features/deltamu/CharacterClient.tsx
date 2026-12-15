@@ -22,7 +22,7 @@ const ATTRIBUTE_NOTES: Record<string, string> = {
 const RADAR_LABELS = ["Fluency", "Speed", "FIRe", "Geometry", "Calculus"] as const;
 
 const ACTION =
-  "inline-flex min-h-11 items-center border border-[var(--hairline)] px-4 text-sm text-[var(--ink)] outline-none hover:border-[var(--ink)] focus-visible:shadow-[var(--focus-ring)]";
+  "inline-flex min-h-10 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-4 text-sm text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]";
 
 export function CharacterClient() {
   const context = useOptionalDeltaMuContext();
@@ -31,7 +31,7 @@ export function CharacterClient() {
   const { state, ready, syncMode } = source;
   const now = ready ? Date.now() : 0;
   const [telemetry, setTelemetry] = useState<"cloud" | "local">("local");
-  const [selectedAttributeId, setSelectedAttributeId] = useState<string>("algebraic-fluency");
+  const [selectedAttributeId, setSelectedAttributeId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,11 +54,18 @@ export function CharacterClient() {
   }
 
   const profile = computeOperativeProfile(state, now);
-  const recommendation = getAttributeRecommendation(state, selectedAttributeId, now);
+  const weakestAttribute = profile.attributes.reduce(
+    (lowest, current) => (current.value < lowest.value ? current : lowest),
+    profile.attributes[0],
+  );
+  const activeAttributeId = selectedAttributeId ?? weakestAttribute?.id ?? "algebraic-fluency";
+  const isWeakestSelected = activeAttributeId === weakestAttribute?.id;
+  const recommendation = getAttributeRecommendation(state, activeAttributeId, now);
 
   return (
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-[var(--hairline)] pb-3.5">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-4">
+      {/* Clean White Identity Header with Smooth Pink XP Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-5 py-4 shadow-[var(--sheet-shadow)]">
         <div className="flex min-w-0 items-center gap-3.5">
           <OperativeCrest />
           <div className="min-w-0">
@@ -87,12 +94,13 @@ export function CharacterClient() {
               {profile.xpIntoLevel} / {profile.xpForNextLevel} XP
             </span>
           </div>
-          <SegmentedBar pct={profile.levelProgressPct} label="Experience toward next level" />
+          <ExperienceBar pct={profile.levelProgressPct} label="Experience toward next level" />
         </div>
-      </div>
+      </header>
 
-      <div className="grid min-w-0 items-stretch gap-4 py-3.5 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]">
-        <div className="flex min-w-0 flex-col justify-between border border-[var(--hairline)] bg-[var(--surface)] p-4">
+      {/* Competency Radar & Attributes */}
+      <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)]">
+        <div className="flex min-w-0 flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]">
           <div className="flex items-baseline justify-between gap-2">
             <span className="os-kicker text-[var(--muted)]">Competency Radar</span>
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -103,12 +111,12 @@ export function CharacterClient() {
           <div className="my-1 flex items-center justify-center">
             <AttributeRadar
               attributes={profile.attributes}
-              selectedId={selectedAttributeId}
+              selectedId={activeAttributeId}
               onSelect={setSelectedAttributeId}
             />
           </div>
 
-          <dl className="grid grid-cols-3 divide-x divide-[var(--hairline)] border-t border-[var(--hairline)] pt-2.5 text-center">
+          <dl className="grid grid-cols-3 divide-x divide-[var(--hairline)] rounded-[var(--radius)] bg-[var(--surface-2)] py-2 text-center">
             <div className="min-w-0 px-1">
               <dt className="sr-only">Streak</dt>
               <dd className="tabular font-mono text-xs font-medium text-[var(--ink)]">
@@ -132,7 +140,7 @@ export function CharacterClient() {
 
         <section
           aria-label="Mathematical attributes"
-          className="flex min-w-0 flex-col justify-between border border-[var(--hairline)] bg-[var(--surface)] p-4"
+          className="flex min-w-0 flex-col justify-between rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)]"
         >
           <div>
             <div className="flex items-baseline justify-between gap-2">
@@ -141,9 +149,9 @@ export function CharacterClient() {
                 Index 0–100
               </span>
             </div>
-            <ul className="mt-2.5 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)]">
+            <ul className="mt-2.5 space-y-1">
               {profile.attributes.map((attribute) => {
-                const selected = attribute.id === selectedAttributeId;
+                const selected = attribute.id === activeAttributeId;
                 return (
                   <li key={attribute.id} title={ATTRIBUTE_NOTES[attribute.id]}>
                     <button
@@ -151,10 +159,10 @@ export function CharacterClient() {
                       aria-pressed={selected}
                       aria-label={`${attribute.label}, ${attribute.value}`}
                       onClick={() => setSelectedAttributeId(attribute.id)}
-                      className={`w-full min-w-0 border-l-2 px-2.5 py-2 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] lg:py-1.5 ${
+                      className={`w-full min-w-0 rounded-[var(--radius)] border-l-2 px-3 py-1.5 text-left outline-none transition-colors focus-visible:shadow-[var(--focus-ring)] ${
                         selected
                           ? "border-[var(--accent)] bg-[var(--surface-2)]"
-                          : "border-transparent hover:bg-[var(--surface-2)]"
+                          : "border-transparent hover:bg-[var(--surface-2)]/70"
                       }`}
                     >
                       <span className="flex items-baseline justify-between gap-3">
@@ -166,11 +174,11 @@ export function CharacterClient() {
                         </span>
                       </span>
                       <span
-                        className="mt-1.5 block h-0.5 w-full bg-[var(--hairline)] lg:mt-1"
+                        className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
                         aria-hidden
                       >
                         <span
-                          className="block h-0.5 bg-[var(--accent)]"
+                          className="block h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                           style={{ width: `${Math.max(0, Math.min(100, attribute.value))}%` }}
                         />
                       </span>
@@ -185,10 +193,10 @@ export function CharacterClient() {
             <div
               role="region"
               aria-label="Training recommendation"
-              className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-3"
+              className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-2.5"
             >
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--accent-text)]">
                   Training recommendation · {recommendation.attributeLabel}
                 </p>
                 <p className="atelier-serif mt-0.5 min-w-0 break-words text-lg font-normal leading-snug text-[var(--ink)]">
@@ -200,15 +208,16 @@ export function CharacterClient() {
               </div>
               <Link
                 href={recommendation.href}
-                className="inline-flex min-h-11 shrink-0 items-center bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
+                className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-fg)] outline-none transition-colors hover:bg-[var(--accent-hover)] focus-visible:shadow-[var(--focus-ring)]"
               >
-                Train →
+                {isWeakestSelected ? "Train Weakest Skill →" : "Train Skill →"}
               </Link>
             </div>
           ) : null}
         </section>
       </div>
 
+      {/* Mastery Badges & Weekly Standings */}
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
         <section aria-label="Mastery badges" className="min-w-0">
           <div className="flex items-baseline justify-between gap-2">
@@ -221,7 +230,7 @@ export function CharacterClient() {
             {profile.badges.map((badge) => (
               <li
                 key={badge.id}
-                className="min-w-0 border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5"
+                className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 shadow-[var(--sheet-shadow)]"
               >
                 <div className="flex min-w-0 items-baseline justify-between gap-2">
                   <span className="min-w-0 break-words text-xs font-medium text-[var(--ink)]">
@@ -241,7 +250,7 @@ export function CharacterClient() {
                   {badge.detail}
                 </p>
                 <div
-                  className="mt-1.5 h-0.5 w-full bg-[var(--hairline)]"
+                  className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -249,7 +258,11 @@ export function CharacterClient() {
                   aria-label={`${badge.label} progress`}
                 >
                   <div
-                    className={badge.earned ? "h-0.5 bg-[var(--ok)]" : "h-0.5 bg-[var(--accent)]"}
+                    className={
+                      badge.earned
+                        ? "h-full rounded-full bg-[var(--ok)] transition-all"
+                        : "h-full rounded-full bg-[var(--accent)] transition-all"
+                    }
                     style={{
                       width: `${Math.max(0, Math.min(100, badge.progressPct))}%`,
                     }}
@@ -261,13 +274,14 @@ export function CharacterClient() {
         </section>
 
         <div className="min-w-0">
-          <div className="border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3">
+          <div className="rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--sheet-shadow)]">
             <ScoreboardCard syncMode={syncMode} refreshKey={state.updatedAt} embedded />
           </div>
         </div>
       </div>
 
-      <div className="mt-3.5 flex flex-wrap gap-2">
+      {/* Quiet Navigation Actions */}
+      <div className="flex flex-wrap gap-2 pt-1">
         <Link href="/diagnostic" className={ACTION}>
           Calibrate via Diagnostic
         </Link>
@@ -317,7 +331,7 @@ function AttributeRadar({
   return (
     <svg
       viewBox="0 0 360 282"
-      className="mx-auto h-auto w-full max-w-[310px] overflow-visible lg:max-w-[290px]"
+      className="mx-auto h-auto w-full max-w-[300px] overflow-visible lg:max-w-[276px]"
       role="group"
       aria-label="Attribute radar"
     >
@@ -328,8 +342,8 @@ function AttributeRadar({
         const [x, y] = at(index, radius);
         return <line key={index} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--hairline)" />;
       })}
-      <polygon points={valueRing} fill="var(--accent)" opacity="0.16" stroke="none" />
-      <polygon points={valueRing} fill="none" stroke="var(--accent)" strokeWidth="1.75" />
+      <polygon points={valueRing} fill="var(--accent)" opacity="0.2" stroke="none" />
+      <polygon points={valueRing} fill="none" stroke="var(--accent)" strokeWidth="2" />
       {attributes.map((attribute, index) => {
         const [x, y] = at(index, radius * (Math.max(0, Math.min(100, attribute.value)) / 100));
         const [hx, hy] = at(index, labelRadius);
@@ -360,8 +374,8 @@ function AttributeRadar({
               <circle
                 cx={x}
                 cy={y}
-                r="8"
-                fill="none"
+                r="8.5"
+                fill="var(--accent-soft)"
                 stroke="var(--accent)"
                 strokeWidth="1.5"
               />
@@ -379,7 +393,7 @@ function AttributeRadar({
               y={ly}
               textAnchor={anchor}
               dominantBaseline="middle"
-              fill={selected ? "var(--accent)" : "var(--ink)"}
+              fill={selected ? "var(--accent-text)" : "var(--ink)"}
               fontSize="11"
               fontFamily="ui-monospace, monospace"
               fontWeight={selected ? "700" : "500"}
@@ -393,27 +407,39 @@ function AttributeRadar({
   );
 }
 
-function SegmentedBar({ pct, label }: { pct: number; label: string }) {
-  const filled = Math.round((Math.max(0, Math.min(100, pct)) / 100) * 12);
+function ExperienceBar({ pct, label }: { pct: number; label: string }) {
+  const clamped = Math.max(0, Math.min(100, pct));
   return (
-    <div className="flex gap-0.5" role="img" aria-label={label}>
-      {Array.from({ length: 12 }, (_, index) => (
-        <span
-          key={index}
-          className={index < filled ? "h-2 flex-1 bg-[var(--accent)]" : "h-2 flex-1 bg-[var(--hairline)]"}
-        />
-      ))}
+    <div
+      className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--sunken)]"
+      role="img"
+      aria-label={label}
+    >
+      <div
+        className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+        style={{ width: `${clamped}%` }}
+      />
     </div>
   );
 }
 
 function OperativeCrest() {
   return (
-    <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0 lg:h-11 lg:w-11" aria-hidden>
-      <polygon points="32,4 58,18 58,46 32,60 6,46 6,18" fill="none" stroke="var(--ink)" strokeWidth="1.5" />
-      <polygon points="32,14 48,23 48,41 32,50 16,41 16,23" fill="none" stroke="var(--ink)" strokeWidth="1" />
-      <circle cx="32" cy="32" r="4" fill="none" stroke="var(--cyan)" strokeWidth="1.5" />
-      <path d="M32 8 V18 M32 46 V56 M10 32 H22 M42 32 H54" fill="none" stroke="var(--ink)" strokeWidth="1" />
+    <svg viewBox="0 0 64 64" className="h-12 w-12 shrink-0 lg:h-11 lg:w-11" aria-hidden>
+      <polygon
+        points="32,4 58,18 58,46 32,60 6,46 6,18"
+        fill="var(--surface-2)"
+        stroke="var(--hairline)"
+        strokeWidth="1.5"
+      />
+      <polygon
+        points="32,14 48,23 48,41 32,50 16,41 16,23"
+        fill="none"
+        stroke="var(--accent)"
+        strokeWidth="1.25"
+      />
+      <circle cx="32" cy="32" r="4.5" fill="var(--accent)" />
+      <path d="M32 8 V16 M32 48 V56 M10 32 H18 M46 32 H54" fill="none" stroke="var(--hairline)" strokeWidth="1.25" />
     </svg>
   );
 }

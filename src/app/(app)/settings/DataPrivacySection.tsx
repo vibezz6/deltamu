@@ -276,7 +276,7 @@ export function DataPrivacySection({
             setConfirmOpen(true);
           }}
           disabled={!live}
-          className="border-red-500/40 text-red-600 hover:border-red-500 hover:text-[var(--warn)]"
+          className="border-[var(--warn)]/40 text-[var(--warn)] hover:border-[var(--warn)] hover:bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] hover:text-[var(--warn)]"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
           Delete account

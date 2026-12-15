@@ -21,7 +21,7 @@ const TONE_CLASS: Record<NonNullable<ConceptLabShellProps["statusTone"]>, string
 };
 
 /**
- * Calm Lamplight container for DeltaMu's interactive Learn-card labs.
+ * Whisper-Clean Atelier container for DeltaMu's interactive Concept Labs.
  * Uses only semantic CSS variables and collapses cleanly down to 375px.
  */
 export function ConceptLabShell({
@@ -37,7 +37,7 @@ export function ConceptLabShell({
     <div
       role="region"
       aria-label={`Interactive lab: ${title}`}
-      className="mt-4 min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface-2)] p-3.5 sm:p-4"
+      className="mt-4 min-w-0 max-w-full rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-[var(--sheet-shadow)] sm:p-5"
     >
       <div className="min-w-0 space-y-1">
         <div className="flex min-w-0 items-center justify-between gap-2">
@@ -56,7 +56,7 @@ export function ConceptLabShell({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden />
             <span>Reset</span>
@@ -64,13 +64,13 @@ export function ConceptLabShell({
         </div>
       </div>
 
-      <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
-        <div className="min-w-0 max-w-full overflow-hidden border border-[var(--hairline)] bg-[var(--surface)] p-2">
+      <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-start">
+        <div className="min-w-0 max-w-full overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-3">
           {visual}
         </div>
 
         <div className="min-w-0 max-w-full space-y-3">
-          <div className="@container min-w-0 max-w-full border border-[var(--hairline)] bg-[var(--surface)] px-3 py-2.5">
+          <div className="@container min-w-0 max-w-full rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-3.5 py-3">
             {readout}
           </div>
           <div className="min-w-0 max-w-full space-y-1">{controls}</div>
@@ -115,9 +115,9 @@ export function LabSlider({
         </span>
       </div>
       <div className="relative flex h-11 w-full min-w-0 items-center">
-        <div className="pointer-events-none relative h-0.5 w-full bg-[var(--hairline)]">
+        <div className="pointer-events-none relative h-1 w-full rounded-full bg-[var(--hairline)]">
           <div
-            className="absolute inset-y-0 left-0 bg-[var(--accent)]"
+            className="absolute inset-y-0 left-0 rounded-full bg-[var(--accent)]"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -159,8 +159,8 @@ export function LabPresetButton({ active = false, onClick, children }: LabPreset
       onClick={onClick}
       className={
         active
-          ? "inline-flex min-h-11 items-center whitespace-nowrap border border-[var(--cyan)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold text-[var(--ink)]"
-          : "inline-flex min-h-11 items-center whitespace-nowrap border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--cyan)] hover:text-[var(--ink)]"
+          ? "inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--accent)] bg-[var(--accent-soft)] px-3 font-mono text-xs font-semibold text-[var(--accent-text)]"
+          : "inline-flex min-h-11 items-center whitespace-nowrap rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-xs text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]"
       }
     >
       {children}

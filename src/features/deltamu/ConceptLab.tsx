@@ -117,6 +117,74 @@ function SlopeLab() {
   const yToSvg = (y: number) => PLOT_H - PAD - ((y + 6) / 12) * (PLOT_H - 2 * PAD);
   const tri = info.stepTriangle;
 
+  const interceptLabelText = `(0, ${formatLabNum(info.b)})`;
+  const interceptPlacement = useMemo(() => {
+    const px = xToSvg(0);
+    const py = yToSvg(info.b);
+    const axisY = yToSvg(0);
+    const boxW = Math.max(44, interceptLabelText.length * 6.2 + 10);
+    const boxH = 16;
+
+    const triXMin = Math.min(xToSvg(tri.x0), xToSvg(tri.x1)) - 4;
+    const triXMax = Math.max(xToSvg(tri.x0), xToSvg(tri.x1)) + 4;
+    const triYMin = Math.min(yToSvg(tri.y0), yToSvg(tri.y1)) - 4;
+    const triYMax = Math.max(yToSvg(tri.y0), yToSvg(tri.y1)) + 4;
+    const hasTri = Math.abs(info.m) > 1e-6;
+    const xIntPx =
+      info.xIntercept !== null && Math.abs(info.xIntercept) <= 6 ? xToSvg(info.xIntercept) : null;
+
+    const candidates = [
+      { bx: px - 10 - boxW, by: py - boxH / 2 },
+      { bx: px - 10 - boxW, by: py - boxH - 8 },
+      { bx: px - 10 - boxW, by: py + 8 },
+      { bx: px + 10, by: py - boxH - 8 },
+      { bx: px + 10, by: py + 8 },
+      { bx: px + 10, by: py - boxH / 2 },
+    ];
+
+    let best = candidates[0]!;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const cand of candidates) {
+      const x1 = Math.max(PAD + 2, Math.min(PLOT_W - PAD - 2 - boxW, cand.bx));
+      const y1 = Math.max(PAD + 2, Math.min(PLOT_H - PAD - 2 - boxH, cand.by));
+      const x2 = x1 + boxW;
+      const y2 = y1 + boxH;
+      let score = 0;
+
+      // Penalize clamping displacement
+      score += Math.hypot(x1 - cand.bx, y1 - cand.by) * 0.5;
+
+      // Penalize touching x-axis
+      if (axisY >= y1 - 4 && axisY <= y2 + 4) score += 40;
+
+      // Penalize touching y-axis
+      if (px >= x1 - 3 && px <= x2 + 3) score += 30;
+
+      // Penalize overlapping rise/run triangle
+      if (hasTri && x1 < triXMax && x2 > triXMin && y1 < triYMax && y2 > triYMin) {
+        score += 50;
+      }
+
+      // Penalize overlapping x-intercept dot
+      if (xIntPx !== null && xIntPx >= x1 - 6 && xIntPx <= x2 + 6 && axisY >= y1 - 6 && axisY <= y2 + 6) {
+        score += 45;
+      }
+
+      // Penalize overlapping the plotted line across 3 sample points
+      for (const sx of [x1, (x1 + x2) / 2, x2]) {
+        const mathX = ((sx - PAD) / (PLOT_W - 2 * PAD)) * 12 - 6;
+        const lineY = yToSvg(info.m * mathX + info.b);
+        if (lineY >= y1 - 4 && lineY <= y2 + 4) score += 25;
+      }
+
+      if (score < bestScore) {
+        bestScore = score;
+        best = { bx: x1, by: y1 };
+      }
+    }
+    return { x: best.bx, y: best.by, w: boxW, h: boxH };
+  }, [info.b, info.m, info.xIntercept, interceptLabelText, tri.x0, tri.x1, tri.y0, tri.y1]);
+
   const statusText =
     info.direction === "horizontal"
       ? "Horizontal (m = 0)"
@@ -194,13 +262,27 @@ function SlopeLab() {
               <circle cx={xToSvg(info.xIntercept)} cy={yToSvg(0)} r={3.6} fill="var(--ok)" />
             ) : null}
           </g>
-          <text
-            x={Math.min(PLOT_W - 64, xToSvg(0) + 8)}
-            y={Math.max(PAD + 12, Math.min(PLOT_H - PAD - 6, yToSvg(info.b) - 8))}
-            className="fill-[var(--ink)] font-mono text-[10px]"
-          >
-            (0, {formatLabNum(info.b)})
-          </text>
+          <g>
+            <rect
+              x={interceptPlacement.x}
+              y={interceptPlacement.y}
+              width={interceptPlacement.w}
+              height={interceptPlacement.h}
+              rx={4}
+              fill="var(--surface)"
+              fillOpacity={0.94}
+              stroke="var(--hairline)"
+              strokeWidth={0.9}
+            />
+            <text
+              x={interceptPlacement.x + interceptPlacement.w / 2}
+              y={interceptPlacement.y + interceptPlacement.h / 2 + 3.2}
+              textAnchor="middle"
+              className="fill-[var(--ink)] font-mono text-[10px]"
+            >
+              {interceptLabelText}
+            </text>
+          </g>
         </svg>
       }
       readout={

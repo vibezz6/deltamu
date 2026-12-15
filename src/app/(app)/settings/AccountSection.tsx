@@ -44,7 +44,7 @@ export function AccountSection({
         </p>
         <Link
           href="/login"
-          className="inline-flex min-h-11 shrink-0 items-center border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)]"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] px-4 py-2 text-xs font-medium text-[var(--ink)] outline-none transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-text)] focus-visible:shadow-[var(--focus-ring)]"
         >
           Sign in
         </Link>
@@ -80,7 +80,7 @@ export function AccountSection({
         {state.error ? (
           <p
             role="alert"
-            className="text-xs leading-relaxed text-red-600 dark:text-red-400"
+            className="text-xs leading-relaxed text-[var(--warn)]"
           >
             {state.error}
           </p>
@@ -88,7 +88,7 @@ export function AccountSection({
         {state.message ? (
           <p
             role="status"
-            className="text-xs leading-relaxed text-[var(--accent)]"
+            className="text-xs leading-relaxed text-[var(--ok)]"
           >
             {state.message}
           </p>

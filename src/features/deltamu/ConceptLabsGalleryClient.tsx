@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DOMAIN_LABELS, getNode } from "./graph";
 import { getConceptLabKind, type ConceptLabKind } from "./conceptLabMath";
@@ -12,7 +13,7 @@ import type { MathTier } from "./types";
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"] as const;
 const PAGE_SIZE = 6;
 
-/** Curated instruments. Every id is a real Concept Lab node. */
+/** Curated instruments. Every id is a real Concept Lab node (16 interactive labs). */
 const LAB_IDS = [
   "integers-negatives",
   "fraction-meaning",
@@ -23,8 +24,12 @@ const LAB_IDS = [
   "right-triangle-trig",
   "quadratic-formula",
   "rational-radical-expressions",
+  "exponentials-logarithms",
   "unit-circle-radians",
   "function-composition-inverses",
+  "limits-continuity",
+  "derivatives-power-chain",
+  "derivative-applications",
   "definite-integrals",
 ] as const;
 
@@ -127,18 +132,30 @@ export function ConceptLabsGalleryClient() {
   if (openLab) {
     return (
       <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-3">
-          <button
-            type="button"
-            onClick={closeLab}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={closeLab}
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 text-sm text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            >
+              <span aria-hidden>←</span> Back to Gallery
+            </button>
+            <div className="min-w-0">
+              <h1 className="atelier-serif min-w-0 truncate text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
+                {openLab.title}
+              </h1>
+              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                TIER {ROMAN[openLab.tier] ?? openLab.tier} · {openLab.domainLabel}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/session/${openLab.nodeId}`}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            <span aria-hidden>←</span> Back to Gallery
-          </button>
-          <h2 className="atelier-serif min-w-0 truncate text-2xl tracking-tight text-[var(--ink)]">{openLab.title}</h2>
-          <p className="shrink-0 border border-[var(--hairline)] px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-[var(--muted)]">
-            TIER {ROMAN[openLab.tier] ?? openLab.tier} · {openLab.domainLabel.toUpperCase()}
-          </p>
+            Practice This Topic →
+          </Link>
         </div>
         <ConceptLab nodeId={openLab.nodeId} />
       </div>
@@ -154,13 +171,17 @@ export function ConceptLabsGalleryClient() {
             Interactive geometric & algebraic instruments unlocked as you advance Tiers
           </p>
         </div>
-        <p className="border border-[var(--hairline)] bg-[var(--surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--ink)]">
+        <p className="rounded-full border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--ink)] shadow-[var(--sheet-shadow)]">
           {unlockedIds.size} of {LABS.length} Labs Unlocked
         </p>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Lab filter" className="inline-flex border border-[var(--hairline)]">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Lab filter"
+          className="inline-flex rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)] p-0.5"
+        >
           {(
             [
               ["all", "All"],
@@ -178,8 +199,8 @@ export function ConceptLabsGalleryClient() {
               }}
               className={
                 filter === key
-                  ? "inline-flex min-h-11 items-center bg-[var(--sunken)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                  : "inline-flex min-h-11 items-center bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--muted)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  ? "inline-flex min-h-10 items-center rounded-[6px] bg-[var(--surface)] px-3 font-mono text-[11px] font-medium text-[var(--ink)] shadow-[var(--sheet-shadow)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  : "inline-flex min-h-10 items-center rounded-[6px] px-3 font-mono text-[11px] text-[var(--muted)] outline-none hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
               }
             >
               {label}
@@ -191,40 +212,42 @@ export function ConceptLabsGalleryClient() {
           role="switch"
           aria-checked={peekAll}
           onClick={() => setPeekAll((value) => !value)}
-          className="inline-flex min-h-11 items-center gap-2 border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         >
           Peek All Labs
           <span
             aria-hidden
             className={
               peekAll
-                ? "inline-block h-3 w-6 border border-[var(--accent)] bg-[var(--accent)]"
-                : "inline-block h-3 w-6 border border-[var(--hairline)] bg-[var(--sunken)]"
+                ? "inline-flex h-4 w-7 items-center justify-end rounded-full border border-[var(--accent)] bg-[var(--accent)] p-0.5"
+                : "inline-flex h-4 w-7 items-center justify-start rounded-full border border-[var(--hairline)] bg-[var(--sunken)] p-0.5"
             }
-          />
+          >
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--surface)]" />
+          </span>
         </button>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setPage((value) => Math.max(0, Math.min(value, pageCount - 1) - 1))}
-            className="inline-flex min-h-11 items-center border border-[var(--hairline)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Previous
           </button>
-          <span className="tabular px-1 font-mono text-[11px] text-[var(--muted)]">
+          <span className="tabular px-1.5 font-mono text-[11px] text-[var(--muted)]">
             {safePage + 1} / {pageCount}
           </span>
           <button
             type="button"
             onClick={() => setPage((value) => Math.min(pageCount - 1, Math.min(value, pageCount - 1) + 1))}
-            className="inline-flex min-h-11 items-center border border-[var(--hairline)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3 font-mono text-[11px] text-[var(--ink)] outline-none hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
             Next
           </button>
         </div>
       </div>
 
-      <ul className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-5 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((lab) => {
           const unlocked = unlockedIds.has(lab.nodeId);
           const revealed = unlocked || peekAll;
@@ -234,7 +257,7 @@ export function ConceptLabsGalleryClient() {
             <li key={lab.nodeId} className="min-w-0">
               <article
                 aria-label={lab.title}
-                className="flex h-full min-w-0 flex-col rounded-none border border-[var(--hairline)] bg-[var(--surface)]"
+                className="flex h-full min-w-0 flex-col rounded-[var(--radius-lg)] border border-[var(--hairline)] bg-[var(--surface)] shadow-[var(--sheet-shadow)] transition-colors hover:border-[var(--accent)]/50"
               >
                 <div className="flex items-center justify-between gap-2 px-4 pt-3.5">
                   <p className="min-w-0 truncate font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
@@ -255,18 +278,18 @@ export function ConceptLabsGalleryClient() {
                   </span>
                 </div>
                 {revealed ? (
-                  <div className="mx-4 mt-2.5 border border-[var(--hairline)] bg-[var(--surface-2)]">
+                  <div className="mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
                     <LabPreview kind={lab.kind} />
                   </div>
                 ) : (
-                  <div className="relative mx-4 mt-2.5 border border-[var(--hairline)] bg-[var(--surface-2)]">
+                  <div className="relative mx-4 mt-2.5 overflow-hidden rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface-2)]">
                     <div className="opacity-55">
                       <LabPreview kind={lab.kind} muted />
                     </div>
                     <div className="absolute inset-0 flex items-center justify-center p-3">
                       <div
                         data-testid="labs-sealed-plate"
-                        className="flex flex-col items-center gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2"
+                        className="flex flex-col items-center gap-1.5 rounded-[var(--radius)] border border-[var(--hairline)] bg-[var(--surface)] px-3.5 py-2 shadow-[var(--sheet-shadow)]"
                       >
                         <LockMark />
                         <p className="text-center font-mono text-[11px] text-[var(--muted)]">
@@ -462,7 +485,57 @@ function LabPreview({ kind, muted = false }: { kind: ConceptLabKind; muted?: boo
           <text x="110" y="45" fill={accent} fontSize="8.5" fontFamily={mono} textAnchor="middle">f(g(x))</text>
         </>
       ) : null}
-      {kind === "riemann" || kind === "limits" || kind === "secant-tangent" || kind === "extrema" || kind === "exp-log" ? (
+      {kind === "exp-log" ? (
+        <>
+          <line x1="26" y1="78" x2="194" y2="78" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="68" y1="16" x2="68" y2="96" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="40" y1="98" x2="170" y2="18" stroke="var(--muted)" strokeWidth="1" strokeDasharray="3 3" />
+          <path d="M34 76 Q84 74 114 20" stroke={accent} strokeWidth="1.75" />
+          <path d="M72 96 Q84 62 184 44" stroke={ok} strokeWidth="1.75" />
+          <circle cx="90" cy="56" r="3" fill={accent} />
+          <circle cx="104" cy="65" r="3" fill={ok} />
+          <text x="122" y="28" fill={accent} fontSize="8.5" fontFamily={mono}>bˣ</text>
+          <text x="150" y="64" fill={ok} fontSize="8.5" fontFamily={mono}>log x</text>
+        </>
+      ) : null}
+      {kind === "limits" ? (
+        <>
+          <line x1="26" y1="88" x2="196" y2="88" stroke={ink} strokeWidth="1.1" />
+          <line x1="40" y1="96" x2="40" y2="16" stroke={ink} strokeWidth="1.1" />
+          <line x1="40" y1="48" x2="192" y2="48" stroke={ok} strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="50" y1="80" x2="178" y2="20" stroke={accent} strokeWidth="1.75" />
+          <circle cx="118" cy="48" r="4.5" fill="var(--surface)" stroke={warn} strokeWidth="2" />
+          <circle cx="96" cy="58" r="2.8" fill={accent} />
+          <circle cx="140" cy="38" r="2.8" fill={accent} />
+          <text x="48" y="42" fill={ok} fontSize="8.5" fontFamily={mono}>L</text>
+          <text x="128" y="66" fill={warn} fontSize="8.5" fontFamily={mono}>lim f(x) = L</text>
+        </>
+      ) : null}
+      {kind === "secant-tangent" ? (
+        <>
+          <line x1="26" y1="88" x2="196" y2="88" stroke={ink} strokeWidth="1.1" />
+          <line x1="46" y1="96" x2="46" y2="16" stroke={ink} strokeWidth="1.1" />
+          <path d="M52 86 Q116 82 178 20" stroke={ink} strokeWidth="1.6" />
+          <line x1="68" y1="90" x2="174" y2="34" stroke={ok} strokeWidth="1.35" strokeDasharray="4 2" />
+          <line x1="78" y1="86" x2="180" y2="22" stroke={accent} strokeWidth="1.75" />
+          <circle cx="106" cy="68" r="3.4" fill={ok} />
+          <circle cx="152" cy="40" r="3.4" fill={accent} />
+          <text x="64" y="34" fill={accent} fontSize="8.5" fontFamily={mono}>h → 0</text>
+        </>
+      ) : null}
+      {kind === "extrema" ? (
+        <>
+          <line x1="26" y1="54" x2="196" y2="54" stroke="var(--hairline)" strokeWidth="1" />
+          <line x1="42" y1="16" x2="42" y2="96" stroke="var(--hairline)" strokeWidth="1" />
+          <path d="M54 22 Q114 134 174 22" stroke={ink} strokeWidth="1.6" />
+          <line x1="82" y1="78" x2="146" y2="78" stroke={ok} strokeWidth="2" />
+          <circle cx="114" cy="78" r="3.6" fill={ok} />
+          <line x1="64" y1="30" x2="90" y2="70" stroke={accent} strokeWidth="1.5" />
+          <circle cx="77" cy="50" r="3" fill={accent} />
+          <text x="114" y="96" fill={ok} fontSize="8.5" fontFamily={mono} textAnchor="middle">f&apos;(x) = 0</text>
+        </>
+      ) : null}
+      {kind === "riemann" ? (
         <>
           <line x1="26" y1="88" x2="196" y2="88" stroke={ink} strokeWidth="1.1" />
           <line x1="40" y1="96" x2="40" y2="16" stroke={ink} strokeWidth="1.1" />
