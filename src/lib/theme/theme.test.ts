@@ -60,6 +60,7 @@ describe("theme", () => {
     expect(normalizePalette(null)).toBe("sakura");
     expect(normalizePalette("petal")).toBe("petal");
     expect(normalizePalette("peony")).toBe("peony");
+    expect(normalizePalette("minimal")).toBe("minimal");
     expect(readStoredPalette()).toBe("sakura");
   });
 
@@ -100,10 +101,13 @@ describe("theme", () => {
 
     applyPalette("petal");
     expect(document.documentElement.dataset.palette).toBe("petal");
+    applyPalette("minimal");
+    expect(document.documentElement.dataset.palette).toBe("minimal");
 
     expect(THEME_INIT_SCRIPT).toContain("prefers-color-scheme: dark");
     expect(THEME_INIT_SCRIPT).toContain('t="light"');
     expect(THEME_INIT_SCRIPT).toContain('p="sakura"');
+    expect(THEME_INIT_SCRIPT).toContain('"minimal"');
   });
 
   it("persists theme and pink palette choices cleanly", () => {
@@ -117,5 +121,9 @@ describe("theme", () => {
     storePalette("peony");
     expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("peony");
     expect(readStoredPalette()).toBe("peony");
+
+    storePalette("minimal");
+    expect(window.localStorage.getItem(PALETTE_STORAGE_KEY)).toBe("minimal");
+    expect(readStoredPalette()).toBe("minimal");
   });
 });

@@ -27,7 +27,7 @@ export function PalettePicker() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Pink color palette" className="grid gap-3 sm:grid-cols-3">
+    <div role="radiogroup" aria-label="Color palette" className="grid gap-3 sm:grid-cols-2">
       {PALETTE_OPTIONS.map((option) => {
         const active = mounted && palette === option.id;
         return (
@@ -47,12 +47,12 @@ export function PalettePicker() {
             <div className="flex w-full items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
-                  className="inline-block h-4 w-4 rounded-full border border-black/10"
+                  className="inline-block h-4 w-4 rounded-full border border-black/10 dark:border-white/15"
                   style={{ backgroundColor: option.swatch }}
                   aria-hidden
                 />
                 <span
-                  className="inline-block h-4 w-4 rounded-full border border-black/10"
+                  className="inline-block h-4 w-4 rounded-full border border-black/10 dark:border-white/15"
                   style={{ backgroundColor: option.wash }}
                   aria-hidden
                 />

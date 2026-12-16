@@ -103,6 +103,32 @@ html[data-palette="peony"]:not(.dark):not([data-theme="dark"]) {
   --paper-dot: rgba(208, 98, 118, 0.065);
 }
 
+/* Minimalist Palette 4 — Minimal Ink (pure monochrome paper & charcoal ink) */
+html[data-palette="minimal"]:not(.dark):not([data-theme="dark"]) {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --sunken: #ededef;
+  --ink: #141416;
+  --muted: #66666e;
+  --hairline: #e4e4e7;
+  --border: #e4e4e7;
+  --accent: #18181b;
+  --accent-hover: #2e2e33;
+  --accent-fg: #ffffff;
+  --accent-soft: #f0f0f2;
+  --accent-text: #18181b;
+  --cyan: #52525b;
+  --violet: #71717a;
+  --ok: #2e7d52;
+  --warn: #b84444;
+  --ochre: #9c6b2f;
+  --paper-dot: rgba(24, 24, 27, 0.055);
+  --sheet-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -14px rgba(0, 0, 0, 0.06);
+  --disabled-bg: #f1f1f3;
+  --disabled-fg: #8c8c94;
+}
+
 /* Harmonized Obsidian Rose Dark Mode (opt-in via header toggle or Settings) */
 html[data-theme="dark"],
 .dark {
@@ -143,6 +169,31 @@ html[data-palette="peony"][data-theme="dark"] {
   --accent: #eb7c90;
   --accent-hover: #f393a4;
   --accent-fg: #240c11;
+}
+
+html[data-palette="minimal"].dark,
+html[data-palette="minimal"][data-theme="dark"] {
+  --bg: #0b0b0c;
+  --surface: #131315;
+  --surface-2: #19191c;
+  --sunken: #101012;
+  --ink: #f4f4f5;
+  --muted: #9898a0;
+  --hairline: #26262a;
+  --border: #26262a;
+  --accent: #f4f4f5;
+  --accent-hover: #e4e4e7;
+  --accent-fg: #111113;
+  --accent-soft: #222226;
+  --accent-text: #f4f4f5;
+  --cyan: #a1a1aa;
+  --violet: #71717a;
+  --ok: #4ade80;
+  --warn: #f87171;
+  --ochre: #e5a94c;
+  --paper-dot: rgba(244, 244, 245, 0.045);
+  --disabled-bg: #1c1c20;
+  --disabled-fg: #76767e;
 }
 
 /* Expose tokens to Tailwind's utility layer */

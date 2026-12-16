@@ -3,14 +3,14 @@
  *
  * Strategy (explicit choice always wins; missing storage defaults to Whisper-Clean Atelier Light + Sakura Pink):
  *   - Theme: "light" (default) | "system" | "dark"
- *   - Palette: "sakura" (default light pink) | "petal" (ultra-soft pastel pink) | "peony" (warm coral-blush pink)
+ *   - Palette: "sakura" (default light pink) | "petal" (ultra-soft pastel pink) | "peony" (warm coral-blush pink) | "minimal" (monochrome paper & ink)
  */
 
 export const THEME_STORAGE_KEY = "theme";
 export const PALETTE_STORAGE_KEY = "deltamu_palette";
 
 export type Theme = "light" | "system" | "dark";
-export type ColorPalette = "sakura" | "petal" | "peony";
+export type ColorPalette = "sakura" | "petal" | "peony" | "minimal";
 
 export const THEME_OPTIONS: readonly Theme[] = ["light", "system", "dark"] as const;
 export const PALETTE_OPTIONS: readonly {
@@ -41,6 +41,13 @@ export const PALETTE_OPTIONS: readonly {
     swatch: "#d95d74",
     wash: "#fdebee",
   },
+  {
+    id: "minimal",
+    label: "Minimal Ink",
+    description: "Pure monochrome paper and charcoal ink with zero color noise.",
+    swatch: "#18181b",
+    wash: "#f4f4f5",
+  },
 ] as const;
 
 /** Narrow an arbitrary stored value to a {@link Theme}. Missing or unknown → light. */
@@ -51,19 +58,21 @@ export function normalizeTheme(value: string | null | undefined): Theme {
 
 /** Narrow an arbitrary stored value to a {@link ColorPalette}. Missing or unknown → sakura. */
 export function normalizePalette(value: string | null | undefined): ColorPalette {
-  if (value === "sakura" || value === "petal" || value === "peony") return value;
+  if (value === "sakura" || value === "petal" || value === "peony" || value === "minimal") {
+    return value;
+  }
   return "sakura";
 }
 
 /**
- * Inline, pre-paint boot script. Applies persisted theme and pink palette before
+ * Inline, pre-paint boot script. Applies persisted theme and color palette before
  * first paint so there is never a flash.
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem(${JSON.stringify(
   THEME_STORAGE_KEY,
 )});if(t!=="light"&&t!=="dark"&&t!=="system")t="light";var p=localStorage.getItem(${JSON.stringify(
   PALETTE_STORAGE_KEY,
-)});if(p!=="sakura"&&p!=="petal"&&p!=="peony")p="sakura";var d=document.documentElement;d.dataset.palette=p;var c=d.classList;function paint(mode){c.remove("light","dark");c.add(mode);d.dataset.theme=mode;}if(t==="light"){paint("light");return;}if(t==="dark"){paint("dark");return;}var mq=window.matchMedia("(prefers-color-scheme: dark)");var sync=function(){paint(mq.matches?"dark":"light");};sync();if(mq.addEventListener)mq.addEventListener("change",sync);}catch(e){document.documentElement.classList.add("light");document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="sakura";}})();`;
+)});if(p!=="sakura"&&p!=="petal"&&p!=="peony"&&p!=="minimal")p="sakura";var d=document.documentElement;d.dataset.palette=p;var c=d.classList;function paint(mode){c.remove("light","dark");c.add(mode);d.dataset.theme=mode;}if(t==="light"){paint("light");return;}if(t==="dark"){paint("dark");return;}var mq=window.matchMedia("(prefers-color-scheme: dark)");var sync=function(){paint(mq.matches?"dark":"light");};sync();if(mq.addEventListener)mq.addEventListener("change",sync);}catch(e){document.documentElement.classList.add("light");document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="sakura";}})();`;
 
 let detachSystemListener: (() => void) | null = null;
 

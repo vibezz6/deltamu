@@ -123,7 +123,7 @@ export default async function SettingsPage() {
         <div id="appearance" className="scroll-mt-20">
           <Section
             title="Appearance"
-            description="Choose your Atelier surface mode and light-pink palette. Applied instantly, with no flash on reload."
+            description="Choose your surface mode and color palette. Applied instantly, with no flash on reload."
           >
             <div className="space-y-6">
               <div className="space-y-2.5">
@@ -138,9 +138,9 @@ export default async function SettingsPage() {
 
               <div className="space-y-3 border-t border-[var(--hairline)] pt-5">
                 <div>
-                  <h3 className="text-sm font-medium text-[var(--ink)]">Pink Color Palette</h3>
+                  <h3 className="text-sm font-medium text-[var(--ink)]">Color Palette</h3>
                   <p className="mt-0.5 text-xs leading-relaxed text-[var(--muted)]">
-                    Sakura Pink · Petal Blush · Peony Coral
+                    Sakura Pink · Petal Blush · Peony Coral · Minimal Ink
                   </p>
                 </div>
                 <PalettePicker />
