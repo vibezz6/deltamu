@@ -9,7 +9,7 @@
 - **Mentor-first UX:** Getting a problem wrong should feel like having a sharp, calm math mentor beside you — diagnosing *why* a step broke (catching specific mistake patterns), walking through the fix step-by-step, and offering a fresh variation to lock it in before moving on.
 
 ## 2. Repo, Stack & Live Links
-- **Local path:** `/Users/clawbot/projects/simplework`
+- **Local path:** `/Users/clawbot/projects/malex`
 - **GitHub repo:** `https://github.com/vibezz6/malex` (`main` is production)
 - **Live production URL:** `https://malex-app.vercel.app`
 - **Stack:** Next.js 15 App Router (`src/`), React 19, TypeScript, Tailwind v4, KaTeX, Supabase (`@supabase/ssr`), Vitest, Playwright.
