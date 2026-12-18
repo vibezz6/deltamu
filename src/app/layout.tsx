@@ -33,12 +33,12 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   title: {
-    default: "DeltaMu",
-    template: "%s · DeltaMu",
+    default: "Malex",
+    template: "%s · Malex",
   },
   description:
     "Adaptive math mastery — diagnostic placement, prerequisite knowledge graph, and FSRS spaced review.",
-  applicationName: "DeltaMu",
+  applicationName: "Malex",
   manifest: "/manifest.json",
   icons: { icon: "/favicon.svg" },
 };

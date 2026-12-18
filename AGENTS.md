@@ -1,17 +1,17 @@
-# AGENTS.md — DeltaMu (`Δμ`) Multi-Agent Playbook
+# AGENTS.md — Malex Multi-Agent Playbook
 
 > Read this file first before editing anything in this repository.
 > If anything here conflicts with live code or `git log`, trust the live code and `git log`.
 
 ## 1. Product Identity & Vision
-- **DeltaMu (`Δμ`)** is a calm, high-craft, Math Academy–inspired **Personal Math Vault** and adaptive mastery engine.
-- **No GED or test-prep framing.** Never add GED labels, exam-prep skins, or test-prep copy anywhere in the app. DeltaMu tracks true mathematical depth — starting with unbreakable mastery in Foundations, Algebra, and Geometry, then expanding upward into Algebra II, Trigonometry & Precalculus, Calculus, Linear Algebra, and Probability/Discrete Math.
+- **Malex** is a calm, high-craft, Math Academy–inspired **Personal Math Vault** and adaptive mastery engine.
+- **No GED or test-prep framing.** Never add GED labels, exam-prep skins, or test-prep copy anywhere in the app. Malex tracks true mathematical depth — starting with unbreakable mastery in Foundations, Algebra, and Geometry, then expanding upward into Algebra II, Trigonometry & Precalculus, Calculus, Linear Algebra, and Probability/Discrete Math.
 - **Mentor-first UX:** Getting a problem wrong should feel like having a sharp, calm math mentor beside you — diagnosing *why* a step broke (catching specific mistake patterns), walking through the fix step-by-step, and offering a fresh variation to lock it in before moving on.
 
 ## 2. Repo, Stack & Live Links
 - **Local path:** `/Users/clawbot/projects/simplework`
-- **GitHub repo:** `https://github.com/vibezz6/deltamu` (`main` is production)
-- **Live production URL:** `https://deltamu-app.vercel.app`
+- **GitHub repo:** `https://github.com/vibezz6/malex` (`main` is production)
+- **Live production URL:** `https://malex-app.vercel.app`
 - **Stack:** Next.js 15 App Router (`src/`), React 19, TypeScript, Tailwind v4, KaTeX, Supabase (`@supabase/ssr`), Vitest, Playwright.
 - **Dev server:** `http://127.0.0.1:8080` (`npm run dev`).
 

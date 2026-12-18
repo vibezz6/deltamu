@@ -111,7 +111,7 @@ export function clearLocalDeltaMuStorage(): void {
 export function exportDeltaMuBackupJson(state: DeltaMuState): string {
   return JSON.stringify(
     {
-      app: "DeltaMu",
+      app: "Malex",
       version: 1,
       exportedAt: new Date().toISOString(),
       state,
@@ -523,7 +523,7 @@ export function parseDeltaMuBackupJson(raw: unknown): DeltaMuState | null {
   const obj = raw as Record<string, unknown>;
 
   let candidate: Record<string, unknown> = obj;
-  if (obj.app === "DeltaMu" && obj.state && typeof obj.state === "object") {
+  if ((obj.app === "Malex" || obj.app === "DeltaMu") && obj.state && typeof obj.state === "object") {
     candidate = obj.state as Record<string, unknown>;
   }
 

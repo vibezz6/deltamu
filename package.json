@@ -1,17 +1,17 @@
 {
-  "name": "deltamu",
+  "name": "malex",
   "private": true,
   "version": "1.2.0",
-  "description": "DeltaMu — adaptive math mastery workspace (diagnostic, knowledge graph, FSRS + FIRe spaced review)",
+  "description": "Malex — adaptive math mastery workspace (diagnostic, knowledge graph, FSRS + FIRe spaced review)",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/vibezz6/deltamu.git"
+    "url": "https://github.com/vibezz6/malex.git"
   },
   "bugs": {
-    "url": "https://github.com/vibezz6/deltamu/issues"
+    "url": "https://github.com/vibezz6/malex/issues"
   },
-  "homepage": "https://github.com/vibezz6/deltamu#readme",
+  "homepage": "https://github.com/vibezz6/malex#readme",
   "keywords": [
     "deep-work",
     "math",

@@ -31,12 +31,12 @@ export function DeltaMuBackupSection() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `deltamu-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `malex-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
     URL.revokeObjectURL(url);
-    setStatusMessage("Exported your DeltaMu progress backup.");
+    setStatusMessage("Exported your Malex progress backup.");
   };
 
   const handleImport = async (file: File | undefined) => {
@@ -46,7 +46,7 @@ export function DeltaMuBackupSection() {
     try {
       const parsed = parseDeltaMuBackupJson(JSON.parse(await file.text()));
       if (!parsed) {
-        setErrorMessage("That file is not a valid DeltaMu backup.");
+        setErrorMessage("That file is not a valid Malex backup.");
         return;
       }
       const merged = mergeDeltaMuStates(state, parsed);
@@ -65,26 +65,26 @@ export function DeltaMuBackupSection() {
     commitState({ ...createInitialState(), ...fresh }, [], { replace: true });
     setConfirmReset(false);
     setErrorMessage(null);
-    setStatusMessage("DeltaMu progress on this device has been reset.");
+    setStatusMessage("Malex progress on this device has been reset.");
   };
 
   return (
     <div className="os-frame space-y-4 p-4">
       <div>
         <p className="text-sm font-medium text-[var(--ink)]">
-          DeltaMu math progress
+          Malex math progress
         </p>
         <p className="tabular mt-1 text-sm leading-relaxed text-[var(--muted)]">
           {ready
             ? `${stats.masteredCount} / ${stats.totalNodes} concepts mastered · ${stats.totalXp} total XP · ${state.events.length} problems logged.`
-            : "Loading your DeltaMu progress…"}
+            : "Loading your Malex progress…"}
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="secondary" size="sm" onClick={handleExport}>
           <Download className="h-4 w-4" aria-hidden />
-          Export DeltaMu backup
+          Export Malex backup
         </Button>
 
         <Button

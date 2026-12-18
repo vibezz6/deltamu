@@ -6990,7 +6990,7 @@ test.describe("DeltaMu core UI", () => {
 
     const dataNav = await page.getByRole("link", { name: "Data", exact: true }).boundingBox();
     const darkRadio = await page.getByRole("radio", { name: "Dark" }).boundingBox();
-    const exportBtn = await page.getByRole("button", { name: "Export DeltaMu backup" }).boundingBox();
+    const exportBtn = await page.getByRole("button", { name: "Export Malex backup" }).boundingBox();
     const deleteBtn = page.getByRole("button", { name: "Delete account" });
     const deleteBox = await deleteBtn.boundingBox();
     expect(dataNav?.height ?? 0).toBeGreaterThanOrEqual(40);
@@ -8073,7 +8073,7 @@ test.describe("DeltaMu core UI", () => {
 
         await page.goto("/settings");
         await expect(page.getByRole("button", { name: "Export backup" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Export DeltaMu backup" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Export Malex backup" })).toBeVisible();
         const nextTheme = theme === "dark" ? "light" : "dark";
         await page.getByRole("radio", { name: nextTheme === "light" ? "Light" : "Dark" }).click();
         await expect.poll(() => page.evaluate(() => localStorage.getItem("theme"))).toBe(nextTheme);
